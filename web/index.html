@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoeGems</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="#">POE<b>◆</b>GEMS</a>
+  <a id="nav-home" href="#">Ana Sayfa</a><a id="nav-gems" href="#gemler">Gemler</a><a id="nav-tree" href="#agac">Ağaç</a><a id="nav-terms" href="#sozluk">Sözlük</a>
+</nav>
+
+<div id="hero">
+  <h1>POEGEMS</h1>
+  <p>Path of Exile 2 · gem, support ve pasif ağaç rehberi, Türkçe</p>
+  <div id="searchbox">
+    <input id="search" placeholder="Gem adı yaz…" autocomplete="off">
+    <ul id="suggest"></ul>
+  </div>
+</div>
+
+<main>
+  <div id="home">
+    <div class="features">
+      <a class="frame feature" href="#gemler"><span class="diamond red"></span><h3>Gemler</h3><p>Skill ve support gem'ler, seviye değerleri, uyumlu support'lar</p><span class="num" id="gem-total">Gemlere bak →</span></a>
+      <a class="frame feature" href="#agac"><span class="diamond green"></span><h3>Pasif Ağaç</h3><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><span class="num">10 sınıf →</span></a>
+      <a class="frame feature" href="#sozluk"><span class="diamond blue"></span><h3>Sözlük</h3><p>Oyun terimlerinin kısa Türkçe anlatımı</p><span class="num">Terimlere bak →</span></a>
+    </div>
+    <h2 class="title">SINIFINI SEÇ</h2>
+    <div id="classes"></div>
+    <div id="favs"></div>
+    <div id="recents"></div>
+    <footer>Oyun verisi ve görseller Grinding Gear Games'e aittir. Kişisel kullanım içindir.</footer>
+  </div>
+
+  <div id="gems" hidden>
+    <div id="filters"></div>
+    <div id="count" class="sub"></div>
+    <div id="gallery" class="gallery"></div>
+    <div id="pager"></div>
+  </div>
+
+  <div id="tree" hidden>
+    <div class="treebar">
+      <select id="tree-class" title="Sınıf"></select>
+      <select id="tree-asc" title="Ascendancy"></select>
+      <button class="chip" id="tree-mastery"></button>
+      <button class="chip" id="tree-ascgo">Ascendancy'ye git / dön</button>
+      <input id="tree-search" class="box" placeholder="Node adı ya da stat ara… (Enter: sonraki)" autocomplete="off">
+    </div>
+    <div class="treebar">
+      <span id="tree-points"></span>
+      <button class="chip" id="tree-save">Kaydet</button>
+      <select id="tree-builds" title="Kayıtlı build'ler"></select>
+      <button class="chip" id="tree-delete">Sil</button>
+      <button class="chip" id="tree-copy">Kodu kopyala</button>
+      <button class="chip" id="tree-paste">Kod yükle</button>
+      <button class="chip" id="tree-reset">Sıfırla</button>
+      <span id="tree-msg" class="sub"></span>
+    </div>
+    <div class="treemain">
+      <div id="tree-view">
+        <canvas id="tree-canvas"></canvas>
+        <div id="tree-info" hidden></div>
+        <div id="tree-choice" hidden></div>
+      </div>
+      <aside id="tree-side">
+        <div class="row"><button class="chip on" id="tab-sum">Özet</button><button class="chip" id="tab-over">Genel</button><button class="chip" id="tab-list">Keystone / Notable</button></div>
+        <div id="tree-summary"></div>
+        <div id="tree-overview" hidden></div>
+        <div id="tree-listbox" hidden>
+          <input id="tree-filter" class="box" placeholder="Listede ara…" autocomplete="off">
+          <div class="row"><button class="chip on" id="list-keystone">Keystone</button><button class="chip on" id="list-notable">Notable</button></div>
+          <div id="tree-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="terms" hidden>
+    <h2 class="title">SÖZLÜK</h2>
+    <input id="termsearch" class="box" placeholder="Terim ara…" autocomplete="off">
+    <p class="hint">Kısa anlatımlar elle yazılmıştır. Aramaya yazınca oyunun kendi terim açıklamalarının çevirisi de listelenir.</p>
+    <div id="termlist"></div>
+  </div>
+</main>
+<dialog id="modal">
+  <div id="modalbar"><button id="back">← Geri</button><button id="close" title="Kapat (Esc)">✕</button></div>
+  <div id="card" class="card"></div>
+  <!-- Pencerenin içinde durmalılar, yoksa modalın arkasında kalırlar. -->
+  <div id="preview" hidden></div>
+  <div id="tip"></div>
+</dialog>
+<script src="/app.js"></script>
+<script src="/tree.js"></script>
+</body>
+</html>

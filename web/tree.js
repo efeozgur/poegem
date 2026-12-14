@@ -1,0 +1,736 @@
+/* Pasif skill ağacı. app.js'deki $, el, t, load, save, translate yardımcılarını kullanır. */
+const Tree = {
+  data: null, loading: null, graph: new Map(), sheets: {}, art: {},
+  masteries: localStorage.getItem('poegems.masteries') === '1',
+  cls: null, asc: '', nodes: new Set(), attrs: {},
+  cam: { x: 0, y: 0, z: 0.06 }, hover: null, preview: [], found: [], foundAt: 0, focus: null, pinned: false,
+};
+const SIZE = { small: 90, notable: 140, keystone: 200, jewel: 140, mastery: 200, classStart: 260, ascStart: 90 };
+const FRAMES = {
+  small: ['PSSkillFrame', 'PSSkillFrameHighlighted', 'PSSkillFrameActive'],
+  notable: ['NotableFrameUnallocated', 'NotableFrameCanAllocate', 'NotableFrameAllocated'],
+  keystone: ['KeystoneFrameUnallocated', 'KeystoneFrameCanAllocate', 'KeystoneFrameAllocated'],
+  jewel: ['JewelFrameUnallocated', 'JewelFrameCanAllocate', 'JewelFrameAllocated'],
+};
+const ATTR_KEYS = ['s', 'd', 'i'];
+const ART_RADIUS = 1900; // resmin kenarı koyulaşarak bittiği için bağlantıların altına taşabilir
+const canvas = $('tree-canvas');
+const ctx = canvas.getContext('2d');
+
+const theClass = () => Tree.data.classes.find(c => c.index === Tree.cls);
+const theAsc = () => theClass().asc.find(a => a.id === Tree.asc);
+
+/* Sınıfa ve ascendancy'ye göre değişen ad, stat ve ikon. */
+function info(id) {
+  const node = Tree.data.nodes[id];
+  let out = { ...node, ...(theClass().overrides[id] || {}), ...(theAsc()?.overrides[id] || {}) };
+  if (node.attr && Tree.attrs[id]) out = { ...out, ...Tree.data.attributes[ATTR_KEYS.indexOf(Tree.attrs[id])] };
+  const variant = node.variants?.find(v => Tree.nodes.has(v.node));
+  if (variant) out.s = variant.s;
+  return out;
+}
+
+const visible = node => !node.a || node.a === Tree.asc;
+const starts = () => [theClass().start, ...(Tree.asc ? [theAsc().start] : [])];
+const unlocked = (node, have) => !node.req || ((!node.req.a || node.req.a === Tree.asc) && node.req.nodes.every(n => have.has(n)));
+const passable = (id, have) => {
+  const node = Tree.data.nodes[id];
+  return node.t !== 'mastery' && node.t !== 'classStart' && visible(node) && unlocked(node, have);
+};
+
+/* Alınmışlardan hedefe en kısa yol (yeni alınacak node'lar). */
+function pathTo(target) {
+  const have = new Set([...starts(), ...Tree.nodes]);
+  if (have.has(target) || !passable(target, have)) return [];
+  const previous = new Map([...have].map(id => [id, null]));
+  const queue = [...have];
+  for (let i = 0; i < queue.length; i++) {
+    // Çoktan seçmeli seçenekler yaprak node'dur, içlerinden yol geçmez.
+    if (Tree.data.nodes[queue[i]].parent && !have.has(queue[i])) continue;
+    for (const next of Tree.graph.get(queue[i])) {
+      if (previous.has(next) || !passable(next, have)) continue;
+      previous.set(next, queue[i]);
+      if (next === target) {
+        const path = [];
+        for (let id = target; id && !have.has(id); id = previous.get(id)) path.unshift(id);
+        return path;
+      }
+      queue.push(next);
+    }
+  }
+  return [];
+}
+
+/* Başlangıca bağlı kalmayan (ya da kilidi bozulan) node'ları bırakır. */
+function prune() {
+  let changedSomething = true;
+  while (changedSomething) {
+    const reached = new Set(starts()), todo = [...reached];
+    while (todo.length) {
+      for (const next of Tree.graph.get(todo.pop())) {
+        if (!reached.has(next) && Tree.nodes.has(next)) { reached.add(next); todo.push(next); }
+      }
+    }
+    const kept = new Set([...Tree.nodes].filter(id => reached.has(id) && passable(id, Tree.nodes)));
+    changedSomething = kept.size !== Tree.nodes.size;
+    Tree.nodes = kept;
+  }
+  Object.keys(Tree.attrs).forEach(id => { if (!Tree.nodes.has(id)) delete Tree.attrs[id]; });
+}
+
+function allocate(path) {
+  path.forEach(id => {
+    const parent = Tree.data.nodes[id].parent;
+    // Aynı seçimin öteki seçeneği bırakılır.
+    if (parent) Tree.nodes.forEach(other => { if (Tree.data.nodes[other].parent === parent) Tree.nodes.delete(other); });
+    Tree.nodes.add(id);
+  });
+}
+
+/* ---- durum: kayıt, paylaşım ---- */
+const encode = () => btoa(JSON.stringify({ v: 1, c: Tree.cls, a: Tree.asc, n: [...Tree.nodes], t: Tree.attrs }));
+
+function apply(code) {
+  const data = JSON.parse(atob(code.trim()));
+  const cls = Tree.data.classes.find(c => c.index === data.c);
+  if (data.v !== 1 || !cls || !Array.isArray(data.n)) throw new Error('geçersiz kod');
+  Tree.cls = cls.index;
+  Tree.asc = cls.asc.some(a => a.id === data.a) ? data.a : '';
+  Tree.nodes = new Set(data.n.filter(id => Object.hasOwn(Tree.data.nodes, id)));
+  Tree.attrs = Object.fromEntries(Object.entries(data.t || {}).filter(([, v]) => ATTR_KEYS.includes(v)));
+  prune();
+}
+
+const builds = () => load('builds').filter(b => b && typeof b.name === 'string' && typeof b.code === 'string');
+const say = text => { $('tree-msg').textContent = text; };
+
+/* Her değişiklikten sonra: otomatik kayıt ve ekran. */
+function changed() {
+  unpin();
+  localStorage.setItem('poegems.tree', encode());
+  Tree.preview = [];
+  drawControls();
+  drawSummary();
+  drawOverview();
+  drawList();
+  draw();
+}
+
+function drawControls() {
+  const option = (value, text) => el('option', { value, textContent: text });
+  $('tree-class').replaceChildren(...Tree.data.classes.map(c => option(c.index, c.name)));
+  $('tree-class').value = Tree.cls;
+  $('tree-asc').replaceChildren(option('', 'Ascendancy: yok'), ...theClass().asc.map(a => option(a.id, a.name)));
+  $('tree-asc').value = Tree.asc;
+  $('tree-ascgo').hidden = !Tree.asc;
+  const names = builds().map(b => b.name);
+  $('tree-builds').replaceChildren(option('', `Kayıtlı build'ler (${names.length})`), ...names.map(n => option(n, n)));
+  let main = 0, asc = 0, extra = 0;
+  Tree.nodes.forEach(id => {
+    const node = Tree.data.nodes[id];
+    extra += node.pts || 0;
+    if (node.free || node.parent || node.t === 'ascStart') return;
+    if (node.a) asc++; else main++;
+  });
+  $('tree-points').textContent = `Puan: ${main}${extra ? ` (+${extra} ek hak)` : ''}${Tree.asc ? `  ·  Ascendancy: ${asc}` : ''}`;
+}
+
+/* ---- çizim ---- */
+let frameRequest = 0;
+const draw = () => { frameRequest ||= requestAnimationFrame(paint); };
+const toScreen = (x, y) => [(x - Tree.cam.x) * Tree.cam.z + canvas.clientWidth / 2, (y - Tree.cam.y) * Tree.cam.z + canvas.clientHeight / 2];
+
+function sprite(sheet, name, x, y, size, circle) {
+  const image = Tree.sheets[sheet], rect = Tree.data.sprites[sheet][name];
+  if (!rect || !image.complete || !image.naturalWidth) return false;
+  if (circle) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, size / 2, 0, 7); ctx.clip(); }
+  ctx.drawImage(image, ...rect, x - size / 2, y - size / 2, size, size);
+  if (circle) ctx.restore();
+  return true;
+}
+
+function drawEdge(edge, colour, width) {
+  const [a, b, cx, cy] = edge;
+  const p = Tree.data.nodes[a], q = Tree.data.nodes[b];
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  if (cx === undefined) {
+    ctx.moveTo(...toScreen(p.x, p.y));
+    ctx.lineTo(...toScreen(q.x, q.y));
+  } else {
+    const from = Math.atan2(p.y - cy, p.x - cx), to = Math.atan2(q.y - cy, q.x - cx);
+    const sweep = ((to - from) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+    ctx.arc(...toScreen(cx, cy), Math.hypot(p.x - cx, p.y - cy) * Tree.cam.z, from, from + sweep, sweep < 0);
+  }
+  ctx.stroke();
+}
+
+/* Seçili sınıfın resmi, ağacın boş ortasında (yalnızca seçilince yüklenir). */
+function drawClassArt() {
+  const art = theClass().art;
+  if (!art) return;
+  const image = Tree.art[art.file] ||= Object.assign(new Image(), { onload: draw, src: `/tree/${art.file}` });
+  if (!image.complete || !image.naturalWidth) return;
+  const [x, y] = toScreen(0, 0), radius = ART_RADIUS * Tree.cam.z;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  ctx.clip();
+  ctx.globalAlpha = 0.85;
+  ctx.drawImage(image, ...art.rect, x - radius, y - radius, radius * 2, radius * 2);
+  ctx.restore();
+}
+
+function paint() {
+  frameRequest = 0;
+  if (!Tree.data || $('tree').hidden) return;
+  const ratio = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const z = Tree.cam.z, have = new Set([...starts(), ...Tree.nodes]), preview = new Set(Tree.preview);
+  const margin = 2500 * z;
+  const inView = ([x, y]) => x > -margin && x < w + margin && y > -margin && y < h + margin;
+
+  drawClassArt();
+
+  for (const edge of Tree.data.edges) {
+    const [a, b] = edge, p = Tree.data.nodes[a], q = Tree.data.nodes[b];
+    // Sınıf başlangıcından ascendancy'ye giden bağ çizilmez: çok uzakta durur.
+    if (!visible(p) || !visible(q) || !p.a !== !q.a || p.t === 'mastery' || q.t === 'mastery') continue;
+    if (!inView(toScreen(p.x, p.y)) && !inView(toScreen(q.x, q.y))) continue;
+    const taken = have.has(a) && have.has(b);
+    const next = !taken && (preview.has(a) || have.has(a)) && (preview.has(b) || have.has(b)) && (preview.has(a) || preview.has(b));
+    drawEdge(edge, taken ? '#e8c15a' : next ? '#7fb4ff' : '#39415a', Math.max(1, (taken || next ? 26 : 14) * z));
+  }
+
+  const marks = new Set(Tree.found);
+  for (const [id, node] of Object.entries(Tree.data.nodes)) {
+    if (!visible(node)) continue;
+    const [x, y] = toScreen(node.x, node.y);
+    if (!inView([x, y])) continue;
+    const size = SIZE[node.t] * z;
+    const state = have.has(id) ? 2 : preview.has(id) || id === Tree.hover ? 1 : 0;
+    if (node.t === 'mastery') {
+      if (Tree.masteries && z > 0.06) {
+        ctx.fillStyle = '#4a516b';
+        ctx.textAlign = 'center';
+        ctx.font = `${Math.min(15, 130 * z)}px Segoe UI`;
+        ctx.fillText(node.n, x, y);
+      }
+    } else if (size < 7 || node.t === 'classStart' || node.t === 'ascStart') {
+      ctx.fillStyle = ['#5a637f', '#7fb4ff', '#e8c15a'][state];
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(size / 2, 1.5), 0, 7);
+      ctx.fill();
+      if (id === theClass().start && z > 0.03) {
+        ctx.fillStyle = '#cfd2da';
+        ctx.textAlign = 'center';
+        ctx.font = '12px Segoe UI';
+        ctx.fillText(theClass().name, x, y - size);
+      }
+    } else {
+      const picture = info(id).i;
+      const group = node.t === 'keystone' ? 'keystone' : node.t === 'notable' ? 'notable' : 'normal';
+      const sheet = state ? 'skills' : 'skills-disabled';
+      if (!sprite(sheet, `${group}${state ? 'Active' : 'Inactive'}:${picture}`, x, y, size * 0.82, true)) {
+        ctx.fillStyle = state ? '#8a7536' : '#232a3a';
+        ctx.beginPath();
+        ctx.arc(x, y, size * 0.4, 0, 7);
+        ctx.fill();
+      }
+      const frame = FRAMES[node.t] || FRAMES.small;
+      sprite('frame', 'frame:' + frame[state], x, y, node.t === 'small' ? size : size * 1.15);
+    }
+    if (marks.has(id) || id === Tree.focus) {
+      ctx.strokeStyle = id === Tree.focus ? '#ff5fa2' : '#4fe0c0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(size * 0.7, 6), 0, 7);
+      ctx.stroke();
+    }
+  }
+}
+
+function goTo(id, zoom = 0.16) {
+  const node = Tree.data.nodes[id];
+  Object.assign(Tree.cam, { x: node.x, y: node.y, z: zoom });
+  Tree.focus = id;
+  draw();
+}
+
+function nodeAt(event) {
+  const box = canvas.getBoundingClientRect();
+  const x = (event.clientX - box.left - box.width / 2) / Tree.cam.z + Tree.cam.x;
+  const y = (event.clientY - box.top - box.height / 2) / Tree.cam.z + Tree.cam.y;
+  let best = null, bestDistance = Infinity;
+  for (const [id, node] of Object.entries(Tree.data.nodes)) {
+    if (!visible(node) || node.t === 'mastery') continue;
+    const distance = Math.hypot(node.x - x, node.y - y);
+    if (distance < Math.max(SIZE[node.t] * 0.6, 5 / Tree.cam.z) && distance < bestDistance) { best = id; bestDistance = distance; }
+  }
+  return best;
+}
+
+/* ---- node bilgisi ---- */
+// Herkesin bildiği terimler bilgi kutusunda yer kaplamasın.
+const BASIC_TERMS = /^(Hit Damage|(Fire|Cold|Lightning|Physical|Chaos) Damage|Attacks|Spells|Minions)$/;
+
+function showInfo(id, event) {
+  const box = $('tree-info'), node = info(id), path = Tree.preview;
+  const rows = node.s.flatMap(text => {
+    const turkish = el('div', { className: 'tr', textContent: '…' });
+    translate(text).then(r => { turkish.textContent = r.tr; }, () => { turkish.textContent = 'Çeviri alınamadı'; });
+    return [el('div', { className: 'en' }, ...marked(text)), turkish];
+  });
+  // Sabitlemeden de anlaşılsın diye en fazla üç terimin kısa açıklaması kutuya yazılır.
+  const found = [...new Set(node.s.flatMap(text => marked(text).filter(part => part.className === 'kw')
+    .flatMap(part => termsIn(part.textContent))))].filter(k => !BASIC_TERMS.test(k.term)).slice(0, 3);
+  box.classList.toggle('pinned', Tree.pinned);
+  box.replaceChildren(...[
+    Tree.pinned ? el('button', { className: 'close', textContent: '✕', title: 'Kapat (Esc)', onclick: unpin }) : null,
+    el('h4', { textContent: node.n }),
+    ...rows,
+    ...found.map(k => el('div', { className: 'def' }, el('b', { textContent: k.term }), ': ', (k.tr || k.text).split('\n')[0])),
+    !unlocked(Tree.data.nodes[id], Tree.nodes) ? el('div', { className: 'sub', textContent: 'Kilitli: önce gerekli node alınmalı.' }) : null,
+    path.length ? el('div', { className: 'sub', textContent: `Almak için ${path.length} node` }) : null,
+    Tree.nodes.has(id) ? el('div', { className: 'sub', textContent: 'Alındı. Bırakmak için tıkla.' }) : null,
+    Tree.pinned ? null : el('div', { className: 'sub', textContent: 'Sabitlemek için sağ tıkla.' }),
+  ].filter(Boolean));
+  box.hidden = false;
+  const view = $('tree-view').getBoundingClientRect();
+  const x = event.clientX - view.left, y = event.clientY - view.top;
+  box.style.left = Math.max(8, x + 340 < view.width ? x + 20 : x - 340) + 'px';
+  // Çeviriler geldikçe kutu uzar; alt yarıdaysa yukarı doğru açılır.
+  box.style.top = y < view.height / 2 ? y + 12 + 'px' : 'auto';
+  box.style.bottom = y < view.height / 2 ? 'auto' : view.height - y + 12 + 'px';
+  // Kutu görünümün dışına taşmasın, uzunsa içinde kaydırılsın.
+  box.style.maxHeight = Math.max(y, view.height - y) - 20 + 'px';
+  box.scrollTop = 0;
+}
+
+function unpin() {
+  if (!Tree.pinned) return;
+  Tree.pinned = false;
+  Tree.hover = null;
+  Tree.preview = [];
+  $('tree-info').hidden = true;
+  hideTip();
+  draw();
+}
+
+function askAttribute(path, event) {
+  const box = $('tree-choice'), view = $('tree-view').getBoundingClientRect();
+  const attributes = path.filter(n => Tree.data.nodes[n].attr);
+  box.replaceChildren(
+    el('h4', { textContent: attributes.length > 1 ? `${attributes.length} attribute node'u için seç` : 'Attribute seç' }),
+    ...Tree.data.attributes.map((a, i) => el('button', {
+      textContent: `${a.n}: ${a.s.join(', ')}`,
+      onclick: () => {
+        allocate(path);
+        attributes.forEach(n => { Tree.attrs[n] = ATTR_KEYS[i]; });
+        box.hidden = true;
+        changed();
+      },
+    })),
+    el('button', { textContent: 'Vazgeç', onclick: () => { box.hidden = true; } }));
+  box.hidden = false;
+  box.style.left = Math.max(8, Math.min(event.clientX - view.left, view.width - 328)) + 'px';
+  box.style.top = Math.max(8, Math.min(event.clientY - view.top, view.height - 200)) + 'px';
+}
+
+function clickNode(id, event) {
+  if (!id || starts().includes(id)) return;
+  say('');
+  if (Tree.nodes.has(id)) {
+    Tree.nodes.delete(id);
+    prune();
+    return changed();
+  }
+  const path = pathTo(id);
+  if (!path.length) return say('Bu node şu an alınamıyor.');
+  if (path.some(n => Tree.data.nodes[n].attr)) return askAttribute(path, event);
+  allocate(path);
+  changed();
+}
+
+/* ---- yan panel ---- */
+/* Alınan node'ların satırları; aynı kalıptakiler toplanır. count: kaç bonustan oluştuğu. */
+function totals() {
+  const sums = new Map(), separate = [], plain = new Map();
+  Tree.nodes.forEach(id => info(id).s.forEach(text => {
+    const numbers = text.match(/\d+(\.\d+)?/g);
+    if (!numbers) plain.set(text, (plain.get(text) || 0) + 1);
+    else if (/\b(more|less)\b/i.test(text)) separate.push(text); // çarpanlar toplanmaz
+    else {
+      const key = text.replace(/\d+(\.\d+)?/g, '#');
+      const sum = sums.get(key);
+      sums.set(key, sum
+        ? { values: sum.values.map((v, i) => v + Number(numbers[i])), count: sum.count + 1 }
+        : { values: numbers.map(Number), count: 1 });
+    }
+  }));
+  const rows = [...sums].map(([key, { values, count }]) => {
+    let i = 0;
+    return { text: key.replace(/#/g, () => Math.round(values[i++] * 100) / 100), count };
+  });
+  const sortKey = text => text.replace(/[^a-z ]/gi, '').trim();
+  rows.sort((a, b) => sortKey(a.text).localeCompare(sortKey(b.text)));
+  return [...rows, ...separate.map(text => ({ text, count: 1 })),
+    ...[...plain].map(([text, n]) => ({ text: n > 1 ? `${text} (×${n})` : text, count: n }))];
+}
+
+const EMPTY_HINT = 'Sınıfını seç ve haritada bir node\'a tıkla. Alınan node\'ların toplamı burada görünür.';
+const line = row => el('div', { className: 'line' }, t(row.text));
+
+function drawSummary() {
+  const rows = totals();
+  $('tree-summary').replaceChildren(...(rows.length ? rows.map(line) : [el('p', { className: 'hint', textContent: EMPTY_HINT })]));
+}
+
+/* ---- genel özet ---- */
+const ELEMENTS = ['Fire', 'Cold', 'Lightning'];
+const MAIN_STATS = [
+  ['Attribute', ['Strength', 'Dexterity', 'Intelligence']],
+  ['Can ve kaynak', ['Life', 'Mana', 'Energy Shield', 'Spirit', 'Life Regeneration', 'Mana Regeneration', 'Saniyede yenilenen Life']],
+  ['Savunma', ['Armour', 'Evasion', 'Deflection', ...[...ELEMENTS, 'Chaos'].flatMap(e => [`${e} Resistance`, `Maksimum ${e} Resistance`])]],
+  ['Hız ve isabet', ['Movement Speed', 'Attack Speed', 'Cast Speed', 'Skill Speed', 'Accuracy', 'Critical Hit Chance', 'Critical Damage Bonus']],
+];
+// Satırdaki hedef -> eklendiği değerler. Yalnız birebir eşleşen (koşulsuz) satırlar sayılır.
+const TARGETS = {
+  Strength: ['Strength'], Dexterity: ['Dexterity'], Intelligence: ['Intelligence'],
+  'Strength and Dexterity': ['Strength', 'Dexterity'], 'Strength and Intelligence': ['Strength', 'Intelligence'],
+  'Dexterity and Intelligence': ['Dexterity', 'Intelligence'],
+  'all Attributes': ['Strength', 'Dexterity', 'Intelligence'], Attributes: ['Strength', 'Dexterity', 'Intelligence'],
+  'maximum Life': ['Life'], 'maximum Mana': ['Mana'], 'maximum Energy Shield': ['Energy Shield'],
+  'maximum Life, Mana and Energy Shield': ['Life', 'Mana', 'Energy Shield'], Spirit: ['Spirit'],
+  'Life Regeneration rate': ['Life Regeneration'], 'Mana Regeneration Rate': ['Mana Regeneration'],
+  Armour: ['Armour'], 'Evasion Rating': ['Evasion'], 'Deflection Rating': ['Deflection'],
+  'Armour and Evasion Rating': ['Armour', 'Evasion'],
+  'Armour, Evasion and Energy Shield': ['Armour', 'Evasion', 'Energy Shield'],
+  'all Elemental Resistances': ELEMENTS.map(e => `${e} Resistance`),
+  ...Object.fromEntries([...ELEMENTS, 'Chaos'].flatMap(e => [
+    [`${e} Resistance`, [`${e} Resistance`]], [`Maximum ${e} Resistance`, [`Maksimum ${e} Resistance`]]])),
+  'Movement Speed': ['Movement Speed'], 'Attack Speed': ['Attack Speed'], 'Cast Speed': ['Cast Speed'],
+  'Skill Speed': ['Skill Speed'], 'Accuracy Rating': ['Accuracy'],
+  'Critical Hit Chance': ['Critical Hit Chance'], 'Critical Damage Bonus': ['Critical Damage Bonus'],
+};
+
+/* {değer adı: {flat, inc, percent}} */
+function mainValues() {
+  const values = {};
+  const add = (name, field, amount, percent) => {
+    const value = values[name] ||= { flat: 0, inc: 0, percent: false };
+    value[field] += amount;
+    value.percent ||= percent;
+  };
+  Tree.nodes.forEach(id => info(id).s.forEach(text => {
+    let m;
+    if ((m = text.match(/^([+-]\d+(?:\.\d+)?)(%?) to (.+)$/))) {
+      (TARGETS[m[3]] || []).forEach(name => add(name, 'flat', Number(m[1]), m[2] === '%'));
+    } else if ((m = text.match(/^(\d+(?:\.\d+)?)% (increased|reduced) (.+)$/))) {
+      (TARGETS[m[3]] || []).forEach(name => add(name, 'inc', m[2] === 'reduced' ? -m[1] : Number(m[1]), false));
+    } else if ((m = text.match(/^Regenerate (\d+(?:\.\d+)?)% of maximum Life per second$/))) {
+      add('Saniyede yenilenen Life', 'flat', Number(m[1]), true);
+    }
+  }));
+  return values;
+}
+
+// İlk uyan başlık alır; sıra önemli (ör. "Damage taken" savunmadır, hasar değil).
+const CATEGORIES = [
+  ['Minion, Companion, Totem', /^(Minions?|Companions?|Shades?|Totems?)\b|\b(Minion|Companion|Totem)s? (Damage|Life|Duration|Placement)/],
+  ['Attribute', /^[+-]?[\d.]+%? (to|increased|reduced) ((all )?Attributes|Strength|Dexterity|Intelligence)( and (Dexterity|Intelligence))?$/],
+  // Düşmanı zayıflatanlar savunma değil, hasar bonusudur.
+  ['Hasar', /Penetrat|Break.*Armour|Armour Break|^Enemies .*Resistance/],
+  ['Savunma', /Damage taken|Armour|Evasion|Deflect|Energy Shield|Resistance|Block|maximum Life|Life Regenerat|Regenerate|Recoup|Leech|Threshold|Ward|\bon [Yy]ou\b/],
+  ['Hasar', /Damage|Critical|Magnitude of (Poison|Bleeding|Shock|Chill|Damaging)|Ignite|Flammability|Shock|Poison|Bleed|Freeze|Chill|Buildup|Accuracy|Exposure|Ailments|deal damage/],
+  ['Hız', /Speed|Cooldown/],
+  ['Kaynak', /Mana|Spirit|Rage|Charge|Glory|Cost|Infusion|Remnant|Flask|Life/],
+  ['Diğer', /./],
+];
+const DAMAGE_TYPES = ['Fire', 'Cold', 'Lightning', 'Physical', 'Chaos', 'Attack', 'Spell', 'Projectile', 'Melee'];
+const openCategories = new Set();
+
+function drawOverview() {
+  const rows = totals();
+  if (!rows.length) return $('tree-overview').replaceChildren(el('p', { className: 'hint', textContent: EMPTY_HINT }));
+  const values = mainValues(), round = n => Math.round(n * 100) / 100;
+  const format = v => [
+    v.flat ? `${v.flat > 0 ? '+' : ''}${round(v.flat)}${v.percent ? '%' : ''}` : null,
+    v.inc ? `%${round(Math.abs(v.inc))} ${v.inc > 0 ? 'artırılmış' : 'azaltılmış'}` : null,
+  ].filter(Boolean).join(' · ');
+  const main = MAIN_STATS.flatMap(([title, names]) => {
+    const shown = names.filter(name => values[name] && format(values[name]));
+    return shown.length ? [el('h5', { textContent: title }), ...shown.map(name =>
+      el('div', { className: 'stat-row' }, el('span', { textContent: name }), el('b', { textContent: format(values[name]) })))] : [];
+  });
+
+  const groups = new Map();
+  rows.forEach(row => {
+    const [title] = CATEGORIES.find(([, pattern]) => pattern.test(row.text));
+    if (!groups.has(title)) groups.set(title, []);
+    groups.get(title).push(row);
+  });
+  const count = list => list.reduce((sum, row) => sum + row.count, 0);
+  const max = Math.max(...[...groups.values()].map(count));
+  const weights = [...groups].sort((a, b) => count(b[1]) - count(a[1])).map(([title, list]) => {
+    const types = title !== 'Hasar' ? [] : DAMAGE_TYPES
+      .map(type => [type, count(list.filter(row => new RegExp(`\\b${type}s?\\b`).test(row.text)))])
+      .filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+    const bar = el('i');
+    bar.style.width = `${count(list) / max * 100}%`;
+    const node = el('details', { className: 'weight', open: openCategories.has(title) },
+      el('summary', {}, el('span', { textContent: title }), el('b', { textContent: `${count(list)} bonus` }), el('span', { className: 'bar' }, bar)),
+      types.length ? el('div', { className: 'types' }, ...types.map(([type, n]) => el('span', { textContent: `${type} ${n}` }))) : null,
+      ...list.map(line));
+    node.ontoggle = () => { openCategories[node.open ? 'add' : 'delete'](title); };
+    return node;
+  });
+
+  $('tree-overview').replaceChildren(
+    el('h4', { textContent: 'Ana değerler' }),
+    ...(main.length ? main : [el('p', { className: 'hint', textContent: 'Henüz koşulsuz bir ana değer yok.' })]),
+    el('h4', { textContent: 'Build ağırlığı' }),
+    ...weights,
+    el('p', { className: 'hint', textContent: 'Yalnız ağaçtan gelen bonuslar. Eşya, sınıfın temel değerleri ve koşullu bonuslar ana değerlere dahil değil.' }));
+}
+
+function drawList() {
+  if ($('tree-listbox').hidden) return;
+  const q = $('tree-filter').value.trim().toLowerCase();
+  const types = ['keystone', 'notable'].filter(type => $('list-' + type).classList.contains('on'));
+  const items = Object.keys(Tree.data.nodes)
+    .filter(id => types.includes(Tree.data.nodes[id].t) && visible(Tree.data.nodes[id]))
+    .map(id => [id, info(id)])
+    .filter(([, n]) => !q || `${n.n} ${n.s.join(' ')}`.toLowerCase().includes(q))
+    .sort((a, b) => a[1].n.localeCompare(b[1].n));
+  $('tree-list').replaceChildren(
+    el('div', { className: 'sub', textContent: `${items.length} node${items.length > 200 ? ' (ilk 200; aramayla daralt)' : ''}` }),
+    ...items.slice(0, 200).map(([id, n]) => el('button', { className: `nodeitem${Tree.nodes.has(id) ? ' got' : ''}`, onclick: () => goTo(id) },
+      el('b', { textContent: n.n }), ...n.s.map(t))));
+}
+
+/* ---- olaylar ---- */
+let drag = null;
+canvas.onpointerdown = e => {
+  if (e.button !== 0) return; // sağ tık yalnız bilgi kutusunu sabitler
+  drag = { x: e.clientX, y: e.clientY, camX: Tree.cam.x, camY: Tree.cam.y, moved: false };
+  canvas.setPointerCapture(e.pointerId);
+  $('tree-choice').hidden = true;
+};
+canvas.onpointermove = e => {
+  if (!Tree.data) return;
+  if (drag) {
+    drag.moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4;
+    if (drag.moved) {
+      Tree.cam.x = drag.camX - (e.clientX - drag.x) / Tree.cam.z;
+      Tree.cam.y = drag.camY - (e.clientY - drag.y) / Tree.cam.z;
+      if (!Tree.pinned) $('tree-info').hidden = true;
+      draw();
+    }
+    return;
+  }
+  if (Tree.pinned) return;
+  const id = nodeAt(e);
+  if (id === Tree.hover) return;
+  Tree.hover = id;
+  Tree.preview = id ? pathTo(id) : [];
+  if (id && Tree.data.nodes[id].t !== 'classStart') showInfo(id, e); else $('tree-info').hidden = true;
+  draw();
+};
+canvas.onpointerup = e => {
+  if (e.button !== 0) return;
+  const clicked = drag && !drag.moved;
+  drag = null;
+  if (!clicked) return;
+  unpin();
+  $('tree-info').hidden = true;
+  Tree.hover = null;
+  clickNode(nodeAt(e), e);
+};
+canvas.oncontextmenu = e => {
+  e.preventDefault();
+  if (!Tree.data) return;
+  const id = nodeAt(e);
+  if (!id || Tree.data.nodes[id].t === 'classStart') return;
+  hideTip();
+  Tree.pinned = true;
+  Tree.hover = id;
+  Tree.preview = pathTo(id);
+  $('tree-choice').hidden = true;
+  showInfo(id, e);
+  draw();
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tree').hidden && !$('modal').open) unpin(); });
+canvas.onpointerleave = () => {
+  if (Tree.pinned) return;
+  Tree.hover = null;
+  Tree.preview = [];
+  $('tree-info').hidden = true;
+  draw();
+};
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!Tree.data) return;
+  const box = canvas.getBoundingClientRect(), cam = Tree.cam;
+  const dx = e.clientX - box.left - box.width / 2, dy = e.clientY - box.top - box.height / 2;
+  const z = Math.min(0.6, Math.max(0.012, cam.z * Math.exp(-e.deltaY * 0.0012)));
+  // İmlecin altındaki nokta yerinde kalsın.
+  cam.x += dx / cam.z - dx / z;
+  cam.y += dy / cam.z - dy / z;
+  cam.z = z;
+  if (!Tree.pinned) $('tree-info').hidden = true;
+  draw();
+}, { passive: false });
+new ResizeObserver(() => draw()).observe($('tree-view'));
+
+/* Sınıf değişince alınan node'lar bırakılır; önce sorulur. */
+function switchClass(index) {
+  if (index === Tree.cls) return;
+  if (Tree.nodes.size && !confirm(`Sınıf değişince alınan ${Tree.nodes.size} node bırakılacak. Devam edilsin mi?`)) {
+    $('tree-class').value = Tree.cls;
+    return;
+  }
+  Tree.cls = index;
+  Tree.asc = '';
+  Tree.nodes = new Set();
+  Tree.attrs = {};
+  changed();
+  goTo(theClass().start, 0.07);
+}
+$('tree-class').onchange = () => switchClass(Number($('tree-class').value));
+
+/* Ana sayfadaki sınıf kartı: ağaç henüz yüklenmediyse açılınca uygulanır. */
+function chooseClass(name) {
+  if (!Tree.data) {
+    Tree.wanted = name;
+    return;
+  }
+  switchClass(Tree.data.classes.find(c => c.name === name).index);
+}
+$('tree-asc').onchange = () => {
+  Tree.asc = $('tree-asc').value;
+  Tree.nodes.forEach(id => { if (Tree.data.nodes[id].a) Tree.nodes.delete(id); });
+  prune();
+  changed();
+  if (Tree.asc) goTo(theAsc().start, 0.13); else goTo(theClass().start, 0.07);
+};
+$('tree-ascgo').onclick = () => {
+  const inAsc = Tree.focus && Tree.data.nodes[Tree.focus].a;
+  goTo(inAsc ? theClass().start : theAsc().start, inAsc ? 0.07 : 0.13);
+};
+$('tree-search').oninput = () => {
+  if (!Tree.data) return;
+  const q = $('tree-search').value.trim().toLowerCase();
+  Tree.found = q.length < 2 ? [] : Object.keys(Tree.data.nodes).filter(id => {
+    if (!visible(Tree.data.nodes[id]) || Tree.data.nodes[id].t === 'mastery') return false;
+    const node = info(id);
+    return `${node.n} ${node.s.join(' ')}`.toLowerCase().includes(q);
+  });
+  Tree.foundAt = 0;
+  say(q.length < 2 ? '' : `${Tree.found.length} eşleşme`);
+  if (Tree.found.length) goTo(Tree.found[0], 0.1); else draw();
+};
+$('tree-search').onkeydown = e => {
+  if (e.key !== 'Enter' || !Tree.found.length) return;
+  Tree.foundAt = (Tree.foundAt + 1) % Tree.found.length;
+  goTo(Tree.found[Tree.foundAt], 0.16);
+  say(`${Tree.foundAt + 1} / ${Tree.found.length}`);
+};
+$('tree-save').onclick = () => {
+  const name = prompt('Build adı:')?.trim();
+  if (!name) return;
+  save('builds', [...builds().filter(b => b.name !== name), { name, code: encode() }]);
+  drawControls();
+  say(`"${name}" kaydedildi.`);
+};
+$('tree-builds').onchange = () => {
+  const found = builds().find(b => b.name === $('tree-builds').value);
+  if (!found) return;
+  try { apply(found.code); } catch { return say('Kayıt okunamadı.'); }
+  changed();
+  $('tree-builds').value = found.name;
+  goTo(theClass().start, 0.05);
+};
+$('tree-delete').onclick = () => {
+  const name = $('tree-builds').value;
+  if (!name) return say('Önce listeden bir build seç.');
+  if (!confirm(`"${name}" silinsin mi?`)) return;
+  save('builds', builds().filter(b => b.name !== name));
+  drawControls();
+  say(`"${name}" silindi.`);
+};
+$('tree-copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(encode());
+    say('Build kodu kopyalandı.');
+  } catch {
+    prompt('Build kodu:', encode());
+  }
+};
+$('tree-paste').onclick = () => {
+  const code = prompt('Build kodunu yapıştır:');
+  if (!code) return;
+  try { apply(code); changed(); say('Build yüklendi.'); } catch { say('Kod okunamadı.'); }
+};
+$('tree-reset').onclick = () => {
+  if (Tree.nodes.size && !confirm('Alınan tüm node\'lar bırakılsın mı?')) return;
+  Tree.nodes = new Set();
+  Tree.attrs = {};
+  changed();
+};
+function paintMasteryButton() {
+  $('tree-mastery').textContent = `Mastery yazıları: ${Tree.masteries ? 'açık' : 'kapalı'}`;
+  $('tree-mastery').classList.toggle('on', Tree.masteries);
+}
+$('tree-mastery').onclick = () => {
+  Tree.masteries = !Tree.masteries;
+  localStorage.setItem('poegems.masteries', Tree.masteries ? '1' : '0');
+  paintMasteryButton();
+  draw();
+};
+paintMasteryButton();
+function showTab(name) {
+  for (const [tab, panel] of [['sum', 'summary'], ['over', 'overview'], ['list', 'listbox']]) {
+    $('tree-' + panel).hidden = tab !== name;
+    $('tab-' + tab).classList.toggle('on', tab === name);
+  }
+  drawList();
+}
+for (const tab of ['sum', 'over', 'list']) $('tab-' + tab).onclick = () => showTab(tab);
+$('tree-filter').oninput = drawList;
+['keystone', 'notable'].forEach(type => {
+  $('list-' + type).onclick = () => { $('list-' + type).classList.toggle('on'); drawList(); };
+});
+
+/* app.js "#agac" rotasında çağırır; veri yalnızca ilk açılışta yüklenir. */
+async function openTree() {
+  if (Tree.data) return draw();
+  if (Tree.loading) return;
+  Tree.loading = true;
+  const response = await fetch('/api/tree');
+  if (!response.ok) {
+    Tree.loading = false;
+    return say('Ağaç verisi yok. Proje klasöründe: python -I tools/build_tree.py');
+  }
+  Tree.data = await response.json();
+  Object.keys(Tree.data.nodes).forEach(id => Tree.graph.set(id, []));
+  Tree.data.edges.forEach(([a, b]) => { Tree.graph.get(a).push(b); Tree.graph.get(b).push(a); });
+  for (const sheet of ['skills', 'skills-disabled', 'frame']) {
+    Tree.sheets[sheet] = Object.assign(new Image(), { onload: draw, src: `/tree/${sheet}.webp` });
+  }
+  Tree.cls = Tree.data.classes[0].index;
+  try { apply(localStorage.getItem('poegems.tree') || ''); } catch { /* ilk açılış */ }
+  Object.assign(Tree.cam, { x: Tree.data.nodes[theClass().start].x, y: Tree.data.nodes[theClass().start].y, z: 0.07 });
+  changed();
+  if (Tree.wanted) {
+    const name = Tree.wanted;
+    Tree.wanted = null;
+    chooseClass(name);
+  }
+}

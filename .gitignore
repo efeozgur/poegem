@@ -1,0 +1,11 @@
+# Gizli bilgiler
+*.key
+.env
+
+# Betiklerin yeniden ürettiği oyun verisi ve indirilen görseller
+data/*
+# DeepSeek çevirisi ücretli olduğu için depoda tutulur
+!data/ai_translations.json
+
+__pycache__/
+.venv/
