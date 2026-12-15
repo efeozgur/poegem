@@ -8,6 +8,8 @@ function el(tag, attrs = {}, ...children) {
   node.append(...children.filter(c => c !== null && c !== undefined && c !== false));
   return node;
 }
+// replaceChildren() null/false değerlerini "null" yazısı olarak ekler; bu yardımcı el() gibi onları atlar.
+const put = (node, ...children) => node.replaceChildren(...children.filter(c => c !== null && c !== undefined && c !== false));
 // Oyun terimleri: metinde büyük harfle geçen ad -> açıklaması.
 const termByName = new Map();
 let termPattern = null, namePattern = null;
@@ -630,7 +632,7 @@ function drawTermPage(t) {
   const related = t.related.map(slug => gloss.bySlug.get(slug)).filter(Boolean);
   const english = el('div'), gemsBox = el('div');
   const badge = (text, extra = {}) => el('span', { className: 'badge', textContent: text, ...extra });
-  $('termpage').replaceChildren(
+  put($('termpage'),
     el('div', { className: 'crumbs' }, el('a', { href: '/sozluk', textContent: 'Sözlük' }), ' › ', t.group, ' › ', t.term),
     el('h1', { textContent: t.term }),
     el('div', { className: 'badges' },

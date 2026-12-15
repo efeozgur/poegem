@@ -1012,7 +1012,7 @@ function drawSkills() {
   const total = Tree.skills.reduce((sum, s) => sum + spiritOf(skillGems.get(s.gem), s.level), 0);
   const warned = Tree.skills.reduce((sum, s) => sum + s.supports.filter(id => skillGems.get(s.gem)?.warn?.[id]).length, 0);
   const adding = picker.slot === -1;
-  $('tree-skills').replaceChildren(
+  put($('tree-skills'),
     ...(Tree.skills.length ? [] : [el('p', { className: 'hint', textContent: 'Build\'ine skill ekle, her skill\'e seviye ve support seç. Paylaşım linki bunları da taşır.' })]),
     ...Tree.skills.map(skillSlot),
     el('button', { className: 'chip', textContent: adding ? 'Kapat' : '+ Skill ekle',
