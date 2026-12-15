@@ -4,7 +4,15 @@
 Proje **yayında**: VDS kurulumu yapıldı (kullanıcı onayladı). Kod GitHub'da güncel, yarım kalan commit'siz iş yok.
 Son iş: skill kartında support'ları önerilen sırada gösterme (`fit.py`, commit 6d82add).
 
-Sunucu ayrıntıları bu dosyada yok. Bilinenler (CLAUDE.md'den): sunucuda `/opt/poegems`, nginx `/video/` yolunu doğrudan `/opt/poegems/data/videos/` klasöründen sunuyor, güncelleme komutu `poegems-guncelle`, dağıtım `tools/update_data.py --deploy-only` (`POEGEMS_DEPLOY=user@host`, isteğe bağlı `POEGEMS_SSH_KEY`). Sunucuda Python 3.10 var: f-string içinde iç içe aynı tür tırnak kullanma.
+## Sunucu (15 Aralık akşamı salt-okunur kontrol edildi, hepsi sağlam)
+- Adres: https://poe.ozgurapp.com (HTTP 200). IP, kullanıcı ve anahtar yolu bilerek yazılmadı (depo herkese açık).
+- Ubuntu 22.04, Python 3.10. Sunucu **paylaşımlı**: nginx'te ozgurapp.com altında ve başka alan adlarında birçok site var, bunlara dokunma.
+- Uygulama `/opt/poegems` altında, `poegems` kullanıcısıyla `poegems.service` (systemd) olarak çalışıyor. Ortam: `POEGEMS_HOSTS=poe.ozgurapp.com`, `POEGEMS_PUBLIC=1`. `python3 -I server.py --no-browser` ile başlıyor, nginx ters vekil + Certbot HTTPS.
+- Sunucudaki kod GitHub `main` ile aynı (6d82add). `data/` 256 MB, 196 video var.
+- nginx `/video/` yolunu doğrudan `/opt/poegems/data/videos/` klasöründen sunuyor.
+- Kod güncelleme: sunucuda `poegems-guncelle` (git pull --ff-only + servisi yeniden başlatır; `data/` değişmez). Veri gönderme: `tools/update_data.py --deploy-only` (`POEGEMS_DEPLOY=user@host`, isteğe bağlı `POEGEMS_SSH_KEY`).
+- Her bilgisayar için ayrı SSH anahtarı kullanıyoruz; ev bilgisayarının anahtarı `~/.ssh/poegems_ed25519`. Sunucuda root'a git `safe.directory` hatası verir: `git -c safe.directory=/opt/poegems -C /opt/poegems ...` kullan.
+- f-string içinde iç içe aynı tür tırnak kullanma (sunucu Python 3.10).
 
 ## Proje
 - Klasör: `C:\Users\ahmet\Desktop\PoeGems`
