@@ -253,3 +253,7 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .playbtn:hover span{background:var(--gold);color:#140f06}
 .playbtn small{font-size:13px;color:var(--mute)}
 .vidcap{margin-top:6px;font-size:12px;text-align:right}
+
+/* listede videosu olan skill'lerin köşe işareti */
+.tile{position:relative}
+.vidbadge{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:18px;height:18px;padding-left:1px;border-radius:50%;background:#0b0907d9;border:1px solid var(--gold);color:var(--gold2);font-size:8px;line-height:1}

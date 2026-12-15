@@ -71,7 +71,8 @@ const href = id => '/gem/' + byId.get(id).slug;
 const attribute = g => Object.keys(g.req).filter(k => g.req[k] > 0).sort((a, b) => g.req[b] - g.req[a])[0] || '';
 const tile = g => {
   const node = el('a', { className: `tile ${attribute(g)}${g.drop ? ' lineage' : ''}`, href: href(g.id) },
-    icon(g.icon), g.name, g.drop ? el('small', { textContent: '◆ Lineage' }) : null);
+    icon(g.icon), g.name, g.drop ? el('small', { textContent: '◆ Lineage' }) : null,
+    g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null);
   node.onmouseenter = () => schedulePreview(g.id, node);
   node.onmouseleave = scheduleClose;
   return node;
@@ -152,7 +153,7 @@ $('search').onkeydown = e => {
 };
 
 /* ---- galeri ve filtreler ---- */
-const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '', sort: '', favs: false, text: '', textRank: null };
+const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null };
 const PAGE_SIZE = 60;
 let filtered = [], page = 1;
 
@@ -199,6 +200,7 @@ function applyFilters() {
   filtered = index.filter(g =>
     (!filter.textRank || filter.textRank.has(g.id)) &&
     (!filter.favs || favs.has(g.id)) &&
+    (!filter.video || g.video) &&
     // "Lineage" etiketi seçiliyse gizleme uygulanmaz.
     (!hidden(g) || filter.tags.has('Lineage')) &&
     (!filter.kind || (filter.kind === 'support') === g.support) &&
@@ -259,7 +261,7 @@ function drawFilters() {
   const wasOpen = $('filters').querySelector('details')?.open;
   const clear = el('button', { className: 'chip', textContent: 'Temizle' });
   clear.onclick = () => {
-    Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, text: '', textRank: null });
+    Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null });
     findCall++;
     filter.attrs.clear();
     filter.tags.clear();
@@ -282,6 +284,7 @@ function drawFilters() {
       select('tier', 'Tier: hepsi', tiers, v => 'Tier ' + v),
       select('sort', 'Sırala: ada göre', ['tier'], () => 'Sırala: tier\'a göre'),
       chip('★ Favoriler', () => filter.favs, () => { filter.favs = !filter.favs; }),
+      chip(`▶ Videolu (${index.filter(g => g.video).length})`, () => filter.video, () => { filter.video = !filter.video; }),
       lineageButton(applyFilters),
       clear),
     el('div', { className: 'row' }, ...tags.slice(0, 16).map(tagChip)),
