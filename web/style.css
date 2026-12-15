@@ -138,7 +138,9 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 #tip.term b{display:block;margin-bottom:4px}
 #tree-info .def{margin-top:6px;font-size:12px;opacity:.85}
 #termlist dd.long{white-space:pre-line}
-section>.t:not(.tag){display:block}
+section>.t:not(.tag),section>.tx{display:block}
+.langsw{display:flex;gap:6px;margin-top:10px}
+.langsw .chip{min-width:44px}
 .stat{color:var(--stat);text-align:center;padding:2px}
 
 /* sözlük */

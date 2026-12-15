@@ -35,6 +35,35 @@ function marked(text) {
     i % 2 ? el('span', { className: 'kw', textContent: part }) : part).filter(Boolean);
 }
 const t = text => el('span', { className: 't' }, ...marked(text));
+
+// Kart dili: 'en' (oyundaki metin) ya da 'tr'. Seçim tarayıcıda hatırlanır; ilk açılışta İngilizce.
+let lang = 'en';
+try { lang = localStorage.getItem('poegems.lang') === 'tr' ? 'tr' : 'en'; } catch { /* localStorage kapalı olabilir */ }
+function setLang(value) {
+  lang = value;
+  try { localStorage.setItem('poegems.lang', value); } catch { /* kalıcı olmasa da çalışır */ }
+}
+
+// textkey.py'nin karşılığı: sayılar {0}, {1} olunca kalıp seviyeden bağımsızdır; sunucu kalıbın
+// Türkçesini (g.tr) verir, sayılar buradan geri doldurulur. Kalıp yoksa İngilizce satır olduğu gibi kalır.
+function shown(g, text) {
+  if (lang !== 'tr' || !g.tr) return text;
+  const numbers = [];
+  const template = text.replace(/\d+(?:\.\d+)?/g, m => '{' + (numbers.push(m) - 1) + '}');
+  const found = g.tr[template];
+  return found ? found.replace(/\{(\d+)\}/g, (m, i) => numbers[+i] ?? m) : text;
+}
+// Kart metni: oyun terimleri yine işaretlenir (tanım balonu), ama çeviri balonu açılmaz.
+const tx = (g, text) => el('span', { className: 'tx' }, ...marked(shown(g, text)));
+
+function langSwitch(redraw) {
+  const button = (value, label, title) => el('button', {
+    className: 'chip' + (lang === value ? ' on' : ''), textContent: label, title, ariaPressed: String(lang === value),
+    onclick: () => { setLang(value); redraw(); },
+  });
+  return el('div', { className: 'langsw', role: 'group', ariaLabel: 'Metin dili' },
+    button('en', 'EN', 'Oyundaki İngilizce metin'), button('tr', 'TR', 'Türkçe çeviri'));
+}
 const icon = url => url ? el('img', { src: url, alt: '', loading: 'lazy' }) : el('span', { className: 'noicon' });
 const kind = g => g.support ? 'Support Gem' : 'Skill Gem';
 const href = id => '#' + encodeURIComponent(id);
@@ -310,20 +339,22 @@ function effectBody(g, effect, level) {
   }
   const stats = effect.sets.flatMap(set => [
     effect.sets.length > 1 ? el('h2', { textContent: set.label }) : null,
-    ...set.lines[lv].map(line => el('div', { className: 'stat' }, t(line))),
+    ...set.lines[lv].map(line => el('div', { className: 'stat' }, tx(g, line))),
   ]).filter(Boolean);
   return [
     fields.length ? el('section', { className: 'grid' }, ...fields) : null,
     stats.length ? el('section', {}, ...stats) : null,
     effect.quality.length ? el('section', {}, el('h2', { textContent: 'Kalite %20 ile ek olarak' }),
-      ...effect.quality.map(line => el('div', { className: 'stat' }, t(line)))) : null,
+      ...effect.quality.map(line => el('div', { className: 'stat' }, tx(g, line)))) : null,
   ].filter(Boolean);
 }
 
-const effects = (g, level) => g.effects.flatMap((effect, i) => [
+// redraw verilirse (kart gövdesi) ilk açıklamanın altına EN/TR anahtarı konur; önizlemede verilmez.
+const effects = (g, level, redraw = null) => g.effects.flatMap((effect, i) => [
   el('section', {},
     i ? el('h2', { textContent: effect.name }) : null,
-    effect.description ? t(effect.description) : el('em', { textContent: 'Açıklama yok.' })),
+    effect.description ? tx(g, effect.description) : el('em', { textContent: 'Açıklama yok.' }),
+    i === 0 && redraw && Object.keys(g.tr || {}).length ? langSwitch(redraw) : null),
   ...effectBody(g, effect, level),
 ]);
 
@@ -333,12 +364,13 @@ const gemHeader = (g, ...extra) => el('header', {}, icon(g.icon),
 const tagSection = g => g.tags.length
   ? el('section', {}, ...g.tags.map(tag => el('span', { className: 'tag t', textContent: tag }))) : null;
 
-function levelSlider(g, body) {
+// state.level: seçili seviye. Dil değişince de aynı seviyeyle yeniden çizilsin diye paint ortaktır.
+function levelSlider(g, state, paint) {
   const max = Math.max(...g.effects[0].levels);
   if (max <= 1) return null;
   const output = el('b', { textContent: '1' });
   const range = el('input', { type: 'range', min: 1, max, value: 1 });
-  range.oninput = () => { output.textContent = range.value; hideTip(); body.replaceChildren(...effects(g, +range.value)); };
+  range.oninput = () => { output.textContent = range.value; state.level = +range.value; hideTip(); paint(); };
   return el('section', {}, el('label', {}, 'Gem seviyesi ', output,
     max > g.maxLevel ? el('span', { className: 'sub', textContent: `  (normalde en fazla ${g.maxLevel})` }) : null), range);
 }
@@ -397,13 +429,16 @@ function drawCard(g) {
     req.length ? field('Gereken özellik', req.join(', ')) : null,
     g.weapon ? field('Silah', g.weapon) : null,
   ].filter(Boolean);
-  const body = el('div', {}, ...effects(g, 1));
+  const state = { level: 1 };
+  const body = el('div');
+  const paint = () => body.replaceChildren(...effects(g, state.level, paint));
+  paint();
   const info = el('div', { className: 'info' }, ...[
     gemHeader(g, starButton(g)),
     tagSection(g),
     dropSection(g),
     extra.length ? el('section', { className: 'grid' }, ...extra) : null,
-    levelSlider(g, body),
+    levelSlider(g, state, paint),
     body,
   ].filter(Boolean));
   const related = ((g.support ? g.skills : g.supports) || []).map(id => byId.get(id)).filter(Boolean);

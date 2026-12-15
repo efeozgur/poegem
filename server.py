@@ -148,27 +148,46 @@ def fold(text):
     return text.replace('İ', 'i').replace('I', 'i').lower().translate(FOLD)
 
 
-def build_corpus():
-    """Gem başına (ad, etiketler, bütün metin) — hepsi katlanmış; Türkçe çeviriler hazırsa onlar da dahil."""
+def attach_turkish():
+    """Her gem'e {cümle kalıbı: Türkçesi} ekler. Kart üzerindeki EN/TR anahtarı ve arama bunu kullanır.
+
+    Kalıptaki sayılar {0}, {1} yer tutucusudur (textkey.py); istemci seviyeye göre kendi doldurur.
+    Sıra translate() ile aynı: elle sözlük (yalnız sayısız satırlar), sonra DeepSeek. Google'a gidilmez.
+    """
     glossary = read_json(GLOSSARY_FILE, {})
     done = ai_translations()
+    for g in gems.values():
+        found = {}
+        for effect in g['effects']:
+            texts = [effect['description']] if effect['description'] else []
+            for part in effect['sets']:
+                texts += [line for rows in part['lines'].values() for line in rows]
+            texts += effect['quality']
+            for text in texts:
+                template = textkey.split(text)[0]
+                turkish = (glossary.get(text) if template == text else None) or done.get(template)
+                if turkish:
+                    found[template] = turkish
+        g['tr'] = found
 
-    def both(text):
-        template, numbers = textkey.split(text)
-        turkish = glossary.get(text) or (textkey.fill(done[template], numbers) if template in done else '')
-        return f'{text} {turkish}'
 
+attach_turkish()
+
+
+def build_corpus():
+    """Gem başına (ad, etiketler, bütün metin) — hepsi katlanmış; Türkçe çeviriler hazırsa onlar da dahil."""
+    done = ai_translations()
     corpus = {}
     for g in gems.values():
         tags = ' '.join(g['tags'] + [done.get(tag, '') for tag in g['tags']])
-        parts = [g['name'], tags]
+        parts = [g['name'], tags, *g['tr'].values()]
         for effect in g['effects']:
             if effect['description']:
-                parts.append(both(effect['description']))
+                parts.append(effect['description'])
             for part in effect['sets']:
                 # Satır kalıpları seviyeye göre değişmez, ilk seviye yeter.
-                parts += [both(line) for line in next(iter(part['lines'].values()), [])]
-            parts += [both(line) for line in effect['quality']]
+                parts += next(iter(part['lines'].values()), [])
+            parts += effect['quality']
         corpus[g['id']] = (fold(g['name']), fold(tags), fold(' '.join(parts)))
     return corpus
 
