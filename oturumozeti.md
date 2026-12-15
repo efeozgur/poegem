@@ -2,7 +2,8 @@
 
 ## Nerede kaldık
 Proje **yayında**: VDS kurulumu yapıldı (kullanıcı onayladı). Kod GitHub'da güncel, yarım kalan commit'siz iş yok.
-Son iş: skill kartında support'ları önerilen sırada gösterme (`fit.py`, commit 6d82add).
+Son iş (16 Aralık): /build'e "Yol çiz" (pasif ağaç yolu), Türkçe node metinleri + "neden" satırı, sadeleşen kartlar ve **eşya önerisi** (commit 93652c8). Hepsi CANLIDA, sunucu güncel, yarım iş yok.
+Yarın ilk iş: canlı /build'i dene (Shadow + 3 trap → Yol çiz → Eşya öner) ve yanlış görünenleri not et. Sonra sıradaki: silah slotu, mobil görünüm, açık noktalar (aşağıda).
 
 ## Sunucu (15 Aralık akşamı salt-okunur kontrol edildi, hepsi sağlam)
 - Adres: https://poe.ozgurapp.com (HTTP 200). IP, kullanıcı ve anahtar yolu bilerek yazılmadı (depo herkese açık).
@@ -49,7 +50,7 @@ PoE temalı ana sayfa, sayfalı Gemler sekmesi, terim açıklamaları, ağaç bi
 - /kurulum ve /build mobil görünümü test edilmedi.
 - Pasif puan (seviye->puan) ve ascendancy puanı (seviye->puan) tabloları YAKLAŞIK (`planner.js` QUEST, ASC_STEPS); oyundaki gerçek görev puanlarıyla karşılaştırılmadı.
 - Planlayıcı kural tablosu (`lineScore`) yalnız Shadow/trap için PoB ile ölçüldü; Witch/Warrior/Ranger/Sorceress için yalnız gözle bakıldı (bazı koşullu ve warcry/channelling notable'ları fazla puan alabiliyor).
-- **16 Aralık, YEREL, henüz canlıda DEĞİL:** /build altında "Eşya önerisi": slot başına (kask, gövde, eldiven, bot, kemer, yüzük, kolye) skill'lere göre 3 prefix + 3 suffix mod, "Ticarette ara" bağlantısı (trade2, gerçek sitede doğrulandı), lig kutusu. Kod: tools/build_items.py, web/items.js, build.js. Silah yok. Yayın için `data/items.json` sunucuya gönderilmeli (update_data --deploy-only) ve tools/translate_all.py ile eklenen 22 çeviri git ile gider.
+- **16 Aralık, CANLIDA (93652c8):** /build altında "Eşya önerisi": slot başına (kask, gövde, eldiven, bot, kemer, yüzük, kolye) skill'lere göre 3 prefix + 3 suffix mod, "Ticarette ara" bağlantısı (trade2, gerçek sitede doğrulandı), lig kutusu. Kod: tools/build_items.py, web/items.js, build.js. Silah yok. `data/items.json` sunucuya scp ile gönderildi (yeni veri için update_data --deploy-only ya da scp + poegems-guncelle). Lig kutusu varsayılanı 'Conquerors of Wraeclast': lig değişince güncelle. Canlıda 'Eşya öner' tarayıcıda denenmedi (yalnız HTTP 200).
 - Kaldırılan support'ların oyunda gerçekten olmadığı veriden çıkarım; birkaç örnek oyunda kontrol edilmeli (Bleed I, Poison I, Armour Break).
 - 18 Lineage gem için poe2db düşüren kaynağı belirtmiyor.
 - Uyumluluk listesinde silah kısıtı hesaba katılmıyor.
