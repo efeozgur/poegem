@@ -135,6 +135,7 @@ def snapshot():
         'lineage': load('lineage.json', {}),
         'noicon': sum(1 for g in gems.values() if not g['icon']),
         'videos': len(load('videos.json', {})),
+        'recommended': sum(1 for g in gems.values() if g.get('recommended')),
     }
 
 
@@ -224,6 +225,7 @@ def report(before, after, old_commits, new_commits):
     print(f'Lineage: {len(before["lineage"])} -> {len(after["lineage"])} gem, kaynağı bilinmeyen {nosrc(before["lineage"])} -> {nosrc(after["lineage"])}')
     print(f'İkonsuz gem: {before["noicon"]} -> {after["noicon"]}')
     print(f'Skill önizleme videosu olan gem: {before["videos"]} -> {after["videos"]}')
+    print(f'Oyunun önerdiği support listesi olan skill: {before["recommended"]} -> {after["recommended"]}')
 
     sys.path.insert(0, str(ROOT / 'tools'))
     import translate_all  # noqa: E402

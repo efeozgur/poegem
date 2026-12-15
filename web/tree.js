@@ -1085,14 +1085,16 @@ function pickerBox(slot) {
     else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: 'Yükleniyor…' })); return; }
     else {
       const have = new Set(Tree.skills[slot].supports);
-      pool = skillGem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id));
+      // Önerilenler üstte (rankSupports, app.js); 40 satırlık kesim sıralamadan sonra yapılır, en uygunlar görünür.
+      pool = rankSupports(skillGem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id)), skillGem);
     }
     const rows = pool.filter(g => !q || foldTr(g.name).includes(q)).slice(0, 40);
     list.replaceChildren(...(rows.length ? rows.map(g => {
       const warn = skillGem?.warn?.[g.id];
       const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
         warn ? el('small', { textContent: `⚠ ${warn} hasarı gerekir`, title: 'Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.' }) : null,
-        g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null);
+        g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null,
+        fitChip(g.id, skillGem));
       row.onclick = () => addGem(g.id, slot);
       return row;
     }) : [el('p', { className: 'hint', textContent: 'Sonuç yok.' })]));
@@ -1101,7 +1103,8 @@ function pickerBox(slot) {
   paint();
   if (slot < 0 || skillGem) queueMicrotask(() => input.focus());
   return el('div', { className: 'pick' }, input,
-    slot < 0 ? el('p', { className: 'sub', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null, list);
+    slot < 0 ? el('p', { className: 'sub', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null,
+    slot >= 0 && skillGem?.fit && Object.keys(skillGem.fit).length ? el('p', { className: 'sub', textContent: FIT_NOTE }) : null, list);
 }
 
 function skillSlot(skill, i) {

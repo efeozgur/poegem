@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import relevance  # noqa: E402
+import fit  # noqa: E402
 import glossary  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
@@ -243,6 +244,9 @@ def find(query):
         ranked.append((rank, name, gem_id))
     return [gem_id for _, _, gem_id in sorted(ranked)]
 
+
+# Skill için support uygunluğu (fit.py): oyunun önerisi ve benzer skill'lerin önerileri. Yüzdeler /api/gem'de tembel hesaplanır.
+FIT = fit.Fit(gems)
 
 # Paylaşılan ağaç linklerinin önizlemesi için (treecode.py).
 TREE = read_json(ROOT / 'data' / 'tree.json', {})
@@ -567,6 +571,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, keywords())
         if url.path == '/api/gem':
             gem = gems.get(query.get('id', [''])[0])
+            if gem and not gem['support'] and FIT.ready and 'fit' not in gem:
+                gem['fit'] = FIT.percent(gem['id'])
             return self.send(200, gem) if gem else self.send(404, {'error': 'bulunamadı'})
         if url.path == '/api/translate':
             text = query.get('q', [''])[0].strip()

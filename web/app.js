@@ -399,38 +399,103 @@ function levelSlider(g, state, paint) {
     max > g.maxLevel ? el('span', { className: 'sub', textContent: `  (normalde en fazla ${g.maxLevel})` }) : null), range);
 }
 
+// Bir skill'in support'larını sıralar: önce oyunun önerdikleri, sonra benzer skill'lerde önerilme yüzdesine göre;
+// uyarılı (soluk) olanlar kendi grubunun sonunda. detail: skill'in /api/gem yanıtı (fit, recommended, warn).
+function rankSupports(list, detail) {
+  const rec = new Set(detail?.recommended || []), fit = detail?.fit || {}, warn = detail?.warn || {};
+  return [...list].sort((a, b) => (rec.has(b.id) - rec.has(a.id)) || (!!warn[a.id] - !!warn[b.id])
+    || ((fit[b.id] ?? 0) - (fit[a.id] ?? 0)) || a.name.localeCompare(b.name));
+}
+
+// Satır sonundaki etiket: oyunun önerdiği support'a ⭐, diğerlerine "%72 önerilir" (benzer skill'lerde oyunun önerme oranı).
+function fitChip(id, detail) {
+  const pct = detail?.fit?.[id];
+  if (pct === undefined) return null;
+  return detail.recommended?.includes(id)
+    ? el('span', { className: 'fitchip rec', textContent: '⭐ Önerilen',
+      title: `Oyunun bu skill için önerdiği support. Benzer skill'lerin %${pct}'sinde de önerilir.` })
+    : el('span', { className: 'fitchip', textContent: `%${pct} önerilir`, title: `Benzer skill'lerin %${pct}'sinde oyun bu support'u önerir.` });
+}
+const FIT_NOTE = 'Sıra: oyunun önerdikleri, sonra benzer skill\'lerin önerilerine göre. DPS hesabı değildir.';
+
 // Sağdaki uyumlu gem listesi: skill için support'lar, support için skill'ler.
-function gemPanel(gems, kindName, warn = {}) {
+// detail verilirse (skill kartı) support'lar önerilir sırasında ve yüzdeleriyle gelir; "A-Z" ile eski sıraya dönülür.
+function gemPanel(gems, kindName, warn = {}, detail = null) {
+  const ranked = Boolean(detail?.fit && Object.keys(detail.fit).length);
+  const recIds = new Set(detail?.recommended || []);
+  let sortMode = 'fit';
+  try { if (localStorage.getItem('poegems.supsort') === 'az') sortMode = 'az'; } catch { /* localStorage kapalı olabilir */ }
+
   const rows = gems.map(g => {
     const note = warn[g.id] && `⚠ ${warn[g.id]} hasarı ${kindName === 'skill' ? 'vermeyen skill' : 'gerekir'}`;
     const row = el('a', { className: note ? 'support weak' : 'support', href: href(g.id) }, icon(g.icon),
       el('span', {}, g.name, dropLine(g), note ? el('small', { textContent: note }) : null),
-      g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null);
+      g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null,
+      fitChip(g.id, detail));
     row.onmouseenter = () => schedulePreview(g.id, row);
     row.onmouseleave = scheduleClose;
     row.onclick = closePreview;
     return row;
   });
-  const list = el('div', { className: 'supports' }, ...rows);
+  const rowOf = new Map(gems.map((g, i) => [g, rows[i]]));
+  const recGems = gems.filter(g => recIds.has(g.id)), otherGems = gems.filter(g => !recIds.has(g.id));
+  const sepRec = el('div', { className: 'sep' }), sepOther = el('div', { className: 'sep', textContent: 'Diğer uyumlu support\'lar' });
+  const list = el('div', { className: 'supports' });
   list.onscroll = closePreview;
+
+  // Satırlar bir kez kurulur; sıralama yalnızca DOM sırasını değiştirir, arama süzgeci olduğu gibi çalışır.
+  const arrange = () => {
+    const byFit = ranked && sortMode === 'fit';
+    const ordered = byFit ? rankSupports(gems, detail) : gems;
+    if (byFit && recGems.length) {
+      list.replaceChildren(sepRec, ...ordered.filter(g => recIds.has(g.id)).map(g => rowOf.get(g)),
+        sepOther, ...ordered.filter(g => !recIds.has(g.id)).map(g => rowOf.get(g)));
+    } else {
+      list.replaceChildren(...ordered.map(g => rowOf.get(g)));
+    }
+  };
+
   const input = el('input', { className: 'box', placeholder: `${kindName[0].toUpperCase() + kindName.slice(1)} ara…`, autocomplete: 'off' });
   const title = el('h2');
   const show = () => {
     const q = input.value.trim().toLowerCase();
     rows.forEach((row, i) => { row.hidden = hidden(gems[i]) || !gems[i].name.toLowerCase().includes(q); });
     title.textContent = `Uyumlu ${kindName} gem'ler (${gems.filter(g => !hidden(g)).length})`;
+    const visible = group => group.filter(g => !rowOf.get(g).hidden).length;
+    sepRec.textContent = `Oyunun önerdikleri (${visible(recGems)})`;
+    sepRec.hidden = !visible(recGems);
+    sepOther.hidden = !visible(otherGems);
     closePreview();
   };
   input.oninput = show;
   // Listedeki tercih değişince arkadaki Gemler sekmesi de güncellensin.
   const toggle = gems.some(g => g.drop) ? lineageButton(() => { show(); drawFilters(); applyFilters(); }) : null;
+
+  const modes = [['fit', 'Önerilen sıra'], ['az', 'A-Z']];
+  const buttons = modes.map(([mode, label]) => {
+    const button = el('button', { className: 'chip', textContent: label });
+    button.onclick = () => {
+      sortMode = mode;
+      try { localStorage.setItem('poegems.supsort', mode); } catch { /* kalıcı olmasa da çalışır */ }
+      paintModes();
+      arrange();
+      show();
+      list.scrollTop = 0;
+    };
+    return button;
+  });
+  const paintModes = () => buttons.forEach((b, i) => b.classList.toggle('on', modes[i][0] === sortMode));
+  paintModes();
+  arrange();
   show();
   return el('aside', { className: 'side' },
     title,
     el('p', { className: 'hint', textContent: 'Üzerine gel: bilgisi açılır. Liste etiket kurallarına göredir; silah kısıtı hesaba katılmaz.' }),
+    ranked ? el('p', { className: 'hint', textContent: FIT_NOTE }) : null,
+    ranked && !recGems.length ? el('p', { className: 'hint', textContent: 'Bu skill için oyun öneri listesi yok; yüzdeler benzer skill\'lerden tahmindir.' }) : null,
     gems.some(g => g.video) ? el('p', { className: 'hint', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null,
     Object.keys(warn).length ? el('p', { className: 'hint', textContent: '⚠ Soluk olanlar: skill kendi başına gereken hasarı vermiyor, bu yüzden support boşa gidebilir. Eşya ya da başka bir support ile çalışabilir. Tahmindir.' }) : null,
-    toggle, input, list);
+    toggle, ranked ? el('div', { className: 'row sortbar' }, ...buttons) : null, input, list);
 }
 
 function starButton(g) {
@@ -470,7 +535,7 @@ function drawCard(g) {
   ].filter(Boolean));
   const related = ((g.support ? g.skills : g.supports) || []).map(id => byId.get(id)).filter(Boolean);
   $('modal').classList.toggle('wide', related.length > 0);
-  $('card').replaceChildren(...[info, related.length ? gemPanel(related, g.support ? 'skill' : 'support', g.warn) : null].filter(Boolean));
+  $('card').replaceChildren(...[info, related.length ? gemPanel(related, g.support ? 'skill' : 'support', g.warn, g.support ? null : g) : null].filter(Boolean));
   $('card').scrollTop = 0;
   info.scrollTop = 0;
 }

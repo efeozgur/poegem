@@ -131,6 +131,7 @@ def main():
 
     scopes, problems, out = Scopes(), [], []
     defs = {}  # gem id -> yetenek tanımları (uyumluluk için)
+    game_of, id_of = {}, {}  # gem id -> oyundaki kimlik, oyundaki kimlik -> gem id (oyunun önerilen support'ları için)
     print(f'{len(gems)} gem işleniyor (ilk çalıştırmada açıklama dosyaları da iner)…')
     for key, gem in gems.items():
         if gem.get('gameId') in removed or D.clean(gem['name']) in absent:
@@ -145,6 +146,8 @@ def main():
         name = D.clean(gem['name'])
         gem_id = f'{key.rsplit("/", 1)[-1]}:{gem.get("variantId", "")}'
         defs[gem_id] = [skills[i] for i in ids if i in skills]
+        game_of[gem_id] = gem.get('gameId') or key
+        id_of[game_of[gem_id]] = gem_id
         out.append({
             'id': gem_id,
             'name': name,
@@ -165,6 +168,11 @@ def main():
             actives = [e for e in defs[g['id']] if not e.get('support')]
             g['supports'] = [sid for sid, effects in supports
                              if any(can_support(s, a) for s in effects for a in actives)]
+            # Oyunun bu skill için önerdiği support'lar (oyunun sırasıyla). Kimlikler PoB'un gameId'siyle birebir
+            # eşleşir; oyundan kaldırılmış ya da skill'in uyumlu listesinde olmayanlar atılır.
+            listed = (repoe.get(game_of[g['id']]) or {}).get('recommended_supports') or []
+            compatible = set(g['supports'])
+            g['recommended'] = [sid for sid in dict.fromkeys(id_of.get(r) for r in listed) if sid in compatible]
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
     print(f'oyundan kaldırıldığı için alınmayan support: {len(skipped)}  ({"; ".join(sorted(skipped))})')

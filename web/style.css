@@ -310,3 +310,14 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 /* Skiller sekmesindeki skill seçicisinde videolu skill'in ▶ işareti satırın sağ ucunda durur */
 .pickrow .vidbadge{position:static;margin-left:auto;flex:none}
 .pick p.sub{margin:6px 0 0}
+
+/* skill kartındaki support listesi: önerilen sıra, ayraçlar ve satır sonu etiketi */
+.support .fitchip{margin-left:auto;flex:none;padding:1px 7px;border:1px solid var(--line);font-size:11px;white-space:nowrap;color:var(--mute)}
+.support .fitchip.rec{border-color:var(--gold);color:var(--gold2)}
+.support.weak .fitchip{opacity:.75}
+.supports .sep{margin:12px 0 2px;padding:3px 6px;border-bottom:1px solid var(--line2);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
+.supports .sep:first-child{margin-top:2px}
+.sortbar{margin:8px 0 0}
+.pickrow .fitchip{margin-left:auto;flex:none;padding:1px 6px;border:1px solid var(--line);font-size:11px;white-space:nowrap;color:var(--mute)}
+.pickrow .fitchip.rec{border-color:var(--gold);color:var(--gold2)}
+.pickrow small + .fitchip{margin-left:8px}
