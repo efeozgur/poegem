@@ -137,7 +137,6 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 #tip.term{max-width:480px;white-space:pre-line;max-height:calc(100vh - 16px);overflow:hidden}
 #tip.term b{display:block;margin-bottom:4px}
 #tree-info .def{margin-top:6px;font-size:12px;opacity:.85}
-#termlist dd.long{white-space:pre-line}
 section>.t:not(.tag),section>.tx{display:block}
 .seo{max-width:900px;margin:0 auto;padding:16px 18px}
 .seo ul{margin:6px 0 12px;padding-left:20px}
@@ -147,9 +146,49 @@ section>.t:not(.tag),section>.tx{display:block}
 .stat{color:var(--stat);text-align:center;padding:2px}
 
 /* sözlük */
-#termlist dl{margin:0}
-#termlist dt{margin-top:10px;color:var(--gold2);font-family:var(--serif)}
-#termlist dd{margin:0}
+.gloss-sub{margin:-8px 0 18px;text-align:center;color:var(--mute);font-size:13px;letter-spacing:.5px}
+#termsearch{padding:14px 18px;font-size:17px;border-color:var(--gold);box-shadow:0 0 0 3px #000,0 0 0 4px var(--line)}
+#gloss-chips{margin-top:18px}
+#gloss-chips .chip small{margin-left:7px;opacity:.65;font-size:11px}
+#gloss-chips .chip:disabled{opacity:.35;cursor:default}
+.gloss-tools{justify-content:space-between;margin:2px 0 8px}
+.letters{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 16px}
+.letters button{min-width:27px;padding:2px 0;background:none;border:1px solid var(--line2);color:var(--text);font-size:12px}
+.letters button:hover:not(:disabled){border-color:var(--gold)}
+.letters button.on{background:var(--gold);border-color:var(--gold2);color:#140f06}
+.letters button:disabled{opacity:.28;cursor:default}
+.termgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.termcard{display:flex;flex-direction:column;gap:5px;padding:12px 14px 10px;color:inherit;text-decoration:none;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-left:3px solid var(--dot,var(--line))}
+.termcard:hover{border-color:var(--gold);border-left-color:var(--dot,var(--gold));transform:translateY(-1px)}
+.termcard h3{margin:0;font-size:18px;color:var(--gold2);letter-spacing:.4px}
+.termcard p{margin:0;font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.termcard footer{display:flex;justify-content:space-between;gap:8px;margin:auto 0 0;padding:6px 0 0;border:0;text-align:left;font-size:12px;color:var(--mute)}
+.gloss-more{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 0}
+.gloss-more .chip{padding:8px 18px;font-size:14px}
+
+/* tek terim */
+#termpage{max-width:860px;margin:0 auto}
+.crumbs{margin:2px 0 14px;font-size:13px;color:var(--mute)}
+.crumbs a{color:var(--gold)}
+#termpage h1{margin:0 0 10px;font-size:36px;color:var(--gold2);letter-spacing:1px}
+#termpage h2{margin:0 0 10px;text-align:left;font-size:15px;letter-spacing:2px;text-transform:uppercase}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border:1px solid var(--line);font-size:13px;color:var(--text)}
+.badge:not(.plain)::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dot,var(--gold))}
+.badge.plain{color:var(--mute);border-color:var(--line2)}
+.termdef{padding:18px 20px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);box-shadow:inset 0 0 0 1px #000,0 8px 24px #0008}
+.termdef p{margin:0 0 12px;white-space:pre-line;font-size:16px;line-height:1.65}
+.termdef p.lead{padding-left:14px;border-left:3px solid var(--gold);font-size:18px;color:#fff}
+.termdef details{margin-top:6px;border-top:1px solid var(--line2);padding-top:10px}
+.termdef summary{cursor:pointer;color:var(--mute);font-size:13px}
+.termdef details p{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.termrel{margin-top:26px}
+.termrel .row a.chip{color:var(--text);text-decoration:none;font-size:14px;padding:4px 14px}
+.termrel .row a.chip:hover{color:var(--gold2)}
+@media (max-width:720px){
+  #termpage h1{font-size:28px}
+  .termdef{padding:14px}
+}
 
 #tip{position:fixed;display:none;max-width:380px;background:#efe6d0;color:#1a140a;border:1px solid var(--gold);padding:9px 12px;font-size:14px;box-shadow:0 8px 28px #000c;pointer-events:none;z-index:9}
 #tip small{display:block;margin-top:4px;color:#7a6c4f;font-size:11px}
@@ -196,4 +235,11 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
   .treemain{display:block;height:auto}#tree-view{height:65vh}#tree-side{margin-top:10px;max-height:60vh}
   .features{grid-template-columns:1fr}#classes{grid-template-columns:repeat(2,1fr)}#hero h1{font-size:36px}
   nav{padding:0 10px;overflow-x:auto}nav a{padding:6px 8px}nav a.brand{font-size:16px}
+}
+
+/* dar ekranda üst menü taşmasın */
+@media (max-width:480px){
+  nav{padding:0 10px;gap:0}
+  nav a{padding:6px 9px;letter-spacing:.5px}
+  nav a.brand{font-size:18px;letter-spacing:2px}
 }

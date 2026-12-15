@@ -506,29 +506,163 @@ preview.onmouseleave = scheduleClose;
 addEventListener('scroll', closePreview, { passive: true });
 
 /* ---- sözlük ---- */
-let terms = [];
-function drawTerms() {
-  const q = $('termsearch').value.trim().toLocaleLowerCase('tr');
-  const groups = new Map();
-  terms.filter(([, name, text]) => `${name} ${text}`.toLocaleLowerCase('tr').includes(q) || name.toLowerCase().includes(q))
-    .forEach(([group, name, text]) => {
-      if (!groups.has(group)) groups.set(group, []);
-      groups.get(group).push(el('dt', { textContent: name }), el('dd', { textContent: text }));
-    });
-  // Oyun içi açıklamalar çok olduğundan yalnız aramada ve sınırlı sayıda gösterilir.
-  const found = q.length < 2 ? [] : keywords
-    .filter(k => k.term.toLowerCase().includes(q) || k.names.some(n => n.toLowerCase().includes(q))
-      || (k.tr || '').toLocaleLowerCase('tr').includes(q))
-    .sort((a, b) => b.term.toLowerCase().startsWith(q) - a.term.toLowerCase().startsWith(q));
-  if (found.length) {
-    const shown = found.slice(0, 30);
-    groups.set(`Oyun içi açıklamalar (${shown.length}/${found.length})`, shown.flatMap(k =>
-      [el('dt', { textContent: k.term }), el('dd', { className: 'long', textContent: k.tr || k.text })]));
-  }
-  $('termlist').replaceChildren(...[...groups].flatMap(([group, items]) =>
-    [el('h3', { textContent: group }), el('dl', {}, ...items)]));
+// Liste /api/terms'ten gelir (ilk açılışta bir kez); terim ayrıntısı /api/term ile.
+const GROUP_DOT = {
+  'Savunma ve kaynaklar': '#4f9f5a', 'Hasar': '#b4503f', 'Durum etkileri': '#d2a24a', 'Skill davranışları': '#4f7fc5',
+  'Birikimler': '#9a6fc5', "Gem'ler": '#cfc8b8', 'Gem açıklamalarında': '#5f9fae', 'Oyun içeriği': '#7b6d52',
+};
+const CORE_GROUPS = ['Durum etkileri', 'Hasar', 'Savunma ve kaynaklar', 'Skill davranışları', 'Birikimler', "Gem'ler"];
+const GLOSS_CHIPS = [['', 'Hepsi'], ['core', 'Temel kavramlar'], ...CORE_GROUPS.map(g => [g, g]),
+  ['Gem açıklamalarında', 'Gem açıklamalarında'], ['Oyun içeriği', 'Oyun içeriği']];
+const GLOSS_PAGE = 60;
+const gloss = { list: null, bySlug: new Map(), loading: null, q: '', group: '', sort: 'rank', letter: '', shown: GLOSS_PAGE, scroll: 0 };
+
+// Büyük/küçük harf ve Türkçe karakter farkını yok sayar (sunucudaki fold() ile aynı): "Işık" = "ısık" = "isik".
+const foldTr = text => text.replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase()
+  .replace(/[çğıöşüâîû]/g, c => 'cgiosuaiu'['çğıöşüâîû'.indexOf(c)]);
+
+function loadGlossary() {
+  gloss.loading ??= fetch('/api/terms').then(r => r.json()).then(list => {
+    for (const t of list) {
+      t.nameKey = foldTr(t.term);
+      t.aliasKey = foldTr(t.aliases.join(' '));
+      t.textKey = foldTr(`${t.short} ${t.tr}`);
+      t.letter = /[a-z]/.test(t.nameKey[0]) ? t.nameKey[0].toUpperCase() : '#';
+    }
+    gloss.list = list;
+    gloss.bySlug = new Map(list.map(t => [t.slug, t]));
+  }).catch(error => { gloss.loading = null; throw error; });
+  return gloss.loading;
 }
-$('termsearch').oninput = drawTerms;
+
+const inGroup = (t, group) => !group || (group === 'core' ? t.core : t.group === group);
+const dotOf = t => GROUP_DOT[t.group] || '#7b6d52';
+
+// Aramaya uyanlar ve alaka puanı: ad ile başlıyor 0, ad içinde 1, takma ad 2, açıklama 3. Her sözcük bir yerde geçmeli.
+function glossRows() {
+  const words = foldTr(gloss.q.trim()).split(/\s+/).filter(Boolean), q = words.join(' ');
+  const rows = [];
+  for (const t of gloss.list) {
+    if (words.length && !words.every(w => t.nameKey.includes(w) || t.aliasKey.includes(w) || t.textKey.includes(w))) continue;
+    rows.push([!q ? 0 : t.nameKey.startsWith(q) ? 0 : t.nameKey.includes(q) ? 1 : t.aliasKey.includes(q) ? 2 : 3, t]);
+  }
+  return rows;
+}
+
+const termCard = t => el('a', { className: 'termcard', href: '/sozluk/' + t.slug, style: `--dot:${dotOf(t)}` },
+  el('h3', { textContent: t.term }),
+  el('small', { className: 'sub', textContent: t.group }),
+  el('p', { textContent: t.short }),
+  el('footer', {},
+    el('span', { textContent: t.gems ? `${t.gems} gem'de geçer` : t.core ? 'Temel kavram' : '' }),
+    t.aliases.length ? el('span', { textContent: t.aliases.slice(0, 2).join(', '), title: 'Diğer yazılışlar: ' + t.aliases.join(', ') }) : null));
+
+function drawGlossary() {
+  const base = glossRows();
+  const chips = GLOSS_CHIPS.map(([value, label]) => {
+    const n = base.filter(([, t]) => inGroup(t, value)).length;
+    const chipNode = el('button', { className: 'chip' + (gloss.group === value ? ' on' : ''), disabled: !n && gloss.group !== value },
+      label, el('small', { textContent: String(n) }));
+    chipNode.onclick = () => { gloss.group = value; gloss.letter = ''; gloss.shown = GLOSS_PAGE; drawGlossary(); };
+    return chipNode;
+  });
+  $('gloss-chips').replaceChildren(...chips);
+
+  const grouped = base.filter(([, t]) => inGroup(t, gloss.group));
+  const letters = new Map();
+  grouped.forEach(([, t]) => letters.set(t.letter, (letters.get(t.letter) || 0) + 1));
+  $('gloss-letters').replaceChildren(...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'].map(letter => {
+    const button = el('button', { className: gloss.letter === letter ? 'on' : '', textContent: letter, disabled: !letters.has(letter) });
+    button.onclick = () => { gloss.letter = gloss.letter === letter ? '' : letter; gloss.shown = GLOSS_PAGE; drawGlossary(); };
+    return button;
+  }));
+
+  const rows = grouped.filter(([, t]) => !gloss.letter || t.letter === gloss.letter);
+  const compare = {
+    rank: (a, b) => a.rank - b.rank,
+    az: (a, b) => a.nameKey.localeCompare(b.nameKey),
+    used: (a, b) => b.gems - a.gems || a.rank - b.rank,
+  }[gloss.sort];
+  rows.sort((a, b) => a[0] - b[0] || compare(a[1], b[1]));
+
+  const used = gloss.list.filter(t => t.gems).length;
+  $('gloss-sub').textContent = `${gloss.list.length} terim · ${used} tanesi gem açıklamalarında geçiyor`;
+  $('gloss-count').textContent = rows.length === gloss.list.length ? '' : `${rows.length} terim`;
+  $('termgrid').className = rows.length ? 'termgrid' : '';
+  $('termgrid').replaceChildren(...(rows.length
+    ? rows.slice(0, gloss.shown).map(([, t]) => termCard(t))
+    : [el('p', { className: 'hint', textContent: 'Sonuç yok. Başka bir sözcük dene ya da süzgeçleri temizle.' })]));
+  const left = rows.length - gloss.shown;
+  $('gloss-more').hidden = left <= 0;
+  $('gloss-more').textContent = `Daha fazla göster (${left} terim daha)`;
+}
+
+$('termsearch').oninput = () => { gloss.q = $('termsearch').value; gloss.letter = ''; gloss.shown = GLOSS_PAGE; drawGlossary(); };
+$('gloss-sort').onchange = () => { gloss.sort = $('gloss-sort').value; gloss.shown = GLOSS_PAGE; drawGlossary(); };
+$('gloss-more').onclick = () => { gloss.shown += GLOSS_PAGE; drawGlossary(); };
+
+// Tek terimin sayfası: Türkçe anlatım, İngilizce özgün metin, ilişkili terimler, kullanan gem'ler.
+function drawTermPage(t) {
+  document.title = `${t.term} nedir? · PoeGems Sözlük`;
+  const related = t.related.map(slug => gloss.bySlug.get(slug)).filter(Boolean);
+  const english = el('div'), gemsBox = el('div');
+  const badge = (text, extra = {}) => el('span', { className: 'badge', textContent: text, ...extra });
+  $('termpage').replaceChildren(
+    el('div', { className: 'crumbs' }, el('a', { href: '/sozluk', textContent: 'Sözlük' }), ' › ', t.group, ' › ', t.term),
+    el('h1', { textContent: t.term }),
+    el('div', { className: 'badges' },
+      badge(t.group, { style: `--dot:${dotOf(t)}` }),
+      t.gems ? badge(`${t.gems} gem'de geçer`, { className: 'badge plain' }) : null,
+      ...t.aliases.map(alias => badge(alias, { className: 'badge plain', title: 'Diğer yazılış' }))),
+    el('div', { className: 'termdef' },
+      t.short && t.short !== t.tr ? el('p', { className: 'lead', textContent: t.short }) : null,
+      el('p', { textContent: t.tr || t.short }),
+      english),
+    related.length ? el('div', { className: 'termrel' }, el('h2', { textContent: 'İlişkili terimler' }),
+      el('div', { className: 'row' }, ...related.map(r => el('a', { className: 'chip', href: '/sozluk/' + r.slug, textContent: r.term })))) : null,
+    t.gems ? el('div', { className: 'termrel' }, el('h2', { textContent: `Bu terimi kullanan gem'ler (${t.gems})` }), gemsBox) : null);
+  fetch('/api/term?slug=' + encodeURIComponent(t.slug)).then(r => r.json()).then(data => {
+    if (currentRoute() !== 'sozluk/' + t.slug) return; // bu arada başka sayfaya geçildi
+    if (data.text) {
+      english.replaceChildren(el('details', { className: 'en' },
+        el('summary', { textContent: 'Oyundaki İngilizce açıklama' }), el('p', { lang: 'en', textContent: data.text })));
+    }
+    const found = data.gems.map(id => byId.get(id)).filter(Boolean);
+    if (!found.length) return;
+    const all = el('button', { className: 'chip', textContent: `Gemler sayfasında "${t.term}" ara →` });
+    all.onclick = () => { findText(t.term); drawFilters(); navigate('/gemler'); };
+    gemsBox.replaceChildren(el('div', { className: 'gallery' }, ...found.slice(0, 48).map(tile)),
+      el('div', { className: 'gloss-more' }, found.length > 48 ? el('p', { className: 'sub', textContent: `İlk 48 gem gösteriliyor.` }) : null, all));
+  }).catch(() => {});
+}
+
+// /sozluk (liste) ya da /sozluk/<terim> (tek terim)
+async function openGlossary(slug) {
+  try {
+    await loadGlossary();
+  } catch {
+    $('termgrid').replaceChildren(el('p', { className: 'hint', textContent: 'Sözlük yüklenemedi, sayfayı yenile.' }));
+    return;
+  }
+  if (slug ? currentRoute() !== 'sozluk/' + slug : currentRoute() !== 'sozluk') return; // bu arada başka sayfaya geçildi
+  const term = slug && gloss.bySlug.get(slug);
+  const fromTerm = !$('termpage').hidden;
+  if (!$('termlist-view').hidden && slug) gloss.scroll = scrollY; // listeye dönünce yerine gelinsin
+  $('termlist-view').hidden = Boolean(slug);
+  $('termpage').hidden = !slug;
+  if (!slug) {
+    document.title = TITLES.terms;
+    drawGlossary();
+    if (fromTerm) requestAnimationFrame(() => scrollTo(0, gloss.scroll));
+  } else if (term) {
+    drawTermPage(term);
+    scrollTo(0, 0);
+  } else {
+    document.title = 'Terim bulunamadı · PoeGems';
+    $('termpage').replaceChildren(el('h1', { textContent: 'Terim bulunamadı' }),
+      el('p', {}, 'Bu adreste bir sözlük terimi yok. ', el('a', { href: '/sozluk', textContent: 'Sözlüğe dön' }), '.'));
+  }
+}
 
 /* ---- ana sayfa: sınıf kartları ---- */
 const CLASSES = ['Witch', 'Ranger', 'Duelist', 'Shadow', 'Warrior', 'Sorceress', 'Huntress', 'Mercenary', 'Monk', 'Druid'];
@@ -562,7 +696,7 @@ document.addEventListener('click', e => {
   const link = e.target.closest?.('a[href]');
   if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target) return;
   const url = new URL(link.href, location.href);
-  if (url.origin !== location.origin || !(PAGE_PATHS.has(url.pathname) || url.pathname.startsWith('/gem/'))) return;
+  if (url.origin !== location.origin || !(PAGE_PATHS.has(url.pathname) || /^\/(gem|sozluk)\//.test(url.pathname))) return;
   e.preventDefault();
   navigate(url.pathname);
 });
@@ -602,10 +736,12 @@ async function render() {
     const wasOpen = modal.open;
     if (wasOpen) modal.close();
     document.body.classList.remove('modal');
-    showView(VIEWS[route] || 'home');
+    const [head, rest] = route.split('/');
+    showView(VIEWS[head] || 'home');
     document.title = TITLES[view];
     if (view === 'tree') openTree();
     if (view === 'home') drawShelves();
+    if (view === 'terms') openGlossary(rest);
     return;
   }
   // Yeni geçmiş girişinde state boştur; geri/ileri ile dönüldüğünde kayıtlı gelir.
@@ -718,13 +854,11 @@ document.addEventListener('scroll', hideTip, { passive: true, capture: true });
 history.scrollRestoration = 'manual';
 // İlk çizimden önce sonraki betikler (tree.js) de yüklenmiş olmalı.
 const scriptsReady = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
-Promise.all([...['/api/index', '/terimler.json', '/api/keywords'].map(url => fetch(url).then(r => r.json())), scriptsReady]).then(([gems, list, words]) => {
+Promise.all([...['/api/index', '/api/keywords'].map(url => fetch(url).then(r => r.json())), scriptsReady]).then(([gems, words]) => {
   setKeywords(words);
   index = gems;
   byId = new Map(gems.map(g => [g.id, g]));
   bySlug = new Map(gems.map(g => [g.slug, g]));
-  terms = list;
-  drawTerms();
   $('gem-total').textContent = `${gems.length} gem →`;
   drawFilters();
   applyFilters();

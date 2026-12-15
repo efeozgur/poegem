@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import relevance  # noqa: E402
+import glossary  # noqa: E402
 import slugs  # noqa: E402
 import textkey  # noqa: E402
 
@@ -233,13 +234,23 @@ def find(query):
     return [gem_id for _, _, gem_id in sorted(ranked)]
 
 
+# Sözlük: oyun terimleri + temel kavramlar + hangi gem'lerde geçtikleri (glossary.py).
+GLOSSARY = glossary.build(keywords(), read_json(ROOT / 'web' / 'terimler.json', []), gems)
+TERMS = GLOSSARY['terms']
+TERM_BY_SLUG = {t['slug']: t for t in TERMS}
+# Listeye İngilizce ham metin konmaz (yük küçük kalsın); terim açılınca /api/term ile gelir.
+TERMS_BODY = json.dumps([{k: v for k, v in t.items() if k != 'text'} for t in TERMS],
+                        ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+TERMS_ETAG = '"' + hashlib.md5(TERMS_BODY).hexdigest() + '"'
+
 HOME_TITLE = 'PoeGems · Path of Exile 2 Türkçe Gem ve Pasif Ağaç Rehberi'
 PAGES = {
     '/': (HOME_TITLE, "Path of Exile 2 için Türkçe gem, support ve pasif ağaç rehberi: seviye değerleri, "
                       "uyumlu support'lar, Lineage gem'lerin düştüğü yerler, build planlama."),
     '/gemler': ('Gemler · PoeGems', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
     '/agac': ('Pasif Ağaç · PoeGems', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
-    '/sozluk': ('Sözlük · PoeGems', 'Path of Exile 2 oyun terimlerinin kısa Türkçe anlatımı.'),
+    '/sozluk': ('Sözlük · PoeGems', f'Path of Exile 2 sözlüğü: {len(TERMS)} oyun teriminin Türkçe anlatımı, '
+                                    'hangi gem\'lerde geçtikleri ve ilişkili terimler.'),
 }
 NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · '
              '<a href="/sozluk">Sözlük</a></p>')
@@ -327,12 +338,35 @@ def gem_page(gem, base):
     return gem['name'] + ' · PoeGems', summary, ''.join(parts), image
 
 
+def term_page(term, base):
+    """(başlık, açıklama, içerik) — sözlük girdisi için arama motorunun okuyacağı sayfa."""
+    e = html.escape
+    parts = ['<article id="seo" class="seo"><h1>' + e(term['term']) + '</h1>',
+             '<p class="sub">' + e(term['group']) + '</p>']
+    if term['tr']:
+        parts.append('<p lang="tr">' + e(term['tr']).replace('\n', '<br>') + '</p>')
+    if term['text']:
+        parts.append('<p lang="en">' + e(term['text']).replace('\n', '<br>') + '</p>')
+    related = [TERM_BY_SLUG[s] for s in term['related']]
+    if related:
+        parts.append('<h2>İlişkili terimler</h2><ul>' + ''.join(
+            '<li><a href="/sozluk/' + r['slug'] + '">' + e(r['term']) + '</a></li>' for r in related) + '</ul>')
+    used = GLOSSARY['usage'].get(term['slug'], [])[:20]
+    if used:
+        parts.append('<h2>Bu terimi kullanan gem\'ler</h2><ul>' + ''.join(
+            '<li><a href="/gem/' + gems[i]['slug'] + '">' + e(gems[i]['name']) + '</a></li>' for i in used) + '</ul>')
+    parts += [NAV_LINKS, '</article>']
+    title = term['term'] + ' nedir? · PoeGems Sözlük'
+    return title, short(term['short'] or term['tr'] or term['text']), ''.join(parts)
+
+
 def sitemap(base):
     try:
         day = datetime.date.fromtimestamp((ROOT / 'data' / 'gems.json').stat().st_mtime).isoformat()
     except OSError:
         day = datetime.date.today().isoformat()
-    paths = list(PAGES) + ['/gem/' + g['slug'] for g in sorted(gems.values(), key=lambda g: g['slug'])]
+    paths = (list(PAGES) + ['/gem/' + g['slug'] for g in sorted(gems.values(), key=lambda g: g['slug'])]
+             + ['/sozluk/' + t['slug'] for t in sorted(TERMS, key=lambda t: t['slug'])])
     rows = ''.join(f'<url><loc>{html.escape(base + p)}</loc><lastmod>{day}</lastmod></url>' for p in paths)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
             + rows + '</urlset>')
@@ -394,6 +428,14 @@ class Handler(BaseHTTPRequestHandler):
         if path in PAGES:
             title, description = PAGES[path]
             seo = simple_seo(title, description)
+        elif path.startswith('/sozluk/'):
+            term = TERM_BY_SLUG.get(path[len('/sozluk/'):])
+            if term:
+                title, description, seo = term_page(term, base)
+            else:
+                status, noindex = 404, True
+                title, description = 'Terim bulunamadı · PoeGems', 'Bu adreste bir sözlük terimi yok.'
+                seo = simple_seo(title, description)
         else:
             gem = gems.get(SLUGS.get(path[len('/gem/'):]))
             if gem:
@@ -421,8 +463,15 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
         path = url.path if url.path == '/' else url.path.rstrip('/')
-        if path in PAGES or path.startswith('/gem/'):
+        if path in PAGES or path.startswith('/gem/') or path.startswith('/sozluk/'):
             return self.page(path)
+        if path == '/api/terms':
+            return self.send(200, TERMS_BODY, 'application/json', TERMS_ETAG)
+        if path == '/api/term':
+            term = TERM_BY_SLUG.get(query.get('slug', [''])[0])
+            if not term:
+                return self.send(404, {'error': 'terim yok'})
+            return self.send(200, {'text': term['text'], 'gems': GLOSSARY['usage'][term['slug']]})
         if path == '/robots.txt':
             rules = ['User-agent: *', 'Disallow: /api/', '', 'Sitemap: ' + self.base_url() + '/sitemap.xml', '']
             return self.text('\n'.join(rules), 'text/plain')
