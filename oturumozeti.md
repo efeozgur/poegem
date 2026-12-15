@@ -34,11 +34,15 @@ Son iş: skill kartında support'ları önerilen sırada gösterme (`fit.py`, co
 - Uyumlu skill listesinde ve Skiller seçicisinde ▶ işareti (15:00, 15:05)
 - Skill kartında support'lar önerilen sırada: ⭐ oyunun önerisi + benzer skill'lerde % önerilir (16:01)
 - Akşam, yayın kontrolü sonrası: gem ikonları yerelden sunuluyor (`data/icons/game/`, 912 dosya, 4 MB; `build_icons.py` indirir), `/api/keywords` ETag/304 ile önbelleğe alındı, altbilgiye poe2db kaynağı eklendi. Hepsi sunucuya gönderildi, canlıda doğrulandı.
+- Gemler sekmesine "Etkiye göre" hızlı arama düğmeleri (19 düğme, mevcut /api/find'ı kullanır).
+- Yeni **/kurulum** sayfası (`web/kurulum.js`): ağaç olmadan skill + seviye + support seç, "⭐ Önerilenleri ekle" (oyunun önerdiği ilk 5), taban Spirit toplamı, ⚠ uyarılar, kendi kısa paylaşım kodu/linki (`/kurulum?k=`, noindex), her skill'de "Açıklama" paneli (oyunun kendi metinleri + TR; DPS hesabı yok). Canlıda.
 
 ## Daha önceki oturumdan (özet)
 PoE temalı ana sayfa, sayfalı Gemler sekmesi, terim açıklamaları, ağaç bilgi kutusu ve Genel özet sekmesi, support uyumlu skill listesi, `relevance.py` uyarıları, kaldırılmış support'ların çıkarılması, Lineage gem'ler (kimden düşer, gereken seviye), ikonlar.
 
 ## Doğrulanmamış ya da açık noktalar
+- Kullanıcı kurulum listesinde bazı gem resimlerinin gelmediğini söyledi; yerelde yeniden üretilemedi (1158 ikonun hepsi geliyor). Hangi gem'ler olduğu sorulacak.
+- /kurulum mobil görünümü test edilmedi.
 - Kaldırılan support'ların oyunda gerçekten olmadığı veriden çıkarım; birkaç örnek oyunda kontrol edilmeli (Bleed I, Poison I, Armour Break).
 - 18 Lineage gem için poe2db düşüren kaynağı belirtmiyor.
 - Uyumluluk listesinde silah kısıtı hesaba katılmıyor.
@@ -49,4 +53,4 @@ PoE temalı ana sayfa, sayfalı Gemler sekmesi, terim açıklamaları, ağaç bi
 - Sıfırdan klonlayıp çalıştırma denenmedi.
 
 ## Fikir listesi (henüz yapılmadı)
-Gem kurulumu planlayıcı, mod arama, etkiye göre gem arama, unique eşya listesi.
+Mod arama, etkiye göre gem arama, unique eşya listesi.
