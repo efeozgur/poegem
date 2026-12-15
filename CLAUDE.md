@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+PoeGems: a local, Turkish-language Path of Exile 2 gem / support / passive-tree guide. Pure Python 3.11+ standard library on the backend (no packages, no tests, no linter) and a vanilla JS frontend with no build step. Code comments, UI text and docs are in Turkish; match that.
+
+## Commands
+
+Run scripts with `python -I` (isolated mode, as the project does) from the repo root.
+
+- Start everything (Windows): `Baslat.bat` — builds any missing `data/*.json` then runs the server.
+- Server only: `python -I server.py` (serves `http://127.0.0.1:8765`; `--no-browser` skips opening a tab).
+- Data build scripts (all write into git-ignored `data/`): `tools/build_data.py` (gems.json), `build_tree.py` (tree.json + tree images), `build_keywords.py`, `build_lineage.py`, `build_icons.py`.
+- Translate game text with DeepSeek: `python -I tools/translate_all.py [--sample 20]` (needs `deepseek.key` file or `DEEPSEEK_API_KEY`; resumes where it left off).
+- `tools/make_thumbs.py` regenerates `web/art/` thumbnails from the tree images; the only script needing a dependency (Pillow).
+
+## Architecture
+
+**Data pipeline → `data/` → server → static web UI.** Everything in `data/` is generated and git-ignored, except `data/ai_translations.json` (paid translations, committed). Upstream sources are pinned by commit hash constants (`COMMIT` in `build_data.py` for PathOfBuilding-PoE2, `build_tree.py` for GGG's skilltree export); bump the constant and re-run to update for a new game patch. Raw downloads are cached under `data/raw/`.
+
+- `tools/luadata.py` parses PoB's Lua data files as data only, without executing anything. `describe.py` ports PoB's StatDescriber (stat ids → English sentences) and `compat.py` ports PoB's support-vs-skill compatibility rules (postfix skill-type expressions). Weapon restrictions and support-added skill types are intentionally not modelled.
+- `relevance.py` (used by the server at startup) heuristically flags support/skill pairs that are compatible but likely useless (e.g. a Cold-only support on a non-Cold skill). Results go into each gem's `warn` map, in both directions.
+- `server.py` is a single `BaseHTTPRequestHandler`. At import time it loads `gems.json` and enriches it in memory (reverse `skills` list on supports, `drop` info from lineage.json, icon fallbacks from icons.json, `warn`). Static files are served via an explicit whitelist dict `STATIC`, so a new web asset or route must be registered there. It binds only to 127.0.0.1 and rejects unexpected `Host` headers (DNS-rebinding guard); keep both properties.
+- Translation fallback chain in `server.py:translate`: `sozluk.json` (manual glossary, exact-text match, highest priority) → `data/ai_translations.json` (DeepSeek) → Google Translate with cache in `data/translations.json`. AI translations are keyed on text with numbers replaced by `{0}`, `{1}` placeholders (`textkey.py`), so one translation covers every gem level; `textkey.valid` checks placeholders survived. The AI file is re-read when its mtime changes, so no restart is needed while translating.
+- `web/app.js` (gem browser) and `web/tree.js` (passive tree planner, canvas-based) are separate scripts loaded by `web/index.html`; `web/terimler.json` holds term explanations for the UI.
+
+## Notes
+
+- Never commit `deepseek.key` / `.env` (ignored). The server is local-only by design; README warns against exposing it to the internet.
+- Game text and art belong to Grinding Gear Games; keep the attribution in README.md.
