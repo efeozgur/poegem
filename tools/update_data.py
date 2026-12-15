@@ -51,8 +51,8 @@ REPOS = {
     'pob': ('PathOfBuildingCommunity/PathOfBuilding-PoE2', ROOT / 'tools' / 'build_data.py'),
     'tree': ('grindinggear/poe2-skilltree-export', ROOT / 'tools' / 'build_tree.py'),
 }
-STEPS = ['build_data', 'build_tree', 'build_keywords', 'build_lineage', 'build_icons']
-BACKUP_FILES = ['gems.json', 'tree.json', 'keywords.json', 'lineage.json', 'icons.json']
+STEPS = ['build_data', 'build_tree', 'build_keywords', 'build_lineage', 'build_icons', 'build_videos']
+BACKUP_FILES = ['gems.json', 'tree.json', 'keywords.json', 'lineage.json', 'icons.json', 'videos.json']
 KEEP_BACKUPS = 3
 COMMIT_LINE = re.compile(r"^COMMIT = '[0-9a-f]{40}'[^\r\n]*", re.M)
 SHA = re.compile(r'[0-9a-f]{40}')
@@ -134,6 +134,7 @@ def snapshot():
         'keywords': len(load('keywords.json', [])),
         'lineage': load('lineage.json', {}),
         'noicon': sum(1 for g in gems.values() if not g['icon']),
+        'videos': len(load('videos.json', {})),
     }
 
 
@@ -222,6 +223,7 @@ def report(before, after, old_commits, new_commits):
     nosrc = lambda lin: sum(1 for v in lin.values() if not v.get('from'))  # noqa: E731
     print(f'Lineage: {len(before["lineage"])} -> {len(after["lineage"])} gem, kaynağı bilinmeyen {nosrc(before["lineage"])} -> {nosrc(after["lineage"])}')
     print(f'İkonsuz gem: {before["noicon"]} -> {after["noicon"]}')
+    print(f'Skill önizleme videosu olan gem: {before["videos"]} -> {after["videos"]}')
 
     sys.path.insert(0, str(ROOT / 'tools'))
     import translate_all  # noqa: E402
@@ -332,9 +334,16 @@ def deploy():
     # ai_translations.json bilerek yok: git ile gider.
     files = [f for f in [f'data/{n}' for n in BACKUP_FILES] + ['data/icons', 'data/tree'] if (ROOT / f).exists()]
     ssh = ['ssh', '-o', 'BatchMode=yes'] + (['-i', key] if key else []) + [target]
-    script = (f'tar -xf - -C {shlex.quote(remote)} && chown -R poegems:poegems {shlex.quote(remote)}/data'
-              f' && {command}')
-    print(f'\nSunucuya gönderiliyor: {target}:{remote}  ({len(files)} öğe)')
+    # Videolar büyük (yüzlerce MB) ve nadiren değişir: yalnız sunucuda olmayanlar gönderilir.
+    local_videos = sorted(f.name for f in (DATA / 'videos').glob('*.webm'))
+    listing = subprocess.run(ssh + [f'ls {shlex.quote(remote)}/data/videos 2>/dev/null; true'], capture_output=True, text=True)
+    present = set(listing.stdout.split())
+    new_videos = [f'data/videos/{name}' for name in local_videos if name not in present]
+    size = sum((ROOT / f).stat().st_size for f in new_videos) / 1048576
+    script = (f'mkdir -p {shlex.quote(remote)}/data/videos && tar -xf - -C {shlex.quote(remote)}'
+              f' && chown -R poegems:poegems {shlex.quote(remote)}/data && {command}')
+    print(f'\nSunucuya gönderiliyor: {target}:{remote}  ({len(files)} öğe + {len(new_videos)} yeni video, {size:.0f} MB)')
+    files += new_videos
     tar = subprocess.Popen(['tar', '-cf', '-', '-C', str(ROOT), *files], stdout=subprocess.PIPE)
     result = subprocess.run(ssh + [script], stdin=tar.stdout)
     tar.stdout.close()

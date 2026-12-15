@@ -5,6 +5,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import sys
 import threading
 import urllib.parse
@@ -98,6 +99,13 @@ SLUGS = {}  # slug -> gem id
 for gem_id, slug in slugs.assign(gems.values()).items():
     SLUGS[slug] = gem_id
     gems[gem_id]['slug'] = slug
+# Oyun içi skill önizleme videosu (tools/build_videos.py); yalnız dosyası gerçekten inmiş olanlar.
+VIDEO_DIR = ROOT / 'data' / 'videos'
+VIDEO_NAME = re.compile(r'[a-z0-9-]+\.webm')
+for base_id, info in read_json(ROOT / 'data' / 'videos.json', {}).items():
+    for gem in gems.values():
+        if gem['id'].split(':')[0] == base_id and (VIDEO_DIR / info['file']).exists():
+            gem['video'] = {'url': '/video/' + info['file'], 'size': info['size']}
 index = [{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')}
          for g in gems.values()]
 INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
@@ -410,6 +418,53 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(body)
 
+    def video(self, name):
+        """data/videos altındaki WebM, parça parça (Range) sunulur: Safari/iPhone bunu şart koşar.
+        Üretimde nginx bu işi yapar (/video/); bu yol yerel çalışma ve yedek içindir."""
+        if not VIDEO_NAME.fullmatch(name):
+            return self.send(404, {'error': 'yok'})
+        file = VIDEO_DIR / name
+        try:
+            size = file.stat().st_size
+        except OSError:
+            return self.send(404, {'error': 'yok'})
+        start, end, status = 0, size - 1, 200
+        wanted = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range', ''))
+        if wanted and (wanted.group(1) or wanted.group(2)):
+            if wanted.group(1):
+                start = int(wanted.group(1))
+                end = min(int(wanted.group(2)), size - 1) if wanted.group(2) else size - 1
+            else:  # "son N bayt"
+                start, end = max(0, size - int(wanted.group(2))), size - 1
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header('Content-Range', f'bytes */{size}')
+                self.end_headers()
+                return
+            status = 206
+        self.send_response(status)
+        self.send_header('Content-Type', 'video/webm')
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Length', str(end - start + 1))
+        self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
+        if status == 206:
+            self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+        self.end_headers()
+        if self.command == 'HEAD':
+            return
+        try:
+            with file.open('rb') as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(65536, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # oynatıcı aramak ya da kapatmak için bağlantıyı kesti
+
     def base_url(self):
         """Sayfa adreslerinin kökü; canonical ve sitemap için. POEGEMS_BASE_URL verilirse o kullanılır."""
         configured = os.environ.get('POEGEMS_BASE_URL', '').rstrip('/')
@@ -465,6 +520,8 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path if url.path == '/' else url.path.rstrip('/')
         if path in PAGES or path.startswith('/gem/') or path.startswith('/sozluk/'):
             return self.page(path)
+        if path.startswith('/video/'):
+            return self.video(path[len('/video/'):])
         if path == '/api/terms':
             return self.send(200, TERMS_BODY, 'application/json', TERMS_ETAG)
         if path == '/api/term':

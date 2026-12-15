@@ -365,6 +365,25 @@ const tagSection = g => g.tags.length
   ? el('section', {}, ...g.tags.map(tag => el('span', { className: 'tag t', textContent: tag }))) : null;
 
 // state.level: seçili seviye. Dil değişince de aynı seviyeyle yeniden çizilsin diye paint ortaktır.
+// Oyun içi skill önizlemesi (yalnız videosu olan skill'lerde). ~1 MB olduğu için kendiliğinden inmez:
+// oynat düğmesine basılınca yüklenir. Sessiz başlar, döngüde oynar, kontroller açıktır.
+function videoSection(g) {
+  if (!g.video) return null;
+  const mb = (g.video.size / 1048576).toFixed(1).replace('.', ',');
+  const frame = el('div', { className: 'vidframe' });
+  const play = el('button', { className: 'playbtn', title: 'Skill önizlemesini oynat' },
+    el('span', { textContent: '▶' }), el('small', { textContent: `Skill önizlemesi · ${mb} MB` }));
+  play.onclick = () => {
+    const video = el('video', { src: g.video.url, loop: true, muted: true, controls: true, playsInline: true });
+    video.onerror = () => frame.replaceChildren(el('p', { className: 'hint', textContent: 'Video yüklenemedi.' }));
+    frame.replaceChildren(video);
+    video.play().catch(() => {}); // oynatma engellenirse kontroller yine de açık
+  };
+  frame.append(play);
+  return el('section', { className: 'skillvideo' }, frame,
+    el('div', { className: 'sub vidcap', textContent: 'Oyun içi önizleme · © Grinding Gear Games' }));
+}
+
 function levelSlider(g, state, paint) {
   const max = Math.max(...g.effects[0].levels);
   if (max <= 1) return null;
@@ -435,6 +454,7 @@ function drawCard(g) {
   paint();
   const info = el('div', { className: 'info' }, ...[
     gemHeader(g, starButton(g)),
+    videoSection(g),
     tagSection(g),
     dropSection(g),
     extra.length ? el('section', { className: 'grid' }, ...extra) : null,
