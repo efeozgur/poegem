@@ -140,6 +140,70 @@ def keywords():
     return result
 
 
+FOLD = str.maketrans('çğıöşüâîû', 'cgiosuaiu')
+
+
+def fold(text):
+    """Büyük/küçük harf ve Türkçe karakter farkını yok sayar: 'Dondurma' -> 'dondurma', 'Işık' -> 'isik'."""
+    return text.replace('İ', 'i').replace('I', 'i').lower().translate(FOLD)
+
+
+def build_corpus():
+    """Gem başına (ad, etiketler, bütün metin) — hepsi katlanmış; Türkçe çeviriler hazırsa onlar da dahil."""
+    glossary = read_json(GLOSSARY_FILE, {})
+    done = ai_translations()
+
+    def both(text):
+        template, numbers = textkey.split(text)
+        turkish = glossary.get(text) or (textkey.fill(done[template], numbers) if template in done else '')
+        return f'{text} {turkish}'
+
+    corpus = {}
+    for g in gems.values():
+        tags = ' '.join(g['tags'] + [done.get(tag, '') for tag in g['tags']])
+        parts = [g['name'], tags]
+        for effect in g['effects']:
+            if effect['description']:
+                parts.append(both(effect['description']))
+            for part in effect['sets']:
+                # Satır kalıpları seviyeye göre değişmez, ilk seviye yeter.
+                parts += [both(line) for line in next(iter(part['lines'].values()), [])]
+            parts += [both(line) for line in effect['quality']]
+        corpus[g['id']] = (fold(g['name']), fold(tags), fold(' '.join(parts)))
+    return corpus
+
+
+corpus = build_corpus()
+# Türkçe sözcük kökü -> metinde geçen İngilizce oyun terimleri (esanlamlilar.json).
+SYNONYMS = {fold(k): [fold(v) for v in values]
+            for k, values in read_json(ROOT / 'esanlamlilar.json', {}).items() if not k.startswith('_')}
+
+
+def alternatives(term):
+    """Sorgu sözcüğü ve ona karşılık gelen oyun terimleri."""
+    found = [term]
+    for stem, values in SYNONYMS.items():
+        if term.startswith(stem):
+            found += values
+    return found
+
+
+def find(query):
+    """Sorguyu (boşlukla ayrılmış her sözcük) ad, etiket, açıklama ve stat satırlarında arar; en alakalı önce."""
+    terms = fold(query).split()
+    if not terms:
+        return []
+    options = [alternatives(term) for term in terms]
+    ranked = []
+    for gem_id, (name, tags, text) in corpus.items():
+        if not all(any(alt in text for alt in alts) for alts in options):
+            continue
+        rank = 0 if name.startswith(terms[0]) else 1 if all(term in name for term in terms) \
+            else 2 if all(term in tags for term in terms) else 3
+        ranked.append((rank, name, gem_id))
+    return [gem_id for _, _, gem_id in sorted(ranked)]
+
+
 COMPRESSIBLE = ('text/', 'application/json', 'image/svg')
 zipped = {}  # etag -> gzip'lenmiş gövde (statik dosyalar her istekte yeniden sıkıştırılmasın)
 
@@ -204,6 +268,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, body, kind, etag)
         if url.path == '/api/index':
             return self.send(200, INDEX_BODY, 'application/json', INDEX_ETAG)
+        if url.path == '/api/find':
+            query = query.get('q', [''])[0].strip()
+            if len(query) > 100:
+                return self.send(400, {'error': 'sorgu çok uzun'})
+            return self.send(200, find(query))
         if url.path == '/api/keywords':
             return self.send(200, keywords())
         if url.path == '/api/gem':

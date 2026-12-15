@@ -123,7 +123,7 @@ $('search').onkeydown = e => {
 };
 
 /* ---- galeri ve filtreler ---- */
-const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '' };
+const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '', sort: '', favs: false, text: '', textRank: null };
 const PAGE_SIZE = 60;
 let filtered = [], page = 1;
 
@@ -146,8 +146,30 @@ function lineageButton(onChange) {
   return button;
 }
 
+// Açıklama ve stat satırlarında arama: sunucu Türkçe/İngilizce metne bakar, sonuç sırası alaka sırasıdır.
+let findCall = 0;
+function findText(text) {
+  const call = ++findCall;
+  filter.text = text;
+  if (!text.trim()) {
+    filter.textRank = null;
+    return applyFilters();
+  }
+  fetch('/api/find?q=' + encodeURIComponent(text))
+    .then(r => r.json())
+    .then(ids => {
+      if (call !== findCall) return; // daha yeni bir sorgu başladı
+      filter.textRank = new Map(ids.map((id, i) => [id, i]));
+      applyFilters();
+    })
+    .catch(() => {});
+}
+
 function applyFilters() {
+  const favs = new Set(load('fav'));
   filtered = index.filter(g =>
+    (!filter.textRank || filter.textRank.has(g.id)) &&
+    (!filter.favs || favs.has(g.id)) &&
     // "Lineage" etiketi seçiliyse gizleme uygulanmaz.
     (!hidden(g) || filter.tags.has('Lineage')) &&
     (!filter.kind || (filter.kind === 'support') === g.support) &&
@@ -155,6 +177,9 @@ function applyFilters() {
     [...filter.tags].every(tag => g.tags.includes(tag)) &&
     (!filter.weapon || (g.weapon || '').split(', ').includes(filter.weapon)) &&
     (!filter.tier || g.tier === +filter.tier));
+  // Metin aramasında alaka sırası, aksi halde seçilen sıralama; varsayılan ad sırası (index sırası).
+  if (filter.textRank) filtered.sort((a, b) => filter.textRank.get(a.id) - filter.textRank.get(b.id));
+  else if (filter.sort === 'tier') filtered.sort((a, b) => (a.tier || 99) - (b.tier || 99) || a.name.localeCompare(b.name));
   page = 1;
   $('count').textContent = `${filtered.length} gem`;
   showPage();
@@ -205,19 +230,29 @@ function drawFilters() {
   const wasOpen = $('filters').querySelector('details')?.open;
   const clear = el('button', { className: 'chip', textContent: 'Temizle' });
   clear.onclick = () => {
-    Object.assign(filter, { kind: '', weapon: '', tier: '' });
+    Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, text: '', textRank: null });
+    findCall++;
     filter.attrs.clear();
     filter.tags.clear();
     drawFilters();
     applyFilters();
   };
+  const box = el('input', {
+    className: 'box', value: filter.text, autocomplete: 'off',
+    placeholder: 'Açıklama ya da stat içinde ara… (Türkçe: donma, kritik, zehir; İngilizce de olur)',
+  });
+  let typing;
+  box.oninput = () => { clearTimeout(typing); typing = setTimeout(() => findText(box.value), 250); };
   $('filters').replaceChildren(
+    box,
     el('div', { className: 'row' },
       kindChip('', 'Hepsi'), kindChip('skill', 'Skill'), kindChip('support', 'Support'),
       ...['Strength', 'Dexterity', 'Intelligence'].map(a =>
         chip(a.slice(0, 3), () => filter.attrs.has(a), flip(filter.attrs, a), a)),
       select('weapon', 'Silah: hepsi', weapons),
       select('tier', 'Tier: hepsi', tiers, v => 'Tier ' + v),
+      select('sort', 'Sırala: ada göre', ['tier'], () => 'Sırala: tier\'a göre'),
+      chip('★ Favoriler', () => filter.favs, () => { filter.favs = !filter.favs; }),
       lineageButton(applyFilters),
       clear),
     el('div', { className: 'row' }, ...tags.slice(0, 16).map(tagChip)),

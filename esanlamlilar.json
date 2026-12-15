@@ -1,0 +1,165 @@
+{
+  "_not": "Arama için: Türkçe kök (harf ve aksan duyarsız) -> metinde geçen İngilizce oyun terimleri. Sorgudaki sözcük bu kökle başlıyorsa karşılıkları da aranır.",
+  "donma": [
+    "freeze",
+    "frozen",
+    "chill"
+  ],
+  "dondur": [
+    "freeze",
+    "frozen",
+    "chill"
+  ],
+  "buz": [
+    "ice",
+    "cold",
+    "freeze",
+    "chill"
+  ],
+  "soguk": [
+    "cold",
+    "chill",
+    "freeze"
+  ],
+  "yanma": [
+    "ignite",
+    "burn"
+  ],
+  "yakma": [
+    "ignite",
+    "burn"
+  ],
+  "yanik": [
+    "ignite",
+    "burn"
+  ],
+  "ates": [
+    "fire",
+    "ignite"
+  ],
+  "sok": [
+    "shock",
+    "electrocute"
+  ],
+  "elektrik": [
+    "lightning",
+    "shock"
+  ],
+  "simsek": [
+    "lightning",
+    "shock"
+  ],
+  "yildirim": [
+    "lightning",
+    "shock"
+  ],
+  "kanama": [
+    "bleed"
+  ],
+  "kanat": [
+    "bleed"
+  ],
+  "zehir": [
+    "poison"
+  ],
+  "kritik": [
+    "critical"
+  ],
+  "sersem": [
+    "stun"
+  ],
+  "iyiles": [
+    "recover",
+    "regenerat",
+    "leech",
+    "heal"
+  ],
+  "yenilen": [
+    "regenerat",
+    "recover"
+  ],
+  "can": [
+    "life"
+  ],
+  "zirh": [
+    "armour"
+  ],
+  "koruma": [
+    "armour",
+    "ward",
+    "energy shield"
+  ],
+  "kacinma": [
+    "evasion"
+  ],
+  "engel": [
+    "block"
+  ],
+  "direnc": [
+    "resistance"
+  ],
+  "kalkan": [
+    "energy shield",
+    "shield"
+  ],
+  "lanet": [
+    "curse"
+  ],
+  "isaret": [
+    "mark"
+  ],
+  "yardimci": [
+    "minion"
+  ],
+  "minyon": [
+    "minion"
+  ],
+  "ordu": [
+    "minion"
+  ],
+  "mermi": [
+    "projectile"
+  ],
+  "zincir": [
+    "chain"
+  ],
+  "tetik": [
+    "trigger"
+  ],
+  "bekleme": [
+    "cooldown"
+  ],
+  "hiz": [
+    "speed"
+  ],
+  "menzil": [
+    "range"
+  ],
+  "ruh": [
+    "spirit"
+  ],
+  "sarj": [
+    "charge"
+  ],
+  "savas cigligi": [
+    "warcry"
+  ],
+  "bagirma": [
+    "warcry"
+  ],
+  "totem": [
+    "totem"
+  ],
+  "kalinti": [
+    "remnant"
+  ],
+  "yakin dovus": [
+    "melee"
+  ],
+  "buyu": [
+    "spell"
+  ],
+  "saldiri": [
+    "attack"
+  ]
+}
