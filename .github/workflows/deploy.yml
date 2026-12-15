@@ -1,0 +1,44 @@
+name: Sunucuyu güncelle
+
+# main'e her push'ta sunucuya bağlanıp güncelleme betiğini çalıştırır.
+# Sunucudaki anahtar yalnız poegems-guncelle betiğini çalıştırabilir (command= kısıtı).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Aynı anda iki güncelleme çalışmasın.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Gizli bilgiler tanımlı mı?
+        id: check
+        env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "DEPLOY_KEY secret'ı yok, güncelleme atlandı."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sunucuda güncelle
+        if: steps.check.outputs.ready == 'true'
+        env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 "root@$HOST" poegems-guncelle
