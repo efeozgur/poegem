@@ -266,10 +266,63 @@
         onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: s.nodes, skills: s.skills.map(k => ({ gem: k.gem, level: k.level, supports: [...k.supports] })) }; navigate('/agac'); } }));
   }
 
+  /* ---- Eşya önerisi: slot başına aranacak modlar + "Ticarette ara" bağlantısı (items.js) ---- */
+  const ITEM_LEVELS = [20, 30, 50, 70, 90];
+  const ARMOUR = [['int', 'Enerji kalkanı (Int)'], ['dex', 'Evasion (Dex)'], ['str', 'Zırh (Str)']];
+  const itemUi = { level: 90, kind: 'int', league: localStorage.getItem('poegems.league') || 'Conquerors of Wraeclast', items: null, result: null, msg: '' };
+  const rangesOf = text => (text.match(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g) || []).map(r => r.slice(1, -1)).join(' / ');
+  async function suggestItems() {
+    if (!build.skills.some(k => k.role !== 'utility')) { itemUi.msg = 'Önce en az bir hasar veren skill ekle.'; return drawItems(); }
+    itemUi.msg = 'Hesaplanıyor…';
+    drawItems();
+    try {
+      if (!itemUi.items) itemUi.items = await (await fetch('/api/items')).json();
+      const profile = await profileOf(build.skills);
+      itemUi.result = Items.recommend({ items: itemUi.items, profile, defense: build.defense, level: itemUi.level, kind: itemUi.kind });
+      itemUi.msg = '';
+    } catch { itemUi.msg = 'Eşya verisi yüklenemedi.'; }
+    drawItems();
+  }
+  function modRow(m) {
+    const span = turkish(el('span', { className: 'nodeline' }), m.text.replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)/g, (_, a, b) => Math.round((+a + +b) / 2)));
+    return el('li', {}, span, el('span', { className: 'sub', textContent: `  [${rangesOf(m.text) || '-'}] · eşya seviyesi ${m.lvl}+`, title: m.text }));
+  }
+  function drawItems() {
+    const host = $('build-items');
+    if (!host) return;
+    const levels = el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Karakter seviyesi:' }),
+      ...ITEM_LEVELS.map(lv => el('button', { className: 'chip' + (itemUi.level === lv ? ' on' : ''), textContent: String(lv),
+        onclick: () => { itemUi.level = lv; if (itemUi.result) suggestItems(); else drawItems(); } })));
+    const kind = el('select', { title: 'Kask/gövde/eldiven/bot için taban türü: bazı modlar yalnız belli türe çıkar' },
+      ...ARMOUR.map(([id, label]) => el('option', { value: id, textContent: label, selected: id === itemUi.kind })));
+    kind.onchange = () => { itemUi.kind = kind.value; if (itemUi.result) suggestItems(); };
+    const league = el('input', { className: 'box', value: itemUi.league, size: 22, title: 'Ticaret sitesindeki lig adı: lig değişince buradan güncelle' });
+    league.setAttribute('list', 'league-list');
+    league.onchange = () => { itemUi.league = league.value.trim() || 'Standard'; localStorage.setItem('poegems.league', itemUi.league); drawItems(); };
+    const cards = (itemUi.result || []).map(rec => {
+      const rows = [...rec.prefixes, ...rec.suffixes];
+      return el('div', { className: 'itemcard' },
+        el('div', {}, el('b', { textContent: rec.name }), ' ',
+          rows.length ? el('a', { className: 'chip', textContent: 'Ticarette ara', target: '_blank', rel: 'noopener',
+            href: Items.tradeUrl(rec, itemUi.league, 3), title: 'pathofexile.com ticaret sayfasını yeni sekmede açar: bu modlardan en az 3 tanesi olan eşyalar' }) : null),
+        rows.length ? el('ul', { className: 'newnodes' },
+          el('li', { className: 'sub', textContent: 'Ön ek (prefix)' }), ...rec.prefixes.map(modRow),
+          el('li', { className: 'sub', textContent: 'Son ek (suffix)' }), ...rec.suffixes.map(modRow)) : el('p', { className: 'sub', textContent: 'Bu slot için uygun mod bulunamadı.' }));
+    });
+    put(host, el('h2', { className: 'sub', textContent: 'Eşya önerisi' }),
+      el('p', { className: 'sub', textContent: 'Skill\'lerine göre her slotta aranacak modlar (seçtiğin seviyede çıkabilen en yüksek kademe). Tahmini öneridir: modlar metinlerine göre puanlanır, DPS hesaplamaz. Silahlar henüz yok. Dirençlerini 75\'e tamamlamayı unutma.' }),
+      levels, el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Zırh türü:' }), kind, el('span', { className: 'sub', textContent: 'Lig:' }), league,
+        el('button', { className: 'chip primary', textContent: 'Eşya öner', onclick: suggestItems })),
+      el('datalist', { id: 'league-list' }, ...['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'].map(v => el('option', { value: v }))),
+      itemUi.msg ? el('p', { className: 'sub', textContent: itemUi.msg }) : null,
+      el('div', { className: 'itemgrid' }, ...cards));
+  }
+
   function draw() {
     editors.splice(0).forEach(e => e.destroy());
     drawHeader();
     put($('build-plan'), planControls());
+    drawItems();
     const problems = rangeProblems();
     put($('build-steps'), ...build.steps.map(stepCard),
       el('button', { className: 'chip', textContent: '+ Adım ekle', disabled: build.steps.length >= MAX_STEPS,

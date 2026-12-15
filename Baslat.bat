@@ -8,5 +8,6 @@ if not exist data\tree.json python -I tools\build_tree.py
 if not exist data\keywords.json python -I tools\build_keywords.py
 if not exist data\lineage.json python -I tools\build_lineage.py
 if not exist data\icons.json python -I tools\build_icons.py
+if not exist data\items.json python -I tools\build_items.py
 python -I server.py
 if errorlevel 1 pause

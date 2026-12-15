@@ -47,6 +47,8 @@ STATIC = {
     '/kurulum.js': ('web/kurulum.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
+    '/items.js': ('web/items.js', 'text/javascript'),
+    '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
     '/google0e0623770177af76.html': ('web/google0e0623770177af76.html', 'text/html'),

@@ -5,6 +5,7 @@ Anahtar: proje klasöründeki deepseek.key dosyası ya da DEEPSEEK_API_KEY ortam
   python -I tools/translate_all.py               # tümü (kaldığı yerden sürer)
 """
 import json
+import re
 import os
 import sys
 import threading
@@ -72,6 +73,13 @@ def collect():
             lines = list(node.get('s', []))
             lines += [x for v in node.get('variants', []) for x in v['s']]
             texts.update(dict.fromkeys(textkey.split(x)[0] for x in lines))
+    items_file = ROOT / 'data' / 'items.json'
+    if items_file.exists():   # eşya modları: "(29-34)%" aralıkları tek sayıya inip yer tutucu olur (items.js aralığın ortasını gönderir)
+        items = json.loads(items_file.read_text(encoding='utf-8'))
+        for slot in items['slots'].values():
+            for mod in slot['mods']:
+                for tier in mod['tiers']:
+                    texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', tier['text']))[0]] = None
     return list(tags), list(texts)
 
 
