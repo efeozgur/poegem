@@ -139,6 +139,9 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 #tree-info .def{margin-top:6px;font-size:12px;opacity:.85}
 #termlist dd.long{white-space:pre-line}
 section>.t:not(.tag),section>.tx{display:block}
+.seo{max-width:900px;margin:0 auto;padding:16px 18px}
+.seo ul{margin:6px 0 12px;padding-left:20px}
+.seo a{color:var(--gold2)}
 .langsw{display:flex;gap:6px;margin-top:10px}
 .langsw .chip{min-width:44px}
 .stat{color:var(--stat);text-align:center;padding:2px}

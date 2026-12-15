@@ -1,10 +1,14 @@
 """PoeGems yerel sunucusu (yalnızca standart kütüphane, yalnızca 127.0.0.1)."""
+import datetime
 import gzip
 import hashlib
+import html
 import json
 import os
+import re
 import sys
 import threading
+import unicodedata
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -31,13 +35,13 @@ GLOSSARY_FILE = ROOT / 'sozluk.json'
 AI_FILE = ROOT / 'data' / 'ai_translations.json'
 ai = {'mtime': None, 'data': {}}
 STATIC = {
-    '/': ('web/index.html', 'text/html'),
     '/app.js': ('web/app.js', 'text/javascript'),
     '/style.css': ('web/style.css', 'text/css'),
     '/terimler.json': ('web/terimler.json', 'application/json'),
     '/tree.js': ('web/tree.js', 'text/javascript'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
-    '/robots.txt': ('web/robots.txt', 'text/plain'),
+    # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
+    '/google0e0623770177af76.html': ('web/google0e0623770177af76.html', 'text/html'),
     '/api/tree': ('data/tree.json', 'application/json'),
     '/tree/skills.webp': ('data/tree/skills.webp', 'image/webp'),
     '/tree/skills-disabled.webp': ('data/tree/skills-disabled.webp', 'image/webp'),
@@ -87,7 +91,23 @@ for gem in gems.values():
 for (skill_id, support_id), needed in relevance.warnings(gems).items():
     gems[skill_id]['warn'][support_id] = needed
     gems[support_id]['warn'][skill_id] = needed
-index = [{k: g.get(k) for k in ('id', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')}
+def slugify(name):
+    """'Arohongui's Bloodmoon' -> 'arohonguis-bloodmoon' (adreste okunaklı ve ASCII)."""
+    text = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().lower().replace("'", '')
+    return re.sub(r'[^a-z0-9]+', '-', text).strip('-') or 'gem'
+
+
+# Aynı adı taşıyan gem'ler (ör. 3 farklı "Mace Strike") id sırasıyla -2, -3 alır; adres sabit kalır.
+SLUGS = {}
+for gem in sorted(gems.values(), key=lambda g: g['id']):
+    base = slug = slugify(gem['name'])
+    n = 1
+    while slug in SLUGS:
+        n += 1
+        slug = f'{base}-{n}'
+    SLUGS[slug] = gem['id']
+    gem['slug'] = slug
+index = [{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')}
          for g in gems.values()]
 INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
 INDEX_ETAG = '"' + hashlib.md5(INDEX_BODY).hexdigest() + '"'
@@ -223,7 +243,112 @@ def find(query):
     return [gem_id for _, _, gem_id in sorted(ranked)]
 
 
-COMPRESSIBLE = ('text/', 'application/json', 'image/svg')
+HOME_TITLE = 'PoeGems · Path of Exile 2 Türkçe Gem ve Pasif Ağaç Rehberi'
+PAGES = {
+    '/': (HOME_TITLE, "Path of Exile 2 için Türkçe gem, support ve pasif ağaç rehberi: seviye değerleri, "
+                      "uyumlu support'lar, Lineage gem'lerin düştüğü yerler, build planlama."),
+    '/gemler': ('Gemler · PoeGems', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
+    '/agac': ('Pasif Ağaç · PoeGems', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
+    '/sozluk': ('Sözlük · PoeGems', 'Path of Exile 2 oyun terimlerinin kısa Türkçe anlatımı.'),
+}
+NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · '
+             '<a href="/sozluk">Sözlük</a></p>')
+template = {'mtime': None, 'text': ''}
+
+
+def page_template():
+    """web/index.html; <!--head--> ve <!--seo--> yerleri sayfaya göre doldurulur."""
+    path = ROOT / 'web' / 'index.html'
+    mtime = path.stat().st_mtime_ns
+    if mtime != template['mtime']:
+        template.update(mtime=mtime, text=path.read_text(encoding='utf-8'))
+    return template['text']
+
+
+def render_page(base, path, title, description, seo, image=None, noindex=False):
+    """Arama motorlarının ve paylaşım önizlemelerinin okuduğu başlık, açıklama, canonical ve içerik."""
+    e = html.escape
+    url = base + path
+    tags = [
+        f'<title>{e(title)}</title>',
+        f'<meta name="description" content="{e(description)}">',
+        f'<link rel="canonical" href="{e(url)}">',
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="PoeGems">',
+        '<meta property="og:locale" content="tr_TR">',
+        f'<meta property="og:title" content="{e(title)}">',
+        f'<meta property="og:description" content="{e(description)}">',
+        f'<meta property="og:url" content="{e(url)}">',
+    ]
+    if image:
+        tags.append(f'<meta property="og:image" content="{e(image)}">')
+    if noindex:
+        tags.append('<meta name="robots" content="noindex">')
+    return page_template().replace('<!--head-->', '\n'.join(tags)).replace('<!--seo-->', seo)
+
+
+def short(text, limit=155):
+    text = ' '.join(text.split())
+    return text if len(text) <= limit else text[:limit - 1].rsplit(' ', 1)[0] + '…'
+
+
+def turkish_of(gem, text):
+    template_, numbers = textkey.split(text)
+    found = gem['tr'].get(template_)
+    return textkey.fill(found, numbers) if found else ''
+
+
+def simple_seo(title, description):
+    e = html.escape
+    return f'<article id="seo" class="seo"><h1>{e(title)}</h1><p>{e(description)}</p>{NAV_LINKS}</article>'
+
+
+def gem_page(gem, base):
+    """(başlık, açıklama, içerik, görsel) — uygulama JS ile çizse de arama motoru bu metni okur."""
+    e = html.escape
+    kind = 'Support Gem' if gem['support'] else 'Skill Gem'
+    effect = gem['effects'][0]
+    description = effect['description'] or ''
+    description_tr = turkish_of(gem, description) if description else ''
+    lines = next(iter(effect['sets'][0]['lines'].values()), []) if effect['sets'] else []
+    related_ids = (gem.get('skills') if gem['support'] else gem.get('supports')) or []
+    related = [gems[i] for i in related_ids[:40]]
+    tier = ' · Tier ' + str(gem['tier']) if gem.get('tier') else ''
+    parts = ['<article id="seo" class="seo"><h1>' + e(gem['name']) + '</h1>', f'<p class="sub">{kind}{tier}</p>']
+    if gem['tags']:
+        parts.append(f'<p>{e(" · ".join(gem["tags"]))}</p>')
+    if description:
+        parts.append(f'<p lang="en">{e(description)}</p>')
+    if description_tr:
+        parts.append(f'<p lang="tr">{e(description_tr)}</p>')
+    if lines:
+        parts.append('<ul>' + ''.join(f'<li lang="en">{e(line)}</li>' for line in lines) + '</ul>')
+        turkish = [turkish_of(gem, line) for line in lines]
+        if all(turkish):
+            parts.append('<ul>' + ''.join(f'<li lang="tr">{e(line)}</li>' for line in turkish) + '</ul>')
+    if related:
+        heading = "Takılabildiği skill'ler" if gem['support'] else "Uyumlu support'lar"
+        links = ''.join('<li><a href="/gem/' + r['slug'] + '">' + e(r['name']) + '</a></li>' for r in related)
+        parts.append('<h2>' + heading + '</h2><ul>' + links + '</ul>')
+    parts += [NAV_LINKS, '</article>']
+    summary = short(gem['name'] + ' (' + kind + '). ' + (description_tr or description or ', '.join(gem['tags'])))
+    icon = gem.get('icon') or ''
+    image = base + icon if icon.startswith('/') else icon or None
+    return gem['name'] + ' · PoeGems', summary, ''.join(parts), image
+
+
+def sitemap(base):
+    try:
+        day = datetime.date.fromtimestamp((ROOT / 'data' / 'gems.json').stat().st_mtime).isoformat()
+    except OSError:
+        day = datetime.date.today().isoformat()
+    paths = list(PAGES) + ['/gem/' + g['slug'] for g in sorted(gems.values(), key=lambda g: g['slug'])]
+    rows = ''.join(f'<url><loc>{html.escape(base + p)}</loc><lastmod>{day}</lastmod></url>' for p in paths)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            + rows + '</urlset>')
+
+
+COMPRESSIBLE = ('text/', 'application/json', 'application/xml', 'image/svg')
 zipped = {}  # etag -> gzip'lenmiş gövde (statik dosyalar her istekte yeniden sıkıştırılmasın)
 
 
@@ -258,7 +383,37 @@ class Handler(BaseHTTPRequestHandler):
         if etag:
             self.send_header('ETag', etag)
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+
+    def base_url(self):
+        """Sayfa adreslerinin kökü; canonical ve sitemap için. POEGEMS_BASE_URL verilirse o kullanılır."""
+        configured = os.environ.get('POEGEMS_BASE_URL', '').rstrip('/')
+        if configured:
+            return configured
+        proto = self.headers.get('X-Forwarded-Proto', 'http')
+        return f"{proto if proto in ('http', 'https') else 'http'}://{self.headers.get('Host')}"
+
+    def text(self, body, kind):
+        data = body.encode('utf-8')
+        return self.send(200, data, kind, '"' + hashlib.md5(data).hexdigest() + '"')
+
+    def page(self, path):
+        """index.html'i sayfaya özel başlık, açıklama ve içerikle gönderir; gem yoksa 404."""
+        base, status, image, noindex = self.base_url(), 200, None, False
+        if path in PAGES:
+            title, description = PAGES[path]
+            seo = simple_seo(title, description)
+        else:
+            gem = gems.get(SLUGS.get(path[len('/gem/'):]))
+            if gem:
+                title, description, seo, image = gem_page(gem, base)
+            else:
+                status, noindex = 404, True
+                title, description = 'Gem bulunamadı · PoeGems', 'Bu adreste bir gem yok.'
+                seo = simple_seo(title, description)
+        data = render_page(base, path, title, description, seo, image, noindex).encode('utf-8')
+        return self.send(status, data, 'text/html', '"' + hashlib.md5(data).hexdigest() + '"' if status == 200 else None)
 
     @staticmethod
     def cache_policy(kind, etag):
@@ -275,6 +430,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {'error': 'host'})
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
+        path = url.path if url.path == '/' else url.path.rstrip('/')
+        if path in PAGES or path.startswith('/gem/'):
+            return self.page(path)
+        if path == '/robots.txt':
+            rules = ['User-agent: *', 'Disallow: /api/', '', 'Sitemap: ' + self.base_url() + '/sitemap.xml', '']
+            return self.text('\n'.join(rules), 'text/plain')
+        if path == '/sitemap.xml':
+            return self.text(sitemap(self.base_url()), 'application/xml')
         if url.path in STATIC:
             file, kind = STATIC[url.path]
             try:
@@ -309,6 +472,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send(502, {'error': str(e)})
         return self.send(404, {'error': 'yok'})
+
+    do_HEAD = do_GET
 
     def log_message(self, *args):
         pass

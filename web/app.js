@@ -66,7 +66,7 @@ function langSwitch(redraw) {
 }
 const icon = url => url ? el('img', { src: url, alt: '', loading: 'lazy' }) : el('span', { className: 'noicon' });
 const kind = g => g.support ? 'Support Gem' : 'Skill Gem';
-const href = id => '#' + encodeURIComponent(id);
+const href = id => '/gem/' + byId.get(id).slug;
 // Alt kenar rengi gem'in ana özelliğini gösterir (Str / Dex / Int).
 const attribute = g => Object.keys(g.req).filter(k => g.req[k] > 0).sort((a, b) => g.req[b] - g.req[a])[0] || '';
 const tile = g => {
@@ -132,7 +132,7 @@ function closeSuggestions() {
 function open(id) {
   $('search').blur();
   closeSuggestions();
-  location.hash = href(id);
+  navigate(href(id));
 }
 
 $('search').oninput = search;
@@ -534,14 +534,38 @@ $('termsearch').oninput = drawTerms;
 const CLASSES = ['Witch', 'Ranger', 'Duelist', 'Shadow', 'Warrior', 'Sorceress', 'Huntress', 'Mercenary', 'Monk', 'Druid'];
 $('classes').replaceChildren(...CLASSES.map(name => el('button', {
   className: 'frame class',
-  onclick: () => { chooseClass(name); location.hash = 'agac'; },
+  onclick: () => { chooseClass(name); navigate('/agac'); },
 }, el('img', { src: `/art/${name.toLowerCase()}.webp`, alt: '' }), name)));
 
 /* ---- gezinme ---- */
 // depth: modal açıldığından beri tarayıcı geçmişine eklenen adım sayısı.
 let depth = 0, view = null;
 const modal = $('modal');
-const currentRoute = () => decodeURIComponent(location.hash.slice(1));
+let bySlug = new Map();
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/sozluk']);
+
+// Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
+function currentRoute() {
+  const path = decodeURIComponent(location.pathname).replace(/\/+$/, '');
+  if (path.startsWith('/gem/')) return bySlug.get(path.slice(5))?.id ?? '';
+  return path.slice(1);
+}
+
+// Yeni adrese sayfayı yeniden yüklemeden geçer; geri/ileri düğmeleri popstate ile çalışır.
+function navigate(path) {
+  if (path !== location.pathname) history.pushState({}, '', path);
+  render();
+}
+
+// Uygulama içi bağlantılar sayfayı yenilemez. Yeni sekmede açma (Ctrl/orta tık) tarayıcıda olduğu gibi çalışır.
+document.addEventListener('click', e => {
+  const link = e.target.closest?.('a[href]');
+  if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target) return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || !(PAGE_PATHS.has(url.pathname) || url.pathname.startsWith('/gem/'))) return;
+  e.preventDefault();
+  navigate(url.pathname);
+});
 
 function drawShelves() {
   drawShelf($('favs'), 'FAVORİLER', load('fav'));
@@ -612,7 +636,7 @@ function closeModal() {
   if (depth > 0) {
     history.go(-depth);
   } else {
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', '/');
     render();
   }
 }
@@ -698,11 +722,18 @@ Promise.all([...['/api/index', '/terimler.json', '/api/keywords'].map(url => fet
   setKeywords(words);
   index = gems;
   byId = new Map(gems.map(g => [g.id, g]));
+  bySlug = new Map(gems.map(g => [g.slug, g]));
   terms = list;
   drawTerms();
   $('gem-total').textContent = `${gems.length} gem →`;
   drawFilters();
   applyFilters();
-  addEventListener('hashchange', render);
-  render();
+  // Eski "#..." bağlantıları (önceki sürümde paylaşılanlar) yeni adrese çevrilir.
+  if (location.hash.length > 1) {
+    const old = decodeURIComponent(location.hash.slice(1));
+    history.replaceState(null, '', byId.has(old) ? href(old) : PAGE_PATHS.has('/' + old) ? '/' + old : '/');
+  }
+  addEventListener('popstate', render);
+  // Sunucunun arama motorları için yazdığı içerik, uygulama çizmeye başlayınca gereksizdir.
+  render().finally(() => $('seo')?.remove());
 });
