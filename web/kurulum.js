@@ -161,6 +161,14 @@
     changed();
   }
 
+  // Slot sayısını değiştirir: azalırsa sondaki fazla support'lar çıkarılır (slotlar kapanır), artarsa yeni slotlar açılır.
+  function setSlots(skill, count) {
+    skill.slots = Math.min(MAX_SUPPORTS, Math.max(1, count));
+    const cut = skill.supports.splice(skill.slots);
+    say(cut.length ? `Slot ${skill.slots}'e düşürüldü; sondaki ${cut.length} support çıkarıldı (${cut.map(id => byId.get(id)?.name || id).join(', ')}).` : '');
+    changed();
+  }
+
   /* ---- gem seçici ---- */
   function pickerBox(slot) {
     const skillGem = slot < 0 ? null : detail(state.skills[slot].gem);
@@ -233,9 +241,9 @@
     const meta = byId.get(skill.gem), gem = detail(skill.gem);
     const spirit = spiritOf(gem, skill.level);
     const level = el('input', { type: 'number', className: 'lvl', min: 1, max: gem?.maxLevel || 40, value: skill.level, title: 'Gem seviyesi' });
-    const slots = el('input', { type: 'number', className: 'lvl', min: Math.max(1, skill.supports.length), max: MAX_SUPPORTS, value: skill.slots,
+    const slots = el('input', { type: 'number', className: 'lvl', min: 1, max: MAX_SUPPORTS, value: skill.slots,
       title: 'Bu skill\'de açık support slotu sayısı (ekipman ve pasiflerle değişir)' });
-    slots.onchange = () => { skill.slots = Math.min(MAX_SUPPORTS, Math.max(+slots.min, Math.round(+slots.value) || DEFAULT_SLOTS)); changed(); };
+    slots.onchange = () => setSlots(skill, Math.round(+slots.value) || DEFAULT_SLOTS);
     level.onchange = () => { skill.level = Math.min(+level.max, Math.max(1, Math.round(+level.value) || 1)); changed(); };
     const mini = (text, title, onclick, disabled = false) => el('button', { className: 'mini', textContent: text, title, onclick, disabled });
     const swap = delta => () => { [state.skills[i], state.skills[i + delta]] = [state.skills[i + delta], state.skills[i]]; changed(); };
@@ -248,6 +256,15 @@
         el('a', { href: href(id), textContent: support?.name || id }),
         el('button', { textContent: '×', title: 'Kaldır', onclick: () => { skill.supports.splice(j, 1); changed(); } }));
     });
+    // Takılı olmayan slotlar: açıksa boş kutu (tıklayınca seçici açılır), kapalıysa soluk kutu (tıklayınca slot açılır).
+    const boxes = Array.from({ length: MAX_SUPPORTS - skill.supports.length }, (_, k) => {
+      const at = skill.supports.length + k;
+      return at < skill.slots
+        ? el('button', { className: 'slotbox', textContent: 'boş slot', title: 'Support eklemek için tıkla',
+          onclick: () => { state.slot = i; state.query = ''; draw(); } })
+        : el('button', { className: 'slotbox closed', textContent: '🔒 kapalı', title: `Tıkla: slot sayısını ${at + 1} yap`,
+          onclick: () => setSlots(skill, at + 1) });
+    });
     const adding = state.slot === i;
     return el('div', { className: 'skillslot' },
       el('div', { className: 'skillhead' }, icon(meta?.icon), el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }),
@@ -259,7 +276,7 @@
         ...GOALS.map(([key, label]) => el('button', { className: 'chip' + (skill.goals.includes(key) ? ' on' : ''), textContent: label,
           title: 'Seçince bu hedefle eşleşen support\'lar öne alınır (oyun metnindeki sözcüklere göre)',
           onclick: () => { skill.goals = skill.goals.includes(key) ? skill.goals.filter(k => k !== key) : [...skill.goals, key]; changed(); } }))),
-      el('div', { className: 'supchips' }, ...chips, el('span', { className: 'sub slotcount', textContent: `${skill.supports.length}/${skill.slots}` }),
+      el('div', { className: 'supchips' }, ...chips, ...boxes, el('span', { className: 'sub slotcount', textContent: `${skill.supports.length}/${skill.slots}` }),
         el('button', { className: 'chip', textContent: adding ? 'Kapat' : '+ Support',
           onclick: () => { state.slot = adding ? null : i; state.query = ''; draw(); } }),
         gem?.supports?.length ? el('button', { className: 'chip', textContent: '⭐ En iyileri ekle',
