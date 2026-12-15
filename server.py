@@ -170,6 +170,25 @@ def keywords():
     return result
 
 
+KEYWORDS_FILES = (ROOT / 'data' / 'keywords.json', GLOSSARY_FILE, AI_FILE)
+keywords_cache = {'stamp': None, 'body': b'', 'etag': ''}
+
+
+def keywords_body():
+    """/api/keywords gövdesi ve ETag'i. Üç kaynak dosya değişmedikçe yeniden hazırlanmaz."""
+    stamp = []
+    for f in KEYWORDS_FILES:
+        try:
+            stamp.append(f.stat().st_mtime_ns)
+        except OSError:
+            stamp.append(0)
+    stamp = tuple(stamp)
+    if stamp != keywords_cache['stamp']:
+        body = json.dumps(keywords(), ensure_ascii=False).encode('utf-8')
+        keywords_cache.update(stamp=stamp, body=body, etag='"' + hashlib.md5(body).hexdigest() + '"')
+    return keywords_cache['body'], keywords_cache['etag']
+
+
 FOLD = str.maketrans('çğıöşüâîû', 'cgiosuaiu')
 
 
@@ -576,7 +595,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {'error': 'sorgu çok uzun'})
             return self.send(200, find(query))
         if url.path == '/api/keywords':
-            return self.send(200, keywords())
+            body, etag = keywords_body()
+            return self.send(200, body, 'application/json', etag)
         if url.path == '/api/gem':
             gem = gems.get(query.get('id', [''])[0])
             if gem and not gem['support'] and FIT.ready and 'fit' not in gem:
