@@ -342,3 +342,8 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .explain-suphead .fitchip{margin-left:auto}
 .explain-body{margin-top:6px}
 .explain-note{margin:10px 0 0}
+.goalbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+.goalbar .chip{padding:2px 8px;font-size:12px}
+.slotcount{margin-left:2px;white-space:nowrap}
+.goalmark{font-size:11px;flex:none}
+.supchip .goalmark{margin-right:-2px}

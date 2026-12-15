@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 import relevance  # noqa: E402
 import fit  # noqa: E402
 import glossary  # noqa: E402
+import goals  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
 import textkey  # noqa: E402
@@ -117,8 +118,13 @@ for base_id, info in read_json(ROOT / 'data' / 'videos.json', {}).items():
     for gem in gems.values():
         if gem['id'].split(':')[0] == base_id and (VIDEO_DIR / info['file']).exists():
             gem['video'] = {'url': '/video/' + info['file'], 'size': info['size']}
+# Support'ların hedefleri (goals.py): kurulum sayfasında "Yakma", "Dondurma" gibi hedefe göre öneri için.
+for gem in gems.values():
+    if gem['support']:
+        gem['goals'] = goals.tag(gem)
 index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')},
-          'video': 'video' in g}  # listede ▶ işareti ve "Videolu" süzgeci için
+          'video': 'video' in g,  # listede ▶ işareti ve "Videolu" süzgeci için
+          **({'goals': g['goals']} if g.get('goals') else {})}
          for g in gems.values()]
 INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
 INDEX_ETAG = '"' + hashlib.md5(INDEX_BODY).hexdigest() + '"'
