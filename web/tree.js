@@ -99,7 +99,7 @@ function allocate(path) {
      support sayısı (1 bayt), support sıraları (uint16). "Sıra" sıralı gem kimlikleri listesindeki yerdir;
      gem listesi değişince imza tutmaz ve skiller yüklenmez (ağaç yine yüklenir).
    Eski kodlar (v1, base64 JSON, "eyJ" ile başlar) yüklenmeye devam eder. */
-const MAX_SKILLS = 16, MAX_SUPPORTS = 12;
+const MAX_SKILLS = 16, MAX_SUPPORTS = 5;
 const signature = () => (Object.keys(Tree.data.nodes).length * 31 + Tree.data.edges.length) & 0xFFFF;
 const toBase64Url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromBase64Url = text => {

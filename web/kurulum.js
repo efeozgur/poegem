@@ -4,7 +4,7 @@
    bayt 1 = sürüm (2; 1 de okunur), 16 bit gem imzası, skill sayısı, her skill için [gem sırası 16 bit, seviye, slot sayısı, hedef maskesi,
    support sayısı, support sıraları 16 bit]. Sürüm 1'de slot sayısı ve hedef maskesi yoktur (5 slot, hedefsiz sayılır). */
 (() => {
-  const MAX_SKILLS = 16, MAX_SUPPORTS = 12, DEFAULT_SLOTS = 5, KEY = 'poegems.setup';
+  const MAX_SKILLS = 16, MAX_SUPPORTS = 5, DEFAULT_SLOTS = 5, KEY = 'poegems.setup';
   // Hedefler; sıra paylaşım kodundaki bit sırasıdır ve goals.py'deki GOALS ile aynı anahtarları kullanır.
   const GOALS = [['ignite', 'Yakma (Ignite)'], ['freeze', 'Dondurma / Shatter'], ['shock', 'Şok'],
     ['bleed', 'Kanama'], ['poison', 'Zehir'], ['crit', 'Kritik']];
