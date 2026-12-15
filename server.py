@@ -183,7 +183,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
-    allow_reuse_address = False
+    # Windows'ta SO_REUSEADDR aynı porta ikinci sunucunun bağlanmasına izin verir; Linux'ta ise
+    # kapalı olunca yeniden başlatma TIME_WAIT yüzünden bir dakika kadar 'port dolu' hatası verir.
+    allow_reuse_address = os.name != 'nt'
 
 
 def main():
