@@ -5,10 +5,8 @@ import hashlib
 import html
 import json
 import os
-import re
 import sys
 import threading
-import unicodedata
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -18,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import relevance  # noqa: E402
+import slugs  # noqa: E402
 import textkey  # noqa: E402
 
 PORT = 8765
@@ -91,22 +90,13 @@ for gem in gems.values():
 for (skill_id, support_id), needed in relevance.warnings(gems).items():
     gems[skill_id]['warn'][support_id] = needed
     gems[support_id]['warn'][skill_id] = needed
-def slugify(name):
-    """'Arohongui's Bloodmoon' -> 'arohonguis-bloodmoon' (adreste okunaklı ve ASCII)."""
-    text = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().lower().replace("'", '')
-    return re.sub(r'[^a-z0-9]+', '-', text).strip('-') or 'gem'
 
 
-# Aynı adı taşıyan gem'ler (ör. 3 farklı "Mace Strike") id sırasıyla -2, -3 alır; adres sabit kalır.
-SLUGS = {}
-for gem in sorted(gems.values(), key=lambda g: g['id']):
-    base = slug = slugify(gem['name'])
-    n = 1
-    while slug in SLUGS:
-        n += 1
-        slug = f'{base}-{n}'
-    SLUGS[slug] = gem['id']
-    gem['slug'] = slug
+# Gem adresleri: /gem/<slug>. Aynı adlı gem'ler id sırasıyla -2, -3 alır (slugs.py).
+SLUGS = {}  # slug -> gem id
+for gem_id, slug in slugs.assign(gems.values()).items():
+    SLUGS[slug] = gem_id
+    gems[gem_id]['slug'] = slug
 index = [{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')}
          for g in gems.values()]
 INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
