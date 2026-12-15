@@ -1091,7 +1091,8 @@ function pickerBox(slot) {
     list.replaceChildren(...(rows.length ? rows.map(g => {
       const warn = skillGem?.warn?.[g.id];
       const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
-        warn ? el('small', { textContent: `⚠ ${warn} hasarı gerekir`, title: 'Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.' }) : null);
+        warn ? el('small', { textContent: `⚠ ${warn} hasarı gerekir`, title: 'Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.' }) : null,
+        g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null);
       row.onclick = () => addGem(g.id, slot);
       return row;
     }) : [el('p', { className: 'hint', textContent: 'Sonuç yok.' })]));
@@ -1099,7 +1100,8 @@ function pickerBox(slot) {
   input.oninput = paint;
   paint();
   if (slot < 0 || skillGem) queueMicrotask(() => input.focus());
-  return el('div', { className: 'pick' }, input, list);
+  return el('div', { className: 'pick' }, input,
+    slot < 0 ? el('p', { className: 'sub', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null, list);
 }
 
 function skillSlot(skill, i) {
