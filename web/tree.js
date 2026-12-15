@@ -88,16 +88,84 @@ function allocate(path) {
 }
 
 /* ---- durum: kayıt, paylaşım ---- */
-const encode = () => btoa(JSON.stringify({ v: 1, c: Tree.cls, a: Tree.asc, n: [...Tree.nodes], t: Tree.attrs }));
+/* Build kodu (v2): bayt dizisi, base64url. Sunucudaki treecode.py aynı biçimi çözer (bağlantı önizlemesi için).
+     0      sürüm = 2
+     1-2    ağaç imzası (uint16): düğüm ve bağlantı sayısından; başka bir ağaç sürümünün kodunu yakalar
+     3      sınıf indeksi
+     4      ascendancy: 0 yok, yoksa sınıfın ascendancy listesindeki sıra + 1
+     5...   düğüm sayısı (varint), sonra artan sıradaki düğüm kimliklerinin farkları (varint)
+     sonra  attribute seçilebilen düğümler için 2 bitlik seçim (0 yok, 1 s, 2 d, 3 i), baytta 4 tane
+   Eski kodlar (v1, base64 JSON, "eyJ" ile başlar) yüklenmeye devam eder. */
+const signature = () => (Object.keys(Tree.data.nodes).length * 31 + Tree.data.edges.length) & 0xFFFF;
+const toBase64Url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromBase64Url = text => {
+  const clean = text.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(clean + '='.repeat((4 - clean.length % 4) % 4)), c => c.charCodeAt(0));
+};
 
-function apply(code) {
-  const data = JSON.parse(atob(code.trim()));
+function encode() {
+  const ids = [...Tree.nodes].map(Number).sort((a, b) => a - b);
+  const sig = signature();
+  const bytes = [2, sig >> 8, sig & 255, Tree.cls, Tree.asc ? 1 + theClass().asc.findIndex(a => a.id === Tree.asc) : 0];
+  const varint = value => {
+    for (; value >= 128; value >>= 7) bytes.push((value & 127) | 128);
+    bytes.push(value);
+  };
+  varint(ids.length);
+  let last = 0;
+  for (const id of ids) { varint(id - last); last = id; }
+  const choices = ids.filter(id => Tree.data.nodes[id].attr).map(id => 1 + ATTR_KEYS.indexOf(Tree.attrs[id]));
+  for (let i = 0; i < choices.length; i += 4) {
+    bytes.push(choices.slice(i, i + 4).reduce((byte, choice, j) => byte | (choice << (2 * j)), 0));
+  }
+  return toBase64Url(bytes);
+}
+
+function decodeV2(bytes) {
+  let pos = 0;
+  const next = () => {
+    if (pos >= bytes.length) throw new Error('geçersiz kod');
+    return bytes[pos++];
+  };
+  const varint = () => {
+    let value = 0, shift = 0, byte;
+    do { byte = next(); value |= (byte & 127) << shift; shift += 7; } while (byte & 128 && shift < 35);
+    return value;
+  };
+  if (next() !== 2) throw new Error('geçersiz kod');
+  const sig = (next() << 8) | next();
+  if (sig !== signature()) throw new Error('sürüm');
+  const clsIndex = next(), ascPos = next();
+  const cls = Tree.data.classes.find(c => c.index === clsIndex);
+  if (!cls) throw new Error('geçersiz kod');
+  const count = varint();
+  if (count > 2000) throw new Error('geçersiz kod');
+  const nodes = [];
+  let last = 0;
+  for (let i = 0; i < count; i++) { last += varint(); nodes.push(String(last)); }
+  const attrs = {};
+  const picks = nodes.filter(id => Tree.data.nodes[id]?.attr);
+  for (let i = 0; i < picks.length; i += 4) {
+    const byte = next();
+    picks.slice(i, i + 4).forEach((id, j) => { const choice = (byte >> (2 * j)) & 3; if (choice) attrs[id] = ATTR_KEYS[choice - 1]; });
+  }
+  return { cls, asc: ascPos ? cls.asc[ascPos - 1]?.id || '' : '', nodes, attrs };
+}
+
+function decodeLegacy(text) {
+  const data = JSON.parse(atob(text));
   const cls = Tree.data.classes.find(c => c.index === data.c);
   if (data.v !== 1 || !cls || !Array.isArray(data.n)) throw new Error('geçersiz kod');
-  Tree.cls = cls.index;
-  Tree.asc = cls.asc.some(a => a.id === data.a) ? data.a : '';
-  Tree.nodes = new Set(data.n.filter(id => Object.hasOwn(Tree.data.nodes, id)));
-  Tree.attrs = Object.fromEntries(Object.entries(data.t || {}).filter(([, v]) => ATTR_KEYS.includes(v)));
+  return { cls, asc: cls.asc.some(a => a.id === data.a) ? data.a : '', nodes: data.n, attrs: data.t || {} };
+}
+
+function apply(code) {
+  const text = code.trim();
+  const data = text.startsWith('eyJ') ? decodeLegacy(text) : decodeV2(fromBase64Url(text));
+  Tree.cls = data.cls.index;
+  Tree.asc = data.asc;
+  Tree.nodes = new Set(data.nodes.filter(id => Object.hasOwn(Tree.data.nodes, id)));
+  Tree.attrs = Object.fromEntries(Object.entries(data.attrs).filter(([, v]) => ATTR_KEYS.includes(v)));
   prune();
 }
 
@@ -736,11 +804,40 @@ $('tree-copy').onclick = async () => {
     prompt('Build kodu:', encode());
   }
 };
+const readError = error => (error.message === 'sürüm' ? 'Bu kod farklı bir ağaç sürümüne ait, yüklenemedi.' : 'Kod okunamadı.');
 $('tree-paste').onclick = () => {
   const code = prompt('Build kodunu yapıştır:');
   if (!code) return;
-  try { apply(code); changed(); say('Build yüklendi.'); } catch { say('Kod okunamadı.'); }
+  try { apply(code); changed(); say('Build yüklendi.'); } catch (error) { say(readError(error)); }
 };
+
+// Paylaşım bağlantısı: /agac?b=<kod>. Dokunmatik cihazda sistemin paylaş menüsü, yoksa panoya kopyalanır.
+$('tree-link').onclick = async () => {
+  if (!Tree.nodes.size) return say('Önce haritadan node al, sonra paylaş.');
+  const url = `${location.origin}/agac?b=${encode()}`;
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'PoeGems pasif ağaç build\'i', url }); return; } catch (error) { if (error.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    say('Paylaşım linki kopyalandı.');
+  } catch {
+    prompt('Paylaşım linki:', url);
+  }
+};
+
+// Açılışta ?b=<kod> varsa yüklenir. Kullanıcının kendi ağacı varsa önce sorulur; iptalde kendi ağacı kalır.
+function importShared(code) {
+  history.replaceState(history.state, '', location.pathname); // adres çubuğu temiz kalsın, yenilemede tekrar sorulmasın
+  const before = encode(), hadNodes = Tree.nodes.size > 0;
+  try { apply(code); } catch (error) { say(readError(error).replace('Kod', 'Paylaşılan link')); return; }
+  if (hadNodes && encode() !== before && !confirm('Paylaşılan bir build açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır; kayıtlı build\'lerin etkilenmez.)')) {
+    apply(before);
+    say('Paylaşılan build yüklenmedi.');
+    return;
+  }
+  say(`Paylaşılan build yüklendi (${Tree.nodes.size} node).`);
+}
 $('tree-reset').onclick = () => {
   if (Tree.nodes.size && !confirm('Alınan tüm node\'lar bırakılsın mı?')) return;
   Tree.nodes = new Set();
@@ -789,6 +886,8 @@ async function openTree() {
   }
   Tree.cls = Tree.data.classes[0].index;
   try { apply(localStorage.getItem('poegems.tree') || ''); } catch { /* ilk açılış */ }
+  const shared = new URLSearchParams(location.search).get('b');
+  if (shared) importShared(shared);
   Object.assign(Tree.cam, { x: Tree.data.nodes[theClass().start].x, y: Tree.data.nodes[theClass().start].y, z: 0.07 });
   changed();
   if (Tree.wanted) {

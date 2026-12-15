@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 import relevance  # noqa: E402
 import glossary  # noqa: E402
 import slugs  # noqa: E402
+import treecode  # noqa: E402
 import textkey  # noqa: E402
 
 PORT = 8765
@@ -241,6 +242,9 @@ def find(query):
         ranked.append((rank, name, gem_id))
     return [gem_id for _, _, gem_id in sorted(ranked)]
 
+
+# Paylaşılan ağaç linklerinin önizlemesi için (treecode.py).
+TREE = read_json(ROOT / 'data' / 'tree.json', {})
 
 # Sözlük: oyun terimleri + temel kavramlar + hangi gem'lerde geçtikleri (glossary.py).
 GLOSSARY = glossary.build(keywords(), read_json(ROOT / 'web' / 'terimler.json', []), gems)
@@ -477,11 +481,16 @@ class Handler(BaseHTTPRequestHandler):
         data = body.encode('utf-8')
         return self.send(200, data, kind, '"' + hashlib.md5(data).hexdigest() + '"')
 
-    def page(self, path):
+    def page(self, path, query=None):
         """index.html'i sayfaya özel başlık, açıklama ve içerikle gönderir; gem yoksa 404."""
         base, status, image, noindex = self.base_url(), 200, None, False
         if path in PAGES:
             title, description = PAGES[path]
+            shared = treecode.summary(query['b'][0][:3000], TREE) if path == '/agac' and query and query.get('b') and TREE else None
+            if shared:
+                # Paylaşılan build bir kullanıcı içeriğidir: önizleme başlığı olur, arama motoruna kapalıdır.
+                title, description = shared
+                noindex = True
             seo = simple_seo(title, description)
         elif path.startswith('/sozluk/'):
             term = TERM_BY_SLUG.get(path[len('/sozluk/'):])
@@ -519,7 +528,7 @@ class Handler(BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(url.query)
         path = url.path if url.path == '/' else url.path.rstrip('/')
         if path in PAGES or path.startswith('/gem/') or path.startswith('/sozluk/'):
-            return self.page(path)
+            return self.page(path, query)
         if path.startswith('/video/'):
             return self.video(path[len('/video/'):])
         if path == '/api/terms':
