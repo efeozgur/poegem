@@ -188,7 +188,11 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .nodeitem b{color:var(--gold)}
 .nodeitem.got b{color:#7fe08a}
 .nodeitem .t{display:block;color:var(--mute);font-size:12px}
+#tree-info .act{display:block;width:100%;margin-top:8px;padding:9px 12px;font-size:15px}
+#tree-info .act:disabled{opacity:.5}
 @media (max-width:900px){
+  /* Dar ekranda bilgi ve seçim kutuları imleç konumu yerine alt panel olur. */
+  #tree-info,#tree-choice{left:8px!important;right:8px;top:auto!important;bottom:8px!important;width:auto;max-height:55%!important}
   .treemain{display:block;height:auto}#tree-view{height:65vh}#tree-side{margin-top:10px;max-height:60vh}
   .features{grid-template-columns:1fr}#classes{grid-template-columns:repeat(2,1fr)}#hero h1{font-size:36px}
   nav{padding:0 10px;overflow-x:auto}nav a{padding:6px 8px}nav a.brand{font-size:16px}

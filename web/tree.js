@@ -297,9 +297,9 @@ function showInfo(id, event) {
     ...rows,
     ...found.map(k => el('div', { className: 'def' }, el('b', { textContent: k.term }), ': ', (k.tr || k.text).split('\n')[0])),
     !unlocked(Tree.data.nodes[id], Tree.nodes) ? el('div', { className: 'sub', textContent: 'Kilitli: önce gerekli node alınmalı.' }) : null,
-    path.length ? el('div', { className: 'sub', textContent: `Almak için ${path.length} node` }) : null,
-    Tree.nodes.has(id) ? el('div', { className: 'sub', textContent: 'Alındı. Bırakmak için tıkla.' }) : null,
-    Tree.pinned ? null : el('div', { className: 'sub', textContent: 'Sabitlemek için sağ tıkla.' }),
+    path.length && !Tree.pinned ? el('div', { className: 'sub', textContent: `Almak için ${path.length} node` }) : null,
+    Tree.nodes.has(id) && !Tree.pinned ? el('div', { className: 'sub', textContent: 'Alındı. Bırakmak için tıkla.' }) : null,
+    Tree.pinned ? actionButton(id, event) : el('div', { className: 'sub', textContent: 'Sabitlemek için sağ tıkla.' }),
   ].filter(Boolean));
   box.hidden = false;
   const view = $('tree-view').getBoundingClientRect();
@@ -311,6 +311,18 @@ function showInfo(id, event) {
   // Kutu görünümün dışına taşmasın, uzunsa içinde kaydırılsın.
   box.style.maxHeight = Math.max(y, view.height - y) - 20 + 'px';
   box.scrollTop = 0;
+}
+
+// Sabitlenmiş bilgi kutusundaki Al / Bırak düğmesi (dokunmatikte node'a dokunmak yalnız seçer).
+function actionButton(id, event) {
+  if (starts().includes(id)) return null;
+  const have = Tree.nodes.has(id), path = Tree.preview;
+  const point = { clientX: event.clientX, clientY: event.clientY };
+  const label = have ? 'Bırak' : path.length ? `Al${path.length > 1 ? ` (${path.length} node)` : ''}` : 'Şu an alınamıyor';
+  return el('button', {
+    className: 'chip act', textContent: label, disabled: !have && !path.length,
+    onclick: () => { unpin(); clickNode(id, point); },
+  });
 }
 
 function unpin() {
@@ -516,17 +528,53 @@ function drawList() {
 }
 
 /* ---- olaylar ---- */
-let drag = null;
+let drag = null, pinch = null;
+const pointers = new Map(); // ekrana değen parmaklar (dokunmatik) ya da fare: pointerId -> konum
+
+const pinchState = () => {
+  const [a, b] = [...pointers.values()];
+  return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+};
+
+// Verilen ekran noktasının altındaki yer sabit kalacak şekilde yakınlaştırır (tekerlek ve pinch ortak).
+function zoomAt(clientX, clientY, factor) {
+  const box = canvas.getBoundingClientRect(), cam = Tree.cam;
+  const dx = clientX - box.left - box.width / 2, dy = clientY - box.top - box.height / 2;
+  const z = Math.min(0.6, Math.max(0.012, cam.z * factor));
+  cam.x += dx / cam.z - dx / z;
+  cam.y += dy / cam.z - dy / z;
+  cam.z = z;
+}
+
 canvas.onpointerdown = e => {
   if (e.button !== 0) return; // sağ tık yalnız bilgi kutusunu sabitler
-  drag = { x: e.clientX, y: e.clientY, camX: Tree.cam.x, camY: Tree.cam.y, moved: false };
-  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* etkin olmayan işaretçi (yapay olay) */ }
   $('tree-choice').hidden = true;
+  if (pointers.size === 2) { // ikinci parmak: dokunma/kaydırma iptal, yakınlaştırma başlar
+    drag = null;
+    pinch = pinchState();
+    return;
+  }
+  // Parmak titremesi için dokunmatikte eşik fareden büyüktür.
+  drag = { x: e.clientX, y: e.clientY, camX: Tree.cam.x, camY: Tree.cam.y, moved: false, slop: e.pointerType === 'mouse' ? 4 : 10 };
 };
 canvas.onpointermove = e => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (!Tree.data) return;
+  if (pinch && pointers.size === 2) {
+    const now = pinchState();
+    // Orta noktanın kayması kaydırır, parmak aralığının değişmesi yakınlaştırır.
+    Tree.cam.x -= (now.x - pinch.x) / Tree.cam.z;
+    Tree.cam.y -= (now.y - pinch.y) / Tree.cam.z;
+    zoomAt(now.x, now.y, now.dist / pinch.dist);
+    pinch = now;
+    if (!Tree.pinned) $('tree-info').hidden = true;
+    draw();
+    return;
+  }
   if (drag) {
-    drag.moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4;
+    drag.moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > drag.slop;
     if (drag.moved) {
       Tree.cam.x = drag.camX - (e.clientX - drag.x) / Tree.cam.z;
       Tree.cam.y = drag.camY - (e.clientY - drag.y) / Tree.cam.z;
@@ -535,7 +583,7 @@ canvas.onpointermove = e => {
     }
     return;
   }
-  if (Tree.pinned) return;
+  if (Tree.pinned || e.pointerType !== 'mouse') return; // üzerine gelme yalnız fare için
   const id = nodeAt(e);
   if (id === Tree.hover) return;
   Tree.hover = id;
@@ -544,20 +592,25 @@ canvas.onpointermove = e => {
   draw();
 };
 canvas.onpointerup = e => {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
   if (e.button !== 0) return;
   const clicked = drag && !drag.moved;
-  drag = null;
+  drag = null; // pinch sonrası kalan parmak tıklama sayılmaz
   if (!clicked) return;
+  if (e.pointerType !== 'mouse') return tapNode(e);
   unpin();
   $('tree-info').hidden = true;
   Tree.hover = null;
   clickNode(nodeAt(e), e);
 };
-canvas.oncontextmenu = e => {
-  e.preventDefault();
-  if (!Tree.data) return;
-  const id = nodeAt(e);
-  if (!id || Tree.data.nodes[id].t === 'classStart') return;
+canvas.onpointercancel = e => {
+  pointers.delete(e.pointerId);
+  pinch = drag = null;
+};
+
+// Bilgi kutusunu node'a sabitler (sağ tık ve dokunma ortak).
+function pin(id, e) {
   hideTip();
   Tree.pinned = true;
   Tree.hover = id;
@@ -565,6 +618,22 @@ canvas.oncontextmenu = e => {
   $('tree-choice').hidden = true;
   showInfo(id, e);
   draw();
+}
+
+// Dokunmada ilk dokunuş node'u seçip bilgisini gösterir; almak/bırakmak kutudaki düğmeyle yapılır.
+function tapNode(e) {
+  if (!Tree.data) return;
+  const id = nodeAt(e);
+  if (!id || Tree.data.nodes[id].t === 'classStart') return unpin();
+  pin(id, e);
+}
+
+canvas.oncontextmenu = e => {
+  e.preventDefault();
+  if (!Tree.data) return;
+  const id = nodeAt(e);
+  if (!id || Tree.data.nodes[id].t === 'classStart') return;
+  pin(id, e);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tree').hidden && !$('modal').open) unpin(); });
 canvas.onpointerleave = () => {
@@ -577,13 +646,7 @@ canvas.onpointerleave = () => {
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
   if (!Tree.data) return;
-  const box = canvas.getBoundingClientRect(), cam = Tree.cam;
-  const dx = e.clientX - box.left - box.width / 2, dy = e.clientY - box.top - box.height / 2;
-  const z = Math.min(0.6, Math.max(0.012, cam.z * Math.exp(-e.deltaY * 0.0012)));
-  // İmlecin altındaki nokta yerinde kalsın.
-  cam.x += dx / cam.z - dx / z;
-  cam.y += dy / cam.z - dy / z;
-  cam.z = z;
+  zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0012));
   if (!Tree.pinned) $('tree-info').hidden = true;
   draw();
 }, { passive: false });
