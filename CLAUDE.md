@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PoeGems: a local, Turkish-language Path of Exile 2 gem / support / passive-tree guide. Pure Python 3.11+ standard library on the backend (no packages, no tests, no linter) and a vanilla JS frontend with no build step. Code comments, UI text and docs are in Turkish; match that.
+Exilepedia: a local, Turkish-language Path of Exile 2 gem / support / passive-tree guide. Pure Python 3.11+ standard library on the backend (no packages, no tests, no linter) and a vanilla JS frontend with no build step. Code comments, UI text and docs are in Turkish; match that.
 
 ## Commands
 

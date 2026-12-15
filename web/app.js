@@ -628,7 +628,7 @@ $('gloss-more').onclick = () => { gloss.shown += GLOSS_PAGE; drawGlossary(); };
 
 // Tek terimin sayfası: Türkçe anlatım, İngilizce özgün metin, ilişkili terimler, kullanan gem'ler.
 function drawTermPage(t) {
-  document.title = `${t.term} nedir? · PoeGems Sözlük`;
+  document.title = `${t.term} nedir? · Exilepedia Sözlük`;
   const related = t.related.map(slug => gloss.bySlug.get(slug)).filter(Boolean);
   const english = el('div'), gemsBox = el('div');
   const badge = (text, extra = {}) => el('span', { className: 'badge', textContent: text, ...extra });
@@ -683,7 +683,7 @@ async function openGlossary(slug) {
     drawTermPage(term);
     scrollTo(0, 0);
   } else {
-    document.title = 'Terim bulunamadı · PoeGems';
+    document.title = 'Terim bulunamadı · Exilepedia';
     $('termpage').replaceChildren(el('h1', { textContent: 'Terim bulunamadı' }),
       el('p', {}, 'Bu adreste bir sözlük terimi yok. ', el('a', { href: '/sozluk', textContent: 'Sözlüğe dön' }), '.'));
   }
@@ -733,10 +733,10 @@ function drawShelves() {
 
 const VIEWS = { gemler: 'gems', agac: 'tree', sozluk: 'terms' };
 const TITLES = {
-  home: 'PoeGems · Path of Exile 2 Türkçe Gem ve Pasif Ağaç Rehberi',
-  gems: 'Gemler · PoeGems',
-  tree: 'Pasif Ağaç · PoeGems',
-  terms: 'Sözlük · PoeGems',
+  home: 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi',
+  gems: 'Gemler · Exilepedia',
+  tree: 'Pasif Ağaç · Exilepedia',
+  terms: 'Sözlük · Exilepedia',
 };
 
 function showView(name) {
@@ -785,7 +785,7 @@ async function render() {
   if (currentRoute() !== route) return;
   save('recent', [route, ...load('recent').filter(id => id !== route)].slice(0, 12));
   drawCard(g);
-  document.title = `${g.name} · PoeGems`;
+  document.title = `${g.name} · Exilepedia`;
   if (view === 'home') drawShelves();
   $('search').value = '';
   $('back').hidden = depth < 2;

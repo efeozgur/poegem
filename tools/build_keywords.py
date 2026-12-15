@@ -58,7 +58,7 @@ def build(raw):
 
 
 def main():
-    request = urllib.request.Request(URL, headers={'User-Agent': 'PoeGems'})
+    request = urllib.request.Request(URL, headers={'User-Agent': 'Exilepedia'})
     with urllib.request.urlopen(request, timeout=60) as r:
         keywords = build(json.load(r))
     OUT.parent.mkdir(exist_ok=True)

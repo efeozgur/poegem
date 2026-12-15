@@ -97,4 +97,4 @@ def summary(code, tree, gem_ids=(), gem_names=None):
         picked = [n['n'] for n in nodes if n.get('t') == kind and n.get('n')]
         if picked:
             parts.append(f'{label}: ' + ', '.join(picked[:limit]) + (' …' if len(picked) > limit else '') + '.')
-    return f'{name} build\'i · PoeGems', ' '.join(parts)
+    return f'{name} build\'i · Exilepedia', ' '.join(parts)

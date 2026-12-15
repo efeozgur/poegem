@@ -312,7 +312,7 @@ function pobMessage(report) {
   return parts.join(' ');
 }
 
-// "Kod yükle": PoeGems kodu, kendi paylaşım linkimiz ya da Path of Building 2 kodu. Döner: ekranda gösterilecek not.
+// "Kod yükle": Exilepedia kodu, kendi paylaşım linkimiz ya da Path of Building 2 kodu. Döner: ekranda gösterilecek not.
 async function importCode(code) {
   let text = code.trim();
   if (/^https?:\/\//i.test(text)) {
@@ -976,7 +976,7 @@ const READ_ERRORS = {
 };
 const readError = error => READ_ERRORS[error.message] || 'Kod okunamadı.';
 $('tree-paste').onclick = async () => {
-  const code = prompt('Build kodunu yapıştır (PoeGems ya da Path of Building 2):');
+  const code = prompt('Build kodunu yapıştır (Exilepedia ya da Path of Building 2):');
   if (!code) return;
   try {
     const note = await importCode(code);
@@ -990,7 +990,7 @@ $('tree-link').onclick = async () => {
   if (!Tree.nodes.size) return say('Önce haritadan node al, sonra paylaş.');
   const url = `${location.origin}/agac?b=${encode()}`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'PoeGems pasif ağaç build\'i', url }); return; } catch (error) { if (error.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'Exilepedia pasif ağaç build\'i', url }); return; } catch (error) { if (error.name === 'AbortError') return; }
   }
   try {
     await navigator.clipboard.writeText(url);

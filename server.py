@@ -1,4 +1,4 @@
-"""PoeGems yerel sunucusu (yalnızca standart kütüphane, yalnızca 127.0.0.1)."""
+"""Exilepedia yerel sunucusu (yalnızca standart kütüphane, yalnızca 127.0.0.1)."""
 import datetime
 import gzip
 import hashlib
@@ -258,13 +258,13 @@ TERMS_BODY = json.dumps([{k: v for k, v in t.items() if k != 'text'} for t in TE
                         ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 TERMS_ETAG = '"' + hashlib.md5(TERMS_BODY).hexdigest() + '"'
 
-HOME_TITLE = 'PoeGems · Path of Exile 2 Türkçe Gem ve Pasif Ağaç Rehberi'
+HOME_TITLE = 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'
 PAGES = {
-    '/': (HOME_TITLE, "Path of Exile 2 için Türkçe gem, support ve pasif ağaç rehberi: seviye değerleri, "
-                      "uyumlu support'lar, Lineage gem'lerin düştüğü yerler, build planlama."),
-    '/gemler': ('Gemler · PoeGems', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
-    '/agac': ('Pasif Ağaç · PoeGems', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
-    '/sozluk': ('Sözlük · PoeGems', f'Path of Exile 2 sözlüğü: {len(TERMS)} oyun teriminin Türkçe anlatımı, '
+    '/': (HOME_TITLE, "Path of Exile 2 için Türkçe rehber: gem ve support'lar, skill videoları, pasif ağaç, "
+                      f"skiller ve Path of Building içe aktarmalı build planlama, {len(TERMS)} terimlik sözlük."),
+    '/gemler': ('Gemler · Exilepedia', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
+    '/agac': ('Pasif Ağaç · Exilepedia', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
+    '/sozluk': ('Sözlük · Exilepedia', f'Path of Exile 2 sözlüğü: {len(TERMS)} oyun teriminin Türkçe anlatımı, '
                                     'hangi gem\'lerde geçtikleri ve ilişkili terimler.'),
 }
 NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · '
@@ -290,7 +290,7 @@ def render_page(base, path, title, description, seo, image=None, noindex=False):
         f'<meta name="description" content="{e(description)}">',
         f'<link rel="canonical" href="{e(url)}">',
         '<meta property="og:type" content="website">',
-        '<meta property="og:site_name" content="PoeGems">',
+        '<meta property="og:site_name" content="Exilepedia">',
         '<meta property="og:locale" content="tr_TR">',
         f'<meta property="og:title" content="{e(title)}">',
         f'<meta property="og:description" content="{e(description)}">',
@@ -350,7 +350,7 @@ def gem_page(gem, base):
     summary = short(gem['name'] + ' (' + kind + '). ' + (description_tr or description or ', '.join(gem['tags'])))
     icon = gem.get('icon') or ''
     image = base + icon if icon.startswith('/') else icon or None
-    return gem['name'] + ' · PoeGems', summary, ''.join(parts), image
+    return gem['name'] + ' · Exilepedia', summary, ''.join(parts), image
 
 
 def term_page(term, base):
@@ -371,7 +371,7 @@ def term_page(term, base):
         parts.append('<h2>Bu terimi kullanan gem\'ler</h2><ul>' + ''.join(
             '<li><a href="/gem/' + gems[i]['slug'] + '">' + e(gems[i]['name']) + '</a></li>' for i in used) + '</ul>')
     parts += [NAV_LINKS, '</article>']
-    title = term['term'] + ' nedir? · PoeGems Sözlük'
+    title = term['term'] + ' nedir? · Exilepedia Sözlük'
     return title, short(term['short'] or term['tr'] or term['text']), ''.join(parts)
 
 
@@ -501,7 +501,7 @@ class Handler(BaseHTTPRequestHandler):
                 title, description, seo = term_page(term, base)
             else:
                 status, noindex = 404, True
-                title, description = 'Terim bulunamadı · PoeGems', 'Bu adreste bir sözlük terimi yok.'
+                title, description = 'Terim bulunamadı · Exilepedia', 'Bu adreste bir sözlük terimi yok.'
                 seo = simple_seo(title, description)
         else:
             gem = gems.get(SLUGS.get(path[len('/gem/'):]))
@@ -509,7 +509,7 @@ class Handler(BaseHTTPRequestHandler):
                 title, description, seo, image = gem_page(gem, base)
             else:
                 status, noindex = 404, True
-                title, description = 'Gem bulunamadı · PoeGems', 'Bu adreste bir gem yok.'
+                title, description = 'Gem bulunamadı · Exilepedia', 'Bu adreste bir gem yok.'
                 seo = simple_seo(title, description)
         data = render_page(base, path, title, description, seo, image, noindex).encode('utf-8')
         return self.send(status, data, 'text/html', '"' + hashlib.md5(data).hexdigest() + '"' if status == 200 else None)
@@ -600,8 +600,8 @@ def main():
     try:
         server = Server(('127.0.0.1', PORT), Handler)
     except OSError:
-        sys.exit(f'{PORT} portu dolu. PoeGems zaten açıksa tarayıcıda {address} adresine git.')
-    print(f'PoeGems: {address}  ({len(gems)} gem). Kapatmak için bu pencereyi kapat.')
+        sys.exit(f'{PORT} portu dolu. Exilepedia zaten açıksa tarayıcıda {address} adresine git.')
+    print(f'Exilepedia: {address}  ({len(gems)} gem). Kapatmak için bu pencereyi kapat.')
     if '--no-browser' not in sys.argv:
         webbrowser.open(address)
     server.serve_forever()

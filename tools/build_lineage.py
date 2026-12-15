@@ -37,7 +37,7 @@ def parse(page):
 
 
 def fetch(name):
-    request = urllib.request.Request(BASE + slug(name), headers={'User-Agent': 'PoeGems'})
+    request = urllib.request.Request(BASE + slug(name), headers={'User-Agent': 'Exilepedia'})
     with urllib.request.urlopen(request, timeout=30) as r:
         return r.read().decode('utf-8', 'replace')
 

@@ -1,6 +1,6 @@
-# PoeGems
+# Exilepedia
 
-Path of Exile 2 için Türkçe gem, support ve pasif ağaç rehberi.
+Path of Exile 2 için Türkçe rehber: gem ve support'lar, skill videoları, pasif ağaç ve build planlama, sözlük.
 
 - Skill ve support gem'ler, seviye değerleri, iki yönlü uyumluluk listesi
 - Lineage gem'lerin kimden düştüğü ve gereken seviyesi
