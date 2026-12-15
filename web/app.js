@@ -404,7 +404,8 @@ function gemPanel(gems, kindName, warn = {}) {
   const rows = gems.map(g => {
     const note = warn[g.id] && `⚠ ${warn[g.id]} hasarı ${kindName === 'skill' ? 'vermeyen skill' : 'gerekir'}`;
     const row = el('a', { className: note ? 'support weak' : 'support', href: href(g.id) }, icon(g.icon),
-      el('span', {}, g.name, dropLine(g), note ? el('small', { textContent: note }) : null));
+      el('span', {}, g.name, dropLine(g), note ? el('small', { textContent: note }) : null),
+      g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null);
     row.onmouseenter = () => schedulePreview(g.id, row);
     row.onmouseleave = scheduleClose;
     row.onclick = closePreview;
@@ -427,6 +428,7 @@ function gemPanel(gems, kindName, warn = {}) {
   return el('aside', { className: 'side' },
     title,
     el('p', { className: 'hint', textContent: 'Üzerine gel: bilgisi açılır. Liste etiket kurallarına göredir; silah kısıtı hesaba katılmaz.' }),
+    gems.some(g => g.video) ? el('p', { className: 'hint', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null,
     Object.keys(warn).length ? el('p', { className: 'hint', textContent: '⚠ Soluk olanlar: skill kendi başına gereken hasarı vermiyor, bu yüzden support boşa gidebilir. Eşya ya da başka bir support ile çalışabilir. Tahmindir.' }) : null,
     toggle, input, list);
 }
