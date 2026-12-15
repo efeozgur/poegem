@@ -46,6 +46,7 @@ STATIC = {
     '/skilleditor.js': ('web/skilleditor.js', 'text/javascript'),
     '/kurulum.js': ('web/kurulum.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
+    '/planner.js': ('web/planner.js', 'text/javascript'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
     '/google0e0623770177af76.html': ('web/google0e0623770177af76.html', 'text/html'),

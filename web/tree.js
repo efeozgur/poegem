@@ -1162,9 +1162,25 @@ $('tree-filter').oninput = drawList;
   $('list-' + type).onclick = () => { $('list-' + type).classList.toggle('on'); drawList(); };
 });
 
+/* /build'in "Ağaçta göster"i: Tree.pending = { cls: sınıf adı, asc: ascendancy kimliği, nodes: [kimlik], skills: [] }.
+   Ağaç hazırsa hemen, değilse açılışta uygulanır. Kullanıcının kendi ağacı doluysa önce sorulur. */
+function showPending() {
+  const plan = Tree.pending;
+  if (!plan || !Tree.cls) return;
+  Tree.pending = null;
+  const cls = Tree.data.classes.find(c => c.name === plan.cls);
+  if (!cls) return say('Plandaki sınıf bu ağaçta yok.');
+  if (Tree.nodes.size && !confirm('Planlayıcının önerisi açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır.)')) return;
+  applyData({ cls, asc: cls.asc.some(a => a.id === plan.asc) ? plan.asc : '', nodes: plan.nodes, attrs: {}, skills: plan.skills || [], skillsDropped: false });
+  $('tree-class').value = Tree.cls;
+  changed();
+  goTo(cls.start, 0.07);
+  say(`Planlayıcının önerisi açıldı (${Tree.nodes.size} node). Düzenleyebilir, kendi build'in gibi kaydedebilirsin.`);
+}
+
 /* app.js "#agac" rotasında çağırır; veri yalnızca ilk açılışta yüklenir. */
 async function openTree() {
-  if (Tree.data) return draw();
+  if (Tree.data) { showPending(); return draw(); }
   if (Tree.loading) return;
   Tree.loading = true;
   const response = await fetch('/api/tree');
@@ -1184,6 +1200,7 @@ async function openTree() {
   if (shared) importShared(shared);
   Object.assign(Tree.cam, { x: Tree.data.nodes[theClass().start].x, y: Tree.data.nodes[theClass().start].y, z: 0.07 });
   changed();
+  showPending();
   if (Tree.wanted) {
     const name = Tree.wanted;
     Tree.wanted = null;

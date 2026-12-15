@@ -1,32 +1,42 @@
 /* Build planlayıcı (/build): karakter + seviye aralıklı adımlar. Her adımda skill/support düzenleyicisi (web/skilleditor.js).
-   Pasif ağaç ve eşya adımları sonraki sürümlerde eklenir; veri modeli onlara yer ayırır (step.nodes, step.gear).
+   "Yol çiz": seçilen skill'lere göre pasif ağaç yolu (web/planner.js) seviye adımlarına bölünür (step.nodes = o adıma kadar alınan
+   node'lar, birikimli). Eşya adımı sonraki sürümlerde eklenir (step.gear).
    Kayıt: localStorage['poegems.build'] (JSON). Oyun verisi sürümü değişirse silinen gem'ler düzenleyicide adıyla değil kimliğiyle görünür. */
 (() => {
   const KEY = 'poegems.build', MAX_LEVEL = 100, MAX_STEPS = 12;
   let build = null, classes = [], loaded = false;
   const editors = [];
 
-  const fresh = () => ({ v: 1, name: '', cls: '', asc: '', steps: [step(1, 10, 'Başlangıç')] });
+  const CHECKPOINTS = [10, 20, 30, 50, 70, 90];          // "Yol çiz" bu seviyelerde adım keser
+  const DEFENSE = [['Hasar ağırlıklı', 0.1], ['Dengeli', 0.35], ['Dayanıklı', 0.8]];
+  let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
+  const fresh = () => ({ v: 1, name: '', cls: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], steps: [step(1, 10, 'Başlangıç')] });
   const step = (from, to, title) => ({ from, to, title, note: '', skills: [], nodes: [], gear: {} });
   const say = text => { $('build-msg').textContent = text; };
   const save = () => localStorage.setItem(KEY, JSON.stringify(build));
 
+  // Silinmiş gem kimlikleri ayıklanır; kalanlar düzenleyicinin beklediği biçime tamamlanır.
+  const cleanSkills = list => (Array.isArray(list) ? list : []).filter(k => byId.has(k.gem)).slice(0, SkillEditor.MAX_SKILLS).map(k => ({
+    gem: k.gem, level: clamp(+k.level || 1, 1, 40),
+    supports: [...new Set((k.supports || []).filter(id => byId.has(id)))].slice(0, SkillEditor.MAX_SUPPORTS),
+    slots: clamp(+k.slots || SkillEditor.DEFAULT_SLOTS, 1, SkillEditor.MAX_SUPPORTS),
+    goals: (k.goals || []).filter(g => SkillEditor.GOALS.some(([key]) => key === g)),
+    role: ['main', 'side', 'utility'].includes(k.role) ? k.role : 'main',
+  }));
   function normalize(data) {
     const b = fresh();
     if (!data || data.v !== 1 || !Array.isArray(data.steps)) return b;
     b.name = String(data.name || '').slice(0, 80);
     b.cls = String(data.cls || '');
     b.asc = String(data.asc || '');
+    b.ascAuto = !!data.ascAuto;
+    b.skills = cleanSkills(data.skills);
+    b.defense = DEFENSE.some(([, v]) => v === data.defense) ? data.defense : 0.35;
+    b.excluded = (Array.isArray(data.excluded) ? data.excluded : []).map(String).slice(0, 200);
     b.steps = data.steps.slice(0, MAX_STEPS).map(s => ({
       from: clamp(+s.from || 1), to: clamp(+s.to || 1), title: String(s.title || '').slice(0, 80), note: String(s.note || '').slice(0, 2000),
-      // Silinmiş gem kimlikleri ayıklanır; kalanlar düzenleyicinin beklediği biçime tamamlanır.
-      skills: (Array.isArray(s.skills) ? s.skills : []).filter(k => byId.has(k.gem)).slice(0, SkillEditor.MAX_SKILLS).map(k => ({
-        gem: k.gem, level: clamp(+k.level || 1, 1, 40),
-        supports: [...new Set((k.supports || []).filter(id => byId.has(id)))].slice(0, SkillEditor.MAX_SUPPORTS),
-        slots: clamp(+k.slots || SkillEditor.DEFAULT_SLOTS, 1, SkillEditor.MAX_SUPPORTS),
-        goals: (k.goals || []).filter(g => SkillEditor.GOALS.some(([key]) => key === g)),
-      })),
-      nodes: Array.isArray(s.nodes) ? s.nodes : [], gear: s.gear && typeof s.gear === 'object' ? s.gear : {},
+      skills: cleanSkills(s.skills),
+      nodes: Array.isArray(s.nodes) ? s.nodes.map(String).slice(0, 400) : [], gear: s.gear && typeof s.gear === 'object' ? s.gear : {},
     }));
     if (!b.steps.length) b.steps = fresh().steps;
     for (const s of b.steps) if (s.to < s.from) s.to = s.from;
@@ -60,8 +70,8 @@
       ascSelect.value = (cls?.asc || []).some(a => a.id === build.asc) ? build.asc : '';
     };
     fill();
-    classSelect.onchange = () => { build.cls = classSelect.value; build.asc = ''; fill(); save(); };
-    ascSelect.onchange = () => { build.asc = ascSelect.value; save(); };
+    classSelect.onchange = () => { build.cls = classSelect.value; build.asc = ''; build.ascAuto = true; fill(); save(); };
+    ascSelect.onchange = () => { build.asc = ascSelect.value; build.ascAuto = !ascSelect.value; save(); };
     const name = el('input', { className: 'box', value: build.name, placeholder: 'Build adı (örn. Shadow · Fire Trap)', maxLength: 80 });
     name.oninput = () => { build.name = name.value; save(); };
     put($('build-head'), name, el('div', { className: 'row' }, classSelect, ascSelect));
@@ -102,12 +112,135 @@
       host,
       copy,
       note,
-      el('p', { className: 'sub', textContent: 'Pasif ağaç ve eşya adımları sonraki sürümlerde eklenecek.' }));
+      treeBlock(s));
+  }
+
+
+  /* ---- pasif ağaç yolu (web/planner.js) ---- */
+  async function ensurePlan() {
+    if (plan) return plan;
+    const response = await fetch('/api/tree');
+    if (!response.ok) throw new Error('Ağaç verisi yok.');
+    const data = await response.json();
+    plan = { data, graph: Planner.makeGraph(data) };
+    return plan;
+  }
+  // Gem açıklaması + seviye-1 stat satırları (goals.py ile aynı kaynak), planlayıcının skill profili için.
+  const gemText = gem => {
+    const effect = gem?.effects?.[0], set = effect?.sets?.[0];
+    return ((effect?.description || '') + ' ' + (set ? (Object.values(set.lines)[0] || []).join(' ') : '')).trim();
+  };
+  async function profileOf(skills) {
+    const list = [];
+    for (const skill of skills) {
+      const meta = byId.get(skill.gem);
+      let gem = null;
+      try { gem = await getGem(skill.gem); } catch { /* metin olmadan etiketlerle devam */ }
+      const goals = new Set(skill.goals);
+      skill.supports.forEach(id => (byId.get(id)?.goals || []).forEach(g => goals.add(g)));
+      list.push({ name: meta?.name, type: meta?.type, tags: meta?.tags || [], text: gemText(gem), role: skill.role, goals: [...goals] });
+    }
+    return Planner.profile(list);
+  }
+
+  async function drawPath() {
+    if (!build.cls) return say('Önce sınıf seç.');
+    const skills = build.skills.filter(k => k.role !== 'utility');
+    if (!skills.length) return say('En az bir hasar veren skill ekle (rolü "Hasarsız" olmasın).');
+    say('Yol hesaplanıyor…');
+    let tree;
+    try { tree = await ensurePlan(); } catch (error) { return say(error.message); }
+    const { data, graph } = tree;
+    const cls = data.classes.find(c => c.name === build.cls);
+    if (!cls) return say('Bu sınıf ağaç verisinde yok.');
+    // Support'u olmayan skill'lere oyunun önerdiklerinden (ve hedeflerinden) takılır; kullanıcının seçtiği support'lara dokunulmaz.
+    let filled = 0;
+    for (const skill of build.skills) {
+      if (skill.supports.length) continue;
+      let gem = null;
+      try { gem = await getGem(skill.gem); } catch { continue; }
+      const { picks } = SkillEditor.pickSupports(skill, gem);
+      skill.supports.push(...picks);
+      filled += picks.length;
+    }
+    const profile = await profileOf(build.skills);
+    const base = { data, graph, cls, profile, defense: build.defense, exclude: new Set(build.excluded) };
+    const ranked = Planner.rankAscendancies(base);
+    if ((build.ascAuto || !build.asc) && ranked.length) build.asc = ranked[0].asc.id;
+    const asc = cls.asc.find(a => a.id === build.asc) || null;
+    const last = CHECKPOINTS[CHECKPOINTS.length - 1];
+    const result = Planner.plan({ ...base, asc, budget: Planner.pointsAt(last), ascBudget: asc ? Planner.ascPointsAt(last) : 0 });
+    const details = new Map();
+    for (const skill of build.skills) { try { details.set(skill.gem, await getGem(skill.gem)); } catch { /* seviye olduğu gibi kalır */ } }
+    let from = 1;
+    build.steps = CHECKPOINTS.map(level => {
+      const nodes = [...result.order.slice(0, Planner.pointsAt(level)), ...result.ascOrder.slice(0, Planner.ascPointsAt(level))];
+      const made = step(from, level, `Sv ${from}-${level}`);
+      made.nodes = nodes;
+      made.skills = JSON.parse(JSON.stringify(build.skills)).map(k => {
+        const gem = details.get(k.gem);
+        if (gem) k.level = Math.min(k.level, SkillEditor.bestLevel(gem, level));
+        return k;
+      });
+      from = level + 1;
+      return made;
+    });
+    build.ranking = ranked.map(r => ({ id: r.asc.id, name: r.asc.name, total: Math.round(r.total * 10) / 10 }));
+    save();
+    draw();
+    say(`Yol çizildi: ${CHECKPOINTS.length} adım, ${result.order.length} pasif puanı` + (asc ? ` + ${result.ascOrder.length} ascendancy puanı (${asc.name})` : '') +
+      (filled ? `; ${filled} support oyunun önerilerinden takıldı.` : '.'));
+  }
+  function planControls() {
+    const host = el('div', { className: 'planbox' });
+    const skillHost = el('div', { className: 'build-skills' });
+    const editor = SkillEditor.create(skillHost, { skills: () => build.skills, onChange: save, say, roles: true });
+    editors.push(editor);
+    editor.draw();
+    const defense = el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Öncelik:' }),
+      ...DEFENSE.map(([label, value]) => el('button', { className: 'chip' + (build.defense === value ? ' on' : ''), textContent: label,
+        title: 'Savunma node\'larına verilen ağırlık: hasar ağırlıklı seçince yol çoğunlukla hasar node\'larından geçer.',
+        onclick: () => { build.defense = value; save(); draw(); } })));
+    const excluded = build.excluded.length ? el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Dışlanan:' }),
+      ...build.excluded.map(id => el('span', { className: 'supchip' }, plan?.data.nodes[id]?.n || id,
+        el('button', { textContent: '×', title: 'Dışlamayı kaldır', onclick: () => { build.excluded = build.excluded.filter(x => x !== id); save(); drawPath(); } })))) : null;
+    const ranking = build.ranking?.length ? el('p', { className: 'sub', textContent: 'Ascendancy uyumu (skill\'lerinle eşleşen notable puanı): ' +
+      build.ranking.map(r => `${r.name} ${r.total}`).join(' · ') + (build.ascAuto ? ' — en yükseği seçildi; üstten değiştirebilirsin.' : '') }) : null;
+    put(host, el('h2', { className: 'sub', textContent: 'Skill\'lerin' }), skillHost, defense,
+      el('div', { className: 'setup-bar' }, el('button', { className: 'chip primary', textContent: 'Yol çiz', onclick: drawPath,
+        title: 'Seçtiğin skill\'lere göre her seviye adımı için pasif ağaçta alınacak node\'ları önerir' }),
+        el('span', { className: 'sub', textContent: 'Tahmini öneridir: skill etiketleri ve node metinlerine göre puanlanır, DPS hesaplamaz.' })),
+      excluded, ranking);
+    return host;
+  }
+
+  // Bu adımda önceki adıma göre yeni alınanlar + "Ağaçta göster".
+  function treeBlock(s) {
+    if (!s.nodes.length) return el('p', { className: 'sub', textContent: 'Pasif ağaç yolu yok: yukarıdan "Yol çiz"e bas.' });
+    const sorted = [...build.steps].sort((a, b) => a.from - b.from);
+    const before = new Set(sorted[sorted.indexOf(s) - 1]?.nodes || []);
+    const fresh = s.nodes.filter(id => !before.has(id));
+    const data = plan?.data;
+    if (!data) return el('p', { className: 'sub', textContent: `${s.nodes.length} node (ağaç verisi yükleniyor…)` });
+    const cls = data.classes.find(c => c.name === build.cls), asc = cls?.asc.find(a => a.id === build.asc);
+    const notables = fresh.filter(id => data.nodes[id].t === 'notable');
+    const small = fresh.length - notables.length;
+    const row = id => el('li', {}, el('b', { textContent: data.nodes[id].n }), data.nodes[id].a ? el('span', { className: 'sub', textContent: ' (ascendancy)' }) : null,
+      el('span', { className: 'sub', textContent: ' · ' + Planner.statsOf(data, cls, asc, id).join(' · ') }),
+      el('button', { className: 'mini', textContent: '✕', title: 'Bu node\'u dışla: yol onsuz yeniden çizilir',
+        onclick: () => { build.excluded = [...new Set([...build.excluded, id])]; save(); drawPath(); } }));
+    return el('div', { className: 'treeblock' },
+      el('div', { className: 'sub', textContent: `Pasif ağaç: toplam ${s.nodes.length} node, bu adımda ${fresh.length} yeni (${notables.length} notable, ${small} küçük).` }),
+      notables.length ? el('ul', { className: 'newnodes' }, ...notables.map(row)) : null,
+      el('button', { className: 'chip', textContent: 'Ağaçta göster',
+        title: 'Bu adıma kadar alınan node\'ları pasif ağaç sayfasında açar',
+        onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: s.nodes, skills: s.skills.map(k => ({ gem: k.gem, level: k.level, supports: [...k.supports] })) }; navigate('/agac'); } }));
   }
 
   function draw() {
     editors.splice(0).forEach(e => e.destroy());
     drawHeader();
+    put($('build-plan'), planControls());
     const problems = rangeProblems();
     put($('build-steps'), ...build.steps.map(stepCard),
       el('button', { className: 'chip', textContent: '+ Adım ekle', disabled: build.steps.length >= MAX_STEPS,
@@ -137,5 +270,6 @@
       try { build = normalize(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { build = fresh(); }
     }
     draw();
+    if (build.steps.some(st => st.nodes.length) && !plan) ensurePlan().then(draw, () => {});   // kayıtlı yolun node adları için
   };
 })();

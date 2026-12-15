@@ -2,13 +2,15 @@
    yalnız güvenilir veriyi gösterir (taban Spirit, relevance.py uyarıları, oyunun support önerileri), support çarpanı ya da DPS hesaplamaz.
    Bir skill'e en fazla 5 support, aynı kategoriden (I/II/III sürümleri) yalnız biri; slot sayısı 1-5; hedefe göre en iyileri ekle.
    Kullanım: SkillEditor.create(host, { skills: () => dizi, onChange, say, onDraw, charLevel }) -> { draw }.
-   charLevel (isteğe bağlı): karakter seviyesi verilirse gem seviyesi şartı denetlenir ve yeni skill uygun seviyeyle eklenir. */
+   charLevel (isteğe bağlı): karakter seviyesi verilirse gem seviyesi şartı denetlenir ve yeni skill uygun seviyeyle eklenir.
+   roles (isteğe bağlı, true): skill'e rol seçici eklenir (skill.role: main | side | utility); /build'in ağaç planlayıcısı kullanır. */
 (() => {
   const MAX_SKILLS = 16, MAX_SUPPORTS = 5, DEFAULT_SLOTS = 5;
   // Hedefler; sıra paylaşım kodundaki bit sırasıdır ve goals.py'deki GOALS ile aynı anahtarları kullanır.
   const GOALS = [['ignite', 'Yakma (Ignite)'], ['freeze', 'Dondurma / Shatter'], ['shock', 'Şok'],
     ['bleed', 'Kanama'], ['poison', 'Zehir'], ['crit', 'Kritik']];
   const GOAL_NAME = new Map(GOALS);
+  const ROLES = [['main', 'Ana skill'], ['side', 'Yan skill'], ['utility', 'Hasarsız (aura/buff)']];
   const details = new Map();     // gem kimliği -> /api/gem yanıtı
 
   /* ---- gem ayrıntısı (Spirit ve uyumlu support'lar /api/gem'den gelir) ---- */
@@ -42,11 +44,6 @@
     return [...levels].reverse().find(l => reqAt(gem, l) <= charLevel) ?? levels[0];
   }
 
-  function create(host, opts) {
-    const ui = { slot: null, query: '' };
-    const opened = new Set();      // açıklama paneli açık skill nesneleri (sıra değişse de doğru kalır)
-    const skills = () => opts.skills();
-    const say = text => opts.say?.(text);
   /* ---- support kategorisi ---- */
   // Oyun bir skill'e aynı kategoriden yalnız bir support takmaya izin verir ("you already have 1 support of this category
   // socketed"). Sürümler (Elemental Armament I / II) aynı kategoridir; kategori adı sondaki romen rakamı atılmış addır.
@@ -65,12 +62,37 @@
   const rankFor = (skill, list, gem) => rankSupports(list, gem)
     .map((g, i) => [g, i]).sort((a, b) => hitsOf(skill, b[0].id).length - hitsOf(skill, a[0].id).length || a[1] - b[1]).map(([g]) => g);
 
+
+  // Boş slotları en iyiden başlayarak doldurmak için seçilecek support'lar (UI'sız): önce seçili hedeflerle eşleşenler, sonra oyunun
+  // önerdikleri, sonra benzer skill'lerde en sık önerilenler. Uyarılı olanlar ve aynı kategoriden ikinci sürümler alınmaz.
+  function pickSupports(skill, gem) {
+    const room = skill.slots - skill.supports.length;
+    const rec = new Set(gem.recommended || []), taken = familiesOf(skill), have = new Set(skill.supports);
+    const pool = gem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id) && !gem.warn?.[g.id] && !hidden(g)
+      // Hedefi, oyun önerisi ya da yüzdesi olmayan support boş yere eklenmez.
+      && (hitsOf(skill, g.id).length || rec.has(g.id) || gem.fit?.[g.id] !== undefined));
+    const picks = [], counts = { goal: 0, rec: 0, guess: 0 };
+    for (const g of rankFor(skill, pool, gem)) {
+      if (picks.length >= room) break;
+      if (taken.has(family(g.id))) continue;
+      taken.add(family(g.id));
+      picks.push(g.id);
+      counts[hitsOf(skill, g.id).length ? 'goal' : rec.has(g.id) ? 'rec' : 'guess']++;
+    }
+    return { picks, counts, room };
+  }
+
+  function create(host, opts) {
+    const ui = { slot: null, query: '' };
+    const opened = new Set();      // açıklama paneli açık skill nesneleri (sıra değişse de doğru kalır)
+    const skills = () => opts.skills();
+    const say = text => opts.say?.(text);
   /* ---- değişiklikler ---- */
   function changed() { opts.onChange?.(); draw(); }
   function addGem(id, slot) {
     if (slot < 0) {
       if (skills().length >= MAX_SKILLS) return say(`En fazla ${MAX_SKILLS} skill eklenebilir.`);
-      const fresh = { gem: id, level: 20, supports: [], slots: DEFAULT_SLOTS, goals: [] };
+      const fresh = { gem: id, level: 20, supports: [], slots: DEFAULT_SLOTS, goals: [], role: 'main' };
       skills().push(fresh);
       // Karakter seviyesi biliniyorsa (build adımı) gem, o seviyede alınabilen en yüksek seviyeyle eklenir.
       if (opts.charLevel) getGem(id).then(gem => { fresh.level = bestLevel(gem, opts.charLevel()); opts.onChange?.(); draw(); }, () => {});
@@ -85,25 +107,13 @@
     say('');
     changed();
   }
-  // Boş slotları en iyiden başlayarak doldurur: önce seçili hedeflerle eşleşenler, sonra oyunun önerdikleri, sonra benzer
-  // skill'lerde en sık önerilenler. Uyarılı olanlar ve aynı kategoriden ikinci sürümler alınmaz. DPS sıralaması değildir.
+  // Boş slotları doldurur (pickSupports) ve ne kadarının hedeften, öneriden, tahminden geldiğini söyler. DPS sıralaması değildir.
   function autoFill(slot) {
     const skill = skills()[slot], gem = detail(skill.gem);
     if (!gem) return say('Skill bilgisi yükleniyor, birazdan tekrar dene.');
     const room = skill.slots - skill.supports.length;
     if (room <= 0) return say(`Slot dolu (${skill.supports.length}/${skill.slots}); slot sayısını artır ya da bir support çıkar.`);
-    const rec = new Set(gem.recommended || []), taken = familiesOf(skill), have = new Set(skill.supports);
-    const pool = gem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id) && !gem.warn?.[g.id] && !hidden(g)
-      // Hedefi, oyun önerisi ya da yüzdesi olmayan support boş yere eklenmez.
-      && (hitsOf(skill, g.id).length || rec.has(g.id) || gem.fit?.[g.id] !== undefined));
-    const picks = [], counts = { goal: 0, rec: 0, guess: 0 };
-    for (const g of rankFor(skill, pool, gem)) {
-      if (picks.length >= room) break;
-      if (taken.has(family(g.id))) continue;
-      taken.add(family(g.id));
-      picks.push(g.id);
-      counts[hitsOf(skill, g.id).length ? 'goal' : rec.has(g.id) ? 'rec' : 'guess']++;
-    }
+    const { picks, counts } = pickSupports(skill, gem);
     if (!picks.length) return say('Eklenecek uygun support bulunamadı.');
     skill.supports.push(...picks);
     opened.add(skill);
@@ -217,6 +227,13 @@
           onclick: () => setSlots(skill, at + 1) });
     });
     const adding = ui.slot === i;
+    function roleSelect(skill) {
+      const select = el('select', { className: 'rolesel', title: 'Pasif ağaç önerisinde bu skill\'in ağırlığı' },
+        ...ROLES.map(([key, label]) => el('option', { value: key, textContent: label })));
+      select.value = skill.role || 'main';
+      select.onchange = () => { skill.role = select.value; changed(); };
+      return select;
+    }
     const levelWarning = (skill, gem) => {
       const limit = opts.charLevel?.(), need = limit && gem ? reqAt(gem, skill.level) : 0;
       return need > limit ? el('div', { className: 'sub warn' }, `⚠ Gem sv ${skill.level} için karakter sv ${need} gerekir (bu adım sv ${limit}'e kadar). `,
@@ -225,6 +242,7 @@
     return el('div', { className: 'skillslot' },
       el('div', { className: 'skillhead' }, icon(meta?.icon), el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }),
         el('label', { className: 'sub' }, 'Sv ', level), el('label', { className: 'sub' }, 'Slot ', slots),
+        opts.roles ? roleSelect(skill) : null,
         mini('↑', 'Yukarı', swap(-1), i === 0), mini('↓', 'Aşağı', swap(1), i === skills().length - 1),
         mini('✕', 'Skill\'i kaldır', () => { skills().splice(i, 1); ui.slot = null; changed(); })),
       spirit ? el('div', { className: 'spirit', textContent: `Spirit: ${spirit} (taban)` }) : null,
@@ -269,5 +287,5 @@
     return { draw, ui, opened, destroy: () => redraws.delete(draw) };
   }
 
-  window.SkillEditor = { create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS };
+  window.SkillEditor = { create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports };
 })();

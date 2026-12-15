@@ -1,4 +1,4 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 15 Aralık 2026)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 16 Aralık 2026)
 
 ## Nerede kaldık
 Proje **yayında**: VDS kurulumu yapıldı (kullanıcı onayladı). Kod GitHub'da güncel, yarım kalan commit'siz iş yok.
@@ -36,13 +36,20 @@ Son iş: skill kartında support'ları önerilen sırada gösterme (`fit.py`, co
 - Akşam, yayın kontrolü sonrası: gem ikonları yerelden sunuluyor (`data/icons/game/`, 912 dosya, 4 MB; `build_icons.py` indirir), `/api/keywords` ETag/304 ile önbelleğe alındı, altbilgiye poe2db kaynağı eklendi. Hepsi sunucuya gönderildi, canlıda doğrulandı.
 - Gemler sekmesine "Etkiye göre" hızlı arama düğmeleri (19 düğme, mevcut /api/find'ı kullanır).
 - Yeni **/kurulum** sayfası (`web/kurulum.js`): ağaç olmadan skill + seviye + support seç, "⭐ Önerilenleri ekle" (oyunun önerdiği ilk 5), taban Spirit toplamı, ⚠ uyarılar, kendi kısa paylaşım kodu/linki (`/kurulum?k=`, noindex), her skill'de "Açıklama" paneli (oyunun kendi metinleri + TR; DPS hesabı yok). Canlıda.
+- Kurulumda: aynı kategoriden (I/II/III) tek support, slot sayısı 1-5 (kapalı/boş slot kutuları), hedefe göre (ignite, dondurma…) "⭐ En iyileri ekle" (`goals.py`), paylaşım kodu v2. Skill/support düzenleyicisi ortak dosyada: `web/skilleditor.js`. Canlıda.
+- **/build** (`web/build.js`): sınıf + seviye aralıklı adımlar, her adımda skill/support, gem seviyesi denetimi. Canlıda.
+- **16 Aralık, YEREL, henüz canlıda DEĞİL:** `/build` içinde **"Yol çiz"**: skill'leri (rol: ana/yan/hasarsız) ve öncelik (hasar/dengeli/dayanıklı) seç, site pasif ağaç yolunu seviye adımlarına (10/20/30/50/70/90) bölüp önerir, ascendancy'yi skill'lere göre seçer, "Ağaçta göster" ile /agac'ta açar, "✕ dışla" ile istenmeyen node çıkarılıp yol yeniden çizilir. Kod: `web/planner.js` (skill profili + stat satırı kural tablosu + açgözlü puan/maliyet yol bulma, tarayıcıda 0,1 sn), `build.js`, `tree.js` (`Tree.pending`, `showPending()`), `skilleditor.js` (rol seçici, `pickSupports`). Bu bir TAHMİNDİR, DPS hesabı değil.
+- PoB-MCP denemesi (yalnız yerelde, repoya girmedi): Path of Building'in hesap motoru (pob-mcp) ile aynı kombinasyon için optimum ağaç üretilip planlayıcının sonucuyla kıyaslandı (Shadow + Fire/Freezing/Concussive Trap, 112 puan, çıplak karakter): planlayıcı ana skill DPS'inde PoB optimumunun yaklaşık %67-97'sine ulaştı (Fire Trap 23.9/35, Freezing 26/29.7, Concussive 7/7.2; çıplak taban ~5). Tek skill'de %25 (26.6/105.8; PoB'un bulduğu skill hızı gibi eşik etkileri yakalanamıyor). "Düşman dondurulmuş" varsayımlı PoB sonuçları kırılgan (bir skill hızı node'u kalkınca DPS 954 -> 7), kıyas için güvenilmez. PoB ascendancy'yi hesaplayamadığı için ascendancy seçimi bizim metin eşleşmesinde. Ayrıntı: memory `build-katalogu-pob-mcp.md`.
 
 ## Daha önceki oturumdan (özet)
 PoE temalı ana sayfa, sayfalı Gemler sekmesi, terim açıklamaları, ağaç bilgi kutusu ve Genel özet sekmesi, support uyumlu skill listesi, `relevance.py` uyarıları, kaldırılmış support'ların çıkarılması, Lineage gem'ler (kimden düşer, gereken seviye), ikonlar.
 
 ## Doğrulanmamış ya da açık noktalar
 - Kullanıcı kurulum listesinde bazı gem resimlerinin gelmediğini söyledi; yerelde yeniden üretilemedi (1158 ikonun hepsi geliyor). Hangi gem'ler olduğu sorulacak.
-- /kurulum mobil görünümü test edilmedi.
+- /kurulum ve /build mobil görünümü test edilmedi.
+- Pasif puan (seviye->puan) ve ascendancy puanı (seviye->puan) tabloları YAKLAŞIK (`planner.js` QUEST, ASC_STEPS); oyundaki gerçek görev puanlarıyla karşılaştırılmadı.
+- Planlayıcı kural tablosu (`lineScore`) yalnız Shadow/trap için PoB ile ölçüldü; Witch/Warrior/Ranger/Sorceress için yalnız gözle bakıldı (bazı koşullu ve warcry/channelling notable'ları fazla puan alabiliyor).
+- /build'de eşya önerisi ve trade bağlantısı yok (sıradaki aşama).
 - Kaldırılan support'ların oyunda gerçekten olmadığı veriden çıkarım; birkaç örnek oyunda kontrol edilmeli (Bleed I, Poison I, Armour Break).
 - 18 Lineage gem için poe2db düşüren kaynağı belirtmiyor.
 - Uyumluluk listesinde silah kısıtı hesaba katılmıyor.
