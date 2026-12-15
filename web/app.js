@@ -243,6 +243,14 @@ function chip(label, isOn, toggle, extraClass = '') {
 }
 const flip = (set, value) => () => set.has(value) ? set.delete(value) : set.add(value);
 
+// Etkiye göre hızlı arama: her düğme arama kutusuna bir Türkçe kök ya da İngilizce terim yazar (esanlamlilar.json bunları genişletir).
+const EFFECTS = [
+  ['Dondurma', 'donma'], ['Yakma', 'yanma'], ['Şok', 'sok'], ['Zehir', 'zehir'], ['Kanama', 'kanama'],
+  ['Kritik', 'kritik'], ['Sersemletme', 'sersem'], ['İyileşme', 'iyiles'], ['Minyon', 'minyon'],
+  ['Mermi', 'mermi'], ['Zincir', 'zincir'], ['Alan hasarı', 'area'], ['Lanet', 'lanet'], ['Totem', 'totem'],
+  ['Zırh', 'zirh'], ['Kaçınma', 'kacinma'], ['Direnç', 'direnc'], ['Hız', 'hiz'], ['Menzil', 'menzil'],
+];
+
 function drawFilters() {
   const counts = new Map();
   index.forEach(g => g.tags.forEach(tag => counts.set(tag, (counts.get(tag) || 0) + 1)));
@@ -289,6 +297,9 @@ function drawFilters() {
       chip(`▶ Videolu (${index.filter(g => g.video).length})`, () => filter.video, () => { filter.video = !filter.video; }),
       lineageButton(applyFilters),
       clear),
+    el('div', { className: 'row' }, el('small', { textContent: 'Etkiye göre:' }),
+      ...EFFECTS.map(([label, query]) => chip(label, () => filter.text === query,
+        () => findText(filter.text === query ? '' : query)))),
     el('div', { className: 'row' }, ...tags.slice(0, 16).map(tagChip)),
     el('details', { open: wasOpen || tags.slice(16).some(tag => filter.tags.has(tag)) },
       el('summary', { textContent: 'Diğer etiketler' }),
