@@ -370,3 +370,11 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .treeblock{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin-top:8px}
 .newnodes{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
 .newnodes .mini{margin-left:6px}
+
+.newnodes{list-style:none;padding-left:0}
+.newnodes li{padding:6px 0;border-top:1px solid var(--line)}
+.nodeline{font-size:13px;color:var(--text,#ddd)}
+.nodewhy{font-size:12px;color:#b9a56a;margin-top:2px}
+.stepmore{width:100%;margin-top:10px}
+.stepmore>summary{cursor:pointer;color:#a89f8c;font-size:13px;padding:4px 0}
+.stepmore[open]>summary{margin-bottom:8px}

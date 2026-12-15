@@ -32,6 +32,8 @@
     b.ascAuto = !!data.ascAuto;
     b.skills = cleanSkills(data.skills);
     b.defense = DEFENSE.some(([, v]) => v === data.defense) ? data.defense : 0.35;
+    if (data.reasons && typeof data.reasons === 'object') b.reasons = Object.fromEntries(Object.entries(data.reasons).slice(0, 400).map(([k, v]) => [k, String(v).slice(0, 200)]));
+    if (Array.isArray(data.ranking)) b.ranking = data.ranking.slice(0, 6).map(r => ({ id: String(r.id), name: String(r.name), total: +r.total || 0 }));
     b.excluded = (Array.isArray(data.excluded) ? data.excluded : []).map(String).slice(0, 200);
     b.steps = data.steps.slice(0, MAX_STEPS).map(s => ({
       from: clamp(+s.from || 1), to: clamp(+s.to || 1), title: String(s.title || '').slice(0, 80), note: String(s.note || '').slice(0, 2000),
@@ -109,10 +111,9 @@
         title,
         el('button', { className: 'mini', textContent: '✕', title: 'Adımı sil', disabled: build.steps.length < 2,
           onclick: () => { if (confirm('Bu adım silinsin mi?')) { build.steps.splice(i, 1); save(); draw(); } } })),
-      host,
-      copy,
-      note,
-      treeBlock(s));
+      treeBlock(s),
+      el('details', { className: 'stepmore', open: !s.nodes.length },
+        el('summary', { textContent: `Bu adımın skill ve support'ları (${s.skills.length}) ve notların` }), host, copy, note));
   }
 
 
@@ -185,6 +186,8 @@
       from = level + 1;
       return made;
     });
+    build.reasons = {};
+    for (const id of [...result.order, ...result.ascOrder]) if (data.nodes[id].t === 'notable') build.reasons[id] = reasonOf(result.why[id] || []);
     build.ranking = ranked.map(r => ({ id: r.asc.id, name: r.asc.name, total: Math.round(r.total * 10) / 10 }));
     save();
     draw();
@@ -214,6 +217,27 @@
     return host;
   }
 
+  // Kural adı -> Türkçe kısa neden (planner.js lineScore kural adları).
+  const WHY = { 'hasar': 'hasarını artırır', 'skill seviyesi': 'skill seviyesini yükseltir', 'trap limiti / cooldown': 'daha çok trap kullandırır',
+    'ekstra hasar': 'ekstra hasar ekler', 'direnç delme': 'düşman direncini deler (daha çok hasar)', 'maruz bırakma': 'düşman direncini düşürür',
+    'kritik': 'kritik vuruşu güçlendirir', 'eklenen hasar': 'sabit hasar ekler', 'cooldown': 'cooldown\'ı hızlandırır', 'saldırı hızı': 'saldırı hızı verir',
+    'büyü hızı': 'büyü hızı verir', 'skill hızı': 'skill hızı verir', 'alan': 'alanı büyütür', 'mermi': 'mermi hasarı/hızı verir',
+    'ailment': 'ilgili ailment\'i (yakma, dondurma…) güçlendirir', 'trap': 'trap/hazard skill\'lerini güçlendirir', 'zamanla hasar': 'zamanla hasarı artırır',
+    'süre': 'süreyi uzatır', 'savunma': 'seni daha dayanıklı yapar', 'nitelik': 'nitelik (Str/Dex/Int) verir' };
+  // Bir node'un en çok puan getiren iki kuralından "Neden:" cümlesi.
+  function reasonOf(lines) {
+    const byRule = new Map();
+    for (const [, score, rule] of lines) if (score > 0.2 && WHY[rule]) byRule.set(rule, (byRule.get(rule) || 0) + score);
+    const top = [...byRule].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([rule]) => WHY[rule]);
+    return top.length ? 'Skill\'lerin için ' + top.join(' ve ') + '.' : '';
+  }
+  // Oyun metnini Türkçeye çevirir (sitenin çeviri servisi: sözlük, yapay zekâ çevirisi); olmazsa İngilizcesi kalır.
+  function turkish(span, text) {
+    span.textContent = text;
+    translate(text).then(r => { if (r?.tr) span.textContent = r.tr; }, () => {});
+    return span;
+  }
+
   // Bu adımda önceki adıma göre yeni alınanlar + "Ağaçta göster".
   function treeBlock(s) {
     if (!s.nodes.length) return el('p', { className: 'sub', textContent: 'Pasif ağaç yolu yok: yukarıdan "Yol çiz"e bas.' });
@@ -225,12 +249,17 @@
     const cls = data.classes.find(c => c.name === build.cls), asc = cls?.asc.find(a => a.id === build.asc);
     const notables = fresh.filter(id => data.nodes[id].t === 'notable');
     const small = fresh.length - notables.length;
-    const row = id => el('li', {}, el('b', { textContent: data.nodes[id].n }), data.nodes[id].a ? el('span', { className: 'sub', textContent: ' (ascendancy)' }) : null,
-      el('span', { className: 'sub', textContent: ' · ' + Planner.statsOf(data, cls, asc, id).join(' · ') }),
-      el('button', { className: 'mini', textContent: '✕', title: 'Bu node\'u dışla: yol onsuz yeniden çizilir',
-        onclick: () => { build.excluded = [...new Set([...build.excluded, id])]; save(); drawPath(); } }));
+    const row = id => {
+      const lines = Planner.statsOf(data, cls, asc, id);
+      const why = build.reasons?.[id];
+      return el('li', {}, el('div', {}, el('b', { textContent: data.nodes[id].n }), data.nodes[id].a ? el('span', { className: 'sub', textContent: ' (ascendancy)' }) : null,
+        el('button', { className: 'mini', textContent: '✕', title: 'Bu node\'u istemiyorum: yol onsuz yeniden çizilir',
+          onclick: () => { build.excluded = [...new Set([...build.excluded, id])]; save(); drawPath(); } })),
+        ...lines.map(line => turkish(el('div', { className: 'nodeline' }), line)),
+        why ? el('div', { className: 'nodewhy', textContent: '💡 ' + why }) : null);
+    };
     return el('div', { className: 'treeblock' },
-      el('div', { className: 'sub', textContent: `Pasif ağaç: toplam ${s.nodes.length} node, bu adımda ${fresh.length} yeni (${notables.length} notable, ${small} küçük).` }),
+      el('div', { className: 'sub', textContent: `Bu adıma kadar ${s.nodes.length} pasif puan harcanmış olur; bu adımda ${fresh.length} yeni (${notables.length} büyük node, ${small} yol/küçük node). Büyük node'lar:` }),
       notables.length ? el('ul', { className: 'newnodes' }, ...notables.map(row)) : null,
       el('button', { className: 'chip', textContent: 'Ağaçta göster',
         title: 'Bu adıma kadar alınan node\'ları pasif ağaç sayfasında açar',
