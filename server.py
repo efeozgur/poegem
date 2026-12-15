@@ -42,6 +42,7 @@ STATIC = {
     '/style.css': ('web/style.css', 'text/css'),
     '/terimler.json': ('web/terimler.json', 'application/json'),
     '/tree.js': ('web/tree.js', 'text/javascript'),
+    '/kurulum.js': ('web/kurulum.js', 'text/javascript'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
     '/google0e0623770177af76.html': ('web/google0e0623770177af76.html', 'text/html'),
@@ -295,10 +296,11 @@ PAGES = {
                       f"skiller ve Path of Building içe aktarmalı build planlama, {len(TERMS)} terimlik sözlük."),
     '/gemler': ('Gemler · Exilepedia', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
     '/agac': ('Pasif Ağaç · Exilepedia', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
+    '/kurulum': ('Gem Kurulumu · Exilepedia', "Path of Exile 2 gem kurulumu planlayıcı: skill ve support seç, Spirit toplamını ve boşa giden support uyarılarını gör, bağlantıyla paylaş."),
     '/sozluk': ('Sözlük · Exilepedia', f'Path of Exile 2 sözlüğü: {len(TERMS)} oyun teriminin Türkçe anlatımı, '
                                     'hangi gem\'lerde geçtikleri ve ilişkili terimler.'),
 }
-NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · '
+NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · <a href="/kurulum">Gem kurulumu</a> · '
              '<a href="/sozluk">Sözlük</a></p>')
 template = {'mtime': None, 'text': ''}
 
@@ -525,6 +527,8 @@ class Handler(BaseHTTPRequestHandler):
                 # Paylaşılan build bir kullanıcı içeriğidir: önizleme başlığı olur, arama motoruna kapalıdır.
                 title, description = shared
                 noindex = True
+            if path == '/kurulum' and query and query.get('k'):
+                noindex = True  # paylaşılan kurulum kullanıcı içeriğidir
             seo = simple_seo(title, description)
         elif path.startswith('/sozluk/'):
             term = TERM_BY_SLUG.get(path[len('/sozluk/'):])

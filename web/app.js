@@ -779,7 +779,7 @@ $('classes').replaceChildren(...CLASSES.map(name => el('button', {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/sozluk']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/sozluk']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
@@ -809,18 +809,19 @@ function drawShelves() {
   drawShelf($('recents'), 'SON BAKILANLAR', load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', sozluk: 'terms' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', sozluk: 'terms' };
 const TITLES = {
   home: 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi',
   gems: 'Gemler · Exilepedia',
   tree: 'Pasif Ağaç · Exilepedia',
+  setup: 'Gem Kurulumu · Exilepedia',
   terms: 'Sözlük · Exilepedia',
 };
 
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'terms']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'terms']) {
     $(id).hidden = view !== id;
     $('nav-' + id).classList.toggle('on', view === id);
   }
@@ -843,6 +844,7 @@ async function render() {
     showView(VIEWS[head] || 'home');
     document.title = TITLES[view];
     if (view === 'tree') openTree();
+    if (view === 'setup') openSetup();
     if (view === 'home') drawShelves();
     if (view === 'terms') openGlossary(rest);
     return;

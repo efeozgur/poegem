@@ -11,7 +11,7 @@
 <body>
 <nav>
   <a class="brand" href="/">EXILE<b>◆</b>PEDIA</a>
-  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-terms" href="/sozluk">Sözlük</a>
+  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-terms" href="/sozluk">Sözlük</a>
 </nav>
 
 <div id="hero">
@@ -45,6 +45,19 @@
     <div id="pager"></div>
   </div>
 
+  <div id="setup" hidden>
+    <h1 class="title">GEM KURULUMU</h1>
+    <p class="sub setup-intro">Skill'lerini, seviyelerini ve support'larını seç. Spirit toplamını ve boşa gidebilecek support uyarılarını gör, bağlantıyla paylaş. Pasif ağaç gerekmez; ağaç sayfasındaki Skiller sekmesiyle aynı kurallar geçerlidir.</p>
+    <div class="setup-bar">
+      <span id="setup-count" class="sub"></span>
+      <button class="chip" id="setup-link" title="Bu kuruluma giden bağlantıyı kopyalar">Link kopyala</button>
+      <button class="chip" id="setup-copy">Kodu kopyala</button>
+      <button class="chip" id="setup-paste">Kod yükle</button>
+      <button class="chip" id="setup-reset">Sıfırla</button>
+      <span id="setup-msg" class="sub"></span>
+    </div>
+    <div id="setup-list"></div>
+  </div>
   <div id="tree" hidden>
     <div class="treebar">
       <select id="tree-class" title="Sınıf"></select>
@@ -114,5 +127,6 @@
 </dialog>
 <script src="/app.js"></script>
 <script src="/tree.js"></script>
+<script src="/kurulum.js"></script>
 </body>
 </html>

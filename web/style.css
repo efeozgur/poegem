@@ -261,6 +261,11 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 /* build'in skiller sekmesi */
 #tree-skills{display:flex;flex-direction:column;gap:10px;align-items:stretch}
 #tree-skills>.chip{align-self:flex-start}
+#setup{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+.setup-intro{margin:4px 0 14px}
+.setup-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+#setup-list{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#setup-list>.skillslot{width:100%;box-sizing:border-box}
 .skillslot{padding:10px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2)}
 .skillhead{display:flex;align-items:center;gap:8px}
 .skillhead img,.skillhead .noicon{width:34px;height:34px;flex:none}
@@ -321,3 +326,19 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .pickrow .fitchip{margin-left:auto;flex:none;padding:1px 6px;border:1px solid var(--line);font-size:11px;white-space:nowrap;color:var(--mute)}
 .pickrow .fitchip.rec{border-color:var(--gold);color:var(--gold2)}
 .pickrow small + .fitchip{margin-left:8px}
+.explain-toggle{margin-top:8px}
+.explain{margin-top:8px;padding:10px;background:#0b0907;border:1px solid var(--line)}
+.explain h3{margin:10px 0 6px;font-family:var(--serif);font-size:14px;color:var(--gold2);font-weight:normal}
+.explain h3:first-of-type{margin-top:4px}
+.explain-text{font-size:13px;line-height:1.5;margin-bottom:6px}
+.explain .stat{font-size:13px}
+.explain section{margin:6px 0}
+.explain-sup{margin:8px 0;padding:6px 8px;border:1px solid var(--line2)}
+.explain-sup.weak{border-color:#a8443a;background:#2a1411}
+.explain-suphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.explain-suphead img,.explain-suphead .noicon{width:24px;height:24px;flex:none}
+.explain-suphead a{color:var(--gold2);text-decoration:none;font-size:13px}
+.explain-suphead small{color:#e0a090;font-size:11px}
+.explain-suphead .fitchip{margin-left:auto}
+.explain-body{margin-top:6px}
+.explain-note{margin:10px 0 0}
