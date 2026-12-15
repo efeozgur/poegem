@@ -89,6 +89,16 @@
     return effect.info[lv]?.spiritReservationFlat || 0;
   }
 
+  /* ---- support kategorisi ---- */
+  // Oyun bir skill'e aynı kategoriden yalnız bir support takmaya izin verir ("you already have 1 support of this category
+  // socketed"). Sürümler (Elemental Armament I / II) aynı kategoridir; kategori adı sondaki romen rakamı atılmış addır.
+  const family = id => {
+    const name = byId.get(id)?.name || id;
+    return name.replace(/ (?:I{1,3}|IV|V)$/, '');
+  };
+  const familiesOf = skill => new Set(skill.supports.map(family));
+  const sameFamily = (skill, id) => skill.supports.find(other => other !== id && family(other) === family(id));
+
   /* ---- değişiklikler ---- */
   function changed() { save(); draw(); }
   function addGem(id, slot) {
@@ -97,6 +107,8 @@
       state.skills.push({ gem: id, level: 20, supports: [] });
     } else {
       const skill = state.skills[slot];
+      const clash = sameFamily(skill, id);
+      if (clash) return say(`Bu skill'de zaten aynı kategoriden bir support var (${byId.get(clash).name}); oyun ikincisine izin vermez.`);
       if (skill.supports.length >= MAX_SUPPORTS) return say(`Bir skill'e en fazla ${MAX_SUPPORTS} support eklenebilir.`);
       skill.supports.push(id);
     }
@@ -108,8 +120,13 @@
   function addRecommended(slot) {
     const skill = state.skills[slot], gem = detail(skill.gem);
     if (!gem) return say('Skill bilgisi yükleniyor, birazdan tekrar dene.');
-    const have = new Set(skill.supports);
-    const picks = (gem.recommended || []).filter(id => byId.has(id) && !have.has(id) && !gem.warn?.[id] && !hidden(byId.get(id)));
+    // Aynı kategoriden (I / II / III sürümleri) yalnız biri alınır: oyunun listesinde önce gelen.
+    const taken = familiesOf(skill), picks = [];
+    for (const id of gem.recommended || []) {
+      if (!byId.has(id) || gem.warn?.[id] || hidden(byId.get(id)) || taken.has(family(id))) continue;
+      taken.add(family(id));
+      picks.push(id);
+    }
     if (!picks.length) return say('Bu skill için oyunun önerdiği (ve eklenmemiş) support yok.');
     const room = Math.min(AUTO_SUPPORTS, MAX_SUPPORTS - skill.supports.length);
     if (room <= 0) return say(`Bir skill'e en fazla ${MAX_SUPPORTS} support eklenebilir.`);
@@ -134,8 +151,8 @@
       if (slot < 0) pool = index.filter(g => !g.support);
       else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: 'Yükleniyor…' })); return; }
       else {
-        const have = new Set(state.skills[slot].supports);
-        pool = rankSupports(skillGem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id)), skillGem);
+        const taken = familiesOf(state.skills[slot]);  // aynı kategoriden takılı olanın diğer sürümleri gösterilmez
+        pool = rankSupports(skillGem.supports.map(id => byId.get(id)).filter(g => g && !taken.has(family(g.id))), skillGem);
       }
       const rows = pool.filter(g => !q || foldTr(g.name).includes(q)).slice(0, 40);
       list.replaceChildren(...(rows.length ? rows.map(g => {
@@ -193,8 +210,9 @@
     const mini = (text, title, onclick, disabled = false) => el('button', { className: 'mini', textContent: text, title, onclick, disabled });
     const swap = delta => () => { [state.skills[i], state.skills[i + delta]] = [state.skills[i + delta], state.skills[i]]; changed(); };
     const chips = skill.supports.map((id, j) => {
-      const support = byId.get(id), warn = gem?.warn?.[id];
-      return el('span', { className: 'supchip' + (warn ? ' weak' : ''), title: warn ? `⚠ ${warn} hasarı gerekir` : '' },
+      const support = byId.get(id), warn = gem?.warn?.[id], clash = sameFamily(skill, id);
+      return el('span', { className: 'supchip' + (warn || clash ? ' weak' : ''),
+        title: clash ? `⚠ Aynı kategoriden iki support (${byId.get(clash).name}); oyun bunu kabul etmez.` : warn ? `⚠ ${warn} hasarı gerekir` : '' },
         el('a', { href: href(id), textContent: support?.name || id }),
         el('button', { textContent: '×', title: 'Kaldır', onclick: () => { skill.supports.splice(j, 1); changed(); } }));
     });
@@ -221,6 +239,7 @@
   function draw() {
     const total = state.skills.reduce((sum, s) => sum + spiritOf(details.get(s.gem), s.level), 0);
     const warned = state.skills.reduce((sum, s) => sum + s.supports.filter(id => details.get(s.gem)?.warn?.[id]).length, 0);
+    const clashes = state.skills.reduce((sum, s) => sum + s.supports.filter(id => sameFamily(s, id)).length, 0);
     const supports = state.skills.reduce((sum, s) => sum + s.supports.length, 0);
     const adding = state.slot === -1;
     $('setup-count').textContent = state.skills.length ? `${state.skills.length} skill, ${supports} support` : '';
@@ -232,6 +251,7 @@
       adding ? pickerBox(-1) : null,
       total ? el('div', { className: 'spirit total', textContent: `Toplam Spirit: ${total}` }) : null,
       total ? el('div', { className: 'sub', textContent: 'Taban değerler; support çarpanları ve ekipman dahil değildir.' }) : null,
+      clashes ? el('div', { className: 'sub warn', textContent: `⚠ ${clashes} support aynı kategoriden başka bir support'la birlikte takılı; oyun bir skill'e kategori başına tek support kabul eder.` }) : null,
       warned ? el('div', { className: 'sub warn', textContent: `⚠ ${warned} support bu skill'de boşa gidebilir (kırmızı çerçeveli).` }) : null);
   }
 
