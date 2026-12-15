@@ -39,7 +39,6 @@ Son iş: skill kartında support'ları önerilen sırada gösterme (`fit.py`, co
 PoE temalı ana sayfa, sayfalı Gemler sekmesi, terim açıklamaları, ağaç bilgi kutusu ve Genel özet sekmesi, support uyumlu skill listesi, `relevance.py` uyarıları, kaldırılmış support'ların çıkarılması, Lineage gem'ler (kimden düşer, gereken seviye), ikonlar.
 
 ## Doğrulanmamış ya da açık noktalar
-- nginx güvenlik başlıkları (HSTS, X-Content-Type-Options) yok; sunucu paylaşımlı olduğu için nginx'e dokunmadan önce sor.
 - Kaldırılan support'ların oyunda gerçekten olmadığı veriden çıkarım; birkaç örnek oyunda kontrol edilmeli (Bleed I, Poison I, Armour Break).
 - 18 Lineage gem için poe2db düşüren kaynağı belirtmiyor.
 - Uyumluluk listesinde silah kısıtı hesaba katılmıyor.
