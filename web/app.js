@@ -233,10 +233,16 @@ const INFO = {
   costMana: ['Mana', v => v],
   costLife: ['Can maliyeti', v => v],
   costES: ['Energy Shield maliyeti', v => v],
-  costRage: ['Rage maliyeti', v => v],
+  costWard: ['Ward maliyeti', v => v],
   costManaPercent: ['Mana', v => '%' + v],
+  costLifePercent: ['Can maliyeti', v => '%' + v],
   costManaPerMinute: ['Mana / sn', v => num(v / 60)],
+  costManaPercentPerMinute: ['Mana / sn', v => '%' + num(v / 60)],
   costLifePerMinute: ['Can / sn', v => num(v / 60)],
+  costLifePercentPerMinute: ['Can / sn', v => '%' + num(v / 60)],
+  costESPercentPerMinute: ['Energy Shield / sn', v => '%' + num(v / 60)],
+  costRagePerMinute: ['Rage / sn', v => num(v / 60)],
+  costWardPerMinute: ['Ward / sn', v => num(v / 60)],
   spiritReservationFlat: ['Spirit', v => v],
   reservationMultiplier: ['Rezervasyon çarpanı', v => (v > 0 ? '+' : '') + v + '%'],
   manaMultiplier: ['Maliyet çarpanı', v => (100 + v) + '%'],
@@ -250,6 +256,9 @@ const INFO = {
   storedUses: ['Kullanım hakkı', v => v],
 };
 
+// Değeri 0 olunca anlamsız olan satırlar gösterilmez.
+const HIDE_ZERO = new Set(['levelRequirement', 'costWard']);
+
 function field(label, value) {
   return el('div', {}, label + ': ', el('b', { textContent: String(value) }));
 }
@@ -259,7 +268,7 @@ function effectBody(g, effect, level) {
   const lv = [...effect.levels].reverse().find(l => l <= level) ?? effect.levels[0];
   const info = effect.info[lv] || {};
   const fields = Object.entries(INFO)
-    .filter(([key]) => info[key] !== undefined && !(key === 'levelRequirement' && !info[key]))
+    .filter(([key]) => info[key] !== undefined && !(HIDE_ZERO.has(key) && !info[key]))
     .map(([key, [label, format]]) => field(label, format(info[key])));
   if (effect.castTime && !g.support && g.type !== 'Attack') {
     fields.push(field('Cast süresi', num(effect.castTime) + ' sn'));
@@ -470,6 +479,12 @@ function drawShelves() {
 }
 
 const VIEWS = { gemler: 'gems', agac: 'tree', sozluk: 'terms' };
+const TITLES = {
+  home: 'PoeGems · Path of Exile 2 Türkçe Gem ve Pasif Ağaç Rehberi',
+  gems: 'Gemler · PoeGems',
+  tree: 'Pasif Ağaç · PoeGems',
+  terms: 'Sözlük · PoeGems',
+};
 
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
@@ -494,6 +509,7 @@ async function render() {
     if (wasOpen) modal.close();
     document.body.classList.remove('modal');
     showView(VIEWS[route] || 'home');
+    document.title = TITLES[view];
     if (view === 'tree') openTree();
     if (view === 'home') drawShelves();
     return;
@@ -514,6 +530,7 @@ async function render() {
   if (currentRoute() !== route) return;
   save('recent', [route, ...load('recent').filter(id => id !== route)].slice(0, 12));
   drawCard(g);
+  document.title = `${g.name} · PoeGems`;
   if (view === 'home') drawShelves();
   $('search').value = '';
   $('back').hidden = depth < 2;

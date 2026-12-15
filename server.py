@@ -1,4 +1,6 @@
 """PoeGems yerel sunucusu (yalnızca standart kütüphane, yalnızca 127.0.0.1)."""
+import gzip
+import hashlib
 import json
 import os
 import sys
@@ -34,6 +36,8 @@ STATIC = {
     '/style.css': ('web/style.css', 'text/css'),
     '/terimler.json': ('web/terimler.json', 'application/json'),
     '/tree.js': ('web/tree.js', 'text/javascript'),
+    '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
+    '/robots.txt': ('web/robots.txt', 'text/plain'),
     '/api/tree': ('data/tree.json', 'application/json'),
     '/tree/skills.webp': ('data/tree/skills.webp', 'image/webp'),
     '/tree/skills-disabled.webp': ('data/tree/skills-disabled.webp', 'image/webp'),
@@ -85,6 +89,8 @@ for (skill_id, support_id), needed in relevance.warnings(gems).items():
     gems[support_id]['warn'][skill_id] = needed
 index = [{k: g.get(k) for k in ('id', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')}
          for g in gems.values()]
+INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
+INDEX_ETAG = '"' + hashlib.md5(INDEX_BODY).hexdigest() + '"'
 cache = read_json(CACHE_FILE, {})
 lock = threading.Lock()
 
@@ -134,16 +140,51 @@ def keywords():
     return result
 
 
+COMPRESSIBLE = ('text/', 'application/json', 'image/svg')
+zipped = {}  # etag -> gzip'lenmiş gövde (statik dosyalar her istekte yeniden sıkıştırılmasın)
+
+
+def gzipped(body, etag):
+    if etag and etag in zipped:
+        return zipped[etag]
+    packed = gzip.compress(body, 6)
+    if etag:
+        zipped[etag] = packed
+    return packed
+
+
 class Handler(BaseHTTPRequestHandler):
-    def send(self, status, body, kind='application/json'):
+    def send(self, status, body, kind='application/json', etag=None):
+        """etag verilirse tarayıcı dosyayı yeniden indirmeden 304 ile doğrulayabilir."""
+        if etag and self.headers.get('If-None-Match') == etag:
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', self.cache_policy(kind, etag))
+            self.end_headers()
+            return
         if not isinstance(body, bytes):
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', kind if kind.startswith('image/') else f'{kind}; charset=utf-8')
+        if len(body) > 1024 and kind.startswith(COMPRESSIBLE) and 'gzip' in self.headers.get('Accept-Encoding', ''):
+            body = gzipped(body, etag)
+            self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Vary', 'Accept-Encoding')
         self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Cache-Control', self.cache_policy(kind, etag))
+        if etag:
+            self.send_header('ETag', etag)
         self.end_headers()
         self.wfile.write(body)
+
+    @staticmethod
+    def cache_policy(kind, etag):
+        if not etag:
+            return 'no-store'
+        # Oyun görselleri yalnızca veri güncellenince değişir; geri kalanı her seferinde doğrulanır.
+        if PUBLIC and kind == 'image/webp':
+            return 'public, max-age=86400'
+        return 'no-cache'
 
     def do_GET(self):
         # Başka bir sitenin DNS hilesiyle bu sunucuya erişmesini engeller.
@@ -154,12 +195,15 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in STATIC:
             file, kind = STATIC[url.path]
             try:
-                body = (ROOT / file).read_bytes()
+                stat = (ROOT / file).stat()
+                etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+                # Değişmemişse dosyayı hiç okumadan 304 döner.
+                body = b'' if self.headers.get('If-None-Match') == etag else (ROOT / file).read_bytes()
             except OSError:
                 return self.send(404, {'error': 'dosya yok'})
-            return self.send(200, body, kind)
+            return self.send(200, body, kind, etag)
         if url.path == '/api/index':
-            return self.send(200, index)
+            return self.send(200, INDEX_BODY, 'application/json', INDEX_ETAG)
         if url.path == '/api/keywords':
             return self.send(200, keywords())
         if url.path == '/api/gem':
