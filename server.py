@@ -83,6 +83,14 @@ for name, file in read_json(ROOT / 'data' / 'icons.json', {}).items():
     for gem in gems.values():
         if gem['name'] == name and not gem['icon']:
             gem['icon'] = f'/icons/{file}'
+# Oyun ikonları data/icons/game/ altına indirildiyse (tools/build_icons.py) dış adres yerine yerelden sunulur.
+REPOE_ICONS = 'https://repoe-fork.github.io/poe2/'
+for gem in gems.values():
+    if gem['icon'] and gem['icon'].startswith(REPOE_ICONS):
+        rest = gem['icon'][len(REPOE_ICONS):]
+        if (ROOT / 'data' / 'icons' / 'game' / rest).is_file():
+            STATIC[f'/icons/game/{rest}'] = (f'data/icons/game/{rest}', 'image/webp')
+            gem['icon'] = f'/icons/game/{rest}'
 # Lineage gem'ler düşerek bulunur: kimden ve hangi seviyede (tools/build_lineage.py).
 drops = read_json(ROOT / 'data' / 'lineage.json', {})
 for gem in gems.values():

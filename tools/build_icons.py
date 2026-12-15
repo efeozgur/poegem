@@ -28,6 +28,32 @@ def filename(name):
     return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') + '.webp'
 
 
+REPOE = 'https://repoe-fork.github.io/poe2/'
+MIRROR = FOLDER / 'game'
+
+
+def mirror(gems):
+    """Gem verisindeki repoe-fork ikonlarını data/icons/game/ altına indirir (site dış adrese bağlı kalmasın).
+    Yol aynen korunur: .../poe2/Art/2DArt/X.webp -> data/icons/game/Art/2DArt/X.webp. Yalnız eksikler indirilir."""
+    urls = sorted({g['icon'] for g in gems if str(g.get('icon') or '').startswith(REPOE)})
+    todo = [u for u in urls if not (MIRROR / u[len(REPOE):]).exists()]
+    print(f'{len(urls)} dış ikondan {len(todo)} tanesi indirilecek…')
+    failed = []
+    for url in todo:
+        try:
+            data = download(url)
+        except (urllib.error.URLError, OSError) as e:
+            failed.append(f'{url} ({e})')
+            continue
+        if data[:4] != b'RIFF' or data[8:12] != b'WEBP':
+            failed.append(f'{url} (webp değil)')
+            continue
+        target = MIRROR / url[len(REPOE):]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    print(f'Yerel ikon: {len(urls) - len(failed)}/{len(urls)}; alınamayan {len(failed)}: {"; ".join(failed[:5])}')
+
+
 def main():
     import sys
     sys.path.insert(0, str(from_here))
@@ -61,6 +87,7 @@ def main():
                 break
         time.sleep(1)
     print(f'Bitti. {len(done)} ikon hazır; alınamayan {len(failed)}: {"; ".join(failed)}')
+    mirror(gems)
 
 
 if __name__ == '__main__':
