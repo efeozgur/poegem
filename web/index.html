@@ -11,7 +11,7 @@
 <body>
 <nav>
   <a class="brand" href="/">EXILE<b>◆</b>PEDIA</a>
-  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-terms" href="/sozluk">Sözlük</a>
+  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-terms" href="/sozluk">Sözlük</a>
 </nav>
 
 <div id="hero">
@@ -57,6 +57,13 @@
       <span id="setup-msg" class="sub"></span>
     </div>
     <div id="setup-list"></div>
+  </div>
+  <div id="build" hidden>
+    <h1 class="title">BUILD PLANI</h1>
+    <p class="sub setup-intro">Karakterini seç, seviye aralıklarına böl (1-10, 11-20…) ve her adımda hangi skill ve support'ları takacağını planla. Gem seviyesi, karakter seviyesine göre denetlenir. Pasif ağaç ve eşya adımları sonraki sürümlerde eklenecek.</p>
+    <div id="build-head"></div>
+    <div class="setup-bar"><button class="chip" id="build-reset">Sıfırla</button><span id="build-msg" class="sub"></span></div>
+    <div id="build-steps"></div>
   </div>
   <div id="tree" hidden>
     <div class="treebar">
@@ -127,6 +134,8 @@
 </dialog>
 <script src="/app.js"></script>
 <script src="/tree.js"></script>
+<script src="/skilleditor.js"></script>
 <script src="/kurulum.js"></script>
+<script src="/build.js"></script>
 </body>
 </html>

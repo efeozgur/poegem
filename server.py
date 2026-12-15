@@ -43,7 +43,9 @@ STATIC = {
     '/style.css': ('web/style.css', 'text/css'),
     '/terimler.json': ('web/terimler.json', 'application/json'),
     '/tree.js': ('web/tree.js', 'text/javascript'),
+    '/skilleditor.js': ('web/skilleditor.js', 'text/javascript'),
     '/kurulum.js': ('web/kurulum.js', 'text/javascript'),
+    '/build.js': ('web/build.js', 'text/javascript'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
     '/google0e0623770177af76.html': ('web/google0e0623770177af76.html', 'text/html'),
@@ -303,10 +305,11 @@ PAGES = {
     '/gemler': ('Gemler · Exilepedia', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
     '/agac': ('Pasif Ağaç · Exilepedia', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
     '/kurulum': ('Gem Kurulumu · Exilepedia', "Path of Exile 2 gem kurulumu planlayıcı: skill ve support seç, Spirit toplamını ve boşa giden support uyarılarını gör, bağlantıyla paylaş."),
+    '/build': ('Build Planı · Exilepedia', "Path of Exile 2 build planlayıcı: sınıfını seç, seviye aralıklarına böl, her adımda skill ve support'larını planla."),
     '/sozluk': ('Sözlük · Exilepedia', f'Path of Exile 2 sözlüğü: {len(TERMS)} oyun teriminin Türkçe anlatımı, '
                                     'hangi gem\'lerde geçtikleri ve ilişkili terimler.'),
 }
-NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · <a href="/kurulum">Gem kurulumu</a> · '
+NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · <a href="/kurulum">Gem kurulumu</a> · <a href="/build">Build planı</a> · '
              '<a href="/sozluk">Sözlük</a></p>')
 template = {'mtime': None, 'text': ''}
 
@@ -597,6 +600,9 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 return self.send(404, {'error': 'dosya yok'})
             return self.send(200, body, kind, etag)
+        if url.path == '/api/classes':
+            return self.send(200, [{'name': c['name'], 'asc': [{'id': a['id'], 'name': a['name']} for a in c.get('asc', [])]}
+                                   for c in TREE.get('classes', [])])
         if url.path == '/api/index':
             return self.send(200, INDEX_BODY, 'application/json', INDEX_ETAG)
         if url.path == '/api/find':
