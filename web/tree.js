@@ -2,7 +2,7 @@
 const Tree = {
   data: null, loading: null, graph: new Map(), sheets: {}, art: {},
   masteries: localStorage.getItem('poegems.masteries') === '1',
-  cls: null, asc: '', nodes: new Set(), attrs: {},
+  cls: null, asc: '', nodes: new Set(), attrs: {}, skills: [], skillsDropped: false,
   cam: { x: 0, y: 0, z: 0.06 }, hover: null, preview: [], found: [], foundAt: 0, focus: null, pinned: false,
 };
 const SIZE = { small: 90, notable: 140, keystone: 200, jewel: 140, mastery: 200, classStart: 260, ascStart: 90 };
@@ -88,20 +88,39 @@ function allocate(path) {
 }
 
 /* ---- durum: kayıt, paylaşım ---- */
-/* Build kodu (v2): bayt dizisi, base64url. Sunucudaki treecode.py aynı biçimi çözer (bağlantı önizlemesi için).
-     0      sürüm = 2
+/* Build kodu: bayt dizisi, base64url. Sunucudaki treecode.py aynı biçimi çözer (bağlantı önizlemesi için).
+     0      sürüm: 2 (yalnız ağaç) ya da 3 (ağaç + skiller)
      1-2    ağaç imzası (uint16): düğüm ve bağlantı sayısından; başka bir ağaç sürümünün kodunu yakalar
      3      sınıf indeksi
      4      ascendancy: 0 yok, yoksa sınıfın ascendancy listesindeki sıra + 1
      5...   düğüm sayısı (varint), sonra artan sıradaki düğüm kimliklerinin farkları (varint)
      sonra  attribute seçilebilen düğümler için 2 bitlik seçim (0 yok, 1 s, 2 d, 3 i), baytta 4 tane
+   v3 devamı: gem imzası (uint16), skill sayısı (1 bayt); her skill için gem sırası (uint16), seviye (1 bayt),
+     support sayısı (1 bayt), support sıraları (uint16). "Sıra" sıralı gem kimlikleri listesindeki yerdir;
+     gem listesi değişince imza tutmaz ve skiller yüklenmez (ağaç yine yüklenir).
    Eski kodlar (v1, base64 JSON, "eyJ" ile başlar) yüklenmeye devam eder. */
+const MAX_SKILLS = 16, MAX_SUPPORTS = 12;
 const signature = () => (Object.keys(Tree.data.nodes).length * 31 + Tree.data.edges.length) & 0xFFFF;
 const toBase64Url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromBase64Url = text => {
   const clean = text.replace(/-/g, '+').replace(/_/g, '/');
   return Uint8Array.from(atob(clean + '='.repeat((4 - clean.length % 4) % 4)), c => c.charCodeAt(0));
 };
+
+// Gem sıraları: kimlikler sıralanır, yeri sıra olur. Aynı kural treecode.py'de.
+let gemOrder = null, gemSlot = null;
+function gems() {
+  if (!gemOrder) {
+    gemOrder = index.map(g => g.id).sort();
+    gemSlot = new Map(gemOrder.map((id, i) => [id, i]));
+  }
+  return gemOrder;
+}
+function gemSignature() {
+  let h = 5381;
+  for (const ch of gems().join(',')) h = (Math.imul(h, 33) ^ ch.charCodeAt(0)) >>> 0;
+  return h & 0xFFFF;
+}
 
 function encode() {
   const ids = [...Tree.nodes].map(Number).sort((a, b) => a - b);
@@ -118,10 +137,24 @@ function encode() {
   for (let i = 0; i < choices.length; i += 4) {
     bytes.push(choices.slice(i, i + 4).reduce((byte, choice, j) => byte | (choice << (2 * j)), 0));
   }
+  gems();
+  const skills = Tree.skills.filter(s => gemSlot.has(s.gem)).slice(0, MAX_SKILLS);
+  if (skills.length) {
+    const gsig = gemSignature();
+    bytes[0] = 3;
+    bytes.push(gsig >> 8, gsig & 255, skills.length);
+    const put16 = value => bytes.push(value >> 8, value & 255);
+    for (const skill of skills) {
+      const supports = skill.supports.filter(id => gemSlot.has(id)).slice(0, MAX_SUPPORTS);
+      put16(gemSlot.get(skill.gem));
+      bytes.push(Math.min(255, skill.level), supports.length);
+      supports.forEach(id => put16(gemSlot.get(id)));
+    }
+  }
   return toBase64Url(bytes);
 }
 
-function decodeV2(bytes) {
+function decodeCode(bytes) {
   let pos = 0;
   const next = () => {
     if (pos >= bytes.length) throw new Error('geçersiz kod');
@@ -132,9 +165,10 @@ function decodeV2(bytes) {
     do { byte = next(); value |= (byte & 127) << shift; shift += 7; } while (byte & 128 && shift < 35);
     return value;
   };
-  if (next() !== 2) throw new Error('geçersiz kod');
-  const sig = (next() << 8) | next();
-  if (sig !== signature()) throw new Error('sürüm');
+  const uint16 = () => (next() << 8) | next();
+  const version = next();
+  if (version !== 2 && version !== 3) throw new Error('geçersiz kod');
+  if (uint16() !== signature()) throw new Error('sürüm');
   const clsIndex = next(), ascPos = next();
   const cls = Tree.data.classes.find(c => c.index === clsIndex);
   if (!cls) throw new Error('geçersiz kod');
@@ -149,23 +183,41 @@ function decodeV2(bytes) {
     const byte = next();
     picks.slice(i, i + 4).forEach((id, j) => { const choice = (byte >> (2 * j)) & 3; if (choice) attrs[id] = ATTR_KEYS[choice - 1]; });
   }
-  return { cls, asc: ascPos ? cls.asc[ascPos - 1]?.id || '' : '', nodes, attrs };
+  const skills = [];
+  let skillsDropped = false;
+  if (version === 3) {
+    const sameGems = uint16() === gemSignature();
+    const total = next();
+    for (let i = 0; i < total; i++) {
+      const gem = uint16(), level = next(), supportCount = next();
+      const supports = Array.from({ length: supportCount }, uint16);
+      if (!sameGems || !gems()[gem] || skills.length >= MAX_SKILLS) continue;
+      skills.push({
+        gem: gems()[gem], level: Math.min(40, Math.max(1, level)),
+        supports: [...new Set(supports.map(s => gems()[s]).filter(Boolean))].slice(0, MAX_SUPPORTS),
+      });
+    }
+    skillsDropped = !sameGems && total > 0;
+  }
+  return { cls, asc: ascPos ? cls.asc[ascPos - 1]?.id || '' : '', nodes, attrs, skills, skillsDropped };
 }
 
 function decodeLegacy(text) {
   const data = JSON.parse(atob(text));
   const cls = Tree.data.classes.find(c => c.index === data.c);
   if (data.v !== 1 || !cls || !Array.isArray(data.n)) throw new Error('geçersiz kod');
-  return { cls, asc: cls.asc.some(a => a.id === data.a) ? data.a : '', nodes: data.n, attrs: data.t || {} };
+  return { cls, asc: cls.asc.some(a => a.id === data.a) ? data.a : '', nodes: data.n, attrs: data.t || {}, skills: [], skillsDropped: false };
 }
 
 function apply(code) {
   const text = code.trim();
-  const data = text.startsWith('eyJ') ? decodeLegacy(text) : decodeV2(fromBase64Url(text));
+  const data = text.startsWith('eyJ') ? decodeLegacy(text) : decodeCode(fromBase64Url(text));
   Tree.cls = data.cls.index;
   Tree.asc = data.asc;
   Tree.nodes = new Set(data.nodes.filter(id => Object.hasOwn(Tree.data.nodes, id)));
   Tree.attrs = Object.fromEntries(Object.entries(data.attrs).filter(([, v]) => ATTR_KEYS.includes(v)));
+  Tree.skills = data.skills;
+  Tree.skillsDropped = data.skillsDropped;
   prune();
 }
 
@@ -181,6 +233,7 @@ function changed() {
   drawSummary();
   drawOverview();
   drawList();
+  drawSkills();
   draw();
 }
 
@@ -836,7 +889,8 @@ function importShared(code) {
     say('Paylaşılan build yüklenmedi.');
     return;
   }
-  say(`Paylaşılan build yüklendi (${Tree.nodes.size} node).`);
+  say(`Paylaşılan build yüklendi (${Tree.nodes.size} node${Tree.skills.length ? `, ${Tree.skills.length} skill` : ''}).` +
+    (Tree.skillsDropped ? ' Skill listesi bu gem sürümüyle uyuşmadığı için atlandı.' : ''));
 }
 $('tree-reset').onclick = () => {
   if (Tree.nodes.size && !confirm('Alınan tüm node\'lar bırakılsın mı?')) return;
@@ -855,14 +909,128 @@ $('tree-mastery').onclick = () => {
   draw();
 };
 paintMasteryButton();
+/* ---- skiller sekmesi ---- */
+// Build'in skill listesi: her skill'e seviye ve support'lar. Kod ve paylaşım linkiyle birlikte taşınır.
+const skillGems = new Map();   // gem kimliği -> /api/gem yanıtı (Spirit ve uyumlu support'lar için)
+const picker = { slot: null, query: '' };  // açık seçici: slot -1 yeni skill, >= 0 o skill'e support
+
+function skillDetails(id) {
+  if (!skillGems.has(id)) {
+    skillGems.set(id, null);
+    getGem(id).then(gem => { skillGems.set(id, gem); drawSkills(); }, () => skillGems.delete(id));
+  }
+  return skillGems.get(id);
+}
+
+// Taban Spirit rezervasyonu (oyun verisindeki değer). Support çarpanları hesaba katılmaz, kasıtlı olarak.
+function spiritOf(gem, level) {
+  const effect = gem?.effects[0];
+  if (!effect) return 0;
+  const lv = [...effect.levels].reverse().find(l => l <= level) ?? effect.levels[0];
+  return effect.info[lv]?.spiritReservationFlat || 0;
+}
+
+function skillsChanged() {
+  localStorage.setItem('poegems.tree', encode());
+  drawSkills();
+}
+
+function addGem(id, slot) {
+  if (slot < 0) {
+    if (Tree.skills.length >= MAX_SKILLS) return say(`En fazla ${MAX_SKILLS} skill eklenebilir.`);
+    Tree.skills.push({ gem: id, level: 20, supports: [] });
+  } else {
+    const skill = Tree.skills[slot];
+    if (skill.supports.length >= MAX_SUPPORTS) return say(`Bir skill'e en fazla ${MAX_SUPPORTS} support eklenebilir.`);
+    skill.supports.push(id);
+  }
+  picker.slot = null;
+  skillsChanged();
+}
+
+// Gem seçici: skill için tüm skill gem'ler, support için o skill'le uyumlu olanlar (uyarılı olanlar işaretli).
+function pickerBox(slot) {
+  const skillGem = slot < 0 ? null : skillDetails(Tree.skills[slot].gem);
+  const input = el('input', {
+    className: 'box', autocomplete: 'off', value: picker.query,
+    placeholder: slot < 0 ? 'Skill ara…' : 'Support ara…',
+  });
+  const list = el('div', { className: 'pickres' });
+  const paint = () => {
+    picker.query = input.value;
+    const q = foldTr(input.value.trim());
+    let pool;
+    if (slot < 0) pool = index.filter(g => !g.support);
+    else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: 'Yükleniyor…' })); return; }
+    else {
+      const have = new Set(Tree.skills[slot].supports);
+      pool = skillGem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id));
+    }
+    const rows = pool.filter(g => !q || foldTr(g.name).includes(q)).slice(0, 40);
+    list.replaceChildren(...(rows.length ? rows.map(g => {
+      const warn = skillGem?.warn?.[g.id];
+      const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
+        warn ? el('small', { textContent: `⚠ ${warn} hasarı gerekir`, title: 'Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.' }) : null);
+      row.onclick = () => addGem(g.id, slot);
+      return row;
+    }) : [el('p', { className: 'hint', textContent: 'Sonuç yok.' })]));
+  };
+  input.oninput = paint;
+  paint();
+  if (slot < 0 || skillGem) queueMicrotask(() => input.focus());
+  return el('div', { className: 'pick' }, input, list);
+}
+
+function skillSlot(skill, i) {
+  const meta = byId.get(skill.gem), gem = skillDetails(skill.gem);
+  const spirit = spiritOf(gem, skill.level);
+  const level = el('input', { type: 'number', className: 'lvl', min: 1, max: gem?.maxLevel || 40, value: skill.level, title: 'Gem seviyesi' });
+  level.onchange = () => { skill.level = Math.min(+level.max, Math.max(1, Math.round(+level.value) || 1)); skillsChanged(); };
+  const mini = (text, title, onclick, disabled = false) => el('button', { className: 'mini', textContent: text, title, onclick, disabled });
+  const swap = delta => () => { [Tree.skills[i], Tree.skills[i + delta]] = [Tree.skills[i + delta], Tree.skills[i]]; skillsChanged(); };
+  const chips = skill.supports.map((id, j) => {
+    const support = byId.get(id), warn = gem?.warn?.[id];
+    return el('span', { className: 'supchip' + (warn ? ' weak' : ''), title: warn ? `⚠ ${warn} hasarı gerekir` : '' },
+      el('a', { href: href(id), textContent: support?.name || id }),
+      el('button', { textContent: '×', title: 'Kaldır', onclick: () => { skill.supports.splice(j, 1); skillsChanged(); } }));
+  });
+  const adding = picker.slot === i;
+  return el('div', { className: 'skillslot' },
+    el('div', { className: 'skillhead' }, icon(meta?.icon), el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }),
+      el('label', { className: 'sub' }, 'Sv ', level),
+      mini('↑', 'Yukarı', swap(-1), i === 0), mini('↓', 'Aşağı', swap(1), i === Tree.skills.length - 1),
+      mini('✕', 'Skill\'i kaldır', () => { Tree.skills.splice(i, 1); picker.slot = null; skillsChanged(); })),
+    spirit ? el('div', { className: 'spirit', textContent: `Spirit: ${spirit} (taban)` }) : null,
+    el('div', { className: 'supchips' }, ...chips,
+      el('button', { className: 'chip', textContent: adding ? 'Kapat' : '+ Support',
+        onclick: () => { picker.slot = adding ? null : i; picker.query = ''; drawSkills(); } })),
+    adding ? pickerBox(i) : null);
+}
+
+function drawSkills() {
+  $('tab-skills').textContent = Tree.skills.length ? `Skiller (${Tree.skills.length})` : 'Skiller';
+  const total = Tree.skills.reduce((sum, s) => sum + spiritOf(skillGems.get(s.gem), s.level), 0);
+  const warned = Tree.skills.reduce((sum, s) => sum + s.supports.filter(id => skillGems.get(s.gem)?.warn?.[id]).length, 0);
+  const adding = picker.slot === -1;
+  $('tree-skills').replaceChildren(
+    ...(Tree.skills.length ? [] : [el('p', { className: 'hint', textContent: 'Build\'ine skill ekle, her skill\'e seviye ve support seç. Paylaşım linki bunları da taşır.' })]),
+    ...Tree.skills.map(skillSlot),
+    el('button', { className: 'chip', textContent: adding ? 'Kapat' : '+ Skill ekle',
+      onclick: () => { picker.slot = adding ? null : -1; picker.query = ''; drawSkills(); } }),
+    adding ? pickerBox(-1) : null,
+    total ? el('div', { className: 'spirit total', textContent: `Toplam Spirit: ${total}` }) : null,
+    total ? el('div', { className: 'sub', textContent: 'Taban değerler; support çarpanları ve ekipman dahil değildir.' }) : null,
+    warned ? el('div', { className: 'sub warn', textContent: `⚠ ${warned} support bu skill'de boşa gidebilir (kırmızı çerçeveli).` }) : null);
+}
+
 function showTab(name) {
-  for (const [tab, panel] of [['sum', 'summary'], ['over', 'overview'], ['list', 'listbox']]) {
+  for (const [tab, panel] of [['sum', 'summary'], ['over', 'overview'], ['list', 'listbox'], ['skills', 'skills']]) {
     $('tree-' + panel).hidden = tab !== name;
     $('tab-' + tab).classList.toggle('on', tab === name);
   }
   drawList();
 }
-for (const tab of ['sum', 'over', 'list']) $('tab-' + tab).onclick = () => showTab(tab);
+for (const tab of ['sum', 'over', 'list', 'skills']) $('tab-' + tab).onclick = () => showTab(tab);
 $('tree-filter').oninput = drawList;
 ['keystone', 'notable'].forEach(type => {
   $('list-' + type).onclick = () => { $('list-' + type).classList.toggle('on'); drawList(); };

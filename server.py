@@ -246,6 +246,8 @@ def find(query):
 
 # Paylaşılan ağaç linklerinin önizlemesi için (treecode.py).
 TREE = read_json(ROOT / 'data' / 'tree.json', {})
+GEM_IDS = sorted(gems)  # build kodundaki skill/support sırası; imzası kodda taşınır
+GEM_NAMES = {i: g['name'] for i, g in gems.items()}
 
 # Sözlük: oyun terimleri + temel kavramlar + hangi gem'lerde geçtikleri (glossary.py).
 GLOSSARY = glossary.build(keywords(), read_json(ROOT / 'web' / 'terimler.json', []), gems)
@@ -487,7 +489,7 @@ class Handler(BaseHTTPRequestHandler):
         base, status, image, noindex = self.base_url(), 200, None, False
         if path in PAGES:
             title, description = PAGES[path]
-            shared = treecode.summary(query['b'][0][:3000], TREE) if path == '/agac' and query and query.get('b') and TREE else None
+            shared = treecode.summary(query['b'][0][:3000], TREE, GEM_IDS, GEM_NAMES) if path == '/agac' and query and query.get('b') and TREE else None
             if shared:
                 # Paylaşılan build bir kullanıcı içeriğidir: önizleme başlığı olur, arama motoruna kapalıdır.
                 title, description = shared

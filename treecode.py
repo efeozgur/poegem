@@ -1,6 +1,8 @@
-"""Paylaşılan pasif ağaç kodunun (v2) çözümü: bağlantı önizlemesi (başlık, açıklama) için.
+"""Paylaşılan build kodunun çözümü: bağlantı önizlemesi (başlık, açıklama) için.
 
-Biçim web/tree.js içindeki encode() / decodeV2() ile aynıdır; birini değiştirirsen ikisini de değiştir.
+Biçim web/tree.js içindeki encode() / decodeCode() ile aynıdır; birini değiştirirsen ikisini de değiştir.
+  v2: sürüm, ağaç imzası, sınıf, ascendancy, düğümler, attribute seçimleri
+  v3: v2 + gem imzası, skill listesi (gem sırası, seviye, support'lar)
 Eski v1 kodları (base64 JSON) burada çözülmez, önizleme genel kalır.
 """
 import base64
@@ -8,8 +10,19 @@ import base64
 ASC_START = 'ascStart'
 
 
-def decode(code, tree):
-    """{'cls', 'asc', 'ids'} ya da None (geçersiz kod ya da başka bir ağaç sürümü)."""
+def gem_signature(gem_ids):
+    """Gem listesinin 16 bitlik imzası (tree.js gemSignature ile aynı): liste değişince eski kodlar fark edilir."""
+    h = 5381
+    for ch in ','.join(gem_ids):
+        h = ((h * 33) & 0xFFFFFFFF) ^ ord(ch)
+    return h & 0xFFFF
+
+
+def decode(code, tree, gem_ids=()):
+    """{'cls', 'asc', 'ids', 'skills'} ya da None (geçersiz kod ya da başka bir ağaç sürümü).
+
+    skills: [(gem kimliği, seviye, [support kimlikleri])]; gem listesi değişmişse boş kalır.
+    """
     try:
         raw = base64.urlsafe_b64decode(code + '=' * (-len(code) % 4))
         pos = 0
@@ -29,9 +42,13 @@ def decode(code, tree):
                 if not byte & 128 or shift >= 35:
                     return value
 
-        if next_byte() != 2:
+        def uint16():
+            return (next_byte() << 8) | next_byte()
+
+        version = next_byte()
+        if version not in (2, 3):
             return None
-        if ((next_byte() << 8) | next_byte()) != (len(tree['nodes']) * 31 + len(tree['edges'])) & 0xFFFF:
+        if uint16() != (len(tree['nodes']) * 31 + len(tree['edges'])) & 0xFFFF:
             return None
         cls = next((c for c in tree['classes'] if c['index'] == next_byte()), None)
         asc_pos = next_byte()
@@ -43,14 +60,23 @@ def decode(code, tree):
             last += varint()
             ids.append(str(last))
         asc = cls['asc'][asc_pos - 1] if 0 < asc_pos <= len(cls['asc']) else None
-        return {'cls': cls, 'asc': asc, 'ids': [i for i in ids if i in tree['nodes']]}
+        picks = sum(1 for i in ids if tree['nodes'].get(i, {}).get('attr'))
+        pos += (picks + 3) // 4  # attribute seçimleri: önizlemede gerekmez
+        skills = []
+        if version == 3:
+            signature = uint16()
+            for _ in range(next_byte()):
+                gem, level, supports = uint16(), next_byte(), [uint16() for _ in range(next_byte())]
+                if signature == gem_signature(gem_ids) and gem < len(gem_ids) and all(s < len(gem_ids) for s in supports):
+                    skills.append((gem_ids[gem], level, [gem_ids[s] for s in supports]))
+        return {'cls': cls, 'asc': asc, 'ids': [i for i in ids if i in tree['nodes']], 'skills': skills}
     except (ValueError, IndexError, KeyError, TypeError):
         return None
 
 
-def summary(code, tree):
+def summary(code, tree, gem_ids=(), gem_names=None):
     """(başlık, açıklama) ya da None."""
-    info = decode(code, tree)
+    info = decode(code, tree, gem_ids)
     if not info:
         return None
     nodes = [tree['nodes'][i] for i in info['ids']]
@@ -64,8 +90,11 @@ def summary(code, tree):
             main += 1
     name = info['cls']['name'] + (' · ' + info['asc']['name'] if info['asc'] else '')
     parts = [f'{main} puanlık pasif ağaç build\'i' + (f' ve {asc} ascendancy puanı' if asc else '') + '.']
-    for kind, label, limit in (('keystone', 'Keystone', 3), ('notable', 'Notable', 5)):
+    if info['skills'] and gem_names:
+        shown = [gem_names.get(gem, gem) + (f' (+{len(sup)} support)' if sup else '') for gem, _, sup in info['skills'][:4]]
+        parts.append('Skiller: ' + ', '.join(shown) + (' …' if len(info['skills']) > 4 else '') + '.')
+    for kind, label, limit in (('keystone', 'Keystone', 3), ('notable', 'Notable', 4)):
         picked = [n['n'] for n in nodes if n.get('t') == kind and n.get('n')]
         if picked:
             parts.append(f'{label}: ' + ', '.join(picked[:limit]) + (' …' if len(picked) > limit else '') + '.')
-    return f'{name} pasif ağaç build\'i · PoeGems', ' '.join(parts)
+    return f'{name} build\'i · PoeGems', ' '.join(parts)

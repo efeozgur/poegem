@@ -257,3 +257,39 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 /* listede videosu olan skill'lerin köşe işareti */
 .tile{position:relative}
 .vidbadge{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:18px;height:18px;padding-left:1px;border-radius:50%;background:#0b0907d9;border:1px solid var(--gold);color:var(--gold2);font-size:8px;line-height:1}
+
+/* build'in skiller sekmesi */
+#tree-skills{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#tree-skills>.chip{align-self:flex-start}
+.skillslot{padding:10px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2)}
+.skillhead{display:flex;align-items:center;gap:8px}
+.skillhead img,.skillhead .noicon{width:34px;height:34px;flex:none}
+.skillhead>a{flex:1;min-width:0;color:var(--gold2);font-family:var(--serif);font-size:15px;text-decoration:none}
+.skillhead>a:hover{text-decoration:underline}
+.skillhead label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lvl{width:52px;padding:2px 4px;background:#0b0907;color:#fff;border:1px solid var(--line);border-radius:2px;font:inherit;font-size:13px}
+.mini{min-width:26px;padding:1px 6px;background:none;border:1px solid var(--line2);color:var(--text);font-size:13px}
+.mini:hover:not(:disabled){border-color:var(--gold);color:var(--gold2)}
+.mini:disabled{opacity:.3;cursor:default}
+.spirit{margin-top:6px;font-size:12px;color:#8fb7ff}
+.spirit.total{font-size:14px;color:#9fc4ff;margin-top:4px}
+.supchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center}
+.supchip{display:inline-flex;align-items:center;gap:5px;padding:1px 3px 1px 8px;border:1px solid var(--line);font-size:12px}
+.supchip a{color:var(--text);text-decoration:none}
+.supchip a:hover{color:var(--gold2)}
+.supchip button{padding:0 5px;background:none;border:0;color:var(--mute);font-size:15px;line-height:1}
+.supchip button:hover{color:#e07a6a}
+.supchip.weak{border-color:#a8443a;background:#2a1411}
+.sub.warn{color:#e0a090}
+.pick{margin-top:8px;padding:8px;background:#0b0907;border:1px solid var(--line)}
+.pick .box{padding:7px 10px;font-size:14px}
+.pickres{max-height:260px;overflow:auto;margin-top:6px}
+.pickrow{display:flex;align-items:center;gap:8px;width:100%;padding:5px 6px;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--text);font-size:13px;text-align:left}
+.pickrow:hover{background:var(--hover)}
+.pickrow img,.pickrow .noicon{width:26px;height:26px;flex:none}
+.pickrow small{margin-left:auto;color:#e0a090;font-size:11px;text-align:right}
+.pickrow.weak span{color:#d8b4aa}
+
+/* yan paneldeki dört sekme tek satıra sığsın */
+#tree-side>.row{gap:4px}
+#tree-side>.row .chip{padding:3px 9px;font-size:12.5px}
