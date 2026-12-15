@@ -1,5 +1,6 @@
 """PoeGems yerel sunucusu (yalnızca standart kütüphane, yalnızca 127.0.0.1)."""
 import json
+import os
 import sys
 import threading
 import urllib.parse
@@ -14,6 +15,12 @@ import relevance  # noqa: E402
 import textkey  # noqa: E402
 
 PORT = 8765
+# Sunucuda: POEGEMS_HOSTS=poe.ozgurapp.com (virgülle çoğaltılabilir). Başlıktaki alan adları
+# bu listede olmalı; verilmezse yalnız yerel adresler kabul edilir.
+EXTRA_HOSTS = {h.strip() for h in os.environ.get('POEGEMS_HOSTS', '').split(',') if h.strip()}
+ALLOWED_HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'} | EXTRA_HOSTS
+# POEGEMS_PUBLIC=1: herkese açık kullanım; Google Translate'e istek atılmaz, yalnız hazır çeviriler döner.
+PUBLIC = os.environ.get('POEGEMS_PUBLIC') == '1'
 GOOGLE = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q='
 CACHE_FILE = ROOT / 'data' / 'translations.json'
 # Makine çevirisinin bozduğu oyun terimleri ve elle düzeltmeler buraya eklenir.
@@ -105,6 +112,8 @@ def translate(text):
     if found:
         return textkey.fill(found, numbers), 'ai'
     if text not in cache:
+        if PUBLIC:
+            raise LookupError('çeviri yok')
         with urllib.request.urlopen(GOOGLE + urllib.parse.quote(text), timeout=10) as r:
             result = ''.join(part[0] for part in json.load(r)[0])
         with lock:
@@ -138,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         # Başka bir sitenin DNS hilesiyle bu sunucuya erişmesini engeller.
-        if self.headers.get('Host') not in (f'127.0.0.1:{PORT}', f'localhost:{PORT}'):
+        if self.headers.get('Host') not in ALLOWED_HOSTS:
             return self.send(403, {'error': 'host'})
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
@@ -163,6 +172,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 result, source = translate(text)
                 return self.send(200, {'tr': result, 'source': source})
+            except LookupError as e:
+                return self.send(404, {'error': str(e)})
             except Exception as e:
                 return self.send(502, {'error': str(e)})
         return self.send(404, {'error': 'yok'})

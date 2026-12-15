@@ -596,7 +596,7 @@ document.addEventListener('mouseover', e => {
     tip.style.display = 'block';
     place(x, y);
     let result;
-    try { result = await translate(target.textContent); } catch { result = { tr: 'Çeviri alınamadı (internet ya da Google sınırı).' }; }
+    try { result = await translate(target.textContent); } catch { result = { tr: 'Çeviri alınamadı.' }; }
     if (current !== target) return;
     tip.replaceChildren(result.tr, ...(result.source === 'google' ? [el('small', { textContent: 'Google çevirisi' })] : []));
     place(x, y);
