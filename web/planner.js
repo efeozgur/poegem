@@ -28,11 +28,19 @@
     return found;
   };
 
+  /* ---- karşılanamayan şartlar ----
+     "if a Minion has been killed Recently" minion'suz build'de, "Spells that cost Life" Life harcamayan build'de puan almaz. */
+  const NEEDS_MINION = /\b(if|while|when|per|for each|after)\b.*\bminions?\b/;
+  const NEEDS_LIFE_COST = /\bthat costs? life\b/;
+  // Kritik vuramayan build'de "if you've dealt a Critical Hit Recently" gibi şartlar da karşılanamaz.
+  const NEEDS_CRIT = /\b(if|when|while|after)\b.*\bcritical(ly)? hit|\bcritical hits? recently\b/;
+  const LIFE_COST_SOURCE = /mana costs? converted to life cost|base life cost/i;   // Blood Magic keystone, Sanguimancy (Blood Mage)
+
   /* ---- skill profili ----
      skills: [{ tags: [..], text: '...', role: 'main'|'side'|'utility', goals: [..] (kullanıcı hedefleri + support'ların hedefleri), weapon, hand }]
      Her değer 0..1: ilgili skill'lerin (rol ağırlıklı) oranı. weapons: hasar skill'lerinin kullandığı silah aileleri. */
   function profile(skills) {
-    const P = { elem: {}, kind: {}, ail: { ignite: 0, freeze: 0, chill: 0, shock: 0, bleed: 0, poison: 0 }, crit: 0, total: 0, names: [], weapons: new Set() };
+    const P = { elem: {}, kind: {}, ail: { ignite: 0, freeze: 0, chill: 0, shock: 0, bleed: 0, poison: 0 }, crit: 0, total: 0, names: [], weapons: new Set(), lifeCost: false, canCrit: 1 };
     ELEMENTS.forEach(e => { P.elem[e] = 0; });
     KINDS.forEach(k => { P.kind[k] = 0; });
     const weights = skills.map(s => s.role === 'utility' ? 0 : s.role === 'side' ? 0.5 : 1);
@@ -43,9 +51,16 @@
       const w = weights[i] / P.total;
       if (!w) return;
       weaponsOf(s).forEach(f => P.weapons.add(f));
+      if (s.lifeCost) P.lifeCost = true;
       const tags = new Set((s.tags || []).map(t => t.toLowerCase()));
       const text = (s.text || '').toLowerCase();
       let elems = ELEMENTS.filter(e => tags.has(e));
+      // Etikette olmayan hasar türü: "Converts N% of Physical damage to X" satırları (Concussive Trap'in ikincil patlamaları). %100 dönüşen Physical sayılmaz.
+      const converted = [...(s.converts || []).join(' | ').matchAll(/converts (\d+)% of physical damage to (fire|cold|lightning|chaos)/gi)];
+      if (converted.length) {
+        elems = [...new Set([...elems, ...converted.map(m => m[2].toLowerCase())])];
+        if (converted.some(m => m[1] === '100')) elems = elems.filter(e => e !== 'physical');
+      }
       if (!elems.length) elems = ELEMENTS.filter(e => new RegExp('\\b' + e + ' damage').test(text)).slice(0, 1);
       elems.forEach(e => { P.elem[e] += w / elems.length; });
       for (const kind of KINDS) if (tags.has(KIND_TAG[kind] || kind)) P.kind[kind] += w;
@@ -63,6 +78,9 @@
       if (tags.has('payoff')) payoff.push([w, elems]);
       P.names.push(s.name || '');
     });
+    // Kritik puanı ana skill'lerin ne kadarının kritik vurabildiğiyle çarpılır (Controlled Destruction kritiği kapatır); ana skill yoksa hepsine bakılır.
+    const mains = skills.filter((s, i) => weights[i] === 1), judged = mains.length ? mains : skills.filter((s, i) => weights[i]);
+    P.canCrit = judged.filter(s => !s.noCrit).length / judged.length;
     // "Payoff" skill'ler ilgili ailment'i bekler: öteki skill'lerin elementine göre ailment ağırlığı eklenir.
     const ailOf = { fire: 'ignite', cold: 'freeze', lightning: 'shock' };
     for (const [w] of payoff) for (const e of Object.keys(ailOf)) P.ail[ailOf[e]] += w * Math.min(1, P.elem[e] * 2);
@@ -130,6 +148,10 @@
     if (!text) return [0, ''];
     const needs = familiesIn(text);
     if (needs.length && !needs.some(f => P.weapons?.has(f))) return [0, ''];   // kullanılmayan silahın bonusu (bütün kurallardan önce)
+    if (!P.kind?.minion && NEEDS_MINION.test(text)) return [0, ''];
+    if (!P.lifeCost && NEEDS_LIFE_COST.test(text)) return [0, ''];
+    const canCrit = P.canCrit ?? 1;
+    if (!canCrit && NEEDS_CRIT.test(text)) return [0, ''];
     const n = first(text);
     const sign = /\b(reduced|less)\b/.test(text) || /^-\d/.test(text) ? -1 : 1;
     const unit = n / 10 * sign;
@@ -153,7 +175,7 @@
       const avg = (+m[1] + +m[2]) / 2;
       return [Math.min(6, avg / 6) * kind * (0.6 + 0.4 * (relevance(m[3], P) || 0)), 'eklenen hasar'];
     }
-    if (/critical (hit )?(chance|damage bonus)|critical strike|critical hit damage|critical damage/.test(text)) return [unit * 0.75 * (0.25 + 0.75 * P.crit), 'kritik'];
+    if (/critical (hit |spell )?(chance|damage bonus)|critical strike|critical hit damage|critical damage/.test(text)) return [unit * 0.75 * (0.25 + 0.75 * P.crit) * canCrit, 'kritik'];
 
     // "N% increased/more X Damage ...": niteleyici (X) ve sonraki koşul (tail) ilgiye çarpılır.
     if ((m = text.match(/^(?:(.*?) (?:deal|deals|have|has|gain|gains) )?(\d+(?:\.\d+)?)% (increased|reduced|more|less) (.*?)\bdamage\b(.*)$/))
@@ -346,7 +368,13 @@
        budget (ana ağaç puanı), ascBudget, exclude: Set<id>, force: [keystone ya da mücevher soketi kimliği] (yola zorla eklenir), checkpoints: [seviye] }
      Döner: { order, ascOrder, score: id -> puan, why: id -> [[satır, puan]], forced: [{ id, ok, at, cost }] } */
   function plan(opts) {
-    const { data, cls, asc, profile: P, graph, exclude = new Set() } = opts;
+    const { data, cls, asc, graph, exclude = new Set() } = opts;
+    // Life maliyeti ağaçtan da gelebilir: seçilen keystone (Blood Magic) ya da ascendancy'nin bunu veren node'u.
+    const givesLifeCost = id => statsOf(data, cls, asc, id).some(line => LIFE_COST_SOURCE.test(line));
+    const fromTree = (opts.force || []).some(id => data.nodes[id]?.t === 'keystone' && givesLifeCost(id))
+      || (!!asc && Object.keys(data.nodes).some(id => data.nodes[id].a === asc.id && data.nodes[id].t === 'notable' && givesLifeCost(id)));
+    const noCrit = (opts.force || []).some(id => data.nodes[id]?.t === 'keystone' && statsOf(data, cls, asc, id).some(line => /never deal critical/i.test(line)));   // Resolute Technique
+    const P = { ...opts.profile, ...(fromTree ? { lifeCost: true } : {}), ...(noCrit ? { canCrit: 0 } : {}) };
     const def = opts.defense ?? 0.35, cache = new Map();
     const scoreOf = id => {
       if (cache.has(id)) return cache.get(id).total;

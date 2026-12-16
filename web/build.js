@@ -201,6 +201,14 @@
     const effect = gem?.effects?.[0], set = effect?.sets?.[0];
     return ((effect?.description || '') + ' ' + (set ? (Object.values(set.lines)[0] || []).join(' ') : '')).trim();
   };
+  const LIFE_COST_SUPPORTS = ['Lifetap', 'Atalui\'s Bloodletting'];   // Mana maliyetini Life'a çeviren support'lar
+  // Kritik vuramaz: skill'in kendi metni, Controlled Destruction support'u ya da Resolute Technique keystone'u.
+  const cannotCrit = (gem, skill) => (gem?.effects || []).some(e => (e.sets || []).some(s => (Object.values(s.lines || {})[0] || []).some(l => /^Cannot deal Critical Hits/i.test(l))))
+    || skill.supports.some(id => byId.get(id)?.name === 'Controlled Destruction')
+    || build.keys.some(id => plan?.data.nodes[id]?.s?.some(l => /never deal critical/i.test(l)));
+  // Hasar dönüştürme satırları ilk set'te olmayabilir: bütün efekt ve set'lerden toplanır.
+  const conversions = gem => (gem?.effects || []).flatMap(e => (e.sets || []).flatMap(s => Object.values(s.lines || {})[0] || []))
+    .filter(line => /Converts \d+% of Physical damage/i.test(line));
   // Planlayıcının ve keystone önerisinin kullandığı skill listesi (etiket, metin, rol, hedefler, silah).
   async function skillList(skills) {
     const list = [];
@@ -210,7 +218,7 @@
       try { gem = await getGem(skill.gem); } catch { /* metin olmadan etiketlerle devam */ }
       const goals = new Set(skill.goals);
       skill.supports.forEach(id => (byId.get(id)?.goals || []).forEach(g => goals.add(g)));
-      list.push({ name: meta?.name, type: meta?.type, tags: meta?.tags || [], text: gemText(gem), role: skill.role, goals: [...goals], weapon: meta?.weapon || '', hand: build.weapon });
+      list.push({ name: meta?.name, type: meta?.type, tags: meta?.tags || [], text: gemText(gem), converts: conversions(gem), lifeCost: skill.supports.some(id => LIFE_COST_SUPPORTS.includes(byId.get(id)?.name)), noCrit: cannotCrit(gem, skill), role: skill.role, goals: [...goals], weapon: meta?.weapon || '', hand: build.weapon });
     }
     return list;
   }

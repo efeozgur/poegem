@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.15.4",
+    "date": "17 Aralık 2026",
+    "title": "Dönüştürülen hasar",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Ana skill'in kritik vuramıyorsa (ör. **Controlled Destruction** takılıysa) pasif yol ve eşya önerisi artık kritik toplamıyor."},
+      {"etiket": "duzeltme", "metin": "Karşılayamadığın şarta bağlı pasifler artık alınmıyor: minion'un yoksa minion isteyen bonuslar, Life harcamıyorsan \"Spells that cost Life\" bonusları."},
+      {"etiket": "duzeltme", "metin": "Build Planı artık etiketinde yazmayan, hasarı dönüştürerek veren türleri de görüyor (ör. **Concussive Trap**: ateş ve soğuk). Pasif ağaç, keystone ve eşya önerisi buna göre; kayıtlı yol için **Yol çiz**'e yeniden bas."}
+    ]
+  },
+  {
     "version": "1.15.3",
     "date": "17 Aralık 2026",
     "title": "Skill rolleri",
