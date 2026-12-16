@@ -78,10 +78,13 @@
   const save = () => localStorage.setItem(KEY, encode());
   const say = text => { $('setup-msg').textContent = text; };
   const editor = SkillEditor.create($('setup-list'), {
-    skills: () => state.skills, onChange: save, say,
+    skills: () => state.skills, onChange: () => { save(); paintSynergy(); }, say,
     onDraw: ({ skills, supports }) => { $('setup-count').textContent = skills ? `${skills} skill, ${supports} support` : ''; },
   });
-  const draw = () => editor.draw();
+  const paintSynergy = () => Synergy.panel($('setup-synergy'), () => state.skills, {
+    add: id => { state.skills.push({ gem: id, level: 20, supports: [], slots: SkillEditor.DEFAULT_SLOTS, goals: [] }); save(); draw(); },
+  });
+  const draw = () => { editor.draw(); paintSynergy(); };
 
   /* ---- paylaşım ve sıfırlama ---- */
   async function copy(text, done) {

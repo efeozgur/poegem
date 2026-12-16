@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import guide  # noqa: E402
 
-ROUTES = {'/', '/gemler', '/agac', '/kurulum', '/build', '/sozluk', '/rehber'}
+ROUTES = {'/', '/gemler', '/agac', '/kurulum', '/sinerji', '/build', '/sozluk', '/rehber'}
 CODE_PATHS = ['web', 'server.py', 'planner.js', 'tools/build_data.py', 'tools/build_items.py', 'tools/build_tree.py', 'guide.py',
               'fit.py', 'relevance.py', 'goals.py', 'glossary.py', 'treecode.py']
 VERSION = re.compile(r'^\d+\.\d+(\.\d+)?$')

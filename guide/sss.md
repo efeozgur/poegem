@@ -1,7 +1,7 @@
 ---
 baslik: Sık sorulanlar
 ozet: Önerilerin sınırları, çeviriler, veri kaynakları ve verilerin güncelliği.
-sira: 9
+sira: 10
 ---
 
 ## Öneriler ne kadar güvenilir?

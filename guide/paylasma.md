@@ -1,7 +1,7 @@
 ---
 baslik: Paylaşma ve içe aktarma
 ozet: Bağlantı ve kodla paylaşma, Path of Building 2 içe aktarma, verilerin taşınması.
-sira: 8
+sira: 9
 ---
 
 ## Pasif ağaç build'ini paylaşma

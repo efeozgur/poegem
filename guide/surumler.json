@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.15",
+    "date": "16 Aralık 2026",
+    "title": "Skill sinerjisi",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Sinerji** sayfası: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır; skill arayarak ya da duruma göre bak."},
+      {"etiket": "yeni", "metin": "Build Planı ve Gem Kurulumu'nda **Skill'lerin birlikte nasıl çalışıyor**: seçtiklerin arasındaki bağlar, eksik uyarısı ve tamamlayabilecek skill'ler."},
+      {"etiket": "yeni", "metin": "Gem kartında **Birlikte iyi çalışır** bölümü."}
+    ]
+  },
+  {
     "version": "1.14",
     "date": "16 Aralık 2026",
     "title": "Silaha göre skill'ler ve support kombinasyonları",

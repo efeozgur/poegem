@@ -737,10 +737,18 @@
 
   function renderSkills() {
     const host = el('div', { className: 'build-skills' });
-    const editor = SkillEditor.create(host, { skills: () => build.skills, onChange: () => { save(); drawStepper(); drawSummary(); drawNav(); }, say, roles: true, attrs: classAttrs, weapon: buildWeapon });   // düzenleyici kendini çizer; gösterge/özet/İleri de tazelenir
+    const editor = SkillEditor.create(host, { skills: () => build.skills, onChange: () => { save(); drawStepper(); drawSummary(); drawNav(); paintSynergy(); }, say, roles: true, attrs: classAttrs, weapon: buildWeapon });   // düzenleyici kendini çizer; gösterge/özet/İleri de tazelenir
     editors.push(editor);
     editor.draw();
-    return el('div', {}, ...heading('Skill\'lerin', 'Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; rol (ana / yan / hasarsız) pasif ağaç ve eşya önerisinde skill\'in ağırlığını belirler.'), host);
+    const links = el('div');
+    function paintSynergy() {
+      Synergy.panel(links, () => build.skills, {
+        filter: g => SkillEditor.usable(g, { attrs: classAttrs(), weapon: build.weapon }),
+        add: id => { build.skills.push({ gem: id, level: 20, supports: [], slots: SkillEditor.DEFAULT_SLOTS, goals: [], role: 'main' }); save(); draw(); },
+      });
+    }
+    paintSynergy();
+    return el('div', {}, ...heading('Skill\'lerin', 'Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; rol (ana / yan / hasarsız) pasif ağaç ve eşya önerisinde skill\'in ağırlığını belirler.'), host, links);
   }
 
   const PRIORITIES = [['Hasar ağırlıklı', 0.1, 'Yol çoğunlukla hasar node\'larından geçer.'], ['Dengeli', 0.35, 'Hasar ve dayanıklılık dengesi (önerilen).'], ['Dayanıklı', 0.8, 'Savunma node\'larına da öncelik verir.']];

@@ -1,7 +1,7 @@
 ---
 baslik: Build Planı
 ozet: Altı ekranlı sihirbaz: karakter, skill, pasif ağaç yolu, keystone, ekipman ve seviye planı; eşya ve mücevher önerisi.
-sira: 6
+sira: 7
 ---
 
 ## Genel bakış

@@ -21,6 +21,7 @@ import fit  # noqa: E402
 import glossary  # noqa: E402
 import guide  # noqa: E402
 import goals  # noqa: E402
+import synergy  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
 import textkey  # noqa: E402
@@ -46,6 +47,7 @@ STATIC = {
     '/tree.js': ('web/tree.js', 'text/javascript'),
     '/skilleditor.js': ('web/skilleditor.js', 'text/javascript'),
     '/kurulum.js': ('web/kurulum.js', 'text/javascript'),
+    '/synergy.js': ('web/synergy.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
     '/keystones.js': ('web/keystones.js', 'text/javascript'),
@@ -131,10 +133,14 @@ for gem in gems.values():
     if gem['support']:
         gem['goals'] = goals.tag(gem)
         gem['kinds'] = goals.kinds(gem)
+# Skill sinerjisi (synergy.py): kim hangi durumu yaratır, kim kullanır. Kanıt satırları /api/gem ile, özeti /api/index ile gider.
+synergy.attach(gems)
 index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')},
           'video': 'video' in g,  # listede ▶ işareti ve "Videolu" süzgeci için
           **({'goals': g['goals']} if g.get('goals') else {}),
-          **({'kinds': g['kinds']} if g.get('kinds') else {})}
+          **({'kinds': g['kinds']} if g.get('kinds') else {}),
+          **({'gives': {k: v[0] for k, v in g['gives'].items()}} if g.get('gives') else {}),
+          **({'uses': {k: v[0] for k, v in g['uses'].items()}} if g.get('uses') else {})}
          for g in gems.values()]
 INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
 INDEX_ETAG = '"' + hashlib.md5(INDEX_BODY).hexdigest() + '"'
@@ -318,12 +324,13 @@ PAGES = {
                       f"skiller ve Path of Building içe aktarmalı build planlama, {len(TERMS)} terimlik sözlük."),
     '/gemler': ('Gemler · Exilepedia', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
     '/agac': ('Pasif Ağaç · Exilepedia', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
+    '/sinerji': ('Skill Sinerjisi · Exilepedia', "Path of Exile 2 skill sinerjisi: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır. Birbirini tamamlayan skill'ler."),
     '/kurulum': ('Gem Kurulumu · Exilepedia', "Path of Exile 2 gem kurulumu planlayıcı: skill ve support seç, Spirit toplamını ve boşa giden support uyarılarını gör, bağlantıyla paylaş."),
     '/build': ('Build Planı · Exilepedia', "Path of Exile 2 build planlayıcı: sınıfını seç, seviye aralıklarına böl, her adımda skill ve support'larını planla."),
     '/sozluk': ('Sözlük · Exilepedia', f'Path of Exile 2 sözlüğü: {len(TERMS)} oyun teriminin Türkçe anlatımı, '
                                     'hangi gem\'lerde geçtikleri ve ilişkili terimler.'),
 }
-NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · <a href="/kurulum">Gem kurulumu</a> · <a href="/build">Build planı</a> · '
+NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · <a href="/kurulum">Gem kurulumu</a> · <a href="/build">Build planı</a> · <a href="/sinerji">Skill sinerjisi</a> · '
              '<a href="/sozluk">Sözlük</a> · <a href="/rehber">Rehber</a></p>')
 template = {'mtime': None, 'text': ''}
 
@@ -642,6 +649,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(query) > 100:
                 return self.send(400, {'error': 'sorgu çok uzun'})
             return self.send(200, find(query))
+        if url.path == '/api/synergy':
+            return self.send(200, {'states': synergy.STATES})
         if url.path == '/api/keywords':
             body, etag = keywords_body()
             return self.send(200, body, 'application/json', etag)

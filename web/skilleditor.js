@@ -109,6 +109,15 @@
     });
   }
 
+  // Bir skill gem'i bu karakter için önerilebilir mi: kesilebilir olmalı; silah istiyorsa seçili silaha, istemiyorsa niteliğe uymalı.
+  function usable(g, { attrs = null, weapon = '' } = {}) {
+    if (g.tier === 0) return false;
+    if (weapon && g.weapon) return weaponOk(g.weapon, weapon);
+    if (weapon === 'dagger' && g.tags.includes('Trap')) return true;
+    const top = Math.max(0, ...Object.values(g.req));
+    return !attrs || !top || Object.keys(g.req).some(k => g.req[k] === top && attrs.includes(k));
+  }
+
   function create(host, opts) {
     const ui = { slot: null, query: '', combo: null, sets: null };
     const opened = new Set();      // açıklama paneli açık skill nesneleri (sıra değişse de doğru kalır)
@@ -371,5 +380,5 @@
     return { draw, ui, opened, destroy: () => redraws.delete(draw) };
   }
 
-  window.SkillEditor = { create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports };
+  window.SkillEditor = { create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports, usable };
 })();

@@ -1,7 +1,7 @@
 ---
 baslik: Sözlük
 ozet: Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler.
-sira: 7
+sira: 8
 ---
 
 ## Sözlük nedir?

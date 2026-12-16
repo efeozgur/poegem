@@ -11,7 +11,7 @@
 <body>
 <nav>
   <a class="brand" href="/">EXILE<b>◆</b>PEDIA</a>
-  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-guide" href="/rehber">Rehber</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-terms" href="/sozluk">Sözlük</a>
+  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-guide" href="/rehber">Rehber</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-synergy" href="/sinerji">Sinerji</a><a id="nav-terms" href="/sozluk">Sözlük</a>
 </nav>
 
 <div id="hero">
@@ -30,6 +30,7 @@
     <div class="features">
       <a class="frame feature" href="/gemler"><span class="diamond red"></span><h3>Gemler</h3><p>Skill ve support gem'ler, seviye değerleri, uyumlu support'lar</p><span class="num" id="gem-total">Gemlere bak →</span></a>
       <a class="frame feature" href="/agac"><span class="diamond green"></span><h3>Pasif Ağaç</h3><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><span class="num">10 sınıf →</span></a>
+      <a class="frame feature" href="/sinerji"><span class="diamond red"></span><h3>Sinerji</h3><p>Hangi skill hangisini tamamlıyor: donduran, yakan, kullanan</p><span class="num">Kombolara bak →</span></a>
       <a class="frame feature" href="/sozluk"><span class="diamond blue"></span><h3>Sözlük</h3><p>Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri</p><span class="num">Terimlere bak →</span></a>
     </div>
     <h2 class="title">SINIFINI SEÇ</h2>
@@ -58,6 +59,12 @@
       <span id="setup-msg" class="sub"></span>
     </div>
     <div id="setup-list"></div>
+    <div id="setup-synergy"></div>
+  </div>
+  <div id="synergy" hidden>
+    <h1 class="title">SKILL SİNERJİSİ</h1>
+    <p class="sub setup-intro">Bazı skill'ler birlikte kullanılınca güçlenir: biri düşmanı hazırlar (dondurur, yakar…), diğeri bundan yararlanır. Bir skill seç, hangi sırayla kullanacağını gör.</p>
+    <div id="synergy-body"></div>
   </div>
   <div id="build" hidden>
     <h1 class="title">BUILD PLANI</h1>
@@ -146,6 +153,7 @@
 <script src="/app.js"></script>
 <script src="/tree.js"></script>
 <script src="/skilleditor.js"></script>
+<script src="/synergy.js"></script>
 <script src="/kurulum.js"></script>
 <script src="/planner.js"></script>
 <script src="/keystones.js"></script>

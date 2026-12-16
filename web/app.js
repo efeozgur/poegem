@@ -543,6 +543,7 @@ function drawCard(g) {
     extra.length ? el('section', { className: 'grid' }, ...extra) : null,
     levelSlider(g, state, paint),
     body,
+    g.support ? null : Synergy.card(g),
   ].filter(Boolean));
   const related = ((g.support ? g.skills : g.supports) || []).map(id => byId.get(id)).filter(Boolean);
   $('modal').classList.toggle('wide', related.length > 0);
@@ -779,7 +780,7 @@ $('classes').replaceChildren(...CLASSES.map(name => el('button', {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/sozluk', '/rehber']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/sinerji', '/sozluk', '/rehber']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
@@ -810,13 +811,14 @@ function drawShelves() {
   drawShelf($('recents'), 'SON BAKILANLAR', load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', sozluk: 'terms', rehber: 'guide' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', sinerji: 'synergy', sozluk: 'terms', rehber: 'guide' };
 const TITLES = {
   home: 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi',
   gems: 'Gemler · Exilepedia',
   tree: 'Pasif Ağaç · Exilepedia',
   setup: 'Gem Kurulumu · Exilepedia',
   build: 'Build Planı · Exilepedia',
+  synergy: 'Skill Sinerjisi · Exilepedia',
   terms: 'Sözlük · Exilepedia',
   guide: 'Rehber · Exilepedia',
 };
@@ -824,7 +826,7 @@ const TITLES = {
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'terms', 'guide']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'synergy', 'terms', 'guide']) {
     $(id).hidden = view !== id;
     $('nav-' + id).classList.toggle('on', view === id);
   }
@@ -849,6 +851,7 @@ async function render() {
     if (view === 'tree') openTree();
     if (view === 'setup') openSetup();
     if (view === 'build') openBuild();
+    if (view === 'synergy') Synergy.open();
     if (view === 'home') drawShelves();
     if (view === 'terms') openGlossary(rest);
     if (view === 'guide') openGuide(rest);
