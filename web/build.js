@@ -746,11 +746,11 @@
     function paintSynergy() {
       Synergy.panel(links, () => build.skills, {
         filter: g => SkillEditor.usable(g, { attrs: classAttrs(), weapon: build.weapon }),
-        add: id => { build.skills.push({ gem: id, level: 20, supports: [], slots: SkillEditor.DEFAULT_SLOTS, goals: [], role: 'main' }); save(); draw(); },
+        add: id => { build.skills.push({ gem: id, level: 20, supports: [], slots: SkillEditor.DEFAULT_SLOTS, goals: [], role: SkillEditor.nextRole(build.skills) }); save(); draw(); },
       });
     }
     paintSynergy();
-    return el('div', {}, ...heading('Skill\'lerin', 'Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; rol (ana / yan / hasarsız) pasif ağaç ve eşya önerisinde skill\'in ağırlığını belirler.'), host, links);
+    return el('div', {}, ...heading('Skill\'lerin', 'Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; Birden çok skill ekleyebilirsin: Ana skill asıl hasarını vurur (pasif ağaçta tam ağırlık), Yan skill onu hazırlar ya da destekler (yarım), Hasarsız aura/buff\'lar ağacı etkilemez.'), host, links);
   }
 
   const PRIORITIES = [['Hasar ağırlıklı', 0.1, 'Yol çoğunlukla hasar node\'larından geçer.'], ['Dengeli', 0.35, 'Hasar ve dayanıklılık dengesi (önerilen).'], ['Dayanıklı', 0.8, 'Savunma node\'larına da öncelik verir.']];

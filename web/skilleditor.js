@@ -129,7 +129,7 @@
   function addGem(id, slot) {
     if (slot < 0) {
       if (skills().length >= MAX_SKILLS) return say(`En fazla ${MAX_SKILLS} skill eklenebilir.`);
-      const fresh = { gem: id, level: 20, supports: [], slots: DEFAULT_SLOTS, goals: [], role: 'main' };
+      const fresh = { gem: id, level: 20, supports: [], slots: DEFAULT_SLOTS, goals: [], role: opts.roles ? nextRole(skills()) : 'main' };
       skills().push(fresh);
       // Karakter seviyesi biliniyorsa (build adımı) gem, o seviyede alınabilen en yüksek seviyeyle eklenir.
       if (opts.charLevel) getGem(id).then(gem => { fresh.level = bestLevel(gem, opts.charLevel()); opts.onChange?.(); draw(); }, () => {});
@@ -380,5 +380,8 @@
     return { draw, ui, opened, destroy: () => redraws.delete(draw) };
   }
 
-  window.SkillEditor = { create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports, usable };
+  // Yeni eklenen skill'in rolü: listede Ana skill varsa Yan skill (her skill Ana olunca pasif ağaç puanları dağılıyordu).
+  function nextRole(list) { return list.some(s => (s.role || 'main') === 'main') ? 'side' : 'main'; }
+
+  window.SkillEditor = { nextRole, create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports, usable };
 })();

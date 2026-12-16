@@ -39,7 +39,7 @@ Bir skill'deki **🎲 Kombinasyonlar** dört set gösterir: **Dengeli**, **Hasar
 
 Setler ve **⭐ En iyileri ekle**, başka skill'inde takılı support'ları geri plana alır; Lineage support ikinci bir skill'e hiç önerilmez. Bunlar oyunun önerilerine ve metinlerindeki sözcüklere dayanır, DPS hesabı değildir.
 
-Burada ek olarak her skill'in **rolü** vardır:
+Tek skill ile build yapmak zorunda değilsin. Burada ek olarak her skill'in **rolü** vardır; ilk eklediğin **Ana skill**, sonrakiler **Yan skill** olur (menüden değiştirebilirsin):
 
 - **Ana skill**: pasif ağaç ve eşya önerisinde tam ağırlıkta sayılır.
 - **Yan skill**: yarım ağırlıkta sayılır.

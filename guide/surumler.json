@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.15.3",
+    "date": "17 Aralık 2026",
+    "title": "Skill rolleri",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Build Planı'nda artık ilk eklediğin skill **Ana skill**, sonrakiler **Yan skill** olur ve rollerin ne işe yaradığı ekranda yazar. Kayıtlı build'lerdeki roller değişmez."}
+    ]
+  },
+  {
     "version": "1.15.2",
     "date": "16 Aralık 2026",
     "title": "Ekipmanda tuzak silahı",
