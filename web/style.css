@@ -529,3 +529,6 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 /* /build > Mücevher */
 .unique-jewel.fit{border-color:var(--gold)}
 .unique-jewel .nodeline{margin:2px 0}
+.socketline{margin:8px 0}
+.socketline .wz-chips{margin:6px 0}
+.wz-chip.now{border-color:var(--gold);color:var(--gold2)}

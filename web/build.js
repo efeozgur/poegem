@@ -114,6 +114,7 @@
       const n = socketsIn(s), total = SOCKETS_TOTAL();
       body = el('div', {}, el('p', { className: 'sub', textContent: 'Pasif ağaçtaki mücevher soketlerine takılır; normal (Ruby, Emerald, Sapphire, Diamond, Time-Lost) ya da unique olabilir. '
         + (n === null ? 'Yol çizilince yolundaki soket sayısı görünür.' : `Bu adıma kadar yolunda ${n} mücevher soketi var (ağaçta toplam ${total}).`) }),
+        socketTimeline(s),
         el('div', { className: 'stepactions' }, el('button', { className: 'chip primary', textContent: 'Mücevher öner', onclick: () => suggestJewels(s),
           title: 'Skill\'lerine göre mücevher modlarını ve unique mücevherleri gösterir' })),
         jewelBlock(s));
@@ -479,6 +480,42 @@
   const socketsIn = s => plan?.data ? s.nodes.filter(id => plan.data.nodes[id]?.t === 'jewel').length : null;
   const SOCKETS_TOTAL = () => plan?.data ? Object.values(plan.data.nodes).filter(n => n.t === 'jewel').length : 0;
 
+  /* Yolunun en yakın, henüz alınmamış mücevher soketi: en kısa yol (ek puan) ve o yolun node'ları. Yol yoksa null. */
+  function nearestSocket() {
+    if (!plan?.data || !build.cls) return null;
+    const { data, graph } = plan, cls = data.classes.find(c => c.name === build.cls);
+    const have = [...new Set(build.steps.flatMap(st => st.nodes))].filter(id => data.nodes[id] && !data.nodes[id].a);
+    if (!cls || !have.length) return null;
+    const ok = id => { const n = data.nodes[id]; return !n.a && n.t !== 'keystone' && n.t !== 'mastery' && n.t !== 'classStart' && !n.parent; };
+    let best = null;
+    for (const [id, n] of Object.entries(data.nodes)) {
+      if (n.t !== 'jewel' || have.includes(id)) continue;
+      const path = Planner.shortestPath(graph, [cls.start, ...have], id, ok);
+      if (path && (!best || path.length < best.path.length)) best = { id, path, have };
+    }
+    return best;
+  }
+  /* Soket alınan adımlar: hangi seviye adımında kaç yeni mücevher soketi alınıyor (planlayıcı soketleri hedeflemez; yol soketten geçtiği için alınanlar sayılır). */
+  function socketTimeline(s) {
+    if (!plan?.data) return null;
+    const sorted = [...build.steps].sort((a, b) => a.from - b.from), isSocket = id => plan.data.nodes[id]?.t === 'jewel';
+    const rows = sorted.map((st, i) => {
+      const before = new Set(sorted[i - 1]?.nodes || []);
+      return { st, fresh: st.nodes.filter(id => !before.has(id) && isSocket(id)).length, total: st.nodes.filter(isSocket).length };
+    });
+    const near = nearestSocket();
+    const nearLine = near ? el('p', { className: 'sub' }, `Yolunun en yakın mücevher soketi ${near.path.length} ek puan uzakta. `,
+      el('button', { className: 'chip', textContent: 'Ağaçta göster', title: 'Yolunu ve bu sokete giden en kısa yolu pasif ağaç sayfasında açar',
+        onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: [...near.have, ...near.path], skills: [] }; navigate('/agac'); } })) : null;
+    if (!rows.some(r => r.total)) return el('div', { className: 'socketline' }, el('p', { className: 'sub', textContent: 'Çizilen yol hiçbir mücevher soketinden geçmiyor: yol planlayıcı soketleri hedeflemediği için soket almıyor. Mücevher takmak için pasif ağaçta bir soket düğümünü elle almalısın.' }), nearLine);
+    const mine = rows.find(r => r.st === s);
+    return el('div', { className: 'socketline' },
+      el('div', { className: 'sub', textContent: mine.fresh ? `Bu adımda ${mine.fresh} yeni mücevher soketi alınıyor.` : 'Bu adımda yeni mücevher soketi alınmıyor.' }),
+      el('div', { className: 'wz-chips' }, ...rows.map(r => el('span', { className: 'wz-chip' + (r.st === s ? ' now' : ''), title: `Bu adıma kadar toplam ${r.total} soket`,
+        textContent: `Sv ${r.st.from}-${r.st.to}: ${r.fresh ? '+' + r.fresh : '–'}` }))),
+      nearLine,
+      el('p', { className: 'sub', textContent: 'Yol planlayıcı mücevher soketlerini hedeflemez; yol bir soketin yanından geçtiği için alınanlar sayılır. Takacağın mücevheri ilk soket alındığı adımda ya da sonrasında kullanabilirsin.' }));
+  }
   function adviseUniques(uniques, list) {
     const main = list.find(k => k.role === 'main') || list.find(k => k.role !== 'utility');
     const out = uniques.map(u => (u.skillVariant && main?.name)
