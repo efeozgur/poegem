@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.13.1",
+    "date": "16 Aralık 2026",
+    "title": "Rehber düzeni",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Sürüm notları artık **kaydırılabilir bir tablo**: Sürüm, Tarih, Başlık ve Neler değişti sütunları, sabit başlık satırı; her sürüm numarası kendi bağlantısını verir."},
+      {"etiket": "duzeltme", "metin": "Rehberin sol konu menüsü küçücük bir kutuya sıkışıp içinde kayıyordu; tüm konular ve açık konunun başlıkları artık tam görünür."}
+    ]
+  },
+  {
     "version": "1.13",
     "date": "16 Aralık 2026",
     "title": "Rehber",

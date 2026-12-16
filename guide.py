@@ -125,17 +125,24 @@ def load_versions(path=None):
 
 
 def versions_html(versions):
-    """Sürüm notları sayfası: her sürüm bir başlık (kendi adresiyle) ve etiketli maddeler."""
-    out, toc = [], []
-    for v in versions:
+    """Sürüm notları: kaydırılabilir tablo (Sürüm + tarih | Başlık | Neler değişti). Her satırın kendi adresi (#v1-13) vardır."""
+    rows, toc = [], []
+    for n, v in enumerate(versions):
         ident = 'v' + v['version'].replace('.', '-')
         toc.append({'id': ident, 'text': f'{v["version"]} · {v["title"]}', 'level': 2})
-        items = ''.join(
-            f'<li><span class="vtag {t}">{TAGS.get(t, t)}</span> {inline(text)}</li>' for t, text in ((i['etiket'], i['metin']) for i in v['maddeler']))
-        out.append(f'<section class="release" id="{ident}"><h2>{html.escape(v["version"])} <span class="vtitle">· {html.escape(v["title"])}</span></h2>'
-                   f'<div class="vdate">{html.escape(v["date"])}</div>'
-                   + (f'<p>{inline(v["ozet"])}</p>' if v.get('ozet') else '') + f'<ul class="vlist">{items}</ul></section>')
-    return '\n'.join(out), toc
+        items = ''.join(f'<li><span class="vtag {i["etiket"]}">{TAGS.get(i["etiket"], i["etiket"])}</span><span class="vtext">{inline(i["metin"])}</span></li>'
+                        for i in v['maddeler'])
+        summary = f'<small>{inline(v["ozet"])}</small>' if v.get('ozet') else ''
+        current = ' class="current"' if n == 0 else ''
+        badge = '<em>güncel</em>' if n == 0 else ''
+        version = html.escape(v['version'])
+        rows.append(f'<tr id="{ident}"{current}><td class="vver"><a href="#{ident}" title="Bu sürümün bağlantısı">{version}</a>{badge}<span class="vdate">{html.escape(v["date"])}</span></td>'
+                    f'<td class="vname"><b>{html.escape(v["title"])}</b>{summary}</td><td><ul class="vlist">{items}</ul></td></tr>')
+    table = ('<p class="vhint">Tabloyu kaydırarak tüm sürümleri görebilirsin; başlık satırı yerinde kalır. Sürüm numarasına tıklayınca o sürümün bağlantısı oluşur.</p>'
+             '<div class="vtable-wrap" tabindex="0" role="region" aria-label="Sürüm notları tablosu"><table class="vtable"><thead><tr>'
+             '<th scope="col">Sürüm</th><th scope="col">Başlık</th><th scope="col">Neler değişti</th></tr></thead>'
+             '<tbody>' + ''.join(rows) + '</tbody></table></div>')
+    return table, toc
 
 
 class Guide:

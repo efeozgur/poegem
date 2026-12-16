@@ -29,6 +29,7 @@ async function openGuide(slug) {
     const page = await guideFetch('/api/rehber?slug=' + encodeURIComponent(slug || 'index'));
     if (token !== guideToken) return;
     guideDrawNav(page.slug, page.toc);
+    body.classList.toggle('wide', page.slug === 'surumler');   // tablo geniş sütun ister
     body.innerHTML = `<h1>${page.title.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</h1>` + page.html;
     const near = (p, label) => p ? el('a', { className: 'guide-near', href: p.slug === 'index' ? '/rehber' : '/rehber/' + p.slug },
       el('small', { textContent: label }), el('b', { textContent: p.title })) : el('span');

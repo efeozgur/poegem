@@ -558,6 +558,7 @@ body.treeview .sitever{display:none}
 .guide-toc a:hover{color:var(--gold2)}
 .guide-toc .lvl3 a{padding-left:22px;font-size:12.5px}
 .guide-body{min-width:0;max-width:78ch;line-height:1.65}
+.guide-body.wide{max-width:none}
 .guide-body h1{margin:0 0 14px;font-size:30px;color:var(--gold2);letter-spacing:.5px}
 .guide-body h2{margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line2);font-size:22px;color:var(--gold)}
 .guide-body h3{margin:24px 0 8px;font-size:18px;color:var(--gold2)}
@@ -578,16 +579,34 @@ body.treeview .sitever{display:none}
 .guide-near small{color:var(--mute)}
 .guide-near b{color:var(--gold2);font-weight:400;font-family:var(--serif)}
 .guide-near:hover{border-color:var(--gold)}
-.release{margin:0 0 8px}
-.guide-body .release h2{margin-top:28px}
-.vtitle{color:var(--text);font-size:17px}
-.vdate{margin:-4px 0 8px;font-size:13px;color:var(--mute)}
-.vlist{list-style:none;padding-left:0!important}
-.vlist li{display:flex;gap:10px;align-items:baseline}
+/* sürüm notları: kaydırılabilir tablo */
+.vtable-wrap{overflow:auto;max-height:72vh;margin:14px 0;border:1px solid var(--line2);background:var(--panel);scrollbar-color:var(--line) var(--panel)}
+.vtable-wrap:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.vtable{width:100%;min-width:560px;border-collapse:collapse;font-size:14px;line-height:1.55}
+.vtable th{position:sticky;top:0;z-index:2;padding:9px 12px;background:#221c13;border-bottom:2px solid var(--gold);text-align:left;font-family:var(--serif);font-weight:400;letter-spacing:.8px;color:var(--gold2);white-space:nowrap}
+.vtable td{padding:12px;border-bottom:1px solid var(--line2);vertical-align:top}
+.vtable tbody tr:nth-child(even){background:#ffffff05}
+.vtable tbody tr:hover{background:#2b231744}
+.vtable tr{scroll-margin-top:44px}
+.vtable tr.current td:first-child{border-left:3px solid var(--gold)}
+.vver{width:128px;white-space:nowrap;font-family:var(--serif);font-size:20px;color:var(--gold2)}
+.vver a{color:inherit;text-decoration:none}
+.vver a:hover{text-decoration:underline}
+.vver em{display:block;margin-top:2px;font-style:normal;font-family:"Segoe UI",sans-serif;font-size:11px;letter-spacing:.5px;color:#5aa56f}
+.vdate{display:block;margin-top:3px;font-family:"Segoe UI",sans-serif;font-size:12px;color:var(--mute)}
+.vname{width:170px}
+@media (max-width:700px){.vtable{min-width:520px;font-size:13.5px}.vname{width:120px}.vver{width:104px;font-size:18px}.vtable td,.vtable th{padding:10px 9px}}
+.vname b{display:block;color:var(--gold2);font-weight:400;font-family:var(--serif);font-size:16px}
+.vname small{display:block;margin-top:4px;color:var(--mute);font-size:12.5px;line-height:1.45}
+.vlist{margin:0;padding:0!important;list-style:none}
+.vlist li{display:flex;gap:10px;align-items:baseline;margin:0 0 7px}
+.vlist li:last-child{margin-bottom:0}
+.vtext{min-width:0}
 .vtag{flex:none;min-width:84px;padding:1px 8px;border:1px solid var(--line);border-radius:10px;font-size:11.5px;text-align:center;letter-spacing:.3px}
 .vtag.yeni{border-color:var(--gold);color:var(--gold2)}
 .vtag.iyilestirme{border-color:#4d79b8;color:#9db7e8}
 .vtag.duzeltme{border-color:#b5533c;color:#e0a090}
+.vhint{margin:-6px 0 4px;font-size:12px;color:var(--mute)}
 @media (max-width:900px){
   .guide-layout{grid-template-columns:1fr;gap:14px}
   .guide-nav{position:static;max-height:none}
@@ -596,7 +615,6 @@ body.treeview .sitever{display:none}
   .guide-topics>li.on>a{border-color:var(--gold)}
   .guide-toc{display:none}
   .guide-body h1{font-size:25px}
-  .vlist li{flex-direction:column;gap:3px}
   .guide-pager{flex-direction:column}
 }
 
