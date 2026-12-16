@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><iframe id="f" style="border:0"></iframe>
+<script>
+/* make_guide_shots.py bu sayfayı açar: ?shot=<ad>&w=<genişlik>&h=<yükseklik>. Siteyi bir iframe'de gerçek kullanıcı gibi sürer
+   (tıklar, yazar) ve hazır olunca bırakır; ekran görüntüsünü Chrome alır. */
+const q = new URLSearchParams(location.search), name = q.get('shot'), W = +q.get('w'), H = +q.get('h');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const f = document.getElementById('f'); f.width = W; f.height = H;
+const D = () => f.contentDocument, Win = () => f.contentWindow;
+const qsa = (root, s) => [...root.querySelectorAll(s)];
+const until = async (fn, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = fn(); } catch { v = null; } if (v) return v; await sleep(150); } return null; };
+const load = url => new Promise(res => { f.onload = () => res(); f.src = url; });
+const byText = (root, sel, text) => qsa(root, sel).find(b => b.textContent.trim() === text);
+const click = async (root, sel, text, wait = 500) => { const b = byText(root, sel, text); if (!b) throw new Error('düğme yok: ' + text); b.click(); await sleep(wait); };
+
+const STEP = (from, to) => ({ from, to, title: '', note: '', skills: [], nodes: [], gear: {} });
+async function seedBuild(screen, withSkills = true) {
+  const gems = await (await fetch('/api/index')).json(); const gid = n => gems.find(g => g.name === n).id;
+  const sk = (n, role) => ({ gem: gid(n), level: 1, supports: [], slots: 5, goals: [], role });
+  localStorage.setItem('poegems.build', JSON.stringify({ v: 1, name: 'Shadow · Fire Trap', cls: 'Shadow', asc: '', ascAuto: true, defense: 0.35, excluded: [], keys: [], sockets: [],
+    skills: withSkills ? [sk('Fire Trap', 'main'), sk('Freezing Trap', 'side')] : [], steps: [STEP(1, 10)] }));
+  localStorage.setItem('poegems.buildscreen', screen);
+  localStorage.setItem('poegems.lang', 'en');
+}
+const goStep = async label => { await click(D(), '.wz-step', label); };   // başlık yerine title ile ara
+async function stepTo(label) { qsa(D(), '.wz-step').find(b => b.title === label).click(); await sleep(600); }
+async function drawPath() {
+  byText(D(), '#wz-screen .chip', 'Yol çiz').click();
+  await until(() => /Yol çizildi/.test(D().getElementById('build-msg').textContent)); await sleep(900);
+}
+async function openBuild(screen, withSkills = true) { await seedBuild(screen, withSkills); await load('/build'); await until(() => D().querySelector('.wz-step')); await sleep(900); }
+async function treeWith(n = 40) {
+  await load('/agac'); await until(() => Win().eval("typeof Tree !== 'undefined' && !!Tree.data && Tree.data.classes.length > 0")); await sleep(700);
+  Win().eval(`(() => { const data = Tree.data, cls = data.classes.find(c => c.name === 'Shadow'); const graph = Planner.makeGraph(data);
+    const P = Planner.profile([{ name: 'x', type: 'Attack', tags: ['Fire', 'Trap'], text: '', role: 'main', goals: [] }]);
+    const r = Planner.plan({ data, graph, cls, asc: null, profile: P, defense: 0.35, budget: ${n}, ascBudget: 0 });
+    applyData({ cls, asc: '', nodes: r.order, attrs: {}, skills: [], skillsDropped: false }); changed(); })()`);
+  await sleep(2500);
+}
+
+const SHOTS = {
+  'ana-sayfa': async () => { await load('/'); await until(() => D().querySelector('#classes button')); await sleep(1200); },
+  'gemler-liste': async () => {
+    await load('/gemler'); await until(() => qsa(D(), '#gallery > *').length > 5); await sleep(800);
+    const chip = qsa(D(), '#filters .row .chip').find(b => /ondurma/i.test(b.textContent)); if (chip) { chip.click(); await sleep(1800); }
+  },
+  'gem-karti': async () => { await load('/gem/arc'); await until(() => D().querySelector('.supports .support')); await sleep(1500); },
+  'agac': async () => { await treeWith(40); },
+  'agac-ozet-tr': async () => { localStorage.setItem('poegems.lang', 'tr'); await treeWith(40); await sleep(3500); },
+  'kurulum': async () => {
+    localStorage.removeItem('poegems.setup'); localStorage.setItem('poegems.lang', 'en');
+    await load('/kurulum'); await until(() => D().querySelector('#setup-list')); await sleep(900);
+    for (const skill of ['Arc', 'Ice Nova']) {
+      byText(D(), '#setup-list .chip', '+ Skill ekle').click(); await sleep(400);
+      const input = D().querySelector('#setup-list .pick input'); input.value = skill; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(500);
+      qsa(D(), '#setup-list .pickrow').find(r => r.textContent.trim().startsWith(skill)).click(); await sleep(900);
+    }
+    for (const b of qsa(D(), '#setup-list .chip').filter(b => /En iyileri ekle/.test(b.textContent))) { b.click(); await sleep(1500); }
+    await sleep(800);
+  },
+  'build-karakter': async () => { await openBuild('karakter'); },
+  'build-skill': async () => {
+    await openBuild('skill');
+    for (const b of qsa(D(), '#wz-screen .chip').filter(b => /En iyileri ekle/.test(b.textContent))) { b.click(); await sleep(1800); }
+  },
+  'build-agac': async () => { await openBuild('agac'); await drawPath(); },
+  'build-keystone': async () => { await openBuild('agac'); await drawPath(); await stepTo('Keystone'); await until(() => D().querySelector('.keystones .ksrow')); await sleep(1500); },
+  'build-ekipman': async () => { await openBuild('ekipman'); },
+  'build-plan': async () => {
+    await openBuild('agac'); await drawPath(); await stepTo('Plan');
+    qsa(D(), '.wz-t:not(.add)')[3].click(); await sleep(900);
+  },
+  'build-esya': async () => {
+    await openBuild('agac'); await drawPath(); await stepTo('Plan');
+    qsa(D(), '.wz-t:not(.add)')[3].click(); await sleep(600); byText(D(), '.wz-tab', 'Eşyalar').click(); await sleep(500);
+    byText(D(), '.wz-stepcard .chip', 'Eşya öner').click(); await until(() => qsa(D(), '.wz-stepcard .itemcard').length >= 9); await sleep(3500);
+  },
+  'build-mucevher': async () => {
+    await openBuild('agac'); await drawPath(); await stepTo('Plan');
+    byText(D(), '.wz-tab', 'Mücevher').click(); await sleep(900);
+    qsa(D(), '.socketsug .ksrow .chip').find(b => b.textContent === 'Yola ekle').click();
+    await until(() => JSON.parse(localStorage.getItem('poegems.build')).sockets.length === 1); await sleep(1500);
+    await stepTo('Plan'); byText(D(), '.wz-tab', 'Mücevher').click(); await sleep(900);
+  },
+  'sozluk': async () => { await load('/sozluk'); await until(() => qsa(D(), '#termgrid > *').length > 5); await sleep(1200); },
+};
+(async () => {
+  try { await SHOTS[name](); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f66">HATA ' + name + ': ' + e.message + '</pre>'); }
+  document.title = 'hazir';
+})();
+</script>

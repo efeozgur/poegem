@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><body></body>
+<script>
+/* make_guide_shots.py: Chrome'un aldığı PNG ekran görüntüsünü WebP'ye çevirir (ek paket gerekmeden). Çıktıyı sayfa gövdesine yazar. */
+const img = new Image();
+img.onload = () => {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  document.body.textContent = 'DATA:' + c.toDataURL('image/webp', 0.8);
+};
+img.onerror = () => { document.body.textContent = 'HATA'; };
+img.src = '/_shot_in.png';
+</script>

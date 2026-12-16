@@ -1,0 +1,148 @@
+[
+  {
+    "version": "1.13",
+    "date": "16 Aralık 2026",
+    "title": "Rehber",
+    "ozet": "Sitenin nasıl kullanılacağını anlatan wiki tarzı rehber ve her güncellemede tutulan sürüm notları.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "[Rehber](/rehber): her bölüm için ayrı sayfa (Başlarken, Gemler, Pasif Ağaç, Gem Kurulumu, Build Planı, Sözlük, Paylaşma ve içe aktarma, Sık sorulanlar) ve ekran görüntüleri."},
+      {"etiket": "yeni", "metin": "Sürüm notları (bu sayfa) ve alt bilgide güncel sürüm numarası. Her güncellemede rehber ve bu liste birlikte güncellenir."},
+      {"etiket": "iyilestirme", "metin": "Üst menüye Rehber bağlantısı eklendi; telefonda menü yeni sekmeye göre yeniden sıkıştırıldı."}
+    ]
+  },
+  {
+    "version": "1.12",
+    "date": "16 Aralık 2026",
+    "title": "Mücevher önerisi",
+    "ozet": "Build Planı'nda pasif ağaç soketlerine takılan mücevherler için öneri.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Build Planı > Plan > **Mücevher** sekmesi: Ruby, Emerald, Sapphire, Diamond ve yarıçaplı Time-Lost mücevherler için skill'lerine göre en iyi 2 ön ek + 2 son ek ve Ticarette ara bağlantısı."},
+      {"etiket": "yeni", "metin": "13 unique mücevherin Türkçe açıklamalı listesi; ana skill'inle eşleşen Prism of Belief için \"Uygun\" işareti."},
+      {"etiket": "yeni", "metin": "**Yola soket ekle**: yolunun en çok kaç ek puan yakınındaki mücevher soketlerinin önerileceğini seç, tek tıkla yola ekle; hangi adımda alındığı görünür."},
+      {"etiket": "duzeltme", "metin": "Eşya önerisindeki Ticaret bağlantılarında seviye aralığı filtresi bazı durumlarda düşüyordu, düzeltildi."}
+    ]
+  },
+  {
+    "version": "1.11",
+    "date": "16 Aralık 2026",
+    "title": "Yeni build sihirbazı",
+    "ozet": "Build Planı tek uzun sayfadan altı ekranlı bir sihirbaza dönüştü.",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Build Planı artık altı ekran: Karakter, Skill'ler, Pasif ağaç, Keystone, Ekipman, Plan. Üstte adım göstergesi, özet çipleri ve Geri / İleri düğmeleri var."},
+      {"etiket": "yeni", "metin": "Karakter ekranında görsel sınıf kartları; Plan ekranında seviye adımları için zaman çizelgesi ve alt sekmeler (Pasif ağaç, Eşyalar, Mücevher, Skill'ler, Notlar)."},
+      {"etiket": "yeni", "metin": "Pasif ağaç panelinde Özet, Genel ve Keystone / Notable satırları için **EN / TR** düğmesi."},
+      {"etiket": "iyilestirme", "metin": "\"Ticarette ara\" bağlantıları koyu zeminde okunur renge çevrildi."}
+    ]
+  },
+  {
+    "version": "1.10",
+    "date": "16 Aralık 2026",
+    "title": "Keystone önerisi",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Keystone önerisi: skill'lerine uyanlar, çelişenler ve duruma bağlılar; her biri için ağaçtaki ek puan maliyeti, **Yola ekle** ve **Yoldan çıkar**."},
+      {"etiket": "yeni", "metin": "Build'i tek tıkla sıfırlayan **Temizle** düğmesi (onay sorar)."},
+      {"etiket": "iyilestirme", "metin": "Yol yeniden çizilince adım notları, özel adım adları ve elle düzenlediğin adım skill'leri korunur."}
+    ]
+  },
+  {
+    "version": "1.9",
+    "date": "16 Aralık 2026",
+    "title": "Eşya önerisi",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Her seviye adımında **Eşya öner**: kask, gövde, eldiven, bot, kemer, yüzük, kolye, silah ve yan el için aranacak modlar; seviye aralığıyla Ticarette ara bağlantısı."},
+      {"etiket": "yeni", "metin": "Silah türü ana skill'in gem'inden otomatik seçilir (yay, asa, tatar yayı…); yan el silaha göre belirlenir, ikisi de menüden değiştirilebilir."},
+      {"etiket": "duzeltme", "metin": "Telefonda üst menü ve Build Planı satırları ekrana sığmıyordu, düzeltildi."}
+    ]
+  },
+  {
+    "version": "1.8",
+    "date": "16 Aralık 2026",
+    "title": "Build planlayıcı",
+    "ozet": "Seviye aralıklarına bölünmüş build planı ve skill'lerine göre pasif ağaç yolu.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Yeni **Build Planı** sayfası: sınıf seç, seviye aralıklı adımlar oluştur, her adımda skill ve support planla, gem seviyesi uyarılarını gör."},
+      {"etiket": "yeni", "metin": "**Yol çiz**: seçtiğin skill'lere göre pasif ağaç yolunu seviye adımlarına böler, ascendancy önerir ve \"Ağaçta göster\" ile ağaç sayfasında açar."},
+      {"etiket": "yeni", "metin": "Önerilen node'lar Türkçe açıklanır ve neden seçildiği (\"Skill'lerin için hasarını artırır\") yazılır."}
+    ]
+  },
+  {
+    "version": "1.7",
+    "date": "15 Aralık 2026",
+    "title": "Gem kurulumu",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Gem Kurulumu** sayfası: ağaç olmadan skill, seviye ve support seç; Spirit toplamı, boşa giden support uyarıları, bağlantı ve kodla paylaşma."},
+      {"etiket": "yeni", "metin": "Skill başına 1-5 slot, aynı kategoriden (I/II/III) tek support kuralı, hedefe göre (yakma, dondurma, kritik…) **⭐ En iyileri ekle**."},
+      {"etiket": "iyilestirme", "metin": "Bir skill'e en fazla 5 support takılabilir (oyundaki kurala uygun)."}
+    ]
+  },
+  {
+    "version": "1.6",
+    "date": "15 Aralık 2026",
+    "title": "Hız ve hızlı arama",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Gemler sekmesinde **Etkiye göre** hızlı arama düğmeleri (dondurma, zehir, kritik, minyon…)."},
+      {"etiket": "iyilestirme", "metin": "Gem ikonları artık sitenin kendi sunucusundan geliyor; terim listesi önbelleğe alınıyor, sayfalar daha hızlı açılıyor."},
+      {"etiket": "iyilestirme", "metin": "Alt bilgiye poe2db kaynak notu eklendi."}
+    ]
+  },
+  {
+    "version": "1.5",
+    "date": "15 Aralık 2026",
+    "title": "Exilepedia ve support önerileri",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Bir skill gem'in uyumlu support listesi artık **önerilen sırada**: oyunun önerdikleri ⭐ ile üstte, diğerleri \"%72 önerilir\" etiketiyle. DPS hesabı değildir; ölçülen şey benzer skill'lerde oyunun öneri oranıdır."},
+      {"etiket": "iyilestirme", "metin": "Site adı **Exilepedia** oldu."},
+      {"etiket": "iyilestirme", "metin": "Videosu olan skill'ler uyumlu listede ve Skiller seçicisinde ▶ ile işaretlenir."}
+    ]
+  },
+  {
+    "version": "1.4",
+    "date": "15 Aralık 2026",
+    "title": "Ağaçta skiller ve içe aktarma",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Pasif ağaçta **Skiller** sekmesi: build'ine skill, seviye ve support ekle; paylaşım koduna dahil olur."},
+      {"etiket": "yeni", "metin": "**Path of Building 2 içe aktarma**: \"Kod yükle\" ile PoB2 kodunu yapıştır, ağaç ve skill'ler gelir."},
+      {"etiket": "duzeltme", "metin": "Bazı panellerde görünen \"null\" yazısı düzeltildi."}
+    ]
+  },
+  {
+    "version": "1.3",
+    "date": "15 Aralık 2026",
+    "title": "Skill önizleme videoları",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Gem kartında skill'in oyun içi **önizleme videosu** (oynat düğmesine basınca yüklenir)."},
+      {"etiket": "yeni", "metin": "Gemler sekmesinde \"Videolu\" süzgeci ve kutucuklarda ▶ işareti."}
+    ]
+  },
+  {
+    "version": "1.2",
+    "date": "15 Aralık 2026",
+    "title": "Sözlük ve paylaşım",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Yenilenen **Sözlük**: aranabilir, süzgeçli liste, her terim için ayrı sayfa, hangi gem'lerde geçtiği."},
+      {"etiket": "yeni", "metin": "Pasif ağaç build'ini **link ile paylaşma**."}
+    ]
+  },
+  {
+    "version": "1.1",
+    "date": "15 Aralık 2026",
+    "title": "Okunaklı adresler ve mobil ağaç",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Okunaklı gem adresleri (`/gem/ice-nova`), sitemap ve arama motoru kuralları."},
+      {"etiket": "iyilestirme", "metin": "Telefonda pasif ağaç: iki parmakla yakınlaştırma, dokunarak seçme ve Al / Bırak düğmesi."},
+      {"etiket": "yeni", "metin": "Oyun yamasında veriyi yenilemek için güncelleme betiği (site yöneticisi için)."}
+    ]
+  },
+  {
+    "version": "1.0",
+    "date": "15 Aralık 2026",
+    "title": "İlk yayın",
+    "ozet": "Exilepedia (o zamanki adıyla PoeGems) ilk kez yayında.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Path of Exile 2 skill ve support gem listesi, seviye değerleri ve uyumlu support'lar."},
+      {"etiket": "yeni", "metin": "Pasif ağaç: sınıf ve ascendancy seç, node al, stat toplamını gör, kaydet."},
+      {"etiket": "yeni", "metin": "Türkçe ve İngilizce arama (ı, ç, ş gibi karakterlerle ya da onlarsız), sıralama ve favoriler."},
+      {"etiket": "yeni", "metin": "Gem kartında **EN / TR** düğmesi: açıklamalar Türkçe okunabilir."}
+    ]
+  }
+]

@@ -330,6 +330,10 @@ def deploy():
     target = os.environ.get('POEGEMS_DEPLOY')
     if not target:
         sys.exit('--deploy için POEGEMS_DEPLOY=kullanici@sunucu ortam değişkeni gerekli.')
+    # Rehber (guide/) tutarlı olmalı: bozuk sürüm listesi, kırık bağlantı ya da eksik görsel varsa dağıtım durur; "rehber koddan geride" yalnız uyarıdır.
+    check = subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'check_guide.py')], cwd=ROOT)
+    if check.returncode != 0:
+        sys.exit('Rehber denetimi başarısız (yukarıdaki HATA satırları): düzeltmeden dağıtım yapılmaz.')
     remote = os.environ.get('POEGEMS_REMOTE_DIR', '/opt/poegems')
     command = os.environ.get('POEGEMS_REMOTE_UPDATE', 'poegems-guncelle')
     key = os.environ.get('POEGEMS_SSH_KEY')

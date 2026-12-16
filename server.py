@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 import relevance  # noqa: E402
 import fit  # noqa: E402
 import glossary  # noqa: E402
+import guide  # noqa: E402
 import goals  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
@@ -49,6 +50,7 @@ STATIC = {
     '/planner.js': ('web/planner.js', 'text/javascript'),
     '/keystones.js': ('web/keystones.js', 'text/javascript'),
     '/items.js': ('web/items.js', 'text/javascript'),
+    '/guide.js': ('web/guide.js', 'text/javascript'),
     '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
@@ -297,6 +299,12 @@ GEM_NAMES = {i: g['name'] for i, g in gems.items()}
 GLOSSARY = glossary.build(keywords(), read_json(ROOT / 'web' / 'terimler.json', []), gems)
 TERMS = GLOSSARY['terms']
 TERM_BY_SLUG = {t['slug']: t for t in TERMS}
+
+# Rehber (/rehber): guide/*.md sayfaları ve sürüm notları (guide.py). Görselleri guide/img/ altından sunulur.
+GUIDE = guide.Guide()
+for _png in sorted((ROOT / 'guide' / 'img').glob('*.webp')) if (ROOT / 'guide' / 'img').is_dir() else []:
+    if guide.IMAGE_NAME.fullmatch(_png.name):
+        STATIC[f'/rehber/img/{_png.name}'] = (f'guide/img/{_png.name}', 'image/webp')
 # Listeye İngilizce ham metin konmaz (yük küçük kalsın); terim açılınca /api/term ile gelir.
 TERMS_BODY = json.dumps([{k: v for k, v in t.items() if k != 'text'} for t in TERMS],
                         ensure_ascii=False, separators=(',', ':')).encode('utf-8')
@@ -314,7 +322,7 @@ PAGES = {
                                     'hangi gem\'lerde geçtikleri ve ilişkili terimler.'),
 }
 NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · <a href="/kurulum">Gem kurulumu</a> · <a href="/build">Build planı</a> · '
-             '<a href="/sozluk">Sözlük</a></p>')
+             '<a href="/sozluk">Sözlük</a> · <a href="/rehber">Rehber</a></p>')
 template = {'mtime': None, 'text': ''}
 
 
@@ -346,7 +354,8 @@ def render_page(base, path, title, description, seo, image=None, noindex=False):
         tags.append(f'<meta property="og:image" content="{e(image)}">')
     if noindex:
         tags.append('<meta name="robots" content="noindex">')
-    return page_template().replace('<!--head-->', '\n'.join(tags)).replace('<!--seo-->', seo)
+    version = f'<a href="/rehber/surumler">Sürüm {html.escape(GUIDE.version)}</a>' if 'GUIDE' in globals() else ''
+    return page_template().replace('<!--head-->', '\n'.join(tags)).replace('<!--seo-->', seo).replace('<!--surum-->', version)
 
 
 def short(text, limit=155):
@@ -427,7 +436,7 @@ def sitemap(base):
     except OSError:
         day = datetime.date.today().isoformat()
     paths = (list(PAGES) + ['/gem/' + g['slug'] for g in sorted(gems.values(), key=lambda g: g['slug'])]
-             + ['/sozluk/' + t['slug'] for t in sorted(TERMS, key=lambda t: t['slug'])])
+             + ['/sozluk/' + t['slug'] for t in sorted(TERMS, key=lambda t: t['slug'])] + GUIDE.paths())
     rows = ''.join(f'<url><loc>{html.escape(base + p)}</loc><lastmod>{day}</lastmod></url>' for p in paths)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
             + rows + '</urlset>')
@@ -533,7 +542,18 @@ class Handler(BaseHTTPRequestHandler):
     def page(self, path, query=None):
         """index.html'i sayfaya özel başlık, açıklama ve içerikle gönderir; gem yoksa 404."""
         base, status, image, noindex = self.base_url(), 200, None, False
-        if path in PAGES:
+        if path == '/rehber' or path.startswith('/rehber/'):
+            slug = path[len('/rehber/'):] if path != '/rehber' else ''
+            data = GUIDE.page(slug) if slug != 'index' else None
+            if data:
+                title = 'Rehber · Exilepedia' if data['slug'] == 'index' else f'{data["title"]} · Rehber · Exilepedia'
+                description = data['summary']
+                seo = (f'<article id="seo" class="seo"><h1>{html.escape(data["title"])}</h1>' + data['html'] + NAV_LINKS + '</article>')
+            else:
+                status, noindex = 404, True
+                title, description = 'Rehber sayfası bulunamadı · Exilepedia', 'Bu adreste bir rehber sayfası yok.'
+                seo = simple_seo(title, description)
+        elif path in PAGES:
             title, description = PAGES[path]
             shared = treecode.summary(query['b'][0][:3000], TREE, GEM_IDS, GEM_NAMES) if path == '/agac' and query and query.get('b') and TREE else None
             if shared:
@@ -578,10 +598,16 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
         path = url.path if url.path == '/' else url.path.rstrip('/')
-        if path in PAGES or path.startswith('/gem/') or path.startswith('/sozluk/'):
+        if path in PAGES or path.startswith('/gem/') or path.startswith('/sozluk/') or path == '/rehber' or (path.startswith('/rehber/') and not path.startswith('/rehber/img/')):
             return self.page(path, query)
         if path.startswith('/video/'):
             return self.video(path[len('/video/'):])
+        if path == '/api/rehber':
+            slug = query.get('slug', [None])[0]
+            if slug is None:
+                return self.send(200, {'version': GUIDE.version, 'nav': GUIDE.nav()})
+            data = GUIDE.page(slug)
+            return self.send(200, data) if data else self.send(404, {'error': 'sayfa yok'})
         if path == '/api/terms':
             return self.send(200, TERMS_BODY, 'application/json', TERMS_ETAG)
         if path == '/api/term':

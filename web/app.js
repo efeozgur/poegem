@@ -779,7 +779,7 @@ $('classes').replaceChildren(...CLASSES.map(name => el('button', {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/sozluk']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/sozluk', '/rehber']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
@@ -799,7 +799,8 @@ document.addEventListener('click', e => {
   const link = e.target.closest?.('a[href]');
   if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target) return;
   const url = new URL(link.href, location.href);
-  if (url.origin !== location.origin || !(PAGE_PATHS.has(url.pathname) || /^\/(gem|sozluk)\//.test(url.pathname))) return;
+  if (url.origin !== location.origin || !(PAGE_PATHS.has(url.pathname) || /^\/(gem|sozluk|rehber)\//.test(url.pathname)) || /^\/rehber\/img\//.test(url.pathname)) return;
+  if (url.hash && url.pathname === location.pathname) return;   // sayfa içi bağlantı (içindekiler): tarayıcı kaydırsın
   e.preventDefault();
   navigate(url.pathname);
 });
@@ -809,7 +810,7 @@ function drawShelves() {
   drawShelf($('recents'), 'SON BAKILANLAR', load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', sozluk: 'terms' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', sozluk: 'terms', rehber: 'guide' };
 const TITLES = {
   home: 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi',
   gems: 'Gemler · Exilepedia',
@@ -817,12 +818,13 @@ const TITLES = {
   setup: 'Gem Kurulumu · Exilepedia',
   build: 'Build Planı · Exilepedia',
   terms: 'Sözlük · Exilepedia',
+  guide: 'Rehber · Exilepedia',
 };
 
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'terms']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'terms', 'guide']) {
     $(id).hidden = view !== id;
     $('nav-' + id).classList.toggle('on', view === id);
   }
@@ -849,6 +851,7 @@ async function render() {
     if (view === 'build') openBuild();
     if (view === 'home') drawShelves();
     if (view === 'terms') openGlossary(rest);
+    if (view === 'guide') openGuide(rest);
     return;
   }
   // Yeni geçmiş girişinde state boştur; geri/ileri ile dönüldüğünde kayıtlı gelir.
@@ -973,7 +976,7 @@ Promise.all([...['/api/index', '/api/keywords'].map(url => fetch(url).then(r => 
   drawFilters();
   applyFilters();
   // Eski "#..." bağlantıları (önceki sürümde paylaşılanlar) yeni adrese çevrilir.
-  if (location.hash.length > 1) {
+  if (location.hash.length > 1 && location.pathname === '/') {   // eski #gemler / #agac bağlantıları; /rehber/..#başlık gibi sayfa içi hash'ler dokunulmaz
     const old = decodeURIComponent(location.hash.slice(1));
     history.replaceState(null, '', byId.has(old) ? href(old) : PAGE_PATHS.has('/' + old) ? '/' + old : '/');
   }

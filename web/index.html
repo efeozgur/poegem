@@ -11,7 +11,7 @@
 <body>
 <nav>
   <a class="brand" href="/">EXILE<b>◆</b>PEDIA</a>
-  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-terms" href="/sozluk">Sözlük</a>
+  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-guide" href="/rehber">Rehber</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-terms" href="/sozluk">Sözlük</a>
 </nav>
 
 <div id="hero">
@@ -26,6 +26,7 @@
 <main>
 <!--seo-->
   <div id="home">
+    <a class="guide-banner" href="/rehber"><b>Nasıl kullanılır?</b> Sitenin her bölümünü adım adım anlatan rehberi oku <span>Rehbere git →</span></a>
     <div class="features">
       <a class="frame feature" href="/gemler"><span class="diamond red"></span><h3>Gemler</h3><p>Skill ve support gem'ler, seviye değerleri, uyumlu support'lar</p><span class="num" id="gem-total">Gemlere bak →</span></a>
       <a class="frame feature" href="/agac"><span class="diamond green"></span><h3>Pasif Ağaç</h3><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><span class="num">10 sınıf →</span></a>
@@ -106,6 +107,13 @@
     </div>
   </div>
 
+  <div id="guide" hidden>
+    <div class="guide-layout">
+      <nav id="guide-nav" class="guide-nav" aria-label="Rehber konuları"></nav>
+      <article id="guide-body" class="guide-body"></article>
+    </div>
+  </div>
+
   <div id="terms" hidden>
     <div id="termlist-view">
       <h2 class="title">SÖZLÜK</h2>
@@ -126,6 +134,7 @@
     </div>
     <article id="termpage" hidden></article>
   </div>
+  <div class="sitever"><!--surum--> · <a href="/rehber">Rehber</a> · <a href="/rehber/surumler">Sürüm notları</a></div>
 </main>
 <dialog id="modal">
   <div id="modalbar"><button id="back">← Geri</button><button id="close" title="Kapat (Esc)">✕</button></div>
@@ -142,5 +151,6 @@
 <script src="/keystones.js"></script>
 <script src="/items.js"></script>
 <script src="/build.js"></script>
+<script src="/guide.js"></script>
 </body>
 </html>
