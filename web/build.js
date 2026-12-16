@@ -179,11 +179,20 @@
     const result = Planner.plan({ ...base, asc, budget: Planner.pointsAt(last), ascBudget: asc ? Planner.ascPointsAt(last) : 0, force: build.keys, checkpoints: CHECKPOINTS });
     const details = new Map();
     for (const skill of build.skills) { try { details.set(skill.gem, await getGem(skill.gem)); } catch { /* seviye olduğu gibi kalır */ } }
+    // Yazdığın adım adları ve notlar kaybolmasın: önce aynı bitiş seviyeli eski adımla eşleşir (iç içe kalır), eşleşmeyenler aşağıda taşınır.
+    const oldSteps = build.steps, usedOld = new Set(), carried = new Set();
+    const customTitle = t => t && t !== 'Başlangıç' && !/^Sv \d+-\d+$/.test(t) && !/^Adım \d+$/.test(t);
     let from = 1;
     build.steps = CHECKPOINTS.map(level => {
       const nodes = [...result.order.slice(0, Planner.pointsAt(level)), ...result.ascOrder.slice(0, Planner.ascPointsAt(level))];
       const made = step(from, level, `Sv ${from}-${level}`);
       made.nodes = nodes;
+      const same = oldSteps.find(o => o.to === level && !usedOld.has(o));
+      if (same) {
+        usedOld.add(same); carried.add(made);
+        made.note = same.note;
+        if (customTitle(same.title)) made.title = same.title;
+      }
       made.skills = JSON.parse(JSON.stringify(build.skills)).map(k => {
         const gem = details.get(k.gem);
         if (gem) k.level = Math.min(k.level, SkillEditor.bestLevel(gem, level));
@@ -192,6 +201,16 @@
       from = level + 1;
       return made;
     });
+    // Aralığı değiştirilmiş vb. eşleşmeyen eski adımların notu/adı kaybolmaz: eşleşmemiş yeni adımlara sırayla, yer yoksa son adımın notuna eklenir.
+    let moved = 0;
+    for (const o of oldSteps.filter(o => !usedOld.has(o) && (o.note.trim() || customTitle(o.title)))) {
+      const text = (o.note.trim() ? `[Önceki adım Sv ${o.from}-${o.to}] ${o.note}` : '');
+      const spot = build.steps.find(n => !carried.has(n));
+      const target = spot || build.steps[build.steps.length - 1];
+      if (spot) { carried.add(spot); spot.note = text; if (customTitle(o.title)) spot.title = o.title; }
+      else target.note = [target.note, text || `[Önceki adım Sv ${o.from}-${o.to}: ${o.title}]`].filter(Boolean).join('\n\n');
+      moved++;
+    }
     build.reasons = {};
     for (const id of [...result.order, ...result.ascOrder]) if (data.nodes[id].t === 'notable') build.reasons[id] = reasonOf(result.why[id] || []);
     for (const f of result.forced) if (f.ok) build.reasons[f.id] = 'Yola eklemeyi seçtiğin keystone: ağaçta ' + f.cost + ' ek puanlık bir yol gerektirir.';
@@ -201,7 +220,8 @@
     draw();
     say(`Yol çizildi: ${CHECKPOINTS.length} adım, ${result.order.length} pasif puanı` + (asc ? ` + ${result.ascOrder.length} ascendancy puanı (${asc.name})` : '') +
       (filled ? `; ${filled} support oyunun önerilerinden takıldı.` : '.') +
-      (lost.length ? ` Keystone eklenemedi (bütçeye sığmadı): ${lost.join(', ')}.` : ''));
+      (lost.length ? ` Keystone eklenemedi (bütçeye sığmadı): ${lost.join(', ')}.` : '') +
+      (moved ? ` ${moved} adımın notu/adı seviye aralığı eşleşmediği için başka adıma taşındı.` : ''));
   }
 
   /* ---- Keystone önerisi (web/keystones.js): skill'lerine uyan/çelişen keystone'lar, ağaçta kaç puan uzakta; "Yola ekle" ile yola girer ---- */
