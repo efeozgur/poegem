@@ -78,27 +78,11 @@
   }
   const label = s => s.title || `Sv ${s.from}-${s.to}`;
 
-  /* ---- sayfa ---- */
-  function drawHeader() {
-    const classSelect = el('select', { title: 'Sınıf' }, el('option', { value: '', textContent: 'Sınıf seç…' }),
-      ...classes.map(c => el('option', { value: c.name, textContent: c.name })));
-    classSelect.value = build.cls;
-    const ascSelect = el('select', { title: 'Ascendancy' }, el('option', { value: '', textContent: 'Ascendancy: yok / sonra' }));
-    const fill = () => {
-      const cls = classes.find(c => c.name === build.cls);
-      ascSelect.replaceChildren(el('option', { value: '', textContent: 'Ascendancy: yok / sonra' }),
-        ...(cls?.asc || []).map(a => el('option', { value: a.id, textContent: a.name })));
-      ascSelect.value = (cls?.asc || []).some(a => a.id === build.asc) ? build.asc : '';
-    };
-    fill();
-    classSelect.onchange = () => { build.cls = classSelect.value; build.asc = ''; build.ascAuto = true; fill(); save(); };
-    ascSelect.onchange = () => { build.asc = ascSelect.value; build.ascAuto = !ascSelect.value; save(); };
-    const name = el('input', { className: 'box', value: build.name, placeholder: 'Build adı (örn. Shadow · Fire Trap)', maxLength: 80 });
-    name.oninput = () => { build.name = name.value; save(); };
-    put($('build-head'), name, el('div', { className: 'row' }, classSelect, ascSelect));
-  }
+  /* ---- Plan ekranı: zaman çizelgesi (adım seçici) + seçili adımın tek kartı, alt sekmelerle ---- */
+  let stepIdx = 0, subtab = 'agac';
+  const SUBTABS = [['agac', 'Pasif ağaç'], ['esya', 'Eşyalar'], ['skill', 'Skill\'ler'], ['not', 'Notlar']];
 
-  function stepCard(s, i) {
+  function stepView(s, i) {
     const num = (value, min, onchange) => {
       const input = el('input', { type: 'number', className: 'lvl', min, max: MAX_LEVEL, value });
       input.onchange = () => onchange(clamp(+input.value || min));
@@ -106,49 +90,83 @@
     };
     const title = el('input', { className: 'box', value: s.title, placeholder: 'Adım adı (örn. Başlangıç)', maxLength: 80 });
     title.oninput = () => { s.title = title.value; save(); };
-    const note = el('textarea', { className: 'box', rows: 3, placeholder: 'Bu adım için notların (neyi neden alıyorsun, ne zaman geçersin…)', maxLength: 2000 });
-    note.value = s.note;
-    note.oninput = () => { s.note = note.value; save(); };
-    const host = el('div', { className: 'build-skills' });
-    // Bu düzenleyicideki her değişiklik adımı "elle düzenlendi" yapar: Yol çiz / Yola ekle bu adımın skill'lerine dokunmaz.
-    const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: () => { s.auto = false; edited.hidden = false; save(); }, say, charLevel: () => s.to });
-    editors.push(editor);
-    editor.draw();
-    const previous = build.steps[i - 1];
-    const copy = previous?.skills.length ? el('button', { className: 'chip', textContent: 'Önceki adımın skill\'lerini kopyala',
-      title: 'Önceki adımdaki skill ve support\'ları bu adıma kopyalar (var olanların yerine geçer).',
-      onclick: () => {
-        if (s.skills.length && !confirm('Bu adımdaki skill\'ler önceki adımınkilerle değişsin mi?')) return;
-        s.skills = JSON.parse(JSON.stringify(previous.skills));
-        s.auto = false;
-        save();
-        draw();
-      } }) : null;
-    // Elle düzenlenmiş adımda: korunduğunu söyler, planın skill'lerine dönme yolu verir.
-    const edited = el('div', { className: 'sub stepauto', hidden: !isEdited(s) }, 'Bu adımın skill\'leri elle düzenlendi: yol yeniden çizilince korunur, plana sonradan eklenen skill\'leri almaz. ',
-      el('button', { className: 'chip', textContent: 'Plan skill\'lerine dön', title: 'Bu adımın skill ve support\'larını yukarıdaki plan skill\'leriyle yeniden doldurur',
-        onclick: async () => {
-          if (!confirm('Bu adımın skill\'leri plandakilerle değişsin mi?')) return;
-          s.skills = planSkills(s.to, await gemDetails());
-          s.auto = true;
+    const head = el('div', { className: 'stephead' },
+      el('span', { className: 'sub', textContent: `Adım ${i + 1}` }), el('label', { className: 'sub' }, 'Sv ',
+        num(s.from, 1, v => { s.from = v; if (s.to < v) s.to = v; gear.delete(s); save(); draw(); }), ' – ',
+        num(s.to, 1, v => { s.to = Math.max(v, s.from); gear.delete(s); save(); draw(); })),
+      title,
+      el('button', { className: 'mini', textContent: '✕', title: 'Adımı sil', disabled: build.steps.length < 2,
+        onclick: () => { if (confirm('Bu adım silinsin mi?')) { build.steps.splice(i, 1); stepIdx = Math.min(i, build.steps.length - 1); save(); draw(); } } }));
+    const tabs = el('div', { className: 'wz-tabs', role: 'tablist' }, ...SUBTABS.map(([id, text]) => el('button', {
+      className: 'wz-tab' + (subtab === id ? ' on' : ''), textContent: text, role: 'tab', ariaSelected: String(subtab === id),
+      onclick: () => { subtab = id; draw(); } })));
+    let body;
+    if (subtab === 'agac') {
+      body = el('div', {}, treeBlock(s), s.nodes.length ? el('div', { className: 'stepactions' }, el('button', { className: 'chip', textContent: 'Ağaçta göster',
+        title: 'Bu adıma kadar alınan node\'ları pasif ağaç sayfasında açar',
+        onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: s.nodes, skills: s.skills.map(k => ({ gem: k.gem, level: k.level, supports: [...k.supports] })) }; navigate('/agac'); } })) : null);
+    } else if (subtab === 'esya') {
+      body = el('div', {}, el('p', { className: 'sub', textContent: `Sv ${s.from}-${s.to} için silah, yan el, zırh ve takılarda aranacak modları ve "Ticarette ara" bağlantılarını gösterir. Zırh türü, silah ve lig seçimleri Ekipman ekranında.` }),
+        el('div', { className: 'stepactions' }, el('button', { className: 'chip primary', textContent: 'Eşya öner', onclick: () => suggestItems(s),
+          title: `Sv ${s.from}-${s.to} için eşya önerisi` }), el('button', { className: 'chip', textContent: 'Ekipman ayarları', onclick: () => goTo('ekipman') })),
+        gearBlock(s));
+    } else if (subtab === 'skill') {
+      const host = el('div', { className: 'build-skills' });
+      // Bu düzenleyicideki her değişiklik adımı "elle düzenlendi" yapar: Yol çiz / Yola ekle bu adımın skill'lerine dokunmaz.
+      const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: () => { s.auto = false; edited.hidden = false; save(); }, say, charLevel: () => s.to });
+      editors.push(editor);
+      editor.draw();
+      const previous = build.steps[i - 1];
+      const copy = previous?.skills.length ? el('button', { className: 'chip', textContent: 'Önceki adımın skill\'lerini kopyala',
+        title: 'Önceki adımdaki skill ve support\'ları bu adıma kopyalar (var olanların yerine geçer).',
+        onclick: () => {
+          if (s.skills.length && !confirm('Bu adımdaki skill\'ler önceki adımınkilerle değişsin mi?')) return;
+          s.skills = JSON.parse(JSON.stringify(previous.skills));
+          s.auto = false;
+          save();
+          draw();
+        } }) : null;
+      // Elle düzenlenmiş adımda: korunduğunu söyler, planın skill'lerine dönme yolu verir.
+      const edited = el('div', { className: 'sub stepauto', hidden: !isEdited(s) }, 'Bu adımın skill\'leri elle düzenlendi: yol yeniden çizilince korunur, plana sonradan eklenen skill\'leri almaz. ',
+        el('button', { className: 'chip', textContent: 'Plan skill\'lerine dön', title: 'Bu adımın skill ve support\'larını Skill\'ler ekranındaki plan skill\'leriyle yeniden doldurur',
+          onclick: async () => {
+            if (!confirm('Bu adımın skill\'leri plandakilerle değişsin mi?')) return;
+            s.skills = planSkills(s.to, await gemDetails());
+            s.auto = true;
+            save();
+            draw();
+          } }));
+      body = el('div', {}, edited, host, copy);
+    } else {
+      const note = el('textarea', { className: 'box', rows: 6, placeholder: 'Bu adım için notların (neyi neden alıyorsun, ne zaman geçersin…)', maxLength: 2000 });
+      note.value = s.note;
+      note.oninput = () => { s.note = note.value; save(); };
+      body = el('div', {}, note);
+    }
+    return el('section', { className: 'buildstep wz-stepcard' }, head, tabs, body);
+  }
+
+  function renderPlan() {
+    stepIdx = Math.max(0, Math.min(stepIdx, build.steps.length - 1));
+    const problems = rangeProblems();
+    const timeline = el('div', { className: 'wz-time', role: 'tablist', ariaLabel: 'Seviye adımları' },
+      ...build.steps.map((s, i) => el('button', { className: 'wz-t' + (i === stepIdx ? ' on' : '') + (s.nodes.length ? ' has' : ''), role: 'tab', ariaSelected: String(i === stepIdx),
+        textContent: `Sv ${s.from}-${s.to}`, title: s.title || '', onclick: () => { stepIdx = i; draw(); } })),
+      el('button', { className: 'wz-t add', textContent: '+ Adım', disabled: build.steps.length >= MAX_STEPS, title: 'Yeni bir seviye adımı ekler',
+        onclick: () => {
+          const last = [...build.steps].sort((a, b) => b.to - a.to)[0];
+          const from = Math.min(MAX_LEVEL, (last?.to || 0) + 1);
+          build.steps.push(step(from, Math.min(MAX_LEVEL, from + 9), `Adım ${build.steps.length + 1}`));
+          stepIdx = build.steps.length - 1;
           save();
           draw();
         } }));
-    return el('section', { className: 'buildstep' },
-      el('div', { className: 'stephead' },
-        el('span', { className: 'sub', textContent: `Adım ${i + 1}` }), el('label', { className: 'sub' }, 'Sv ',
-          num(s.from, 1, v => { s.from = v; if (s.to < v) s.to = v; gear.delete(s); save(); draw(); }), ' – ',
-          num(s.to, 1, v => { s.to = Math.max(v, s.from); gear.delete(s); save(); draw(); })),
-        title,
-        el('button', { className: 'mini', textContent: '✕', title: 'Adımı sil', disabled: build.steps.length < 2,
-          onclick: () => { if (confirm('Bu adım silinsin mi?')) { build.steps.splice(i, 1); save(); draw(); } } })),
-      treeBlock(s),
-      stepActions(s),
-      gearBlock(s),
-      el('details', { className: 'stepmore', open: !s.nodes.length },
-        el('summary', { textContent: `Bu adımın skill ve support'ları (${s.skills.length}) ve notların` }), edited, host, copy, note));
+    return el('div', {},
+      el('h2', { className: 'wz-h', textContent: 'Seviye planın' }),
+      el('p', { className: 'wz-lead', textContent: 'Her seviye aralığı için pasif ağaç, eşya, skill ve notların burada. Bir aralık seç, sekmelerden birini aç.' }),
+      timeline, ...problems.map(text => el('div', { className: 'sub warn', textContent: '⚠ ' + text })),
+      stepView(build.steps[stepIdx], stepIdx));
   }
-
 
   /* ---- pasif ağaç yolu (web/planner.js) ---- */
   async function ensurePlan() {
@@ -285,9 +303,9 @@
       ...k.lines.map(line => turkish(el('div', { className: 'nodeline' }), line)));
   }
   async function paintKeystones(host) {
-    const note = el('p', { className: 'sub', textContent: KS_NOTE });
-    if (!build.cls) return put(host, el('h2', { className: 'sub', textContent: 'Keystone önerisi' }), el('p', { className: 'sub', textContent: 'Önce sınıfını seç.' }));
-    if (!build.skills.some(k => k.role !== 'utility')) return put(host, el('h2', { className: 'sub', textContent: 'Keystone önerisi' }), el('p', { className: 'sub', textContent: 'Önce en az bir hasar veren skill ekle: öneri skill\'lerine göre yapılır.' }));
+    const note = el('details', { className: 'ksnote' }, el('summary', { textContent: 'Nasıl hesaplanıyor?' }), el('p', { className: 'sub', textContent: KS_NOTE }));
+    if (!build.cls) return put(host, el('p', { className: 'sub', textContent: 'Önce sınıfını seç.' }));
+    if (!build.skills.some(k => k.role !== 'utility')) return put(host, el('p', { className: 'sub', textContent: 'Önce en az bir hasar veren skill ekle: öneri skill\'lerine göre yapılır.' }));
     let tree, list;
     try { tree = await ensurePlan(); list = await skillList(build.skills); } catch { return put(host, el('p', { className: 'sub', textContent: 'Keystone önerisi için ağaç verisi yüklenemedi.' })); }
     const { data, graph } = tree;
@@ -304,38 +322,10 @@
       box.addEventListener('toggle', () => { if (box.open && box.children.length === 1) box.append(...draw()); });
       return box;
     });
-    put(host, el('h2', { className: 'sub', textContent: 'Keystone önerisi' }), note,
+    put(host, note,
       el('p', { className: 'sub', textContent: have.length ? 'Puan, çizilmiş yolunun üstüne eklenecek ek puandır.' : 'Puan, sınıf başlangıcından hesaplanır (Yol çiz\'den sonra yolunun üstüne eklenecek ek puana döner).' }),
       ...(sections.length ? sections : [el('p', { className: 'sub', textContent: 'Keystone verisi bulunamadı.' })]));
   }
-  function planControls() {
-    const host = el('div', { className: 'planbox' });
-    const skillHost = el('div', { className: 'build-skills' });
-    const editor = SkillEditor.create(skillHost, { skills: () => build.skills, onChange: save, say, roles: true });
-    editors.push(editor);
-    editor.draw();
-    const defense = el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Öncelik:' }),
-      ...DEFENSE.map(([label, value]) => el('button', { className: 'chip' + (build.defense === value ? ' on' : ''), textContent: label,
-        title: 'Savunma node\'larına verilen ağırlık: hasar ağırlıklı seçince yol çoğunlukla hasar node\'larından geçer.',
-        onclick: () => { build.defense = value; save(); draw(); } })));
-    const excluded = build.excluded.length ? el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Dışlanan:' }),
-      ...build.excluded.map(id => el('span', { className: 'supchip' }, plan?.data.nodes[id]?.n || id,
-        el('button', { textContent: '×', title: 'Dışlamayı kaldır', onclick: () => { build.excluded = build.excluded.filter(x => x !== id); save(); drawPath(); } })))) : null;
-    const keyChips = build.keys.length ? el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Yola eklenen keystone\'lar:' }),
-      ...build.keys.map(id => el('span', { className: 'supchip' }, plan?.data.nodes[id]?.n || 'Keystone',
-        el('button', { textContent: '×', title: 'Yoldan çıkar', onclick: () => { build.keys = build.keys.filter(x => x !== id); save(); drawPath(); } })))) : null;
-    const ranking = build.ranking?.length ? el('p', { className: 'sub', textContent: 'Ascendancy uyumu (skill\'lerinle eşleşen notable puanı): ' +
-      build.ranking.map(r => `${r.name} ${r.total}`).join(' · ') + (build.ascAuto ? ' — en yükseği seçildi; üstten değiştirebilirsin.' : '') }) : null;
-    const ksHost = el('div', { className: 'keystones' });
-    paintKeystones(ksHost);
-    put(host, el('h2', { className: 'sub', textContent: 'Skill\'lerin' }), skillHost, defense,
-      el('div', { className: 'setup-bar' }, el('button', { className: 'chip primary', textContent: 'Yol çiz', onclick: drawPath,
-        title: 'Seçtiğin skill\'lere göre her seviye adımı için pasif ağaçta alınacak node\'ları önerir' }),
-        el('span', { className: 'sub', textContent: 'Tahmini öneridir: skill etiketleri ve node metinlerine göre puanlanır, DPS hesaplamaz.' })),
-      excluded, keyChips, ranking, ksHost, gearSettings());
-    return host;
-  }
-
   // Kural adı -> Türkçe kısa neden (planner.js lineScore kural adları).
   const WHY = { 'hasar': 'hasarını artırır', 'skill seviyesi': 'skill seviyesini yükseltir', 'trap limiti / cooldown': 'daha çok trap kullandırır',
     'ekstra hasar': 'ekstra hasar ekler', 'direnç delme': 'düşman direncini deler (daha çok hasar)', 'maruz bırakma': 'düşman direncini düşürür',
@@ -359,7 +349,8 @@
 
   // Bu adımda önceki adıma göre yeni alınanlar + "Ağaçta göster".
   function treeBlock(s) {
-    if (!s.nodes.length) return el('p', { className: 'sub', textContent: 'Pasif ağaç yolu yok: yukarıdan "Yol çiz"e bas.' });
+    if (!s.nodes.length) return el('div', { className: 'wz-empty' }, el('p', { className: 'sub', textContent: 'Bu adım için pasif ağaç yolu yok. Pasif ağaç ekranında "Yol çiz"e basınca seviye adımlarına bölünmüş bir yol çıkar.' }),
+      el('button', { className: 'chip primary', textContent: 'Pasif ağaç ekranına git', onclick: () => goTo('agac') }));
     const sorted = [...build.steps].sort((a, b) => a.from - b.from);
     const before = new Set(sorted[sorted.indexOf(s) - 1]?.nodes || []);
     const fresh = s.nodes.filter(id => !before.has(id));
@@ -386,16 +377,6 @@
       el('div', { className: 'sub', textContent: `Bu adıma kadar ${s.nodes.length} pasif puan harcanmış olur; bu adımda ${fresh.length} yeni (${notables.length} büyük node/keystone, ${small} yol/küçük node). Büyük node'lar:` }),
       notables.length ? el('ul', { className: 'newnodes' }, ...notables.map(row)) : null);
   }
-  // Adım kartındaki eylem satırı: "Ağaçta göster" (yalnız yol çizilmişse) ve "Eşya öner" (her adımda).
-  function stepActions(s) {
-    return el('div', { className: 'stepactions' },
-      s.nodes.length ? el('button', { className: 'chip', textContent: 'Ağaçta göster',
-        title: 'Bu adıma kadar alınan node\'ları pasif ağaç sayfasında açar',
-        onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: s.nodes, skills: s.skills.map(k => ({ gem: k.gem, level: k.level, supports: [...k.supports] })) }; navigate('/agac'); } }) : null,
-      el('button', { className: 'chip primary', textContent: 'Eşya öner', onclick: () => suggestItems(s),
-        title: `Sv ${s.from}-${s.to} için silah, yan el, zırh ve takılarda aranacak modları ve Ticaret bağlantılarını gösterir` }));
-  }
-
   /* ---- Eşya önerisi (adım başına): adımın seviyesine göre slot başına modlar + seviye aralıklı "Ticarette ara" (items.js) ---- */
   const PREFS_KEY = 'poegems.itemprefs';
   const ARMOUR = [['int', 'Enerji kalkanı (Int)'], ['dex', 'Evasion (Dex)'], ['str', 'Zırh (Str)']];
@@ -484,51 +465,172 @@
     return state.host;
   }
 
-  // Ortak eşya ayarları (plan bölümünde): zırh türü, silah, yan el, lig.
+  // Ortak eşya ayarları (Ekipman ekranı): zırh türü, silah, yan el, lig; etiketli alanlar.
   function gearSettings() {
+    const field = (labelText, node, hint) => el('label', { className: 'wz-field' }, el('span', { className: 'sub', textContent: labelText }), node,
+      hint ? el('small', { className: 'wz-hint', textContent: hint }) : null);
     const select = (value, options, title, onchange) => {
       const node = el('select', { title }, ...options.map(([id, label]) => el('option', { value: id, textContent: label, selected: id === value })));
       node.onchange = () => { onchange(node.value); savePrefs(); rerunOpen(); };
       return node;
     };
-    const weapons = [['auto', 'Silah: ana skill\'e göre'], ...slotsOf('weapon').map(id => [id, itemData.slots[id].name])];
-    const offhands = [...OFFHAND_AUTO, ...slotsOf('offhand').map(id => [id, itemData.slots[id].name])];
+    const weapons = [['auto', 'Ana skill\'e göre (otomatik)'], ...slotsOf('weapon').map(id => [id, itemData.slots[id].name])];
+    const offhands = [['auto', 'Silaha göre (otomatik)'], ['none', 'Yok'], ...slotsOf('offhand').map(id => [id, itemData.slots[id].name])];
     const league = el('input', { className: 'box', value: prefs.league, size: 22, title: 'Ticaret sitesindeki lig adı: lig değişince buradan güncelle' });
     league.setAttribute('list', 'league-list');
     league.onchange = () => { prefs.league = league.value.trim() || 'Standard'; savePrefs(); rerunOpen(); };
-    return el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Eşya:' }),
-      select(prefs.kind, ARMOUR, 'Kask/gövde/eldiven/bot için taban türü: bazı modlar yalnız belli türe çıkar', v => { prefs.kind = v; }),
-      itemData ? select(prefs.weapon, weapons, 'Aranacak silah türü: otomatikte ana skill\'in gem\'indeki silah kısıtına göre seçilir (büyülerde asa)', v => { prefs.weapon = v; }) : null,
-      itemData ? select(prefs.offhand, offhands, 'Yan el: otomatikte silaha göre (yay: ok kılıfı, asa/sceptre: odak, tek el: kalkan, çift el: yok)', v => { prefs.offhand = v; }) : null,
-      el('span', { className: 'sub', textContent: 'Lig:' }), league,
+    return el('div', { className: 'wz-form goalbar' },
+      field('Zırh türü', select(prefs.kind, ARMOUR, 'Kask/gövde/eldiven/bot için taban türü: bazı modlar yalnız belli türe çıkar', v => { prefs.kind = v; }),
+        'Bazı modlar yalnız belli zırh türüne çıkar.'),
+      itemData ? field('Silah', select(prefs.weapon, weapons, 'Aranacak silah türü: otomatikte ana skill\'in gem\'indeki silah kısıtına göre seçilir (büyülerde asa)', v => { prefs.weapon = v; }),
+        'Otomatikte ana skill\'in silah kısıtına göre (büyülerde asa).') : null,
+      itemData ? field('Yan el', select(prefs.offhand, offhands, 'Yan el: otomatikte silaha göre (yay: ok kılıfı, asa/sceptre: odak, tek el: kalkan, çift el: yok)', v => { prefs.offhand = v; }),
+        'Yay: ok kılıfı · asa/sceptre: odak · tek el: kalkan · çift el: yok.') : null,
+      field('Lig', league, 'Ticaret sitesindeki lig adı; yeni sezonda güncelle.'),
       el('datalist', { id: 'league-list' }, ...['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'].map(v => el('option', { value: v }))));
+  }
+
+  /* ---- Sihirbaz: 6 ekran (Karakter · Skill'ler · Pasif ağaç · Keystone · Ekipman · Plan), bir ekran bir karar ----
+     Mantık (drawPath, keystone, eşya, notların korunması) yukarıdaki parçalarda; burası yalnızca onları ekranlara dizer. Son ekran
+     localStorage['poegems.buildscreen']'de durur (build kaydına girmez). Gösterge tıklanarak her ekrana gidilebilir, İleri yalnız
+     Karakter (sınıf) ve Skill'ler (en az bir skill) ekranlarında koşula bağlıdır. */
+  const SCREEN_KEY = 'poegems.buildscreen';
+  const SCREENS = [
+    { id: 'karakter', label: 'Karakter', gate: () => build.cls ? '' : 'Devam etmek için sınıfını seç.' },
+    { id: 'skill', label: 'Skill\'ler', gate: () => build.skills.length ? '' : 'Devam etmek için en az bir skill ekle.' },
+    { id: 'agac', label: 'Pasif ağaç' },
+    { id: 'keystone', label: 'Keystone' },
+    { id: 'ekipman', label: 'Ekipman' },
+    { id: 'plan', label: 'Plan' },
+  ];
+  let screen = 'karakter';
+  const seen = new Set();
+  const hasPath = () => build.steps.some(s => s.nodes.length);
+  const isDone = id => id === 'karakter' ? !!build.cls : id === 'skill' ? build.skills.length > 0 : id === 'agac' ? hasPath()
+    : id === 'keystone' ? build.keys.length > 0 || seen.has('keystone') : id === 'ekipman' ? seen.has('ekipman') : false;
+  function startScreen() {
+    let saved = '';
+    try { saved = localStorage.getItem(SCREEN_KEY) || ''; } catch { /* kalıcı olmasa da çalışır */ }
+    if (SCREENS.some(s => s.id === saved)) return saved;
+    return !build.cls ? 'karakter' : !build.skills.length ? 'skill' : hasPath() ? 'plan' : 'agac';
+  }
+  function goTo(id) {
+    screen = id;
+    seen.add(id);
+    try { localStorage.setItem(SCREEN_KEY, id); } catch { /* kalıcı olmasa da çalışır */ }
+    draw();
+    window.scrollTo(0, 0);
+  }
+
+  const heading = (title, lead) => [el('h2', { className: 'wz-h', textContent: title }), lead ? el('p', { className: 'wz-lead', textContent: lead }) : null];
+
+  function renderCharacter() {
+    const name = el('input', { className: 'box', value: build.name, placeholder: 'Build adı (isteğe bağlı, örn. Shadow · Fire Trap)', maxLength: 80, ariaLabel: 'Build adı' });
+    name.oninput = () => { build.name = name.value; save(); };
+    const grid = el('div', { className: 'wz-classes', role: 'radiogroup', ariaLabel: 'Sınıf' }, ...classes.map(c => el('button', {
+      className: 'wz-class' + (build.cls === c.name ? ' on' : ''), role: 'radio', ariaChecked: String(build.cls === c.name), title: c.name,
+      onclick: () => { if (build.cls !== c.name) { build.cls = c.name; build.asc = ''; build.ascAuto = true; save(); } draw(); } },
+      el('img', { src: `/art/${c.name.toLowerCase()}.webp`, alt: '' }), el('span', { textContent: c.name }))));
+    const cls = classes.find(c => c.name === build.cls);
+    const asc = cls ? el('div', { className: 'wz-asc' }, el('span', { className: 'sub', textContent: 'Ascendancy:' }),
+      el('button', { className: 'chip' + (build.ascAuto || !build.asc ? ' on' : ''), textContent: 'Otomatik (skill\'lerine göre)',
+        title: 'Skill\'lerini seçtikten sonra "Yol çiz" en uygun ascendancy\'yi kendisi seçer',
+        onclick: () => { build.asc = ''; build.ascAuto = true; save(); draw(); } }),
+      ...cls.asc.map(a => el('button', { className: 'chip' + (!build.ascAuto && build.asc === a.id ? ' on' : ''), textContent: a.name,
+        onclick: () => { build.asc = a.id; build.ascAuto = false; save(); draw(); } }))) : null;
+    return el('div', {}, ...heading('Karakterin', 'Oynayacağın sınıfı seç. Ascendancy\'yi şimdi seçmek zorunda değilsin; skill\'lerine göre önerilir.'),
+      grid, asc, el('label', { className: 'wz-field wz-namefield' }, el('span', { className: 'sub', textContent: 'Build adı' }), name));
+  }
+
+  function renderSkills() {
+    const host = el('div', { className: 'build-skills' });
+    const editor = SkillEditor.create(host, { skills: () => build.skills, onChange: () => { save(); drawStepper(); drawSummary(); drawNav(); }, say, roles: true });   // düzenleyici kendini çizer; gösterge/özet/İleri de tazelenir
+    editors.push(editor);
+    editor.draw();
+    return el('div', {}, ...heading('Skill\'lerin', 'Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; rol (ana / yan / hasarsız) pasif ağaç ve eşya önerisinde skill\'in ağırlığını belirler.'), host);
+  }
+
+  const PRIORITIES = [['Hasar ağırlıklı', 0.1, 'Yol çoğunlukla hasar node\'larından geçer.'], ['Dengeli', 0.35, 'Hasar ve dayanıklılık dengesi (önerilen).'], ['Dayanıklı', 0.8, 'Savunma node\'larına da öncelik verir.']];
+  function renderTree() {
+    const missing = !build.cls ? 'Önce Karakter ekranında sınıfını seç.' : !build.skills.some(k => k.role !== 'utility') ? 'Önce Skill\'ler ekranında en az bir hasar veren skill ekle.' : '';
+    const pri = el('div', { className: 'wz-pris', role: 'radiogroup', ariaLabel: 'Öncelik' }, ...PRIORITIES.map(([text, value, sentence]) => el('button', {
+      className: 'wz-pri' + (build.defense === value ? ' on' : ''), role: 'radio', ariaChecked: String(build.defense === value),
+      title: 'Savunma node\'larına verilen ağırlık: hasar ağırlıklı seçince yol çoğunlukla hasar node\'larından geçer.',
+      onclick: () => { build.defense = value; save(); draw(); } }, el('b', { textContent: text }), el('small', { textContent: sentence }))));
+    const last = [...build.steps].sort((a, b) => b.to - a.to)[0];
+    const ascName = classes.find(c => c.name === build.cls)?.asc.find(a => a.id === build.asc)?.name;
+    const result = hasPath() ? el('div', { className: 'wz-result' }, el('b', { textContent: 'Yol çizildi' }),
+      ` · ${build.steps.length} adım · ${last.nodes.filter(id => !plan?.data.nodes[id]?.a).length || last.nodes.length} pasif puan` + (ascName ? ` · ${ascName}` : '')) : null;
+    const excluded = build.excluded.length ? el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Dışlanan:' }),
+      ...build.excluded.map(id => el('span', { className: 'supchip' }, plan?.data.nodes[id]?.n || id,
+        el('button', { textContent: '×', title: 'Dışlamayı kaldır', onclick: () => { build.excluded = build.excluded.filter(x => x !== id); save(); drawPath(); } })))) : null;
+    const ranking = build.ranking?.length ? el('p', { className: 'sub', textContent: 'Ascendancy uyumu (skill\'lerinle eşleşen notable puanı): ' +
+      build.ranking.map(r => `${r.name} ${r.total}`).join(' · ') + (build.ascAuto ? ' — en yükseği seçildi; Karakter ekranından değiştirebilirsin.' : '') }) : null;
+    return el('div', {}, ...heading('Pasif ağaç yolu', 'Önceliğini seç, sonra "Yol çiz"e bas: seviye adımlarına bölünmüş, Türkçe açıklamalı bir pasif ağaç yolu çıkar.'),
+      pri,
+      el('div', { className: 'wz-cta-row' }, el('button', { className: 'chip primary wz-cta', textContent: 'Yol çiz', disabled: !!missing, onclick: drawPath,
+        title: 'Seçtiğin skill\'lere göre her seviye adımı için pasif ağaçta alınacak node\'ları önerir' }),
+        el('span', { className: 'sub', textContent: missing || 'Tahmini öneridir: skill etiketleri ve node metinlerine göre puanlanır, DPS hesaplamaz.' })),
+      result, excluded, ranking);
+  }
+
+  function renderKeystones() {
+    const keyChips = build.keys.length ? el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Yola eklenen keystone\'lar:' }),
+      ...build.keys.map(id => el('span', { className: 'supchip' }, plan?.data.nodes[id]?.n || 'Keystone',
+        el('button', { textContent: '×', title: 'Yoldan çıkar', onclick: () => { build.keys = build.keys.filter(x => x !== id); save(); drawPath(); } })))) : null;
+    const ksHost = el('div', { className: 'keystones' });
+    paintKeystones(ksHost);
+    return el('div', {}, ...heading('Keystone (isteğe bağlı)', 'Keystone\'lar güçlü ama çift kenarlı node\'lardır. Skill\'lerine uyanları ve çelişenleri, ağaçta kaç puan uzakta olduklarını gösteririz; atlayabilirsin.'),
+      keyChips, ksHost);
+  }
+
+  function renderGear() {
+    return el('div', {}, ...heading('Ekipman tercihleri (isteğe bağlı)', 'Eşya önerisi her seviye adımında (Plan ekranı > Eşyalar) gelir; burada hangi zırh türü, silah ve lig için aranacağını seçersin.'),
+      gearSettings());
+  }
+
+  const RENDER = { karakter: renderCharacter, skill: renderSkills, agac: renderTree, keystone: renderKeystones, ekipman: renderGear, plan: renderPlan };
+
+  function drawStepper() {
+    const idx = SCREENS.findIndex(s => s.id === screen);
+    put($('wz-steps'), ...SCREENS.map((s, i) => el('li', {}, el('button', {
+      className: 'wz-step' + (s.id === screen ? ' on' : '') + (s.id !== screen && isDone(s.id) ? ' done' : '') + (i < idx ? ' past' : ''),
+      ariaCurrent: s.id === screen ? 'step' : null, title: s.label, onclick: () => goTo(s.id) },
+      el('span', { className: 'wz-dot', textContent: s.id !== screen && isDone(s.id) ? '✓' : String(i + 1) }), el('span', { className: 'wz-lbl', textContent: s.label })))));
+  }
+  function drawSummary() {
+    const asc = classes.find(c => c.name === build.cls)?.asc.find(a => a.id === build.asc)?.name;
+    const chips = [build.cls, asc, build.skills.length ? `${build.skills.length} skill` : '', hasPath() ? `yol çizildi (${build.steps.length} adım)` : '', build.keys.length ? `${build.keys.length} keystone` : '']
+      .filter(Boolean).map(t => el('span', { className: 'wz-chip', textContent: t }));
+    put($('wz-summary'), el('span', { className: 'wz-chips' }, ...chips), $('build-reset'));
+  }
+  function drawNav() {
+    const idx = SCREENS.findIndex(s => s.id === screen), cur = SCREENS[idx], next = SCREENS[idx + 1], prev = SCREENS[idx - 1];
+    const block = cur.gate?.() || '';
+    put($('wz-nav'),
+      prev ? el('button', { className: 'chip wz-back', textContent: '← Geri', onclick: () => goTo(prev.id), title: prev.label }) : el('span'),
+      block ? el('span', { className: 'sub wz-gate', textContent: block }) : null,
+      next ? el('button', { className: 'chip primary wz-next', textContent: `İleri: ${next.label} →`, disabled: !!block, onclick: () => goTo(next.id) }) : el('span'));
   }
 
   function draw() {
     editors.splice(0).forEach(e => e.destroy());
-    drawHeader();
-    put($('build-plan'), planControls());
-    const problems = rangeProblems();
-    put($('build-steps'), ...build.steps.map(stepCard),
-      el('button', { className: 'chip', textContent: '+ Adım ekle', disabled: build.steps.length >= MAX_STEPS,
-        onclick: () => {
-          const last = [...build.steps].sort((a, b) => b.to - a.to)[0];
-          const from = Math.min(MAX_LEVEL, (last?.to || 0) + 1);
-          build.steps.push(step(from, Math.min(MAX_LEVEL, from + 9), `Adım ${build.steps.length + 1}`));
-          save();
-          draw();
-        } }),
-      ...problems.map(text => el('div', { className: 'sub warn', textContent: '⚠ ' + text })));
+    drawStepper();
+    drawSummary();
+    put($('wz-screen'), RENDER[screen]());
+    drawNav();
   }
 
   $('build-reset').onclick = () => {
     if (!confirm('Build tamamen temizlensin mi? Sınıf, ascendancy, skill\'ler, adımlar, pasif ağaç yolu ve eşya önerileri silinir. Geri alınamaz.')) return;
     build = fresh();
     gear.clear();          // açık eşya önerileri de gitsin (eşya ayarları: zırh türü, silah, lig korunur)
+    stepIdx = 0;
+    subtab = 'agac';
+    seen.clear();
     save();
     say('');
-    draw();
-    window.scrollTo(0, 0);
+    goTo('karakter');
   };
 
   /* app.js "/build" rotasında çağırır. */
@@ -538,6 +640,8 @@
       try { classes = await (await fetch('/api/classes')).json(); } catch { classes = []; }
       try { itemData = await (await fetch('/api/items')).json(); } catch { itemData = null; }   // silah/yan el seçenekleri için
       try { build = normalize(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { build = fresh(); }
+      screen = startScreen();
+      seen.add(screen);
     }
     draw();
     if (build.steps.some(st => st.nodes.length) && !plan) ensurePlan().then(draw, () => {});   // kayıtlı yolun node adları için

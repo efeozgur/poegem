@@ -424,3 +424,104 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .kswhy{margin:4px 0;font-size:13.5px}
 .ks-clash .kswhy{color:#e0a090}
 .stepauto{margin:6px 0}
+
+/* ===== /build sihirbazı: 6 ekran (Karakter · Skill'ler · Pasif ağaç · Keystone · Ekipman · Plan) ===== */
+/* adım göstergesi */
+.wz-steps{display:flex;margin:6px 0 10px;padding:0;list-style:none}
+.wz-steps li{flex:1;min-width:0}
+.wz-step{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 2px 2px;background:none;border:0;color:var(--mute);cursor:pointer}
+.wz-step::before{content:"";position:absolute;top:19px;left:-50%;width:100%;height:2px;background:var(--line2)}
+.wz-steps li:first-child .wz-step::before{display:none}
+.wz-step.past::before,.wz-step.on::before{background:var(--gold)}
+.wz-dot{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--panel);font-size:13px;line-height:1}
+.wz-step:hover .wz-dot{border-color:var(--gold)}
+.wz-step.done .wz-dot{border-color:var(--gold);color:var(--gold2)}
+.wz-step.on .wz-dot{border-color:var(--gold2);background:var(--gold);color:#140f06;font-weight:700;box-shadow:0 0 0 4px #c8a45c33}
+.wz-lbl{font-size:12px;letter-spacing:.5px;text-align:center}
+.wz-step.on .wz-lbl{color:var(--gold2)}
+.wz-step:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* özet çipleri + Temizle */
+.wz-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;min-height:30px}
+.wz-chips{display:flex;flex-wrap:wrap;gap:6px}
+.wz-chip{padding:2px 10px;border:1px solid var(--line2);border-radius:10px;font-size:12px;color:var(--mute);background:var(--panel)}
+.wz-summary #build-reset{flex:none;margin-left:auto}
+.wz-msg{min-height:20px;margin:0 0 6px}
+/* ekran kartı */
+.wz-screen{padding:20px 22px 24px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);box-shadow:inset 0 1px 0 #ffffff08}
+.wz-h{margin:0 0 4px;font-size:23px;color:var(--gold2);letter-spacing:.5px;text-align:left}
+.wz-lead{margin:0 0 16px;color:var(--mute);max-width:72ch}
+.wz-field{display:flex;flex-direction:column;gap:5px}
+.wz-field .box,.wz-field select{width:100%;max-width:100%}
+.wz-hint{color:var(--mute);font-size:12px}
+.wz-namefield{margin-top:18px;max-width:520px}
+/* 1. sınıf kartları */
+.wz-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.wz-class{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 6px 8px;background:var(--panel);border:1px solid var(--line2);color:var(--text);cursor:pointer;transition:border-color .15s,transform .15s}
+.wz-class img{width:100%;aspect-ratio:1;object-fit:cover;opacity:.85}
+.wz-class span{font-family:var(--serif);letter-spacing:1px;font-size:14px}
+.wz-class:hover{border-color:var(--gold);transform:translateY(-2px)}
+.wz-class.on{border-color:var(--gold2);box-shadow:0 0 0 2px #c8a45c55,0 6px 18px #0008}
+.wz-class.on img{opacity:1}
+.wz-class.on span{color:var(--gold2)}
+.wz-asc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:16px}
+/* 3. öncelik kartları + Yol çiz */
+.wz-pris{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.wz-pri{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:12px 14px;background:var(--panel);border:1px solid var(--line2);text-align:left;color:var(--text);cursor:pointer}
+.wz-pri b{font-family:var(--serif);font-size:16px;font-weight:400}
+.wz-pri small{color:var(--mute);font-size:12.5px;line-height:1.4}
+.wz-pri:hover{border-color:var(--gold)}
+.wz-pri.on{border-color:var(--gold2);background:#2b2317;box-shadow:0 0 0 2px #c8a45c44}
+.wz-pri.on b{color:var(--gold2)}
+.wz-cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:4px 0 12px}
+.wz-cta{padding:12px 30px;font-size:17px;letter-spacing:1px}
+.wz-cta:disabled{opacity:.45;cursor:not-allowed}
+.wz-result{margin:8px 0;padding:8px 12px;border-left:3px solid var(--gold);background:#2b231766}
+/* 4. keystone */
+.ksnote{margin:0 0 10px}
+.ksnote summary{cursor:pointer;color:var(--gold2);font-size:13px}
+/* 5. ekipman */
+.wz-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;max-width:760px;margin:0}
+.wz-form .wz-field:last-of-type{grid-column:1/-1}
+/* 6. plan: zaman çizelgesi, adım kartı, alt sekmeler */
+.wz-time{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.wz-t{padding:6px 14px;background:var(--panel);border:1px solid var(--line2);color:var(--mute);font-size:13px;cursor:pointer}
+.wz-t.has{color:var(--text)}
+.wz-t:hover:not(:disabled){border-color:var(--gold)}
+.wz-t.on{background:var(--gold);border-color:var(--gold2);color:#140f06;font-weight:700}
+.wz-t.add{border-style:dashed}
+.wz-t:disabled{opacity:.4;cursor:default}
+.wz-stepcard{margin-top:12px;border-color:var(--line2)}
+.wz-tabs{display:flex;flex-wrap:wrap;gap:2px;margin:8px 0 12px;border-bottom:1px solid var(--line2)}
+.wz-tab{padding:8px 16px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);font-size:14px;cursor:pointer;margin-bottom:-1px}
+.wz-tab:hover{color:var(--gold)}
+.wz-tab.on{color:var(--gold2);border-bottom-color:var(--gold)}
+.wz-empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 0}
+/* alt gezinme */
+.wz-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 0 6px;position:sticky;bottom:0;background:linear-gradient(180deg,#0a090800,var(--bg) 35%)}
+.wz-nav .chip{padding:9px 22px;font-size:14px}
+.wz-nav .wz-next{margin-left:auto}
+.wz-nav .wz-next:disabled{opacity:.4;cursor:not-allowed}
+.wz-gate{flex:1;text-align:center}
+@media (max-width:700px){
+  .wz-screen{padding:14px 12px 18px}
+  .wz-h{font-size:20px}
+  .wz-pris{grid-template-columns:1fr}
+  .wz-form{grid-template-columns:1fr}
+  .wz-classes{grid-template-columns:repeat(3,1fr)}
+  .wz-lbl{display:none}
+  .wz-step.on .wz-lbl{display:block}
+  .wz-step.on{flex:2}
+  .wz-steps li:has(.wz-step.on){flex:2.6}
+  .wz-summary{flex-wrap:wrap}
+  .wz-tab{padding:8px 10px;font-size:13px}
+  .wz-nav .chip{padding:10px 16px}
+}
+.itemcard a.chip{color:var(--gold2);text-decoration:none}
+.itemcard a.chip:hover{color:#fff}
+.wz-class{min-width:0}
+@media (max-width:700px){.wz-classes{grid-template-columns:repeat(3,minmax(0,1fr))}.wz-class span{font-size:13px;letter-spacing:.5px}}
+
+/* ağaç paneli: Özet/Genel/Keystone satırları için EN/TR anahtarı */
+.treelang:empty{display:none}
+.treelang{margin:6px 0 2px}
+.treelang .langsw{margin-top:0;justify-content:flex-end}

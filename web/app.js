@@ -924,6 +924,9 @@ async function translate(text) {
   return cache.get(text);
 }
 
+// Önbellekte hazır çeviri (yoksa undefined): ağaç paneli TR modunda yeniden çizilirken beklemeden gösterir.
+const cachedTr = text => cache.get(text)?.tr;
+
 document.addEventListener('mouseover', e => {
   const target = e.target.closest?.('.kw, .t');
   if (target === current) return;

@@ -628,7 +628,18 @@ function totals() {
 }
 
 const EMPTY_HINT = 'Sınıfını seç ve haritada bir node\'a tıkla. Alınan node\'ların toplamı burada görünür.';
-const line = row => el('div', { className: 'line' }, t(row.text));
+/* Özet satırının metni: EN'de bugünkü t() (hover çevirisi), TR'de Türkçe. Hazırsa hemen, değilse İngilizce gelir ve çeviri gelince yerine geçer;
+   çevrilemezse İngilizce kalır (bozuk metin gösterilmez). "(×2)" eki şablonu bozmasın diye çeviri taban metinle istenir. */
+function lineText(text) {
+  if (lang !== 'tr') return t(text);
+  const m = text.match(/^(.*) \(×(\d+)\)$/), base = m ? m[1] : text, suffix = m ? ` (×${m[2]})` : '';
+  const ready = cachedTr(base);
+  const span = el('span', { className: 'tx' }, ...marked(ready ? ready + suffix : text));
+  if (!ready) translate(base).then(r => { if (r?.tr) span.replaceChildren(...marked(r.tr + suffix)); else span.title = 'Çeviri yok: İngilizcesi gösteriliyor'; },
+    () => { span.title = 'Çeviri yok: İngilizcesi gösteriliyor'; });
+  return span;
+}
+const line = row => el('div', { className: 'line' }, lineText(row.text));
 
 function drawSummary() {
   const rows = totals();
@@ -755,7 +766,7 @@ function drawList() {
   $('tree-list').replaceChildren(
     el('div', { className: 'sub', textContent: `${items.length} node${items.length > 200 ? ' (ilk 200; aramayla daralt)' : ''}` }),
     ...items.slice(0, 200).map(([id, n]) => el('button', { className: `nodeitem${Tree.nodes.has(id) ? ' got' : ''}`, onclick: () => goTo(id) },
-      el('b', { textContent: n.n }), ...n.s.map(t))));
+      el('b', { textContent: n.n }), ...n.s.map(text => lineText(text)))));
 }
 
 /* ---- olaylar ---- */
@@ -1149,7 +1160,14 @@ function drawSkills() {
     warned ? el('div', { className: 'sub warn', textContent: `⚠ ${warned} support bu skill'de boşa gidebilir (kırmızı çerçeveli).` }) : null);
 }
 
+/* Özet / Genel / Keystone-Notable satırları için EN/TR anahtarı (gem kartıyla ortak tercih: poegems.lang); Skiller sekmesinde gizli. */
+let sideTab = 'sum';
+function drawLang() {
+  put($('tree-lang'), sideTab === 'skills' ? null : langSwitch(() => { drawLang(); drawSummary(); drawOverview(); drawList(); }));
+}
 function showTab(name) {
+  sideTab = name;
+  drawLang();
   for (const [tab, panel] of [['sum', 'summary'], ['over', 'overview'], ['list', 'listbox'], ['skills', 'skills']]) {
     $('tree-' + panel).hidden = tab !== name;
     $('tab-' + tab).classList.toggle('on', tab === name);
@@ -1157,6 +1175,7 @@ function showTab(name) {
   drawList();
 }
 for (const tab of ['sum', 'over', 'list', 'skills']) $('tab-' + tab).onclick = () => showTab(tab);
+drawLang();
 $('tree-filter').oninput = drawList;
 ['keystone', 'notable'].forEach(type => {
   $('list-' + type).onclick = () => { $('list-' + type).classList.toggle('on'); drawList(); };

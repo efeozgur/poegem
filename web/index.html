@@ -60,12 +60,11 @@
   </div>
   <div id="build" hidden>
     <h1 class="title">BUILD PLANI</h1>
-    <p class="sub setup-intro">1) Sınıfını ve skill'lerini seç. 2) "Yol çiz"e bas: her seviye için pasif ağaçta hangi node'ları alacağını Türkçe açıklamalarla gösterir. Tahmini bir öneridir, kesin hesap değil.</p>
-    <div class="build-tools"><button class="chip" id="build-reset" title="Sınıf, skill'ler, adımlar, pasif ağaç yolu ve eşya önerileri tek seferde silinir">Temizle</button></div>
-    <div id="build-head"></div>
-    <div id="build-plan"></div>
-    <div class="setup-bar"><span id="build-msg" class="sub"></span></div>
-    <div id="build-steps"></div>
+    <ol id="wz-steps" class="wz-steps" aria-label="Build adımları"></ol>
+    <div id="wz-summary" class="wz-summary"><button class="chip" id="build-reset" title="Sınıf, skill'ler, adımlar, pasif ağaç yolu ve eşya önerileri tek seferde silinir">Temizle</button></div>
+    <div id="build-msg" class="sub wz-msg" role="status"></div>
+    <section id="wz-screen" class="wz-screen"></section>
+    <div id="wz-nav" class="wz-nav"></div>
   </div>
   <div id="tree" hidden>
     <div class="treebar">
@@ -94,6 +93,7 @@
       </div>
       <aside id="tree-side">
         <div class="row"><button class="chip on" id="tab-sum">Özet</button><button class="chip" id="tab-over">Genel</button><button class="chip" id="tab-list">Keystone / Notable</button><button class="chip" id="tab-skills">Skiller</button></div>
+        <div id="tree-lang" class="treelang"></div>
         <div id="tree-summary"></div>
         <div id="tree-overview" hidden></div>
         <div id="tree-skills" hidden></div>
