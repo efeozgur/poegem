@@ -302,7 +302,7 @@ def update(args):
         if args.lineage_full:
             (DATA / 'lineage.json').unlink(missing_ok=True)
         print('Veri üretiliyor…')
-        for step in STEPS:
+        for step in STEPS + (['build_pob'] if (DATA / 'pob').is_dir() else []):     # DPS motoru kuruluysa PoB kodu da yenilenir
             run_step(step, args.verbose)
     except (StepFailed, OSError, urllib.error.URLError) as e:
         print(f'\nHATA: {e}\nYedekten geri yükleniyor…')
@@ -347,7 +347,9 @@ def deploy():
     new_videos = [f'data/videos/{name}' for name in local_videos if name not in present]
     size = sum((ROOT / f).stat().st_size for f in new_videos) / 1048576
     script = (f'mkdir -p {shlex.quote(remote)}/data/videos && tar -xf - -C {shlex.quote(remote)}'
-              f' && chown -R poegems:poegems {shlex.quote(remote)}/data && {command}')
+              f' && chown -R poegems:poegems {shlex.quote(remote)}/data && {command}'
+              # DPS motoru kuruluysa: PoB sürümü değiştiyse yeniden hazırla, yeni veriyle yeniden başlat.
+              f' && if [ -d {shlex.quote(remote)}/data/pob ]; then python3 -I {shlex.quote(remote)}/tools/build_pob.py && systemctl try-restart poegems-dps; fi')
     print(f'\nSunucuya gönderiliyor: {target}:{remote}  ({len(files)} öğe + {len(new_videos)} yeni video, {size:.0f} MB)')
     files += new_videos
     tar = subprocess.Popen(['tar', '-cf', '-', '-C', str(ROOT), *files], stdout=subprocess.PIPE)

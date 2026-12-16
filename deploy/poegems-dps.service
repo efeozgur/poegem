@@ -1,0 +1,27 @@
+# /etc/systemd/system/poegems-dps.service — DPS motoru (tools/dps_engine.py). Sunucu ayağa kalkmadan da site çalışır (düğme gizlenir).
+# Site servisine de aynı soket verilir: /etc/systemd/system/poegems.service.d/dps.conf -> Environment=POEGEMS_DPS=/run/poegems-dps/dps.sock
+[Unit]
+Description=PoeGems DPS motoru
+After=network.target
+
+[Service]
+User=poegems
+Group=poegems
+WorkingDirectory=/opt/poegems
+Environment=POEGEMS_DPS=/run/poegems-dps/dps.sock
+Environment=POEGEMS_DPS_RECYCLE=300
+ExecStart=/opt/poegems-dps/venv/bin/python -I /opt/poegems/tools/dps_engine.py
+Restart=always
+RestartSec=3
+RuntimeDirectory=poegems-dps
+MemoryMax=1500M
+CPUQuota=100%
+Nice=10
+PrivateNetwork=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

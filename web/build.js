@@ -91,6 +91,72 @@
 
   /* ---- Plan ekranı: zaman çizelgesi (adım seçici) + seçili adımın tek kartı, alt sekmelerle ---- */
   let stepIdx = 0, subtab = 'agac';
+  /* ---- DPS tahmini (server.py /api/dps -> Path of Building motoru) ----
+     Eşya varsayımı: adımın seviyesi için sitenin önerdiği modlar (silah, yan el, zırh, takı), her biri aralığının ortasıyla. Motor yoksa blok görünmez. */
+  let dpsReady = null;                                     // null: henüz sorulmadı
+  const dpsState = new Map();                              // adım -> { result, msg, sig, enemy }
+  const number = n => Math.round(n).toLocaleString('tr-TR');
+  async function computeDps(s) {
+    const state = dpsState.get(s);
+    const skills = (s.skills.length ? s.skills : build.skills).slice(0, 12);
+    if (!s.nodes.length) { state.msg = 'Önce "Yol çiz" ile pasif ağaç yolunu çıkar.'; state.result = null; return paintDps(s); }
+    if (!skills.some(k => k.role !== 'utility')) { state.msg = 'Önce en az bir hasar veren skill ekle.'; state.result = null; return paintDps(s); }
+    state.msg = 'Hesaplanıyor…';
+    state.result = null;
+    paintDps(s);
+    try {
+      await ensurePlan();
+      if (!itemData) itemData = await (await fetch('/api/items')).json();
+      const profile = await profileOf(skills);
+      const { weapon, offhand } = weaponsFor(skills);
+      const slots = [weapon, offhand, ...slotsOf('armour')].filter(Boolean);
+      const gear = Items.recommend({ items: itemData, profile, defense: build.defense, level: s.to, kind: prefs.kind, slots })
+        .map(r => ({ slot: r.slot, mods: [...r.prefixes, ...r.suffixes].map(m => [m.group, m.lvl]) }));
+      const response = await fetch('/api/dps', { method: 'POST', body: JSON.stringify({
+        cls: build.cls, asc: build.asc, level: s.to, nodes: s.nodes, kind: prefs.kind, gear, conditions: state.enemy ? ['frozen', 'ignited'] : [],
+        skills: skills.map(k => ({ gem: k.gem, level: k.level, supports: k.supports })) }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'hesaplanamadı');
+      state.result = { ...data, names: skills.map(k => byId.get(k.gem)?.name || k.gem), roles: skills.map(k => k.role) };
+      state.sig = dpsSignature(s);
+      state.msg = '';
+    } catch (error) { state.msg = `DPS hesaplanamadı: ${error.message}`; }
+    paintDps(s);
+  }
+  const dpsSignature = s => JSON.stringify([build.cls, build.asc, s.to, s.nodes, s.skills.length ? s.skills : build.skills, prefs.kind, prefs.weapon, prefs.offhand, build.weapon]);
+  function fillDps(s, host) {
+    const state = dpsState.get(s), r = state.result;
+    const stale = r && state.sig !== dpsSignature(s);
+    const enemy = el('input', { type: 'checkbox', checked: !!state.enemy });
+    enemy.onchange = () => { state.enemy = enemy.checked; if (state.result) computeDps(s); };
+    const rows = r ? r.skills.map((k, i) => ({ ...k, name: r.names[i], role: r.roles[i] })).filter(k => k.role !== 'utility').map(k => el('li', {},
+      el('b', { textContent: k.name }), ' · ',
+      k.why ? el('span', { className: 'sub', textContent: `hesaplanamadı (PoB: ${k.why})` })
+        : k.minion !== null ? el('span', { textContent: `minion DPS ${number(k.minion)}` })
+          : el('span', { textContent: k.average ? `vuruş başına ortalama hasar ${number(k.dps)}` : `DPS ${number(k.dps)}` }),
+      k.missing ? el('span', { className: 'sub', textContent: ` · PoB tanımadı: ${k.missing}` }) : null)) : [];
+    put(host,
+      el('div', { className: 'stepactions' }, el('button', { className: 'chip primary', textContent: 'DPS tahmini', onclick: () => computeDps(s),
+        title: `Sv ${s.to} için Path of Building ile hesaplar` }),
+      el('label', { className: 'sub' }, enemy, ' Düşman donmuş ve yanıyor')),
+      state.msg ? el('p', { className: 'sub', textContent: state.msg }) : null,
+      r ? el('ul', { className: 'dpslist' }, ...rows) : null,
+      r ? el('p', { className: 'sub', textContent: `Life ${number(r.life)}${r.energyShield ? ` · Energy Shield ${number(r.energyShield)}` : ''}` }) : null,
+      stale ? el('p', { className: 'sub', textContent: '⚠ Build değişti: yeniden hesapla.' }) : null,
+      r ? el('p', { className: 'sub', textContent: `Path of Building motoruyla, Sv ${s.to}. Varsayım: bu seviyede önerilen modların hepsi silah, zırh ve takılarında var (orta değerlerle); mücevher yok. `
+        + 'Skill\'ler ayrı ayrı hesaplanır, toplanmaz. Vuruş başına gösterilenlerde (tuzak vb.) PoB saniyelik değer vermez. PoB her etkiyi hesaplamaz; oyunda doğrulanmadı.' }) : null);
+  }
+  function paintDps(s) { const host = dpsState.get(s)?.host; if (host?.isConnected) fillDps(s, host); }
+  function dpsBlock(s) {
+    const host = el('div', { className: 'gearbox', hidden: true });
+    const state = dpsState.get(s) || {};
+    dpsState.set(s, state);
+    state.host = host;
+    dpsReady ??= fetch('/api/dps').then(r => r.json()).then(d => !!d.ok).catch(() => false);
+    dpsReady.then(ok => { if (ok) { host.hidden = false; fillDps(s, host); } });
+    return host;
+  }
+
   const SUBTABS = [['agac', 'Pasif ağaç'], ['esya', 'Eşyalar'], ['mucevher', 'Mücevher'], ['skill', 'Skill\'ler'], ['not', 'Notlar']];
 
   function stepView(s, i) {
@@ -162,7 +228,7 @@
       note.oninput = () => { s.note = note.value; save(); };
       body = el('div', {}, note);
     }
-    return el('section', { className: 'buildstep wz-stepcard' }, head, tabs, body);
+    return el('section', { className: 'buildstep wz-stepcard' }, head, tabs, body, dpsBlock(s));
   }
 
   function renderPlan() {

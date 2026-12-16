@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.16",
+    "date": "17 Aralık 2026",
+    "title": "DPS tahmini",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Build Planı'nda her seviye adımında **DPS tahmini**: pasif yol, skill'ler, support'lar ve sitenin önerdiği eşyalarla Path of Building motoru hesaplar."}
+    ]
+  },
+  {
     "version": "1.15.4",
     "date": "17 Aralık 2026",
     "title": "Dönüştürülen hasar",

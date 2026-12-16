@@ -6,6 +6,7 @@ import html
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import urllib.parse
@@ -464,6 +465,61 @@ def gzipped(body, etag):
     return packed
 
 
+# ---- DPS tahmini: ayrı süreçteki Path of Building motoru (tools/dps_engine.py). Motor yoksa özellik sitede görünmez.
+DPS_ADDRESS = os.environ.get('POEGEMS_DPS') or '127.0.0.1:8766'
+DPS_MAX_REQUEST = 32 * 1024
+DPS_SLOTS = threading.BoundedSemaphore(3)      # motor istekleri sırayla işler; bekleyen sayısı sınırlı
+DPS_CACHE = {}                                 # istek metni -> sonuç (en çok 200)
+DPS_SEEN = [False]                             # motor en az bir kez yanıt verdi mi (hesap sürerken ping bekler)
+
+
+def dps_ask(line, timeout):
+    if ':' in DPS_ADDRESS:
+        host, port = DPS_ADDRESS.rsplit(':', 1)
+        family, address = socket.AF_INET, (host, int(port))
+    else:
+        family, address = socket.AF_UNIX, DPS_ADDRESS
+    with socket.socket(family, socket.SOCK_STREAM) as conn:
+        conn.settimeout(5)                     # bağlanamamak (motor yok) yanıt beklemekten ayrı: Windows'ta kapalı port da bekletir
+        try:
+            conn.connect(address)
+        except socket.timeout as error:
+            raise ConnectionError('motor yok') from error
+        conn.settimeout(timeout)
+        conn.sendall(line.encode('utf-8') + b'\n')
+        with conn.makefile('rb') as reply:
+            return json.loads(reply.readline())
+
+
+def dps_ready():
+    try:
+        DPS_SEEN[0] = bool(dps_ask('{"ping":1}', 2).get('ok'))
+    except socket.timeout:
+        pass                                   # motor meşgul: son bilinen durum
+    except (OSError, ValueError):
+        DPS_SEEN[0] = False
+    return DPS_SEEN[0]
+
+
+def dps(line):
+    if line in DPS_CACHE:
+        return 200, DPS_CACHE[line]
+    if not DPS_SLOTS.acquire(blocking=False):
+        return 503, {'error': 'meşgul, birazdan yeniden dene'}
+    try:
+        reply = dps_ask(line, 40)
+    except (OSError, ValueError):
+        return 503, {'error': 'DPS motoru şu an yanıt vermiyor'}
+    finally:
+        DPS_SLOTS.release()
+    if not reply.get('ok'):
+        return 400, {'error': reply.get('error', 'hesaplanamadı')}
+    if len(DPS_CACHE) >= 200:
+        DPS_CACHE.pop(next(iter(DPS_CACHE)), None)
+    DPS_CACHE[line] = reply['result']
+    return 200, reply['result']
+
+
 class Handler(BaseHTTPRequestHandler):
     def send(self, status, body, kind='application/json', etag=None):
         """etag verilirse tarayıcı dosyayı yeniden indirmeden 304 ile doğrulayabilir."""
@@ -639,6 +695,8 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 return self.send(404, {'error': 'dosya yok'})
             return self.send(200, body, kind, etag)
+        if url.path == '/api/dps':
+            return self.send(200, {'ok': dps_ready()})
         if url.path == '/api/classes':
             return self.send(200, [{'name': c['name'], 'asc': [{'id': a['id'], 'name': a['name']} for a in c.get('asc', [])]}
                                    for c in TREE.get('classes', [])])
@@ -671,6 +729,23 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send(502, {'error': str(e)})
         return self.send(404, {'error': 'yok'})
+
+    def do_POST(self):
+        if self.headers.get('Host') not in ALLOWED_HOSTS:
+            return self.send(403, {'error': 'host'})
+        if urllib.parse.urlparse(self.path).path != '/api/dps':
+            return self.send(404, {'error': 'yok'})
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+            if not 0 < length <= DPS_MAX_REQUEST:
+                raise ValueError
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict) or 'ping' in request:
+                raise ValueError
+        except ValueError:
+            return self.send(400, {'error': 'geçersiz istek'})
+        status, reply = dps(json.dumps(request, sort_keys=True, separators=(',', ':')))
+        return self.send(status, reply)
 
     do_HEAD = do_GET
 

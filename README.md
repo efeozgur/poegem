@@ -26,3 +26,5 @@ Hazır çeviriler `data/ai_translations.json` içindedir. Yeni metinleri çevirm
 - Lineage bilgileri ve eksik ikonlar: [poe2db](https://poe2db.tw/)
 
 Oyun metinleri ve görselleri Grinding Gear Games'e aittir. Bu proje resmi değildir ve Grinding Gear Games ile bağlantısı yoktur.
+
+DPS tahmini [Path of Building (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) motoruyla hesaplanır (MIT lisansı; kod depoya alınmaz, `tools/build_pob.py` indirir).

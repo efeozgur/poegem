@@ -665,3 +665,6 @@ body.treeview .sitever{display:none}
 .syn-states{display:flex;flex-wrap:wrap;gap:6px}
 .syn-note{margin-top:14px}
 @media (max-width:480px){.syn-tile{min-width:0;flex:1 1 46%}}
+.dpslist{list-style:none;margin:8px 0 4px;padding:0}
+.dpslist li{padding:4px 0;border-bottom:1px solid var(--line2)}
+.gearbox[hidden]{display:none}

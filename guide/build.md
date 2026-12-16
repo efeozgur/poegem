@@ -125,6 +125,15 @@ O adım için ayrı bir skill ve support düzenleyicisi. Yolu çizdiğinde her a
 
 O adım için serbest not alanı ("neyi neden alıyorsun, ne zaman geçersin").
 
+### DPS tahmini
+
+Adım kartının altındaki **DPS tahmini**, o adımın seviyesindeki karakteri [Path of Building](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) motoruyla hesaplar: pasif yolun, skill'lerin, support'ların ve bir **eşya varsayımı**. Eşya varsayımı: o seviyede sitenin önerdiği modların hepsi silah, zırh ve takılarında var, orta değerlerle; mücevher yok. Gerçek eşyaların daha zayıfsa sayı da daha düşük olur.
+
+- Skill'ler **ayrı ayrı** gösterilir, toplanmaz. Tuzak gibi bazı skill'lerde PoB saniyelik değer vermez; **vuruş başına ortalama hasar** yazar.
+- **Düşman donmuş ve yanıyor** kutusu o durumlara bağlı bonusları açar.
+- PoB her etkiyi (ör. bazı ascendancy node'larını) hesaplamaz ve sayı oyunda doğrulanmadı: build'leri birbiriyle kıyaslamak için kullan.
+- Düğme görünmüyorsa hesap motoru o an kapalıdır.
+
 ## Temizle
 
 Sağ üstteki **Temizle** düğmesi onay sorar; onaylarsan sınıf, ascendancy, skill'ler, adımlar, pasif ağaç yolu, keystone ve soket seçimleri ve açık eşya önerileri tek seferde silinir ve sihirbaz ilk ekrana döner. **Geri alınamaz.** Ekipman ayarların (silah, lig…) ve pasif ağaç sayfasındaki kendi ağacın silinmez.
