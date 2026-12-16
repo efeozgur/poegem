@@ -390,3 +390,20 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .gearhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .gearbox .itemgrid{margin-top:8px}
 .planbox .goalbar select{max-width:100%}
+
+/* dar ekran: 6 sekmeli üst menü sığsın; skill başlık satırı (ad, seviye, slot, rol, ↑↓✕) alta sarılsın */
+@media (max-width:480px){
+  nav a{font-size:13px;padding:6px 6px}
+  nav a.brand{font-size:14px;letter-spacing:1px;padding:0}
+  .skillhead{flex-wrap:wrap}
+  .skillhead>a{flex:1 1 120px}
+}
+@media (max-width:400px){
+  nav a{font-size:12px;padding:6px 5px}
+  nav a.brand{font-size:14px;padding:0}
+}
+@media (max-width:340px){
+  nav{padding:0 6px}
+  nav a{font-size:11px;padding:6px 3px;letter-spacing:0}
+  nav a.brand{font-size:12px}
+}

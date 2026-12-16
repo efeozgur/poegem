@@ -49,7 +49,7 @@ PoE temalı ana sayfa, sayfalı Gemler sekmesi, terim açıklamaları, ağaç bi
 
 ## Doğrulanmamış ya da açık noktalar
 - Kullanıcı kurulum listesinde bazı gem resimlerinin gelmediğini söyledi; yerelde yeniden üretilemedi (1158 ikonun hepsi geliyor). Hangi gem'ler olduğu sorulacak.
-- /kurulum ve /build mobil görünümü eksik: 375 px'te üst menü (6 sekme) yatay kaydırmaya düşüyor (Sözlük görünmüyor) ve /build skill satırındaki rol seçici/küçük düğmeler sayfayı 499 px'e taşırıyor (16 Aralık ölçümü, düzeltilmedi).
+- Mobil (16 Aralık düzeltildi): 6 sekmeli üst menü ve /build skill başlık satırı 320-480 px'te taşıyordu; dar ekran kuralları eklendi, 320/375/390/430/480 px'te /build, /gemler, /agac taşmıyor. /kurulum ve /sozluk 320 ve 375 px'te taşmıyor (ölçüldü); 390-480 px'te ve /kurulum'un içindeki bileşenler ayrıca gözle bakılmadı.
 - Pasif puan (seviye->puan) ve ascendancy puanı (seviye->puan) tabloları YAKLAŞIK (`planner.js` QUEST, ASC_STEPS); oyundaki gerçek görev puanlarıyla karşılaştırılmadı.
 - Planlayıcı kural tablosu (`lineScore`) yalnız Shadow/trap için PoB ile ölçüldü; Witch/Warrior/Ranger/Sorceress için yalnız gözle bakıldı (bazı koşullu ve warcry/channelling notable'ları fazla puan alabiliyor).
 - **16 Aralık, CANLIDA (93652c8):** /build altında "Eşya önerisi": slot başına (kask, gövde, eldiven, bot, kemer, yüzük, kolye) skill'lere göre 3 prefix + 3 suffix mod, "Ticarette ara" bağlantısı (trade2, gerçek sitede doğrulandı), lig kutusu. Kod: tools/build_items.py, web/items.js, build.js. Silah yok. `data/items.json` sunucuya scp ile gönderildi (yeni veri için update_data --deploy-only ya da scp + poegems-guncelle). Lig kutusu varsayılanı 'Conquerors of Wraeclast': lig değişince güncelle. Canlıda 'Eşya öner' tarayıcıda denenmedi (yalnız HTTP 200).
