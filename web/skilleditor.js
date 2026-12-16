@@ -63,16 +63,26 @@
     .map((g, i) => [g, i]).sort((a, b) => hitsOf(skill, b[0].id).length - hitsOf(skill, a[0].id).length || a[1] - b[1]).map(([g]) => g);
 
 
-  // Boş slotları en iyiden başlayarak doldurmak için seçilecek support'lar (UI'sız): önce seçili hedeflerle eşleşenler, sonra oyunun
-  // önerdikleri, sonra benzer skill'lerde en sık önerilenler. Uyarılı olanlar ve aynı kategoriden ikinci sürümler alınmaz.
-  function pickSupports(skill, gem) {
+  // Boş slotları en iyiden başlayarak doldurmak için seçilecek support'lar (UI'sız). Sıra: seçili hedeflerle eşleşenler, sonra
+  // (kind verildiyse) o türdekiler, sonra güçlü adaylar (oyun önerisi ya da yüksek yüzde), aralarında başka skill'de TAKILI OLMAYANLAR.
+  // others: diğer skill'ler (oyun aynı support'u birden çok skill'e takmaya izin verir, bu yalnız çeşitlilik içindir; Lineage hariç,
+  // onlar ikinci kez hiç alınmaz). banned: alınmayacak aileler. Uyarılı olanlar ve aynı kategoriden ikinci sürümler alınmaz.
+  function pickSupports(skill, gem, { others = [], kind = '', banned = new Set() } = {}) {
     const room = skill.slots - skill.supports.length;
     const rec = new Set(gem.recommended || []), taken = familiesOf(skill), have = new Set(skill.supports);
+    const used = new Set(others.flatMap(s => s.supports.map(family)));
+    const lineage = g => g.tags.includes('Lineage');
+    const good = (g, floor) => hitsOf(skill, g.id).length || rec.has(g.id) || (gem.fit?.[g.id] ?? 0) >= floor;
+    const score = g => [hitsOf(skill, g.id).length, kind && g.kinds?.includes(kind) && good(g, 10) ? 1 : 0,
+      good(g, 20) ? 1 : 0, used.has(family(g.id)) ? 0 : 1];
     const pool = gem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id) && !gem.warn?.[g.id] && !hidden(g)
+      && !banned.has(family(g.id)) && !(lineage(g) && used.has(family(g.id)))
       // Hedefi, oyun önerisi ya da yüzdesi olmayan support boş yere eklenmez.
       && (hitsOf(skill, g.id).length || rec.has(g.id) || gem.fit?.[g.id] !== undefined));
+    const ranked = rankSupports(pool, gem).map((g, i) => ({ g, key: [...score(g), -i] }))
+      .sort((a, b) => { const n = a.key.findIndex((v, j) => v !== b.key[j]); return n < 0 ? 0 : b.key[n] - a.key[n]; });
     const picks = [], counts = { goal: 0, rec: 0, guess: 0 };
-    for (const g of rankFor(skill, pool, gem)) {
+    for (const { g } of ranked) {
       if (picks.length >= room) break;
       if (taken.has(family(g.id))) continue;
       taken.add(family(g.id));
@@ -82,13 +92,31 @@
     return { picks, counts, room };
   }
 
+  // Kombinasyon türleri; anahtarlar goals.py'deki KINDS ile aynı ('' = dengeli).
+  const COMBOS = [['', 'Dengeli'], ['damage', 'Hasar'], ['ailment', 'Ailment (yakma, dondurma, şok…)'], ['utility', 'Kullanım (cooldown, maliyet, alan…)']];
+
+  // Silah şartı: build'de seçilen silahla (bow, crossbow, spear, quarterstaff, mace, sword, dagger, talisman, caster) kullanılabilir mi?
+  // Gem'in weapon alanı virgüllü seçenek listesidir ("Spear, Bow"). Kalkan skill'leri tek el silahlarla sayılır.
+  const MELEE = ['spear', 'quarterstaff', 'mace', 'sword', 'dagger', 'talisman'];
+  function weaponOk(text, weapon) {
+    return text.split(',').some(part => {
+      if (/shield/i.test(part) && !/dagger/i.test(part)) return ['mace', 'sword', 'spear', 'dagger', 'caster'].includes(weapon);
+      if (/martial/i.test(part)) {
+        if (/non-Talisman/i.test(part) && weapon === 'talisman') return false;
+        return /melee/i.test(part) ? MELEE.includes(weapon) : weapon !== 'caster';
+      }
+      return new RegExp(`\\b${weapon}`, 'i').test(part);
+    });
+  }
+
   function create(host, opts) {
-    const ui = { slot: null, query: '' };
+    const ui = { slot: null, query: '', combo: null, sets: null };
     const opened = new Set();      // açıklama paneli açık skill nesneleri (sıra değişse de doğru kalır)
     const skills = () => opts.skills();
     const say = text => opts.say?.(text);
   /* ---- değişiklikler ---- */
-  function changed() { opts.onChange?.(); draw(); }
+  function changed() { ui.sets = null; opts.onChange?.(); draw(); }
+  const othersOf = skill => skills().filter(s => s !== skill);
   function addGem(id, slot) {
     if (slot < 0) {
       if (skills().length >= MAX_SKILLS) return say(`En fazla ${MAX_SKILLS} skill eklenebilir.`);
@@ -113,7 +141,7 @@
     if (!gem) return say('Skill bilgisi yükleniyor, birazdan tekrar dene.');
     const room = skill.slots - skill.supports.length;
     if (room <= 0) return say(`Slot dolu (${skill.supports.length}/${skill.slots}); slot sayısını artır ya da bir support çıkar.`);
-    const { picks, counts } = pickSupports(skill, gem);
+    const { picks, counts } = pickSupports(skill, gem, { others: othersOf(skill) });
     if (!picks.length) return say('Eklenecek uygun support bulunamadı.');
     skill.supports.push(...picks);
     opened.add(skill);
@@ -130,6 +158,35 @@
     changed();
   }
 
+  /* ---- kombinasyonlar: skill'in tüm slotları için birkaç alternatif set; "Bunu kullan" denmeden hiçbir şey değişmez ---- */
+  const comboPicks = (skill, gem, kind, banned) => pickSupports({ ...skill, supports: [] }, gem, { others: othersOf(skill), kind, banned }).picks;
+  function comboBox(i) {
+    const skill = skills()[i], gem = detail(skill.gem);
+    if (!gem) return el('div', { className: 'explain' }, el('p', { className: 'hint', textContent: 'Yükleniyor…' }));
+    ui.sets ||= COMBOS.map(([kind, label]) => ({ kind, label, banned: new Set(), picks: comboPicks(skill, gem, kind, new Set()) }));
+    const shown = new Set();
+    const rows = ui.sets.map(set => {
+      const key = [...set.picks].sort().join();
+      if (!set.picks.length || shown.has(key)) return null;
+      shown.add(key);
+      const next = () => {
+        set.picks.forEach(id => set.banned.add(family(id)));
+        set.picks = comboPicks(skill, gem, set.kind, set.banned);
+        if (set.picks.length < skill.slots) { set.banned.clear(); set.picks = comboPicks(skill, gem, set.kind, set.banned); }   // bitti: başa dön
+        draw();
+      };
+      return el('div', { className: 'combo' }, el('b', { textContent: set.label }),
+        el('div', { className: 'supchips' }, ...set.picks.map(id => el('span', { className: 'supchip' }, icon(byId.get(id)?.icon),
+          el('a', { href: href(id), textContent: byId.get(id)?.name || id }), fitChip(id, gem)))),
+        el('div', { className: 'supchips' },
+          el('button', { className: 'chip primary', textContent: 'Bunu kullan', title: 'Takılı support\'ların yerine bu seti takar',
+            onclick: () => { skill.supports = [...set.picks]; ui.combo = null; opened.add(skill); say(`${set.label} seti takıldı.`); changed(); } }),
+          el('button', { className: 'chip', textContent: '↻ Başkası', title: 'Bu türden farklı support\'larla yeni bir set', onclick: next })));
+    });
+    return el('div', { className: 'explain' }, ...rows,
+      el('p', { className: 'sub explain-note', textContent: 'Setler oyunun önerilerine ve metinlerindeki sözcüklere dayanır, DPS hesabı değildir. Başka skill\'de takılı support\'lar geri plana alınır.' }));
+  }
+
   /* ---- gem seçici ---- */
   function pickerBox(slot) {
     const skillGem = slot < 0 ? null : detail(skills()[slot].gem);
@@ -141,39 +198,52 @@
     // Sınıfın nitelikleri (opts.attrs) verilmişse: niteliksiz gem'ler + baskın niteliği sınıfınkilerden biri olanlar. Kısıt değil, "Tümü" ile açılır.
     const mine = slot < 0 ? opts.attrs?.() : null;
     const dominant = g => { const top = Math.max(0, ...Object.values(g.req)); return top ? Object.keys(g.req).filter(k => g.req[k] === top) : []; };
-    const fits = g => { const d = dominant(g); return !mine || !d.length || d.some(k => mine.includes(k)); };
-    const total = mine ? index.filter(g => !g.support).length : 0, shown = mine ? index.filter(g => !g.support && fits(g)).length : 0;
+    const attrOk = g => { const d = dominant(g); return !mine || !d.length || d.some(k => mine.includes(k)); };
+    // Build'de (opts.attrs): silah seçiliyse silah isteyen skill'de silaha, diğerlerinde niteliğe bakılır; tier 0 (kesilemeyen) gizlenir.
+    const filtered = slot < 0 && Boolean(opts.attrs), weapon = filtered ? opts.weapon?.() || '' : '';
+    // Seçilen silahın skill'leri listenin başına gelir. Trap'ler silah istemez ama oyunda "Dagger & Trap" grubundadır (hançer seçimi).
+    const preferred = g => Boolean(weapon) && g.tier !== 0 && (g.weapon ? weaponOk(g.weapon, weapon) : weapon === 'dagger' && g.tags.includes('Trap'));
+    // Sıra: silaha özel olanlar (adı şartta geçen ya da hançerde trap), sonra genel şartlılar (Any Martial, kalkan), sonra diğerleri.
+    const order = g => !preferred(g) ? 0 : !g.weapon || new RegExp(`\\b${weapon}`, 'i').test(g.weapon) ? 2 : 1;
+    const problem = g => !filtered || preferred(g) ? '' : g.tier === 0 ? 'kesilemez' : weapon && g.weapon ? (weaponOk(g.weapon, weapon) ? '' : 'silah') : attrOk(g) ? '' : 'nitelik';
+    const fits = g => !problem(g);
+    const total = filtered ? index.filter(g => !g.support).length : 0, shown = filtered ? index.filter(g => !g.support && fits(g)).length : 0;
+    const PROBLEM = { 'kesilemez': ['⚠ gem olarak kesilemez', 'Silah, eşya ya da ascendancy ile gelen skill\'ler.'], silah: ['⚠ silah uyumsuz', 'Seçtiğin silahla kullanılamaz.'],
+      nitelik: ['⚠ nitelik uyumsuz', "Baskın niteliği sınıfınkilerden değil (gem'ler sınıfa bağlı değildir, yine de takılabilir)."] };
     let saved = false; try { saved = localStorage.getItem('poegems.allskills') === '1'; } catch { /* kayıt yok */ }
-    const all = el('input', { type: 'checkbox', checked: saved || !mine, onchange: () => { try { localStorage.setItem('poegems.allskills', all.checked ? '1' : '0'); } catch { /* kayıt yok */ } paint(); } });
+    const all = el('input', { type: 'checkbox', checked: saved || !filtered, onchange: () => { try { localStorage.setItem('poegems.allskills', all.checked ? '1' : '0'); } catch { /* kayıt yok */ } paint(); } });
     const paint = () => {
       ui.query = input.value;
       const q = foldTr(input.value.trim());
       let pool;
-      if (slot < 0) pool = index.filter(g => !g.support && (all.checked || fits(g)));
+      if (slot < 0) pool = index.filter(g => !g.support && (all.checked || fits(g))).sort((a, b) => order(b) - order(a));
       else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: 'Yükleniyor…' })); return; }
       else {
         const taken = familiesOf(skills()[slot]);  // aynı kategoriden takılı olanın diğer sürümleri gösterilmez
         pool = rankFor(skills()[slot], skillGem.supports.map(id => byId.get(id)).filter(g => g && !taken.has(family(g.id))), skillGem);
       }
-      const rows = pool.filter(g => !q || foldTr(g.name).includes(q)).slice(0, 40);
+      const found = pool.filter(g => !q || foldTr(g.name).includes(q)), rows = found.slice(0, 40);
       list.replaceChildren(...(rows.length ? rows.map(g => {
         const warn = skillGem?.warn?.[g.id], hits = slot >= 0 ? hitsOf(skills()[slot], g.id) : [];
         const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
           hits.length ? el('span', { className: 'goalmark', textContent: '🎯', title: goalTitle(hits) }) : null,
-          mine && !fits(g) ? el('small', { textContent: '⚠ nitelik uyumsuz', title: "Baskın niteliği sınıfınkilerden değil (gem'ler sınıfa bağlı değildir, yine de takılabilir)." }) : null,
+          slot < 0 && !fits(g) ? el('small', { textContent: PROBLEM[problem(g)][0], title: PROBLEM[problem(g)][1] }) : null,
           warn ? el('small', { textContent: `⚠ ${warn} hasarı gerekir`, title: 'Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.' }) : null,
           g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null,
           fitChip(g.id, skillGem));
         row.onclick = () => addGem(g.id, slot);
         return row;
-      }) : [el('p', { className: 'hint', textContent: 'Sonuç yok.' })]));
+      }) : [el('p', { className: 'hint', textContent: 'Sonuç yok.' })]),
+        ...(found.length > rows.length ? [el('p', { className: 'hint', textContent: `${found.length} sonuçtan ilk ${rows.length} tanesi; daraltmak için adını yaz.` })] : []));
     };
     input.oninput = paint;
     paint();
     if (slot < 0 || skillGem) queueMicrotask(() => input.focus());
     return el('div', { className: 'pick' }, input,
-      mine ? el('label', { className: 'sub allskills', title: "Skill gem'ler sınıfa bağlı değildir; bu yalnızca nitelik şartına göre bir süzgeçtir." }, all,
-        ` Tüm skilleri göster (${total}); kapalıyken sınıfın niteliğine (${mine.map(k => ({ Strength: 'Str', Dexterity: 'Dex', Intelligence: 'Int' }[k])).join('+')}) uyan ${shown} skill`) : null,
+      filtered ? el('label', { className: 'sub allskills', title: "Skill gem'ler sınıfa bağlı değildir; bu süzgeç silah ve nitelik şartına göredir." }, all,
+        ` Tüm skilleri göster (${total}); kapalıyken ${shown} skill: ` + [weapon && 'seçtiğin silaha uyanlar',
+          mine && `${weapon ? 'silah istemeyenlerden ' : ''}sınıfın niteliğine (${mine.map(k => ({ Strength: 'Str', Dexterity: 'Dex', Intelligence: 'Int' }[k])).join('+')}) uyanlar`,
+          'kesilemeyenler gizli'].filter(Boolean).join(', ')) : null,
       slot < 0 ? el('p', { className: 'sub', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null,
       slot >= 0 && skillGem?.fit && Object.keys(skillGem.fit).length ? el('p', { className: 'sub', textContent: FIT_NOTE }) : null, list);
   }
@@ -266,7 +336,11 @@
           onclick: () => { ui.slot = adding ? null : i; ui.query = ''; draw(); } }),
         gem?.supports?.length ? el('button', { className: 'chip', textContent: '⭐ En iyileri ekle',
           title: 'Boş slotları doldurur: önce seçtiğin hedefle eşleşenler, sonra oyunun önerdikleri, sonra benzer skill\'lerde en sık önerilenler. DPS sıralaması değildir.',
-          onclick: () => autoFill(i) }) : null),
+          onclick: () => autoFill(i) }) : null,
+        gem?.supports?.length ? el('button', { className: 'chip', textContent: ui.combo === skill ? 'Kombinasyonları kapat' : '🎲 Kombinasyonlar',
+          title: 'Bu skill için birkaç farklı support seti gösterir',
+          onclick: () => { ui.combo = ui.combo === skill ? null : skill; ui.sets = null; draw(); } }) : null),
+      ui.combo === skill ? comboBox(i) : null,
       el('button', { className: 'chip explain-toggle', textContent: opened.has(skill) ? 'Açıklamayı gizle' : 'Açıklama',
         title: 'Skill ne yapar, support\'lar kuruluma ne katar',
         onclick: () => { opened.has(skill) ? opened.delete(skill) : opened.add(skill); draw(); } }),

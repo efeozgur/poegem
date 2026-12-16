@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.14",
+    "date": "16 Aralık 2026",
+    "title": "Silaha göre skill'ler ve support kombinasyonları",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Build Planı'nın Karakter ekranında **silah seçimi**: skill listesi seçtiğin silahla kullanılabilenleri ve silah istemeyenleri gösterir; eşya önerisindeki otomatik silah da buna uyar."},
+      {"etiket": "yeni", "metin": "Her skill'de **🎲 Kombinasyonlar**: Dengeli, Hasar, Ailment ve Kullanım support setleri; **↻ Başkası** ile yenisini üret, **Bunu kullan** ile tak."},
+      {"etiket": "iyilestirme", "metin": "**⭐ En iyileri ekle** artık başka skill'de takılı support'ları geri plana alır; benzer skill'ler (ör. üç trap) farklı support'lar alır."},
+      {"etiket": "duzeltme", "metin": "Gem olarak kesilemeyen (silah, eşya ya da ascendancy ile gelen) skill'ler Build Planı listesinde varsayılan olarak gizlenir."}
+    ]
+  },
+  {
     "version": "1.13.2",
     "date": "16 Aralık 2026",
     "title": "Sınıfa göre skill listesi",

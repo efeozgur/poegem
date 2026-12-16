@@ -29,9 +29,15 @@ Oynayacağın sınıfı kartlardan seç. **Ascendancy** için "Otomatik (skill'l
 
 ![Skill'ler ekranı: skill kutuları, rol menüsü ve support slotları](build-skill.webp)
 
-Gem Kurulumu'ndakiyle aynı düzenleyicidir ([Gem Kurulumu](/rehber/kurulum)): skill ekle, seviye ve slot ayarla, support tak, hedef seç, **⭐ En iyileri ekle** ile boş slotları doldur. Skill ararken liste, seçtiğin sınıfın niteliğine (Str / Dex / Int) uyan ve niteliksiz skill'lerle sınırlıdır; **Tüm skilleri göster** kutusuyla hepsi açılır (uyumsuz olanın yanında "nitelik uyumsuz" yazar).
+Gem Kurulumu'ndakiyle aynı düzenleyicidir ([Gem Kurulumu](/rehber/kurulum)): skill ekle, seviye ve slot ayarla, support tak, hedef seç, **⭐ En iyileri ekle** ile boş slotları doldur. Skill ararken liste süzülür. Karakter ekranında **silah** seçtiysen silah isteyen skill'lerden yalnız o silahla kullanılabilenler görünür; silah istemeyenler (büyüler vb.) sınıfının niteliğine (Str / Dex / Int) göre süzülür. Seçtiğin silahın skill'leri listenin başındadır; trap'ler için **Dagger & Trap**'i seç. Gem olarak kesilemeyen (silah, eşya ya da ascendancy ile gelen) skill'ler gizlidir. **Tüm skilleri göster** kutusuyla hepsi açılır; uymayanın yanında nedeni yazar.
 
-> Sınır: PoE2'de skill gem'ler sınıfa bağlı değildir, her karakter her gem'i takabilir. Bu süzgeç yalnızca nitelik şartına göredir; sınıfların nitelikleri elle yazılmıştır, oyun verisinden doğrulanmadı.
+> Sınır: PoE2'de skill gem'ler sınıfa bağlı değildir. Sınıfların nitelikleri elle yazılmıştır, oyun verisinden doğrulanmadı.
+
+### Support kombinasyonları
+
+Bir skill'deki **🎲 Kombinasyonlar** dört set gösterir: **Dengeli**, **Hasar**, **Ailment** ve **Kullanım**. Aynı çıkan setler bir kez gösterilir. **↻ Başkası** o türden farklı support'larla yeni bir set üretir, **Bunu kullan** takılı support'ların yerine seti takar. Sen basmadan hiçbir şey değişmez.
+
+Setler ve **⭐ En iyileri ekle**, başka skill'inde takılı support'ları geri plana alır; Lineage support ikinci bir skill'e hiç önerilmez. Bunlar oyunun önerilerine ve metinlerindeki sözcüklere dayanır, DPS hesabı değildir.
 
 Burada ek olarak her skill'in **rolü** vardır:
 

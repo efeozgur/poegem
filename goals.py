@@ -17,6 +17,18 @@ GOALS = {
 }
 PATTERNS = {key: re.compile(pattern) for key, pattern in GOALS.items()}
 
+# Support kombinasyonlarının türleri (yine METİN eşleşmesi). GOALS'tan ayrıdır: paylaşım kodu bit sırasına girmez.
+KINDS = {
+    'damage': re.compile(r'\bmore (?:[a-z]+ ){0,2}damage\b|\bas extra\b'),
+    'ailment': re.compile('|'.join(pattern for key, pattern in GOALS.items() if key != 'crit')),
+    'utility': re.compile(r'\bcooldown\b|\bcosts?\b|\bspeed\b|\barea of effect\b|\bduration\b'),
+}
+
+
+def kinds(gem):
+    body = text(gem)
+    return [key for key, pattern in KINDS.items() if pattern.search(body)]
+
 
 def text(gem):
     effect = gem['effects'][0] if gem['effects'] else {}

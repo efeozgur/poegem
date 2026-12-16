@@ -12,11 +12,15 @@
   const CLASS_ATTRS = { Warrior: ['Strength'], Monk: ['Dexterity', 'Intelligence'], Mercenary: ['Strength', 'Dexterity'], Ranger: ['Dexterity'], Huntress: ['Dexterity'],
     Sorceress: ['Intelligence'], Witch: ['Intelligence'], Druid: ['Strength', 'Intelligence'], Duelist: ['Strength', 'Dexterity'], Shadow: ['Dexterity', 'Intelligence'] };
   const classAttrs = () => CLASS_ATTRS[build.cls] || null;
+  // Oynanacak silah (skill listesini süzer, eşya önerisinin "otomatik" silahı olur). Anahtarlar skilleditor.js'teki weaponOk ile aynı.
+  const BUILD_WEAPONS = [['', 'Fark etmez'], ['bow', 'Bow (yay)'], ['crossbow', 'Crossbow (arbalet)'], ['spear', 'Spear (mızrak)'],
+    ['quarterstaff', 'Quarterstaff'], ['mace', 'Mace'], ['sword', 'Sword (kılıç)'], ['dagger', 'Dagger & Trap (hançer, tuzak)'], ['talisman', 'Talisman'], ['caster', 'Büyü (wand / staff)']];
+  const buildWeapon = () => build.weapon;
 
   const CHECKPOINTS = [10, 20, 30, 50, 70, 90];          // "Yol çiz" bu seviyelerde adım keser
   const DEFENSE = [['Hasar ağırlıklı', 0.1], ['Dengeli', 0.35], ['Dayanıklı', 0.8]];
   let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
-  const fresh = () => ({ v: 1, name: '', cls: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], sockets: [], steps: [step(1, 10, 'Başlangıç')] });
+  const fresh = () => ({ v: 1, name: '', cls: '', weapon: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], sockets: [], steps: [step(1, 10, 'Başlangıç')] });
   // auto: true = adımın skill'leri plandan türetildi ("Yol çiz" yeniden çizince plana uyar); false = kullanıcı elle düzenledi (yeniden çizilince korunur).
   const step = (from, to, title) => ({ from, to, title, note: '', skills: [], nodes: [], gear: {}, auto: true });
   const say = text => { $('build-msg').textContent = text; };
@@ -50,6 +54,7 @@
     if (!data || data.v !== 1 || !Array.isArray(data.steps)) return b;
     b.name = String(data.name || '').slice(0, 80);
     b.cls = String(data.cls || '');
+    b.weapon = BUILD_WEAPONS.some(([id]) => id === data.weapon) ? data.weapon : '';
     b.asc = String(data.asc || '');
     b.ascAuto = !!data.ascAuto;
     b.skills = cleanSkills(data.skills);
@@ -127,7 +132,7 @@
     } else if (subtab === 'skill') {
       const host = el('div', { className: 'build-skills' });
       // Bu düzenleyicideki her değişiklik adımı "elle düzenlendi" yapar: Yol çiz / Yola ekle bu adımın skill'lerine dokunmaz.
-      const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: () => { s.auto = false; edited.hidden = false; save(); }, say, charLevel: () => s.to, attrs: classAttrs });
+      const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: () => { s.auto = false; edited.hidden = false; save(); }, say, charLevel: () => s.to, attrs: classAttrs, weapon: buildWeapon });
       editors.push(editor);
       editor.draw();
       const previous = build.steps[i - 1];
@@ -229,7 +234,7 @@
       if (skill.supports.length) continue;
       let gem = null;
       try { gem = await getGem(skill.gem); } catch { continue; }
-      const { picks } = SkillEditor.pickSupports(skill, gem);
+      const { picks } = SkillEditor.pickSupports(skill, gem, { others: build.skills.filter(k => k !== skill) });
       skill.supports.push(...picks);
       filled += picks.length;
     }
@@ -416,7 +421,7 @@
   // Aranacak silah ve yan el: menüde seçilmediyse ana skill'in gem'inden (büyüler için asa + odak).
   function weaponsFor(skills) {
     const main = skills.find(k => k.role === 'main') || skills.find(k => k.role !== 'utility');
-    const auto = Items.weaponFor(byId.get(main?.gem)?.weapon);
+    const auto = Items.weaponFor(build.weapon || byId.get(main?.gem)?.weapon);
     const weapon = prefs.weapon !== 'auto' && itemData?.slots[prefs.weapon]?.group === 'weapon' ? prefs.weapon : auto;
     let offhand = prefs.offhand === 'auto' ? Items.offhandFor(weapon) : prefs.offhand === 'none' ? null : prefs.offhand;
     if (offhand && itemData?.slots[offhand]?.group !== 'offhand') offhand = null;
@@ -721,13 +726,18 @@
         onclick: () => { build.asc = ''; build.ascAuto = true; save(); draw(); } }),
       ...cls.asc.map(a => el('button', { className: 'chip' + (!build.ascAuto && build.asc === a.id ? ' on' : ''), textContent: a.name,
         onclick: () => { build.asc = a.id; build.ascAuto = false; save(); draw(); } }))) : null;
+    const weapon = el('select', { title: 'Skill listesi bu silaha göre süzülür' },
+      ...BUILD_WEAPONS.map(([id, text]) => el('option', { value: id, textContent: text, selected: id === build.weapon })));
+    weapon.onchange = () => { build.weapon = weapon.value; gear.clear(); save(); draw(); };
     return el('div', {}, ...heading('Karakterin', 'Oynayacağın sınıfı seç. Ascendancy\'yi şimdi seçmek zorunda değilsin; skill\'lerine göre önerilir.'),
-      grid, asc, el('label', { className: 'wz-field wz-namefield' }, el('span', { className: 'sub', textContent: 'Build adı' }), name));
+      grid, asc, el('label', { className: 'wz-field wz-namefield' }, el('span', { className: 'sub', textContent: 'Silah (isteğe bağlı)' }), weapon,
+        el('small', { className: 'wz-hint', textContent: 'Seçersen skill listesi bu silahla kullanılabilenleri ve silah istemeyenleri gösterir.' })),
+      el('label', { className: 'wz-field wz-namefield' }, el('span', { className: 'sub', textContent: 'Build adı' }), name));
   }
 
   function renderSkills() {
     const host = el('div', { className: 'build-skills' });
-    const editor = SkillEditor.create(host, { skills: () => build.skills, onChange: () => { save(); drawStepper(); drawSummary(); drawNav(); }, say, roles: true, attrs: classAttrs });   // düzenleyici kendini çizer; gösterge/özet/İleri de tazelenir
+    const editor = SkillEditor.create(host, { skills: () => build.skills, onChange: () => { save(); drawStepper(); drawSummary(); drawNav(); }, say, roles: true, attrs: classAttrs, weapon: buildWeapon });   // düzenleyici kendini çizer; gösterge/özet/İleri de tazelenir
     editors.push(editor);
     editor.draw();
     return el('div', {}, ...heading('Skill\'lerin', 'Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; rol (ana / yan / hasarsız) pasif ağaç ve eşya önerisinde skill\'in ağırlığını belirler.'), host);
@@ -783,7 +793,7 @@
   }
   function drawSummary() {
     const asc = classes.find(c => c.name === build.cls)?.asc.find(a => a.id === build.asc)?.name;
-    const chips = [build.cls, asc, build.skills.length ? `${build.skills.length} skill` : '', hasPath() ? `yol çizildi (${build.steps.length} adım)` : '', build.keys.length ? `${build.keys.length} keystone` : '']
+    const chips = [build.cls, asc, BUILD_WEAPONS.find(([id]) => id && id === build.weapon)?.[1], build.skills.length ? `${build.skills.length} skill` : '', hasPath() ? `yol çizildi (${build.steps.length} adım)` : '', build.keys.length ? `${build.keys.length} keystone` : '']
       .filter(Boolean).map(t => el('span', { className: 'wz-chip', textContent: t }));
     put($('wz-summary'), el('span', { className: 'wz-chips' }, ...chips), $('build-reset'));
   }

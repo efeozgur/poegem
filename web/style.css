@@ -289,6 +289,7 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .pick{margin-top:8px;padding:8px;background:#0b0907;border:1px solid var(--line)}
 .pick .box{padding:7px 10px;font-size:14px}
 .pickres{max-height:260px;overflow:auto;margin-top:6px}
+.combo{padding:6px 0;border-bottom:1px solid var(--line)}.combo .supchips{margin-top:6px}.combo .supchip img{width:22px;height:22px}
 .allskills{display:block;cursor:pointer}.allskills input{margin-right:4px;vertical-align:middle}
 .pickrow{display:flex;align-items:center;gap:8px;width:100%;padding:5px 6px;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--text);font-size:13px;text-align:left}
 .pickrow:hover{background:var(--hover)}

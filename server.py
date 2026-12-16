@@ -130,9 +130,11 @@ for base_id, info in read_json(ROOT / 'data' / 'videos.json', {}).items():
 for gem in gems.values():
     if gem['support']:
         gem['goals'] = goals.tag(gem)
+        gem['kinds'] = goals.kinds(gem)
 index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop')},
           'video': 'video' in g,  # listede ▶ işareti ve "Videolu" süzgeci için
-          **({'goals': g['goals']} if g.get('goals') else {})}
+          **({'goals': g['goals']} if g.get('goals') else {}),
+          **({'kinds': g['kinds']} if g.get('kinds') else {})}
          for g in gems.values()]
 INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
 INDEX_ETAG = '"' + hashlib.md5(INDEX_BODY).hexdigest() + '"'
