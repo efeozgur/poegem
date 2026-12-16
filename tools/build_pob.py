@@ -22,7 +22,7 @@ from build_data import COMMIT  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'data' / 'pob'
 REPO = 'PathOfBuildingCommunity/PathOfBuilding-PoE2'
-SKIP = ('src/TreeData/0_', 'src/Builds', 'src/Export')
+SKIP = ('src/TreeData/0_', 'src/Builds', 'src/Export', 'runtime/lua/sha1/lua53_ops.lua')   # sonuncusu yalnız Lua 5.3'te yüklenir, LuaJIT derleyemez
 
 INDEX = r'\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\]'
 NAME = rf'(?<![\w.\]])([A-Za-z_]\w*(?:\.\w+|{INDEX})*)'
