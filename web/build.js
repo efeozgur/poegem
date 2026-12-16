@@ -12,7 +12,8 @@
   const DEFENSE = [['Hasar ağırlıklı', 0.1], ['Dengeli', 0.35], ['Dayanıklı', 0.8]];
   let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
   const fresh = () => ({ v: 1, name: '', cls: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], steps: [step(1, 10, 'Başlangıç')] });
-  const step = (from, to, title) => ({ from, to, title, note: '', skills: [], nodes: [], gear: {} });
+  // auto: true = adımın skill'leri plandan türetildi ("Yol çiz" yeniden çizince plana uyar); false = kullanıcı elle düzenledi (yeniden çizilince korunur).
+  const step = (from, to, title) => ({ from, to, title, note: '', skills: [], nodes: [], gear: {}, auto: true });
   const say = text => { $('build-msg').textContent = text; };
   const save = () => localStorage.setItem(KEY, JSON.stringify(build));
 
@@ -24,6 +25,21 @@
     goals: (k.goals || []).filter(g => SkillEditor.GOALS.some(([key]) => key === g)),
     role: ['main', 'side', 'utility'].includes(k.role) ? k.role : 'main',
   }));
+  // Adımın skill'leri elle mi düzenlendi? Bayrak varsa ona bakılır; eski kayıtta (bayraksız) planın skill'lerinden (seviye hariç) farklıysa elle sayılır.
+  const skillKey = k => [k.gem, [...k.supports].join('+'), k.slots, [...(k.goals || [])].join('+'), k.role].join('|');
+  const sameAsPlan = list => list.length === build.skills.length && list.every((k, i) => skillKey(k) === skillKey(build.skills[i]));
+  const isEdited = s => s.auto === false || (s.auto === undefined && s.skills.length > 0 && !sameAsPlan(s.skills));
+  // Planın skill'lerinin kopyası; gem seviyesi o adımın karakter seviyesine kırpılır (details: gem kimliği -> /api/gem yanıtı).
+  const planSkills = (level, details) => JSON.parse(JSON.stringify(build.skills)).map(k => {
+    const gem = details.get(k.gem);
+    if (gem) k.level = Math.min(k.level, SkillEditor.bestLevel(gem, level));
+    return k;
+  });
+  async function gemDetails() {
+    const details = new Map();
+    for (const skill of build.skills) { try { details.set(skill.gem, await getGem(skill.gem)); } catch { /* seviye olduğu gibi kalır */ } }
+    return details;
+  }
   function normalize(data) {
     const b = fresh();
     if (!data || data.v !== 1 || !Array.isArray(data.steps)) return b;
@@ -41,6 +57,7 @@
       from: clamp(+s.from || 1), to: clamp(+s.to || 1), title: String(s.title || '').slice(0, 80), note: String(s.note || '').slice(0, 2000),
       skills: cleanSkills(s.skills),
       nodes: Array.isArray(s.nodes) ? s.nodes.map(String).slice(0, 400) : [], gear: s.gear && typeof s.gear === 'object' ? s.gear : {},
+      auto: s.auto === true || s.auto === false ? s.auto : undefined,   // eski kayıtlarda yok: isEdited() skill'lere bakıp karar verir
     }));
     if (!b.steps.length) b.steps = fresh().steps;
     for (const s of b.steps) if (s.to < s.from) s.to = s.from;
@@ -93,7 +110,8 @@
     note.value = s.note;
     note.oninput = () => { s.note = note.value; save(); };
     const host = el('div', { className: 'build-skills' });
-    const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: save, say, charLevel: () => s.to });
+    // Bu düzenleyicideki her değişiklik adımı "elle düzenlendi" yapar: Yol çiz / Yola ekle bu adımın skill'lerine dokunmaz.
+    const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: () => { s.auto = false; edited.hidden = false; save(); }, say, charLevel: () => s.to });
     editors.push(editor);
     editor.draw();
     const previous = build.steps[i - 1];
@@ -102,9 +120,20 @@
       onclick: () => {
         if (s.skills.length && !confirm('Bu adımdaki skill\'ler önceki adımınkilerle değişsin mi?')) return;
         s.skills = JSON.parse(JSON.stringify(previous.skills));
+        s.auto = false;
         save();
         draw();
       } }) : null;
+    // Elle düzenlenmiş adımda: korunduğunu söyler, planın skill'lerine dönme yolu verir.
+    const edited = el('div', { className: 'sub stepauto', hidden: !isEdited(s) }, 'Bu adımın skill\'leri elle düzenlendi: yol yeniden çizilince korunur, plana sonradan eklenen skill\'leri almaz. ',
+      el('button', { className: 'chip', textContent: 'Plan skill\'lerine dön', title: 'Bu adımın skill ve support\'larını yukarıdaki plan skill\'leriyle yeniden doldurur',
+        onclick: async () => {
+          if (!confirm('Bu adımın skill\'leri plandakilerle değişsin mi?')) return;
+          s.skills = planSkills(s.to, await gemDetails());
+          s.auto = true;
+          save();
+          draw();
+        } }));
     return el('section', { className: 'buildstep' },
       el('div', { className: 'stephead' },
         el('span', { className: 'sub', textContent: `Adım ${i + 1}` }), el('label', { className: 'sub' }, 'Sv ',
@@ -117,7 +146,7 @@
       stepActions(s),
       gearBlock(s),
       el('details', { className: 'stepmore', open: !s.nodes.length },
-        el('summary', { textContent: `Bu adımın skill ve support'ları (${s.skills.length}) ve notların` }), host, copy, note));
+        el('summary', { textContent: `Bu adımın skill ve support'ları (${s.skills.length}) ve notların` }), edited, host, copy, note));
   }
 
 
@@ -161,6 +190,8 @@
     const cls = data.classes.find(c => c.name === build.cls);
     if (!cls) return say('Bu sınıf ağaç verisinde yok.');
     // Support'u olmayan skill'lere oyunun önerdiklerinden (ve hedeflerinden) takılır; kullanıcının seçtiği support'lara dokunulmaz.
+    // Hangi eski adımların skill'leri elle düzenlenmiş: plan skill'lerine support doldurulmadan ÖNCE sınıflanır (eski kayıtlar planla karşılaştırılır).
+    const wasEdited = new Map(build.steps.map(o => [o, isEdited(o)]));
     let filled = 0;
     for (const skill of build.skills) {
       if (skill.supports.length) continue;
@@ -177,9 +208,8 @@
     const asc = cls.asc.find(a => a.id === build.asc) || null;
     const last = CHECKPOINTS[CHECKPOINTS.length - 1];
     const result = Planner.plan({ ...base, asc, budget: Planner.pointsAt(last), ascBudget: asc ? Planner.ascPointsAt(last) : 0, force: build.keys, checkpoints: CHECKPOINTS });
-    const details = new Map();
-    for (const skill of build.skills) { try { details.set(skill.gem, await getGem(skill.gem)); } catch { /* seviye olduğu gibi kalır */ } }
-    // Yazdığın adım adları ve notlar kaybolmasın: önce aynı bitiş seviyeli eski adımla eşleşir (iç içe kalır), eşleşmeyenler aşağıda taşınır.
+    const details = await gemDetails();
+    // Yazdığın adım adları, notlar ve elle düzenlediğin adım skill'leri kaybolmasın: önce aynı bitiş seviyeli eski adımla eşleşir (iç içe kalır), eşleşmeyenler aşağıda taşınır.
     const oldSteps = build.steps, usedOld = new Set(), carried = new Set();
     const customTitle = t => t && t !== 'Başlangıç' && !/^Sv \d+-\d+$/.test(t) && !/^Adım \d+$/.test(t);
     let from = 1;
@@ -193,22 +223,28 @@
         made.note = same.note;
         if (customTitle(same.title)) made.title = same.title;
       }
-      made.skills = JSON.parse(JSON.stringify(build.skills)).map(k => {
-        const gem = details.get(k.gem);
-        if (gem) k.level = Math.min(k.level, SkillEditor.bestLevel(gem, level));
-        return k;
-      });
+      // Elle düzenlenmiş adımın skill'leri aynen kalır (auto:false); diğerleri plandan türetilir (auto:true).
+      const keep = same && wasEdited.get(same);
+      made.skills = keep ? JSON.parse(JSON.stringify(same.skills)) : planSkills(level, details);
+      made.auto = !keep;
       from = level + 1;
       return made;
     });
     // Aralığı değiştirilmiş vb. eşleşmeyen eski adımların notu/adı kaybolmaz: eşleşmemiş yeni adımlara sırayla, yer yoksa son adımın notuna eklenir.
     let moved = 0;
-    for (const o of oldSteps.filter(o => !usedOld.has(o) && (o.note.trim() || customTitle(o.title)))) {
+    for (const o of oldSteps.filter(o => !usedOld.has(o) && (o.note.trim() || customTitle(o.title) || wasEdited.get(o)))) {
       const text = (o.note.trim() ? `[Önceki adım Sv ${o.from}-${o.to}] ${o.note}` : '');
+      const names = o.skills.map(k => byId.get(k.gem)?.name).filter(Boolean).join(', ');
       const spot = build.steps.find(n => !carried.has(n));
       const target = spot || build.steps[build.steps.length - 1];
-      if (spot) { carried.add(spot); spot.note = text; if (customTitle(o.title)) spot.title = o.title; }
-      else target.note = [target.note, text || `[Önceki adım Sv ${o.from}-${o.to}: ${o.title}]`].filter(Boolean).join('\n\n');
+      if (spot) {
+        carried.add(spot); spot.note = text; if (customTitle(o.title)) spot.title = o.title;
+        if (wasEdited.get(o)) { spot.skills = JSON.parse(JSON.stringify(o.skills)); spot.auto = false; }   // elle düzenlenen skill'ler notla birlikte taşınır
+      } else {
+        // Yer yok: not son adıma eklenir; skill'ler oraya sığmaz, adları nota yazılır.
+        const extra = wasEdited.get(o) && names ? `[Önceki adım Sv ${o.from}-${o.to} skill'leri: ${names}]` : '';
+        target.note = [target.note, text || `[Önceki adım Sv ${o.from}-${o.to}: ${o.title}]`, extra].filter(Boolean).join('\n\n');
+      }
       moved++;
     }
     build.reasons = {};
@@ -285,6 +321,9 @@
     const excluded = build.excluded.length ? el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Dışlanan:' }),
       ...build.excluded.map(id => el('span', { className: 'supchip' }, plan?.data.nodes[id]?.n || id,
         el('button', { textContent: '×', title: 'Dışlamayı kaldır', onclick: () => { build.excluded = build.excluded.filter(x => x !== id); save(); drawPath(); } })))) : null;
+    const keyChips = build.keys.length ? el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Yola eklenen keystone\'lar:' }),
+      ...build.keys.map(id => el('span', { className: 'supchip' }, plan?.data.nodes[id]?.n || 'Keystone',
+        el('button', { textContent: '×', title: 'Yoldan çıkar', onclick: () => { build.keys = build.keys.filter(x => x !== id); save(); drawPath(); } })))) : null;
     const ranking = build.ranking?.length ? el('p', { className: 'sub', textContent: 'Ascendancy uyumu (skill\'lerinle eşleşen notable puanı): ' +
       build.ranking.map(r => `${r.name} ${r.total}`).join(' · ') + (build.ascAuto ? ' — en yükseği seçildi; üstten değiştirebilirsin.' : '') }) : null;
     const ksHost = el('div', { className: 'keystones' });
@@ -293,7 +332,7 @@
       el('div', { className: 'setup-bar' }, el('button', { className: 'chip primary', textContent: 'Yol çiz', onclick: drawPath,
         title: 'Seçtiğin skill\'lere göre her seviye adımı için pasif ağaçta alınacak node\'ları önerir' }),
         el('span', { className: 'sub', textContent: 'Tahmini öneridir: skill etiketleri ve node metinlerine göre puanlanır, DPS hesaplamaz.' })),
-      excluded, ranking, ksHost, gearSettings());
+      excluded, keyChips, ranking, ksHost, gearSettings());
     return host;
   }
 
@@ -332,9 +371,14 @@
     const row = id => {
       const lines = Planner.statsOf(data, cls, asc, id);
       const why = build.reasons?.[id];
+      // Yola eklemeyi seçtiğin keystone "dışlanmaz", yoldan çıkarılır (build.keys); diğer node'lar eskisi gibi dışlanır.
+      const picked = build.keys.includes(id);
       return el('li', {}, el('div', {}, el('b', { textContent: data.nodes[id].n }), data.nodes[id].a ? el('span', { className: 'sub', textContent: ' (ascendancy)' }) : null,
-        el('button', { className: 'mini', textContent: '✕', title: 'Bu node\'u istemiyorum: yol onsuz yeniden çizilir',
-          onclick: () => { build.excluded = [...new Set([...build.excluded, id])]; save(); drawPath(); } })),
+        picked
+          ? el('button', { className: 'mini', textContent: 'Yoldan çıkar', title: 'Bu keystone\'u yoldan çıkarır ve yolu yeniden çizer',
+            onclick: () => { build.keys = build.keys.filter(x => x !== id); save(); drawPath(); } })
+          : el('button', { className: 'mini', textContent: '✕', title: 'Bu node\'u istemiyorum: yol onsuz yeniden çizilir',
+            onclick: () => { build.excluded = [...new Set([...build.excluded, id])]; save(); drawPath(); } })),
         ...lines.map(line => turkish(el('div', { className: 'nodeline' }), line)),
         why ? el('div', { className: 'nodewhy', textContent: '💡 ' + why }) : null);
     };
