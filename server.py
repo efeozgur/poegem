@@ -47,6 +47,7 @@ STATIC = {
     '/kurulum.js': ('web/kurulum.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
+    '/keystones.js': ('web/keystones.js', 'text/javascript'),
     '/items.js': ('web/items.js', 'text/javascript'),
     '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),

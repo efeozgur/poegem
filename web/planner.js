@@ -260,9 +260,50 @@
     return order;
   }
 
+  /* sources'tan (kümedeki ya da dizideki node'lar) target'a en kısa yol: [kaynaktan sonraki ilk node, …, target]; yoksa null.
+     allowed(id) ara node'lar için; target'a her zaman girilebilir ama ondan öteye geçilmez. */
+  function shortestPath(graph, sources, target, allowed) {
+    const from = new Set(sources);
+    if (from.has(target)) return [];
+    const prev = new Map(), queue = [...from];
+    for (let i = 0; i < queue.length; i++) {
+      const id = queue[i];
+      for (const next of graph.get(id) || []) {
+        if (from.has(next) || prev.has(next)) continue;
+        if (next !== target && !allowed(next)) continue;
+        prev.set(next, id);
+        if (next === target) {
+          const path = [];
+          for (let at = target; !from.has(at); at = prev.get(at)) path.unshift(at);
+          return path;
+        }
+        queue.push(next);
+      }
+    }
+    return null;
+  }
+
+  /* Zorunlu keystone'un yolunu sıraya bir kontrol noktasında biteceği yere ekler: m = o kontrol noktasındaki toplam puan - yol uzunluğu.
+     Önek bağlantılı kalır (yol sınıf başlangıcına ya da önceki node'lara bağlıdır; sonrakiler yalnızca daha geç gelir). */
+  function insertKeystone(order, key, ctx) {
+    const { graph, start, allowed, budget, checkpoints } = ctx;
+    if (order.includes(key)) return { order, ok: true, at: order.indexOf(key) + 1, cost: 0 };
+    const full = shortestPath(graph, [start], key, allowed);
+    if (!full) return { order, ok: false };
+    // Yolu sığdırıp ~8 puan pay bırakan ilk kontrol noktası; sığmıyorsa bütçe sonu.
+    let end = budget;
+    for (const level of checkpoints) { const p = pointsAt(level); if (p >= full.length + 8 && p <= budget) { end = p; break; } }
+    const m = Math.max(0, Math.min(order.length, end - full.length));
+    const path = shortestPath(graph, [start, ...order.slice(0, m)], key, allowed);
+    if (!path || m + path.length > budget) return { order, ok: false };
+    const onPath = new Set(path);
+    const next = [...order.slice(0, m), ...path, ...order.slice(m).filter(id => !onPath.has(id))].slice(0, budget);
+    return { order: next, ok: next.includes(key), at: m + path.length, cost: path.length };
+  }
+
   /* Ana giriş. opts: { data, graph, cls (sınıf nesnesi), asc (ascendancy nesnesi ya da null), profile, defense (0..1),
-       budget (ana ağaç puanı), ascBudget, exclude: Set<id> }
-     Döner: { order, ascOrder, score: id -> puan, why: id -> [[satır, puan]] } */
+       budget (ana ağaç puanı), ascBudget, exclude: Set<id>, force: [keystone id] (yola zorla eklenir), checkpoints: [seviye] }
+     Döner: { order, ascOrder, score: id -> puan, why: id -> [[satır, puan]], forced: [{ id, ok, at, cost }] } */
   function plan(opts) {
     const { data, cls, asc, profile: P, graph, exclude = new Set() } = opts;
     const def = opts.defense ?? 0.35, cache = new Map();
@@ -280,7 +321,15 @@
       return total;
     };
     const mainAllowed = id => { const n = data.nodes[id]; return !n.a && n.t !== 'keystone' && n.t !== 'mastery' && n.t !== 'classStart' && !n.parent && !exclude.has(id); };
-    const order = grow(graph, data, [cls.start], mainAllowed, scoreOf, opts.budget || 0);
+    let order = grow(graph, data, [cls.start], mainAllowed, scoreOf, opts.budget || 0);
+    const forced = [];
+    for (const key of opts.force || []) {
+      if (data.nodes[key]?.t !== 'keystone' || exclude.has(key)) continue;
+      const done = insertKeystone(order, key, { graph, start: cls.start, budget: opts.budget || 0, checkpoints: opts.checkpoints || [10, 20, 30, 50, 70, 90],
+        allowed: id => mainAllowed(id) });
+      order = done.order;
+      forced.push({ id: key, ok: done.ok, at: done.at, cost: done.cost });
+    }
     let ascOrder = [];
     if (asc && opts.ascBudget) {
       const ascAllowed = id => { const n = data.nodes[id]; return n.a === asc.id && n.t !== 'mastery' && !n.parent && !exclude.has(id); };
@@ -288,7 +337,7 @@
     }
     const why = {};
     for (const id of [...order, ...ascOrder]) why[id] = cache.get(id)?.lines || (scoreOf(id), cache.get(id).lines);
-    return { order, ascOrder, score: id => cache.get(id)?.total ?? scoreOf(id), why };
+    return { order, ascOrder, score: id => cache.get(id)?.total ?? scoreOf(id), why, forced };
   }
 
   /* Ascendancy önerisi: sınıfın her ascendancy'si için 8 puanlık planın toplam puanı; en yüksek öne. */
@@ -316,6 +365,6 @@
     return p;
   }
 
-  globalThis.Planner = { profile, plan, makeGraph, lineScore, rankAscendancies, pointsAt, ascPointsAt, statsOf };
+  globalThis.Planner = { profile, plan, makeGraph, lineScore, rankAscendancies, pointsAt, ascPointsAt, statsOf, shortestPath };
   if (typeof module !== 'undefined') module.exports = globalThis.Planner;
 })();

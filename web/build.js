@@ -11,7 +11,7 @@
   const CHECKPOINTS = [10, 20, 30, 50, 70, 90];          // "Yol çiz" bu seviyelerde adım keser
   const DEFENSE = [['Hasar ağırlıklı', 0.1], ['Dengeli', 0.35], ['Dayanıklı', 0.8]];
   let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
-  const fresh = () => ({ v: 1, name: '', cls: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], steps: [step(1, 10, 'Başlangıç')] });
+  const fresh = () => ({ v: 1, name: '', cls: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], steps: [step(1, 10, 'Başlangıç')] });
   const step = (from, to, title) => ({ from, to, title, note: '', skills: [], nodes: [], gear: {} });
   const say = text => { $('build-msg').textContent = text; };
   const save = () => localStorage.setItem(KEY, JSON.stringify(build));
@@ -36,6 +36,7 @@
     if (data.reasons && typeof data.reasons === 'object') b.reasons = Object.fromEntries(Object.entries(data.reasons).slice(0, 400).map(([k, v]) => [k, String(v).slice(0, 200)]));
     if (Array.isArray(data.ranking)) b.ranking = data.ranking.slice(0, 6).map(r => ({ id: String(r.id), name: String(r.name), total: +r.total || 0 }));
     b.excluded = (Array.isArray(data.excluded) ? data.excluded : []).map(String).slice(0, 200);
+    b.keys = (Array.isArray(data.keys) ? data.keys : []).map(String).slice(0, 6);   // yola eklenmesi istenen keystone'lar
     b.steps = data.steps.slice(0, MAX_STEPS).map(s => ({
       from: clamp(+s.from || 1), to: clamp(+s.to || 1), title: String(s.title || '').slice(0, 80), note: String(s.note || '').slice(0, 2000),
       skills: cleanSkills(s.skills),
@@ -134,7 +135,8 @@
     const effect = gem?.effects?.[0], set = effect?.sets?.[0];
     return ((effect?.description || '') + ' ' + (set ? (Object.values(set.lines)[0] || []).join(' ') : '')).trim();
   };
-  async function profileOf(skills) {
+  // Planlayıcının ve keystone önerisinin kullandığı skill listesi (etiket, metin, rol, hedefler, silah).
+  async function skillList(skills) {
     const list = [];
     for (const skill of skills) {
       const meta = byId.get(skill.gem);
@@ -142,10 +144,11 @@
       try { gem = await getGem(skill.gem); } catch { /* metin olmadan etiketlerle devam */ }
       const goals = new Set(skill.goals);
       skill.supports.forEach(id => (byId.get(id)?.goals || []).forEach(g => goals.add(g)));
-      list.push({ name: meta?.name, type: meta?.type, tags: meta?.tags || [], text: gemText(gem), role: skill.role, goals: [...goals] });
+      list.push({ name: meta?.name, type: meta?.type, tags: meta?.tags || [], text: gemText(gem), role: skill.role, goals: [...goals], weapon: meta?.weapon || '' });
     }
-    return Planner.profile(list);
+    return list;
   }
+  async function profileOf(skills) { return Planner.profile(await skillList(skills)); }
 
   async function drawPath() {
     if (!build.cls) return say('Önce sınıf seç.');
@@ -173,7 +176,7 @@
     if ((build.ascAuto || !build.asc) && ranked.length) build.asc = ranked[0].asc.id;
     const asc = cls.asc.find(a => a.id === build.asc) || null;
     const last = CHECKPOINTS[CHECKPOINTS.length - 1];
-    const result = Planner.plan({ ...base, asc, budget: Planner.pointsAt(last), ascBudget: asc ? Planner.ascPointsAt(last) : 0 });
+    const result = Planner.plan({ ...base, asc, budget: Planner.pointsAt(last), ascBudget: asc ? Planner.ascPointsAt(last) : 0, force: build.keys, checkpoints: CHECKPOINTS });
     const details = new Map();
     for (const skill of build.skills) { try { details.set(skill.gem, await getGem(skill.gem)); } catch { /* seviye olduğu gibi kalır */ } }
     let from = 1;
@@ -191,11 +194,63 @@
     });
     build.reasons = {};
     for (const id of [...result.order, ...result.ascOrder]) if (data.nodes[id].t === 'notable') build.reasons[id] = reasonOf(result.why[id] || []);
+    for (const f of result.forced) if (f.ok) build.reasons[f.id] = 'Yola eklemeyi seçtiğin keystone: ağaçta ' + f.cost + ' ek puanlık bir yol gerektirir.';
+    const lost = result.forced.filter(f => !f.ok).map(f => data.nodes[f.id].n);
     build.ranking = ranked.map(r => ({ id: r.asc.id, name: r.asc.name, total: Math.round(r.total * 10) / 10 }));
     save();
     draw();
     say(`Yol çizildi: ${CHECKPOINTS.length} adım, ${result.order.length} pasif puanı` + (asc ? ` + ${result.ascOrder.length} ascendancy puanı (${asc.name})` : '') +
-      (filled ? `; ${filled} support oyunun önerilerinden takıldı.` : '.'));
+      (filled ? `; ${filled} support oyunun önerilerinden takıldı.` : '.') +
+      (lost.length ? ` Keystone eklenemedi (bütçeye sığmadı): ${lost.join(', ')}.` : ''));
+  }
+
+  /* ---- Keystone önerisi (web/keystones.js): skill'lerine uyan/çelişen keystone'lar, ağaçta kaç puan uzakta; "Yola ekle" ile yola girer ---- */
+  const KS_NOTE = 'Keystone\'lar çift kenarlıdır (bir şey verir, bir şeyi kapatır). Bu liste skill etiketlerine ve oyundaki metne göre elle yazılmış kurallarla hazırlanır; '
+    + 'DPS hesabı değildir ve Path of Building ile doğrulanmamıştır. Puan, ağaçtaki en kısa yoldur; yoldaki node\'lar skill\'ine uymayabilir ve yola eklenince planın en düşük puanlı node\'ları yerine gider.';
+  const KS_GROUPS = { fit: 'Skill\'lerine uyanlar', depends: 'Duruma bağlı', clash: 'Dikkat: skill\'lerinle çelişenler' };
+  function keystoneRow(k, node, data, cls, graph) {
+    const chosen = build.keys.includes(k.id);
+    const taken = build.steps.find(st => st.nodes.includes(k.id));
+    const cost = k.cost === null ? 'ulaşılamıyor' : taken ? `yolunda (${label(taken)})` : `${k.cost} ek pasif puan` + (k.level ? ` · Sv ${k.level}'de karşılanır` : '');
+    const add = el('button', { className: 'chip' + (chosen ? ' on' : ''), textContent: chosen ? 'Yoldan çıkar' : 'Yola ekle', disabled: k.cost === null,
+      title: chosen ? 'Bu keystone\'u yoldan çıkarır ve yolu yeniden çizer' : 'Keystone\'a giden yolu plana ekler ve yolu yeniden çizer (adım adlarını/notlarını yeniden oluşturur)',
+      onclick: () => { build.keys = chosen ? build.keys.filter(x => x !== k.id) : [...build.keys, k.id]; save(); drawPath(); } });
+    const show = el('button', { className: 'chip', textContent: 'Ağaçta göster', disabled: k.cost === null, title: 'Sınıf başlangıcından bu keystone\'a giden en kısa yolu pasif ağaç sayfasında açar',
+      onclick: () => {
+        const ok = id => { const n = data.nodes[id]; return !n.a && n.t !== 'keystone' && n.t !== 'mastery' && n.t !== 'classStart' && !n.parent; };
+        const path = Planner.shortestPath(graph, [cls.start], k.id, ok) || [];
+        Tree.pending = { cls: build.cls, asc: build.asc, nodes: path, skills: [] };
+        navigate('/agac');
+      } });
+    return el('div', { className: 'ksrow ks-' + k.verdict },
+      el('div', { className: 'kshead' }, el('b', { textContent: k.name }), el('span', { className: 'sub', textContent: cost }), el('span', { className: 'ksbtns' }, add, show)),
+      k.why ? el('div', { className: 'kswhy', textContent: k.why }) : null,
+      k.hint ? el('div', { className: 'sub', textContent: k.hint }) : null,
+      ...k.lines.map(line => turkish(el('div', { className: 'nodeline' }), line)));
+  }
+  async function paintKeystones(host) {
+    const note = el('p', { className: 'sub', textContent: KS_NOTE });
+    if (!build.cls) return put(host, el('h2', { className: 'sub', textContent: 'Keystone önerisi' }), el('p', { className: 'sub', textContent: 'Önce sınıfını seç.' }));
+    if (!build.skills.some(k => k.role !== 'utility')) return put(host, el('h2', { className: 'sub', textContent: 'Keystone önerisi' }), el('p', { className: 'sub', textContent: 'Önce en az bir hasar veren skill ekle: öneri skill\'lerine göre yapılır.' }));
+    let tree, list;
+    try { tree = await ensurePlan(); list = await skillList(build.skills); } catch { return put(host, el('p', { className: 'sub', textContent: 'Keystone önerisi için ağaç verisi yüklenemedi.' })); }
+    const { data, graph } = tree;
+    const cls = data.classes.find(c => c.name === build.cls);
+    if (!cls) return;
+    const have = [...new Set(build.steps.flatMap(st => st.nodes))].filter(id => data.nodes[id] && !data.nodes[id].a);
+    const advice = Keystones.advise({ data, graph, cls, profile: Planner.profile(list), list, have });
+    const groups = ['fit', 'depends', 'clash'].map(v => [v, advice.filter(a => a.verdict === v)]).filter(([, rows]) => rows.length);
+    const sections = groups.map(([v, rows]) => {
+      const draw = () => rows.map(k => keystoneRow(k, data.nodes[k.id], data, cls, graph));
+      if (v !== 'depends') return el('div', { className: 'ksgroup' }, el('h3', { className: 'sub', textContent: `${KS_GROUPS[v]} (${rows.length})` }), ...draw());
+      // "Duruma bağlı" uzun: açılınca çizilir (her satırın metni çevrilir).
+      const box = el('details', { className: 'ksgroup' }, el('summary', { textContent: `${KS_GROUPS[v]} (${rows.length})` }));
+      box.addEventListener('toggle', () => { if (box.open && box.children.length === 1) box.append(...draw()); });
+      return box;
+    });
+    put(host, el('h2', { className: 'sub', textContent: 'Keystone önerisi' }), note,
+      el('p', { className: 'sub', textContent: have.length ? 'Puan, çizilmiş yolunun üstüne eklenecek ek puandır.' : 'Puan, sınıf başlangıcından hesaplanır (Yol çiz\'den sonra yolunun üstüne eklenecek ek puana döner).' }),
+      ...(sections.length ? sections : [el('p', { className: 'sub', textContent: 'Keystone verisi bulunamadı.' })]));
   }
   function planControls() {
     const host = el('div', { className: 'planbox' });
@@ -212,11 +267,13 @@
         el('button', { textContent: '×', title: 'Dışlamayı kaldır', onclick: () => { build.excluded = build.excluded.filter(x => x !== id); save(); drawPath(); } })))) : null;
     const ranking = build.ranking?.length ? el('p', { className: 'sub', textContent: 'Ascendancy uyumu (skill\'lerinle eşleşen notable puanı): ' +
       build.ranking.map(r => `${r.name} ${r.total}`).join(' · ') + (build.ascAuto ? ' — en yükseği seçildi; üstten değiştirebilirsin.' : '') }) : null;
+    const ksHost = el('div', { className: 'keystones' });
+    paintKeystones(ksHost);
     put(host, el('h2', { className: 'sub', textContent: 'Skill\'lerin' }), skillHost, defense,
       el('div', { className: 'setup-bar' }, el('button', { className: 'chip primary', textContent: 'Yol çiz', onclick: drawPath,
         title: 'Seçtiğin skill\'lere göre her seviye adımı için pasif ağaçta alınacak node\'ları önerir' }),
         el('span', { className: 'sub', textContent: 'Tahmini öneridir: skill etiketleri ve node metinlerine göre puanlanır, DPS hesaplamaz.' })),
-      excluded, ranking, gearSettings());
+      excluded, ranking, ksHost, gearSettings());
     return host;
   }
 
@@ -250,7 +307,7 @@
     const data = plan?.data;
     if (!data) return el('p', { className: 'sub', textContent: `${s.nodes.length} node (ağaç verisi yükleniyor…)` });
     const cls = data.classes.find(c => c.name === build.cls), asc = cls?.asc.find(a => a.id === build.asc);
-    const notables = fresh.filter(id => data.nodes[id].t === 'notable');
+    const notables = fresh.filter(id => data.nodes[id].t === 'notable' || data.nodes[id].t === 'keystone');
     const small = fresh.length - notables.length;
     const row = id => {
       const lines = Planner.statsOf(data, cls, asc, id);
@@ -262,7 +319,7 @@
         why ? el('div', { className: 'nodewhy', textContent: '💡 ' + why }) : null);
     };
     return el('div', { className: 'treeblock' },
-      el('div', { className: 'sub', textContent: `Bu adıma kadar ${s.nodes.length} pasif puan harcanmış olur; bu adımda ${fresh.length} yeni (${notables.length} büyük node, ${small} yol/küçük node). Büyük node'lar:` }),
+      el('div', { className: 'sub', textContent: `Bu adıma kadar ${s.nodes.length} pasif puan harcanmış olur; bu adımda ${fresh.length} yeni (${notables.length} büyük node/keystone, ${small} yol/küçük node). Büyük node'lar:` }),
       notables.length ? el('ul', { className: 'newnodes' }, ...notables.map(row)) : null);
   }
   // Adım kartındaki eylem satırı: "Ağaçta göster" (yalnız yol çizilmişse) ve "Eşya öner" (her adımda).

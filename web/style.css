@@ -410,3 +410,16 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 
 /* /build: sayfanın üstündeki Temizle düğmesi */
 .build-tools{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+
+/* /build: keystone önerisi */
+.keystones{width:100%;margin-top:6px}
+.keystones h3{margin:12px 0 4px;font-size:14px}
+.keystones summary{cursor:pointer;color:var(--gold2);margin:12px 0 4px}
+.ksrow{margin:6px 0;padding:8px 10px;border:1px solid var(--line2);border-left:3px solid var(--line)}
+.ksrow.ks-fit{border-left-color:var(--gold)}
+.ksrow.ks-clash{border-left-color:#b5533c}
+.kshead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ksbtns{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.ksbtns .chip{padding:2px 9px;font-size:12px}
+.kswhy{margin:4px 0;font-size:13.5px}
+.ks-clash .kswhy{color:#e0a090}
