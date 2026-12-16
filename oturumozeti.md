@@ -1,9 +1,23 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 16 Aralık 2026)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 17 Aralık 2026)
 
 ## Nerede kaldık
-Proje **yayında**: VDS kurulumu yapıldı (kullanıcı onayladı). Kod GitHub'da güncel, yarım kalan commit'siz iş yok.
-Son iş (16 Aralık): /build'e "Yol çiz" (pasif ağaç yolu), Türkçe node metinleri + "neden" satırı, sadeleşen kartlar ve **eşya önerisi** (commit 93652c8). Hepsi CANLIDA, sunucu güncel, yarım iş yok.
-Yarın ilk iş: canlı /build'i dene (Shadow + 3 trap → Yol çiz → Eşya öner) ve yanlış görünenleri not et. Sonra sıradaki: silah slotu, mobil görünüm, açık noktalar (aşağıda).
+Proje **yayında**, sürüm **1.16**. Kod GitHub `main` = sunucu, yarım kalan commit'siz iş yok. **Yarın işyerinden devam edilecek.**
+
+İlk iş (kullanıcıda bekleyen kontrol): canlıda https://exilepedia.com/build → bir build yap → Yol çiz → Plan → bir adım → **DPS tahmini**; aynı build'i Path of Building 2'de kurup sayıyı karşılaştır. Evdeki test build'i: Witch (Lich), Fireball ana + Flame Wall yan, "Dayanıklı" öncelik, Sv 90 → Fireball 96.305, Flame Wall 4.692 (canlı ve yerel aynı).
+
+Sıradaki olası işler (hiçbirine onay verilmedi):
+- DPS eşya varsayımı **iyimser** (her eşyada istenen 4-6 modun hepsi, en üst kademenin ortası): daha gerçekçi bir varsayım (bir-iki kademe altı) önerildi.
+- Yol planlayıcı karşılanmayan şartları hâlâ kısmen puanlıyor: ör. "Hide of the Bear" (yalnız shapeshift'te) Witch yoluna giriyor. Silah, minion, Life maliyeti ve kritik şartları düzeltildi (1.15.1, 1.15.4).
+
+## 17 Aralık'ta yapılanlar (hepsi CANLIDA)
+- 1.15.1 silahı kullanılmayan pasifler alınmıyor; 1.15.2 ekipmana Tuzak (Trap) silahı; 1.15.3 ilk skill Ana, sonrakiler Yan; 1.15.4 dönüştürülen hasar (Concussive Trap), minion / Life maliyeti şartları, kritik vuramayan skill (Controlled Destruction).
+- **1.16 DPS tahmini:** Path of Building motoru ayrı süreçte (`tools/dps_engine.py` + `lupa`), PoB kodu `tools/build_pob.py` ile `data/pob/` altına iner (git'te yok). Ayrıntı CLAUDE.md "DPS estimate". On sınıfta da hesaplıyor; saldırı skill'leri silahsız 0 verir; tuzaklarda PoB vuruş başına hasar gösterir; minion sayıları incelenmedi.
+- Sunucuda yeni servis **`poegems-dps`** (tanımı `deploy/poegems-dps.service`): `/opt/poegems-dps/venv` (lupa 2.8), soket `/run/poegems-dps/dps.sock`, site servisine `/etc/systemd/system/poegems.service.d/dps.conf` ile verildi. Bellek ~450 MB (yerel denemede 850 MB'a kadar çıktı), hesap ~1,4 sn, 300 hesapta kendini yeniler. Geri alma: `systemctl disable --now poegems-dps` (site DPS düğmesiz çalışır). Günlük: `journalctl -u poegems-dps`.
+- `poegems-guncelle` yalnız site servisini yeniden başlatır: `dps_engine.py` ya da veri (`data/*.json`) değişince ayrıca `systemctl restart poegems-dps`. `update_data.py --deploy-only` bunu kendisi yapar.
+
+## İşyerinde yerel kurulum
+- `git pull`, sonra `Baslat.bat` (eksik `data/` dosyalarını üretir; `data/items.json` yoksa `python -I tools/build_items.py`). Test için SSH anahtarı ve çeviri için `deepseek.key` repoda yok.
+- Yerelde DPS istenirse: `python -I tools/build_pob.py`, `python -m pip install --target data/pob/lib lupa==2.8`, ayrı pencerede `python -I tools/dps_engine.py`. `build_pob.py`'yi motor kapalıyken çalıştır (Windows klasörü kilitler).
 
 ## Sunucu (15 Aralık akşamı salt-okunur kontrol edildi, hepsi sağlam)
 - Adres: https://poe.ozgurapp.com (HTTP 200). IP, kullanıcı ve anahtar yolu bilerek yazılmadı (depo herkese açık).
