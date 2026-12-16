@@ -29,7 +29,11 @@ Oynayacağın sınıfı kartlardan seç. **Ascendancy** için "Otomatik (skill'l
 
 ![Skill'ler ekranı: skill kutuları, rol menüsü ve support slotları](build-skill.webp)
 
-Gem Kurulumu'ndakiyle aynı düzenleyicidir ([Gem Kurulumu](/rehber/kurulum)): skill ekle, seviye ve slot ayarla, support tak, hedef seç, **⭐ En iyileri ekle** ile boş slotları doldur. Burada ek olarak her skill'in **rolü** vardır:
+Gem Kurulumu'ndakiyle aynı düzenleyicidir ([Gem Kurulumu](/rehber/kurulum)): skill ekle, seviye ve slot ayarla, support tak, hedef seç, **⭐ En iyileri ekle** ile boş slotları doldur. Skill ararken liste, seçtiğin sınıfın niteliğine (Str / Dex / Int) uyan ve niteliksiz skill'lerle sınırlıdır; **Tüm skilleri göster** kutusuyla hepsi açılır (uyumsuz olanın yanında "nitelik uyumsuz" yazar).
+
+> Sınır: PoE2'de skill gem'ler sınıfa bağlı değildir, her karakter her gem'i takabilir. Bu süzgeç yalnızca nitelik şartına göredir; sınıfların nitelikleri elle yazılmıştır, oyun verisinden doğrulanmadı.
+
+Burada ek olarak her skill'in **rolü** vardır:
 
 - **Ana skill**: pasif ağaç ve eşya önerisinde tam ağırlıkta sayılır.
 - **Yan skill**: yarım ağırlıkta sayılır.

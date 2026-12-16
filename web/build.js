@@ -8,6 +8,11 @@
   let build = null, classes = [], loaded = false;
   const editors = [];
 
+  // Sınıfların ana nitelikleri (elle yazılmış, veri kaynağımızdan doğrulanmadı); yalnızca skill seçicisini süzmek için.
+  const CLASS_ATTRS = { Warrior: ['Strength'], Monk: ['Dexterity', 'Intelligence'], Mercenary: ['Strength', 'Dexterity'], Ranger: ['Dexterity'], Huntress: ['Dexterity'],
+    Sorceress: ['Intelligence'], Witch: ['Intelligence'], Druid: ['Strength', 'Intelligence'], Duelist: ['Strength', 'Dexterity'], Shadow: ['Dexterity', 'Intelligence'] };
+  const classAttrs = () => CLASS_ATTRS[build.cls] || null;
+
   const CHECKPOINTS = [10, 20, 30, 50, 70, 90];          // "Yol çiz" bu seviyelerde adım keser
   const DEFENSE = [['Hasar ağırlıklı', 0.1], ['Dengeli', 0.35], ['Dayanıklı', 0.8]];
   let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
@@ -122,7 +127,7 @@
     } else if (subtab === 'skill') {
       const host = el('div', { className: 'build-skills' });
       // Bu düzenleyicideki her değişiklik adımı "elle düzenlendi" yapar: Yol çiz / Yola ekle bu adımın skill'lerine dokunmaz.
-      const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: () => { s.auto = false; edited.hidden = false; save(); }, say, charLevel: () => s.to });
+      const editor = SkillEditor.create(host, { skills: () => s.skills, onChange: () => { s.auto = false; edited.hidden = false; save(); }, say, charLevel: () => s.to, attrs: classAttrs });
       editors.push(editor);
       editor.draw();
       const previous = build.steps[i - 1];
@@ -722,7 +727,7 @@
 
   function renderSkills() {
     const host = el('div', { className: 'build-skills' });
-    const editor = SkillEditor.create(host, { skills: () => build.skills, onChange: () => { save(); drawStepper(); drawSummary(); drawNav(); }, say, roles: true });   // düzenleyici kendini çizer; gösterge/özet/İleri de tazelenir
+    const editor = SkillEditor.create(host, { skills: () => build.skills, onChange: () => { save(); drawStepper(); drawSummary(); drawNav(); }, say, roles: true, attrs: classAttrs });   // düzenleyici kendini çizer; gösterge/özet/İleri de tazelenir
     editors.push(editor);
     editor.draw();
     return el('div', {}, ...heading('Skill\'lerin', 'Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; rol (ana / yan / hasarsız) pasif ağaç ve eşya önerisinde skill\'in ağırlığını belirler.'), host);

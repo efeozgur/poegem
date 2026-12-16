@@ -138,11 +138,18 @@
       placeholder: slot < 0 ? 'Skill ara…' : 'Support ara…',
     });
     const list = el('div', { className: 'pickres' });
+    // Sınıfın nitelikleri (opts.attrs) verilmişse: niteliksiz gem'ler + baskın niteliği sınıfınkilerden biri olanlar. Kısıt değil, "Tümü" ile açılır.
+    const mine = slot < 0 ? opts.attrs?.() : null;
+    const dominant = g => { const top = Math.max(0, ...Object.values(g.req)); return top ? Object.keys(g.req).filter(k => g.req[k] === top) : []; };
+    const fits = g => { const d = dominant(g); return !mine || !d.length || d.some(k => mine.includes(k)); };
+    const total = mine ? index.filter(g => !g.support).length : 0, shown = mine ? index.filter(g => !g.support && fits(g)).length : 0;
+    let saved = false; try { saved = localStorage.getItem('poegems.allskills') === '1'; } catch { /* kayıt yok */ }
+    const all = el('input', { type: 'checkbox', checked: saved || !mine, onchange: () => { try { localStorage.setItem('poegems.allskills', all.checked ? '1' : '0'); } catch { /* kayıt yok */ } paint(); } });
     const paint = () => {
       ui.query = input.value;
       const q = foldTr(input.value.trim());
       let pool;
-      if (slot < 0) pool = index.filter(g => !g.support);
+      if (slot < 0) pool = index.filter(g => !g.support && (all.checked || fits(g)));
       else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: 'Yükleniyor…' })); return; }
       else {
         const taken = familiesOf(skills()[slot]);  // aynı kategoriden takılı olanın diğer sürümleri gösterilmez
@@ -153,6 +160,7 @@
         const warn = skillGem?.warn?.[g.id], hits = slot >= 0 ? hitsOf(skills()[slot], g.id) : [];
         const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
           hits.length ? el('span', { className: 'goalmark', textContent: '🎯', title: goalTitle(hits) }) : null,
+          mine && !fits(g) ? el('small', { textContent: '⚠ nitelik uyumsuz', title: "Baskın niteliği sınıfınkilerden değil (gem'ler sınıfa bağlı değildir, yine de takılabilir)." }) : null,
           warn ? el('small', { textContent: `⚠ ${warn} hasarı gerekir`, title: 'Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.' }) : null,
           g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null,
           fitChip(g.id, skillGem));
@@ -164,6 +172,8 @@
     paint();
     if (slot < 0 || skillGem) queueMicrotask(() => input.focus());
     return el('div', { className: 'pick' }, input,
+      mine ? el('label', { className: 'sub allskills', title: "Skill gem'ler sınıfa bağlı değildir; bu yalnızca nitelik şartına göre bir süzgeçtir." }, all,
+        ` Tüm skilleri göster (${total}); kapalıyken sınıfın niteliğine (${mine.map(k => ({ Strength: 'Str', Dexterity: 'Dex', Intelligence: 'Int' }[k])).join('+')}) uyan ${shown} skill`) : null,
       slot < 0 ? el('p', { className: 'sub', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null,
       slot >= 0 && skillGem?.fit && Object.keys(skillGem.fit).length ? el('p', { className: 'sub', textContent: FIT_NOTE }) : null, list);
   }

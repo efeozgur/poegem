@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.13.2",
+    "date": "16 Aralık 2026",
+    "title": "Sınıfa göre skill listesi",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Build Planı'nda skill seçici artık seçtiğin sınıfın niteliğine (Str / Dex / Int) uyan ve niteliksiz skill'leri gösterir; **Tüm skilleri göster** ile hepsi açılır. Skill gem'ler sınıfa bağlı olmadığı için bu yalnızca nitelik şartına göre bir süzgeçtir."}
+    ]
+  },
+  {
     "version": "1.13.1",
     "date": "16 Aralık 2026",
     "title": "Rehber düzeni",
