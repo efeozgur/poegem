@@ -401,11 +401,13 @@
   }
 
   $('build-reset').onclick = () => {
-    if (!confirm('Tüm build silinsin mi?')) return;
+    if (!confirm('Build tamamen temizlensin mi? Sınıf, ascendancy, skill\'ler, adımlar, pasif ağaç yolu ve eşya önerileri silinir. Geri alınamaz.')) return;
     build = fresh();
+    gear.clear();          // açık eşya önerileri de gitsin (eşya ayarları: zırh türü, silah, lig korunur)
     save();
     say('');
     draw();
+    window.scrollTo(0, 0);
   };
 
   /* app.js "/build" rotasında çağırır. */

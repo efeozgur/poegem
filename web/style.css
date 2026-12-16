@@ -407,3 +407,6 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
   nav a{font-size:11px;padding:6px 3px;letter-spacing:0}
   nav a.brand{font-size:12px}
 }
+
+/* /build: sayfanın üstündeki Temizle düğmesi */
+.build-tools{display:flex;justify-content:flex-end;margin:-4px 0 10px}
