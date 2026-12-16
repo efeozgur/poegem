@@ -80,6 +80,9 @@ def collect():
             for mod in slot['mods']:
                 for tier in mod['tiers']:
                     texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', tier['text']))[0]] = None
+        for unique in items.get('uniques', []):   # unique mücevher açıklamaları (aralıklar tek sayıya iner, web aynı yolu kullanır)
+            for line in unique['lines']:
+                texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', line))[0]] = None
     return list(tags), list(texts)
 
 

@@ -525,3 +525,7 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .treelang:empty{display:none}
 .treelang{margin:6px 0 2px}
 .treelang .langsw{margin-top:0;justify-content:flex-end}
+
+/* /build > Mücevher */
+.unique-jewel.fit{border-color:var(--gold)}
+.unique-jewel .nodeline{margin:2px 0}

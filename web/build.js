@@ -80,7 +80,7 @@
 
   /* ---- Plan ekranı: zaman çizelgesi (adım seçici) + seçili adımın tek kartı, alt sekmelerle ---- */
   let stepIdx = 0, subtab = 'agac';
-  const SUBTABS = [['agac', 'Pasif ağaç'], ['esya', 'Eşyalar'], ['skill', 'Skill\'ler'], ['not', 'Notlar']];
+  const SUBTABS = [['agac', 'Pasif ağaç'], ['esya', 'Eşyalar'], ['mucevher', 'Mücevher'], ['skill', 'Skill\'ler'], ['not', 'Notlar']];
 
   function stepView(s, i) {
     const num = (value, min, onchange) => {
@@ -110,6 +110,13 @@
         el('div', { className: 'stepactions' }, el('button', { className: 'chip primary', textContent: 'Eşya öner', onclick: () => suggestItems(s),
           title: `Sv ${s.from}-${s.to} için eşya önerisi` }), el('button', { className: 'chip', textContent: 'Ekipman ayarları', onclick: () => goTo('ekipman') })),
         gearBlock(s));
+    } else if (subtab === 'mucevher') {
+      const n = socketsIn(s), total = SOCKETS_TOTAL();
+      body = el('div', {}, el('p', { className: 'sub', textContent: 'Pasif ağaçtaki mücevher soketlerine takılır; normal (Ruby, Emerald, Sapphire, Diamond, Time-Lost) ya da unique olabilir. '
+        + (n === null ? 'Yol çizilince yolundaki soket sayısı görünür.' : `Bu adıma kadar yolunda ${n} mücevher soketi var (ağaçta toplam ${total}).`) }),
+        el('div', { className: 'stepactions' }, el('button', { className: 'chip primary', textContent: 'Mücevher öner', onclick: () => suggestJewels(s),
+          title: 'Skill\'lerine göre mücevher modlarını ve unique mücevherleri gösterir' })),
+        jewelBlock(s));
     } else if (subtab === 'skill') {
       const host = el('div', { className: 'build-skills' });
       // Bu düzenleyicideki her değişiklik adımı "elle düzenlendi" yapar: Yol çiz / Yola ekle bu adımın skill'lerine dokunmaz.
@@ -425,7 +432,7 @@
     } catch { state.msg = 'Eşya verisi yüklenemedi.'; }
     paintGear(s);
   }
-  const rerunOpen = () => build.steps.forEach(s => { if (gear.get(s)?.open && gear.get(s).result) suggestItems(s); });
+  const rerunOpen = () => { build.steps.forEach(s => { if (gear.get(s)?.open && gear.get(s).result) suggestItems(s); }); rerunJewels(); };
 
   function modRow(m) {
     const span = turkish(el('span', { className: 'nodeline' }), m.text.replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)/g, (_, a, b) => Math.round((+a + +b) / 2)));
@@ -464,6 +471,86 @@
     fillGear(s, state, state.host);
     return state.host;
   }
+
+  /* ---- Mücevher (pasif ağaç soketleri): normal mücevher modları (items.js, nadirde 2 ön ek + 2 son ek) + unique listesi ----
+     Normal mücevher önerisi eşya önerisiyle aynı yöntemdir (metin kurallarıyla puanlama, DPS değil). Unique'lerde yalnızca ölçülebilen bir durumda
+     "uygun" denir (şu an: Prism of Belief, ana skill'in adıyla varyant); gerisi "duruma bağlı", gücü hesaplanmadı. */
+  const jewels = new Map();            // adım -> { open, msg, result, uniques, host }
+  const socketsIn = s => plan?.data ? s.nodes.filter(id => plan.data.nodes[id]?.t === 'jewel').length : null;
+  const SOCKETS_TOTAL = () => plan?.data ? Object.values(plan.data.nodes).filter(n => n.t === 'jewel').length : 0;
+
+  function adviseUniques(uniques, list) {
+    const main = list.find(k => k.role === 'main') || list.find(k => k.role !== 'utility');
+    const out = uniques.map(u => (u.skillVariant && main?.name)
+      ? { ...u, verdict: 'fit', why: `Ana skill'in ${main.name}: bu unique "+1 ile +3 arası ${main.name} skill seviyesi" varyantıyla gelir.` } : { ...u, verdict: 'depends', why: '' });
+    return out.sort((a, b) => (a.verdict === 'fit' ? 0 : 1) - (b.verdict === 'fit' ? 0 : 1) || a.name.localeCompare(b.name) || a.base.localeCompare(b.base));
+  }
+  async function suggestJewels(s) {
+    const skills = s.skills.length ? s.skills : build.skills;
+    const state = jewels.get(s) || {};
+    jewels.set(s, state);
+    state.open = true;
+    state.result = null;
+    if (!skills.some(k => k.role !== 'utility')) { state.msg = 'Önce en az bir hasar veren skill ekle (bu adıma ya da Skill\'ler ekranına).'; return paintJewels(s); }
+    state.msg = 'Hesaplanıyor…';
+    paintJewels(s);
+    try {
+      if (!itemData) itemData = await (await fetch('/api/items')).json();
+      const list = await skillList(skills);
+      state.result = Items.recommend({ items: itemData, profile: Planner.profile(list), defense: build.defense, level: 100, kind: 'int', slots: slotsOf('jewel') });
+      state.uniques = adviseUniques(itemData.uniques || [], list);
+      state.msg = '';
+    } catch { state.msg = 'Mücevher verisi yüklenemedi.'; }
+    paintJewels(s);
+  }
+  const jewelModRow = m => el('li', {}, turkish(el('span', { className: 'nodeline' }, ''), m.text.replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)/g, (_, a, b) => Math.round((+a + +b) / 2))),
+    el('span', { className: 'sub', textContent: `  [${rangesOf(m.text) || '-'}]`, title: m.text }));
+  function jewelCard(rec) {
+    const rows = [...rec.prefixes, ...rec.suffixes];
+    return el('div', { className: 'itemcard' },
+      el('div', {}, el('b', { textContent: rec.name }), ' ',
+        rows.length ? el('a', { className: 'chip', textContent: 'Ticarette ara', target: '_blank', rel: 'noopener', href: Items.tradeUrl(rec, prefs.league, 2),
+          title: `pathofexile.com ticaret sayfasını yeni sekmede açar: bu modlardan en az 2 tanesi olan ${rec.type}` }) : null),
+      rows.length ? el('ul', { className: 'newnodes' },
+        el('li', { className: 'sub', textContent: 'Ön ek (prefix)' }), ...rec.prefixes.map(m => jewelModRow(m)),
+        el('li', { className: 'sub', textContent: 'Son ek (suffix)' }), ...rec.suffixes.map(m => jewelModRow(m))) : el('p', { className: 'sub', textContent: 'Bu mücevher için uygun mod bulunamadı.' }));
+  }
+  function uniqueCard(u) {
+    return el('div', { className: 'itemcard unique-jewel' + (u.verdict === 'fit' ? ' fit' : '') },
+      el('div', {}, el('b', { textContent: u.name }), el('span', { className: 'sub', textContent: ` · ${u.base}` }), ' ',
+        u.verdict === 'fit' ? el('span', { className: 'fitchip rec', textContent: 'Uygun' }) : null, ' ',
+        el('a', { className: 'chip', textContent: 'Ticarette ara', target: '_blank', rel: 'noopener', href: Items.uniqueUrl(u.name, u.base, prefs.league),
+          title: 'pathofexile.com ticaret sayfasını yeni sekmede açar: bu unique mücevher' })),
+      u.why ? el('div', { className: 'kswhy', textContent: u.why }) : null,
+      ...u.lines.map(line => turkish(el('div', { className: 'nodeline' }), line.replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)/g, (_, a, b) => Math.round((+a + +b) / 2)))),
+      u.variants.length ? el('div', { className: 'sub', textContent: 'Seçenekler: ' + u.variants.join(' · ') }) : null,
+      el('div', { className: 'sub', textContent: [u.limit ? `Sınır: ${u.limit}` : '', u.radius ? `Yarıçap: ${u.radius}` : '', u.corrupted ? 'Bozulmuş (corrupted)' : ''].filter(Boolean).join(' · ') }),
+      u.source ? el('div', { className: 'sub', textContent: u.source }) : null);
+  }
+  function fillJewels(s, state, host) {
+    host.hidden = !state.open;
+    if (!state.open) return;
+    const normal = (state.result || []).filter(r => !r.slot.startsWith('j_tl_')), lost = (state.result || []).filter(r => r.slot.startsWith('j_tl_'));
+    const group = (title, hint, list) => list.length ? [el('h3', { className: 'sub', textContent: title }), el('p', { className: 'sub', textContent: hint }), el('div', { className: 'itemgrid' }, ...list)] : [];
+    put(host,
+      el('div', { className: 'gearhead' }, el('b', { textContent: 'Mücevher önerisi' }),
+        el('button', { className: 'mini', textContent: '✕', title: 'Kapat', onclick: () => { state.open = false; host.hidden = true; } })),
+      el('p', { className: 'sub', textContent: 'Nadir bir mücevherde en çok 4 mod çıkar (2 ön ek + 2 son ek), bu yüzden her türde en iyi 2 + 2 mod gösterilir. Tahmini öneridir: modlar metinlerine göre puanlanır, '
+        + 'DPS hesaplamaz. Mücevherlerin gereken seviyesi olmadığından Ticaret bağlantısında seviye aralığı yoktur.' }),
+      state.msg ? el('p', { className: 'sub', textContent: state.msg }) : null,
+      ...group('Normal mücevherler', 'Ruby = Güç, Emerald = Çeviklik, Sapphire = Zeka, Diamond = her türden mod çıkabilir.', normal.map(jewelCard)),
+      ...group('Time-Lost mücevherler (yarıçaplı)', 'Soketin yarıçapındaki küçük ya da büyük (notable) node\'lara ek bonus verir; yarıçap büyütme ve node etkisi modları da çıkar.', lost.map(jewelCard)),
+      ...group('Unique mücevherler', 'Unique\'lerin gücü hesaplanmadı; "Uygun" yalnızca skill\'inle doğrudan eşleşen durumda çıkar, gerisi duruma bağlıdır.', (state.uniques || []).map(uniqueCard)));
+  }
+  function paintJewels(s) { const state = jewels.get(s); if (state?.host) fillJewels(s, state, state.host); }
+  function jewelBlock(s) {
+    const state = jewels.get(s) || {};
+    jewels.set(s, state);
+    state.host = el('div', { className: 'gearbox' });
+    fillJewels(s, state, state.host);
+    return state.host;
+  }
+  const rerunJewels = () => build.steps.forEach(s => { if (jewels.get(s)?.open && jewels.get(s).result) suggestJewels(s); });
 
   // Ortak eşya ayarları (Ekipman ekranı): zırh türü, silah, yan el, lig; etiketli alanlar.
   function gearSettings() {
@@ -624,6 +711,7 @@
   $('build-reset').onclick = () => {
     if (!confirm('Build tamamen temizlensin mi? Sınıf, ascendancy, skill\'ler, adımlar, pasif ağaç yolu ve eşya önerileri silinir. Geri alınamaz.')) return;
     build = fresh();
+    jewels.clear();
     gear.clear();          // açık eşya önerileri de gitsin (eşya ayarları: zırh türü, silah, lig korunur)
     stepIdx = 0;
     subtab = 'agac';

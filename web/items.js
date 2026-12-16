@@ -20,6 +20,10 @@
   function modScore(text, P, def) {
     const t = mid(text);
     let m;
+    // Skill profilinde karşılığı olmayan skill sınıfları (warcry, lanet, mark, banner, herald): bu satırlar skill'e uymaz, puan almasın.
+    if (/\b(warcr(?:y|ies)|curses?|marks?|banners?|heralds?)\b/i.test(t)) return [0, ''];
+    // Time-Lost mücevher: yarıçaptaki Small/Notable node'ların etkisini artırır (kaç node'a değdiği bilinmediği için ılımlı puan).
+    if ((m = t.match(/^(\d+)% increased Effect of (Small|Notable) Passive Skills in Radius/i))) return [m[1] / 10 * 0.8, 'yarıçap etkisi'];
     if ((m = t.match(/^\+?(\d+) to maximum (life|energy shield|mana)$/i))) {
       const w = m[2].toLowerCase() === 'life' ? 0.9 : 0.5;
       return [m[1] / FLAT[m[2].toLowerCase()] * w * Math.max(def, 0.2), 'savunma'];
@@ -50,17 +54,17 @@
         const tiers = group.tiers.filter(t => t.lvl <= level && (!info.armour || t.on.includes(kind)));
         if (!tiers.length) continue;
         const best = tiers[tiers.length - 1];
-        const [score, rule] = modScore(best.text, P, def);
-        if (score <= 0.05) continue;
+        const [score, rule] = modScore(best.st || best.text, P, def);   // st: Time-Lost'ta 'Small/Notable ... also grant' önekinin yalın hali
+        if (score <= (info.group === 'jewel' ? 0.3 : 0.05)) continue;   // mücevherde havuz geniş: ilgisiz (çok düşük puanlı) mod önermektense az öner
         picked[group.k].push({ group: group.g, text: best.text, lvl: best.lvl, score: +score.toFixed(2), rule, trade: best.trade,
           tierMin: rangeCount(best.text) === 1 ? Math.floor(low(best.text) * 0.7) : null });
       }
       // Aynı cümleyi veren iki grup (ör. yerel ve genel enerji kalkanı) tek satır olsun: en yüksek puanlı kalır.
       const top = list => {
         const seen = new Set();
-        return list.sort((a, b) => b.score - a.score).filter(m => { const k = m.text.replace(/[\d().\-+%\s]/g, ''); return !seen.has(k) && seen.add(k); }).slice(0, 3);
+        return list.sort((a, b) => b.score - a.score).filter(m => { const k = m.text.replace(/[\d().\-+%\s]/g, ''); return !seen.has(k) && seen.add(k); }).slice(0, info.cap || 3);   // cap: nadir mücevherde 2 ön ek + 2 son ek
       };
-      out.push({ slot, name: info.name, cat: info.cat, group: info.group, prefixes: top(picked.p), suffixes: top(picked.s) });
+      out.push({ slot, name: info.name, cat: info.cat, group: info.group, type: info.type, prefixes: top(picked.p), suffixes: top(picked.s) });
     }
     return out;
   }
@@ -92,12 +96,20 @@
     const query = { status: { option: 'online' }, stats: [{ type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters }] };
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
-    if (range && range.to >= range.from) group.req_filters = { filters: { lvl: { min: Math.max(1, range.from), max: range.to } } };
+    if (rec.type) query.type = rec.type;   // mücevher: taban adı (Ruby, Time-Lost Diamond…)
+    // mücevherlerde gereken seviye filtresi yok
+    if (range && range.to >= range.from && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { min: Math.max(1, range.from), max: range.to } } };
     if (Object.keys(group).length) query.filters = group;
     const q = JSON.stringify({ query, sort: { price: 'asc' } });
     return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || 'Standard')}?q=${encodeURIComponent(q)}`;
   }
 
-  globalThis.Items = { recommend, tradeUrl, modScore, weaponFor, offhandFor };
+  /* Unique mücevher için ticaret adresi: ad + taban. */
+  function uniqueUrl(name, base, league) {
+    const q = JSON.stringify({ query: { status: { option: 'online' }, name, type: base }, sort: { price: 'asc' } });
+    return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || 'Standard')}?q=${encodeURIComponent(q)}`;
+  }
+
+  globalThis.Items = { recommend, tradeUrl, uniqueUrl, modScore, weaponFor, offhandFor };
   if (typeof module !== 'undefined') module.exports = globalThis.Items;
 })();

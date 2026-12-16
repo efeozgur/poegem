@@ -60,6 +60,42 @@ for _id, (_name, _tags, _cat) in OFFHANDS.items():
     SLOTS[_id] = (_name, _tags, False, _cat, 'offhand')
 ARMOUR_KINDS = ['str', 'dex', 'int']   # saf zırh türleri: Zırh / Evasion / Enerji kalkanı
 
+# Mücevherler (pasif ağaç soketleri): modlar Data/ModJewel.lua'da, kademe yok (hepsi seviye 1), nadir mücevherde en çok 4 mod (2 ön ek + 2 son ek;
+# PoB Item.lua affixLimit). Taban etiketleri Data/Bases/jewel.lua'dan; "type" ticaret sitesinde taban adıyla aranır.
+JEWELS = {
+    'j_ruby': ('Ruby (Güç)', 'Ruby', ['jewel', 'strjewel']),
+    'j_emerald': ('Emerald (Çeviklik)', 'Emerald', ['jewel', 'dexjewel']),
+    'j_sapphire': ('Sapphire (Zeka)', 'Sapphire', ['jewel', 'intjewel']),
+    'j_diamond': ('Diamond (her tür)', 'Diamond', ['jewel', 'strjewel', 'dexjewel', 'intjewel']),
+    'j_tl_ruby': ('Time-Lost Ruby (Güç)', 'Time-Lost Ruby', ['jewel', 'radius_jewel', 'str_radius_jewel']),
+    'j_tl_emerald': ('Time-Lost Emerald (Çeviklik)', 'Time-Lost Emerald', ['jewel', 'radius_jewel', 'dex_radius_jewel']),
+    'j_tl_sapphire': ('Time-Lost Sapphire (Zeka)', 'Time-Lost Sapphire', ['jewel', 'radius_jewel', 'int_radius_jewel']),
+    'j_tl_diamond': ('Time-Lost Diamond (her tür)', 'Time-Lost Diamond', ['jewel', 'radius_jewel', 'str_radius_jewel', 'dex_radius_jewel', 'int_radius_jewel']),
+}
+for _id, (_name, _type, _tags) in JEWELS.items():
+    SLOTS[_id] = (_name, _tags, False, 'jewel', 'jewel')
+JEWEL_AFFIX_CAP = 2    # nadir mücevherde ön ek ve son ek başına
+NODE_TYPE = {1: 'Small', 2: 'Notable'}   # Time-Lost: "Small/Notable Passive Skills in Radius also grant ..."
+
+# Açıklaması yalnız varyant satırlarında olan unique'lerin ortak cümlesi (seçenekler 'variants' alanında).
+UNIQUE_LINES = {
+    'Split Personality': ["Can Allocate Passive Skills from another class's starting point"],
+    'Voices': ['Allocates Sinister Jewel sockets'],
+}
+
+# PoB'un kod ile ürettiği unique mücevherler (Data/Uniques/Special/Generated.lua): metinler oradaki üretici kodun özetidir.
+GENERATED_UNIQUES = [
+    {'name': 'Prism of Belief', 'base': 'Diamond', 'source': 'Drops from Arbiter of Ash in The Burning Monolith', 'limit': '1', 'radius': '',
+     'lines': ['+(1-3) to Level of all (chosen) Skills'], 'variants': [], 'corrupted': True, 'generated': True, 'skillVariant': True},
+    {'name': 'Megalomaniac', 'base': 'Diamond', 'source': 'Drops from Kosis, The Revelation', 'limit': '1', 'radius': '',
+     'lines': ['Allocates three chosen Notable Passive Skills'], 'variants': [], 'corrupted': True, 'generated': True},
+    {'name': 'From Nothing', 'base': 'Diamond', 'source': 'Drops from The King in the Mists in Crux of Nothingness', 'limit': '1', 'radius': 'Small',
+     'lines': ['Passives in radius of a chosen Keystone can be Allocated without being connected to your tree'], 'variants': [], 'corrupted': True, 'generated': True},
+    {'name': 'Against the Darkness', 'base': 'Time-Lost Diamond', 'source': 'Drops from Zarokh, the Temporal', 'limit': '1', 'radius': 'Small',
+     'lines': ['Small Passive Skills in Radius also grant a chosen modifier', 'Notable Passive Skills in Radius also grant a second chosen modifier'],
+     'variants': [], 'corrupted': False, 'generated': True},
+]
+
 
 def spawns(mod, tags):
     for key, weight in zip(mod['weightKey'].values(), mod['weightVal'].values()):
@@ -75,21 +111,69 @@ def tag_sets(slot):
     return {k: set(tags) | {'armour', f'{k}_armour', 'default'} for k in ARMOUR_KINDS}
 
 
+def unique_jewels(text):
+    """Data/Uniques/jewel.lua: [[ ad / taban / üst bilgi satırları / mod satırları ]] blokları. Varyantlı satırlarda yalnız güncel varyantlar
+    (adı "Pre ..." olmayanlar) alınır; tek varyanta bağlı satırlar atılır, seçenekler 'variants' adlarında görünür."""
+    out = []
+    for block in re.findall(r'\[\[\n(.*?)\n\]\]', text, re.S):
+        lines = block.split('\n')
+        name, base = lines[0].strip(), lines[1].strip()
+        meta = {'source': '', 'limit': '', 'radius': ''}
+        variants, body, corrupted = [], [], False
+        for line in lines[2:]:
+            m = re.match(r'^(Source|Limited to|Radius|Variant|Version|League|Selected Variant|Has Alt Variant\w*|Selected Alt Variant\w*|Historic|Corrupted|Requires\b.*)\s*:?\s*(.*)$', line)
+            if m and not line.startswith('{'):
+                key, value = m.group(1), m.group(2)
+                if key == 'Source':
+                    meta['source'] = re.sub(r'(?:unique|normal)\{([^}]*)\}', r'\1', value)
+                elif key == 'Limited to':
+                    meta['limit'] = value
+                elif key == 'Radius':
+                    meta['radius'] = value
+                elif key == 'Variant':
+                    variants.append(value)
+                elif key == 'Corrupted':
+                    corrupted = True
+                continue
+            body.append(line)
+        current = {i + 1 for i, v in enumerate(variants) if not v.startswith('Pre ')}
+        choice = [v for v in variants if not v.startswith('Pre ') and v != 'Current']
+        texts = []
+        for line in body:
+            idx = re.match(r'^\{variant:([\d,]+)\}', line)
+            if idx:
+                nums = {int(n) for n in idx.group(1).split(',')}
+                if not nums & current or (len(choice) >= 2 and len(nums) == 1):
+                    continue
+            clean = re.sub(r'^(\{[^}]*\})+', '', line).strip()
+            if clean and clean not in texts:
+                texts.append(clean)
+        out.append({'name': name, 'base': base, 'source': meta['source'], 'limit': meta['limit'], 'radius': meta['radius'], 'lines': texts or UNIQUE_LINES.get(name, []),
+                    'variants': choice if len(choice) >= 2 else [], 'corrupted': corrupted, 'generated': False})
+    return out
+
+
 def main():
     mods = load_return(pob('Data/ModItem.lua'))
+    jewel_mods = load_return(pob('Data/ModJewel.lua'))
     stats = pob('Data/TradeSiteStats.lua')
     known = set(re.findall(r'\["id"\] = "(explicit\.stat_\d+)"', stats))
     out = {'slots': {}}
     for slot, (name, _tags, _armour, cat, group) in SLOTS.items():
         groups = {}
-        for mid, m in mods.items():
+        for mid, m in (jewel_mods if group == 'jewel' else mods).items():
             kinds = [k for k, tags in tag_sets(slot).items() if spawns(m, tags)]
             if not kinds:
                 continue
             g = groups.setdefault(m['group'], {'g': m['group'], 'k': m['type'][0].lower(), 'tiers': {}, 'tags': sorted(m.get('modTags', {}).values())})
             hashes = [f'explicit.stat_{h}' for h in m.get('tradeHashes', {})]
             hashes = [h for h in hashes if h in known]
-            g['tiers'][mid] = {'lvl': m['level'], 'text': m[1], 'name': m.get('affix', ''), 'trade': hashes, 'on': kinds if slot_is_armour(slot) else []}
+            tier = {'lvl': m['level'], 'text': m[1], 'name': m.get('affix', ''), 'trade': hashes, 'on': kinds if slot_is_armour(slot) else []}
+            if group == 'jewel' and m.get('nodeType') in NODE_TYPE:
+                # Time-Lost: "Small/Notable Passive Skills in Radius also grant ..."; puanlama için yalın metin 'st' alanında kalır
+                tier['st'] = m[1]
+                tier['text'] = f'{NODE_TYPE[m["nodeType"]]} Passive Skills in Radius also grant {m[1]}'
+            g['tiers'][mid] = tier
         mods_out = []
         for g in groups.values():
             tiers = sorted(g['tiers'].values(), key=lambda t: t['lvl'])
@@ -97,7 +181,11 @@ def main():
             # kademe metinleri farklı satır sayısındaysa (ör. "Adds # to #") yine de olduğu gibi tut
             mods_out.append(g)
         out['slots'][slot] = {'name': name, 'cat': cat, 'group': group, 'armour': slot_is_armour(slot), 'mods': sorted(mods_out, key=lambda g: g['g'])}
+        if group == 'jewel':
+            out['slots'][slot].update({'type': JEWELS[slot][1], 'cap': JEWEL_AFFIX_CAP})
         print(f'{slot}: {len(mods_out)} mod grubu, {sum(len(g["tiers"]) for g in mods_out)} kademe')
+    out['uniques'] = unique_jewels(pob('Data/Uniques/jewel.lua')) + GENERATED_UNIQUES
+    print(f'unique mücevher: {len(out["uniques"])}  ({", ".join(u["name"] for u in out["uniques"])})')
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('yazıldı:', OUT, OUT.stat().st_size // 1024, 'KB')
 
