@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.15.2",
+    "date": "16 Aralık 2026",
+    "title": "Ekipmanda tuzak silahı",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Ekipman ekranındaki silah listesine **Tuzak (Trap)** eklendi. Ana skill'in bir tuzaksa eşya önerisi otomatik olarak bunu seçer (Trap seviyesi, Trap limiti gibi modlar yalnız bu silahta çıkar)."}
+    ]
+  },
+  {
     "version": "1.15.1",
     "date": "16 Aralık 2026",
     "title": "Pasif yolda silah düzeltmesi",

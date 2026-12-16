@@ -48,6 +48,7 @@ WEAPONS = {
     'w_claw': ('Pençe', ['claw', ONE, 'weapon'], 'weapon.claw'),
     'w_flail': ('Zincirli gürz (flail)', ['flail', ONE, 'weapon'], 'weapon.flail'),
     'w_talisman': ('Tılsım (talisman)', ['talisman', TWO, 'weapon'], 'weapon.talisman'),
+    'w_trap': ('Tuzak (Trap)', ['trap', TWO, 'weapon'], 'weapon.trap'),
 }
 OFFHANDS = {
     'o_focus': ('Odak (focus)', ['focus'], 'armour.focus'),

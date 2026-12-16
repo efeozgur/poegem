@@ -421,7 +421,9 @@
   // Aranacak silah ve yan el: menüde seçilmediyse ana skill'in gem'inden (büyüler için asa + odak).
   function weaponsFor(skills) {
     const main = skills.find(k => k.role === 'main') || skills.find(k => k.role !== 'utility');
-    const auto = Items.weaponFor(build.weapon || byId.get(main?.gem)?.weapon);
+    // Tuzak skill'i silah istemez; yine de tuzağa özel modlar (Trap seviyesi, Trap limiti) Trap silahında çıkar.
+    const gem = byId.get(main?.gem), trap = !gem?.weapon && gem?.tags?.includes('Trap') && ['', 'dagger'].includes(build.weapon);
+    const auto = trap ? 'w_trap' : Items.weaponFor(build.weapon || gem?.weapon);
     const weapon = prefs.weapon !== 'auto' && itemData?.slots[prefs.weapon]?.group === 'weapon' ? prefs.weapon : auto;
     let offhand = prefs.offhand === 'auto' ? Items.offhandFor(weapon) : prefs.offhand === 'none' ? null : prefs.offhand;
     if (offhand && itemData?.slots[offhand]?.group !== 'offhand') offhand = null;

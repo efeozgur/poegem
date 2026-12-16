@@ -78,8 +78,8 @@ Her satırda **ek pasif puan maliyeti** ("33 ek pasif puan · Sv 30'da karşıla
 Eşya önerisinin hangi koşullarda aranacağını burada seçersin:
 
 - **Zırh türü**: Enerji kalkanı (Int), Evasion (Dex) ya da Zırh (Str). Bazı modlar yalnız belli zırh türüne çıkar.
-- **Silah**: varsayılan "Ana skill'e göre": skill'in gem'indeki silah kısıtından seçilir (büyülerde asa). İstersen 17 silah türünden birini seçersin.
-- **Yan el**: silaha göre otomatik (yay: ok kılıfı, asa ve sceptre: odak, tek elli silahlar: kalkan, çift elli: yok); ya da elle seçersin.
+- **Silah**: varsayılan "Ana skill'e göre": skill'in gem'indeki silah kısıtından seçilir (büyülerde asa). Ana skill bir tuzaksa (ve karakterde silah seçmediysen ya da Dagger & Trap seçtiysen) **Tuzak (Trap)** silahı aranır. İstersen 18 silah türünden birini seçersin.
+- **Yan el**: silaha göre otomatik (yay: ok kılıfı, asa ve sceptre: odak, tek elli silahlar: kalkan, çift elli silahlar ve tuzak: yok); ya da elle seçersin.
 - **Lig**: Ticaret sitesindeki lig adı (örn. `Conquerors of Wraeclast`). Yeni sezonda burayı güncellemen gerekir.
 
 Bu ekran isteğe bağlıdır; ayarlar tarayıcında saklanır.
