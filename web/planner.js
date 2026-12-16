@@ -301,8 +301,31 @@
     return { order: next, ok: next.includes(key), at: m + path.length, cost: path.length };
   }
 
+  /* Mücevher soketini yola ekler: soketin yolu, sıradaki node'lardan ona en erken bağlanan node'un hemen arkasına girer. Böylece her önek bağlantılı
+     kalır ve soket yola en yakın olduğu yerde (genellikle 1-5 ek puana) alınır. Ek puan bütçeden düşer (sıranın sonundaki node'lar gider). */
+  function insertSocket(order, id, ctx) {
+    const { graph, start, allowed, budget } = ctx;
+    if (order.includes(id)) return { order, ok: true, at: order.indexOf(id) + 1, cost: 0 };
+    // Önce tüm sırayı kaynak alıp en kısa yolu dener; bağlantı sıranın sonlarında kalır ve yol bütçeye sığmazsa sırayı kısaltıp (daha erken bir noktadan, daha uzun ama
+    // sığan bir yolla) yeniden dener.
+    for (let m = order.length; m >= 0; m = m > 12 ? m - 4 : m - 1) {
+      const path = shortestPath(graph, [start, ...order.slice(0, m)], id, allowed);
+      if (!path || !path.length) continue;
+      let pos = Infinity;                                      // yolun ilk node'una komşu kaynaklardan en erkeni
+      for (const n of graph.get(path[0]) || []) {
+        const at = n === start ? 0 : order.slice(0, m).includes(n) ? order.indexOf(n) + 1 : Infinity;
+        if (at < pos) pos = at;
+      }
+      if (pos === Infinity || pos + path.length > budget) continue;
+      const onPath = new Set(path);
+      const next = [...order.slice(0, pos), ...path, ...order.slice(pos).filter(x => !onPath.has(x))].slice(0, budget);
+      return { order: next, ok: next.includes(id), at: pos + path.length, cost: path.length };
+    }
+    return { order, ok: false };
+  }
+
   /* Ana giriş. opts: { data, graph, cls (sınıf nesnesi), asc (ascendancy nesnesi ya da null), profile, defense (0..1),
-       budget (ana ağaç puanı), ascBudget, exclude: Set<id>, force: [keystone id] (yola zorla eklenir), checkpoints: [seviye] }
+       budget (ana ağaç puanı), ascBudget, exclude: Set<id>, force: [keystone ya da mücevher soketi kimliği] (yola zorla eklenir), checkpoints: [seviye] }
      Döner: { order, ascOrder, score: id -> puan, why: id -> [[satır, puan]], forced: [{ id, ok, at, cost }] } */
   function plan(opts) {
     const { data, cls, asc, profile: P, graph, exclude = new Set() } = opts;
@@ -324,9 +347,10 @@
     let order = grow(graph, data, [cls.start], mainAllowed, scoreOf, opts.budget || 0);
     const forced = [];
     for (const key of opts.force || []) {
-      if (data.nodes[key]?.t !== 'keystone' || exclude.has(key)) continue;
-      const done = insertKeystone(order, key, { graph, start: cls.start, budget: opts.budget || 0, checkpoints: opts.checkpoints || [10, 20, 30, 50, 70, 90],
-        allowed: id => mainAllowed(id) });
+      const kind = data.nodes[key]?.t;
+      if ((kind !== 'keystone' && kind !== 'jewel') || exclude.has(key)) continue;
+      const ctx = { graph, start: cls.start, budget: opts.budget || 0, checkpoints: opts.checkpoints || [10, 20, 30, 50, 70, 90], allowed: id => mainAllowed(id) };
+      const done = kind === 'jewel' ? insertSocket(order, key, ctx) : insertKeystone(order, key, ctx);
       order = done.order;
       forced.push({ id: key, ok: done.ok, at: done.at, cost: done.cost });
     }

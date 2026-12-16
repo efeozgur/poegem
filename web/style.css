@@ -532,3 +532,6 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .socketline{margin:8px 0}
 .socketline .wz-chips{margin:6px 0}
 .wz-chip.now{border-color:var(--gold);color:var(--gold2)}
+.socketsug{margin:10px 0}
+.socketsug .goalbar select{min-width:64px}
+.socketsug .ksrow .kshead b{font-size:14px}

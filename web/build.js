@@ -11,7 +11,7 @@
   const CHECKPOINTS = [10, 20, 30, 50, 70, 90];          // "Yol çiz" bu seviyelerde adım keser
   const DEFENSE = [['Hasar ağırlıklı', 0.1], ['Dengeli', 0.35], ['Dayanıklı', 0.8]];
   let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
-  const fresh = () => ({ v: 1, name: '', cls: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], steps: [step(1, 10, 'Başlangıç')] });
+  const fresh = () => ({ v: 1, name: '', cls: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], sockets: [], steps: [step(1, 10, 'Başlangıç')] });
   // auto: true = adımın skill'leri plandan türetildi ("Yol çiz" yeniden çizince plana uyar); false = kullanıcı elle düzenledi (yeniden çizilince korunur).
   const step = (from, to, title) => ({ from, to, title, note: '', skills: [], nodes: [], gear: {}, auto: true });
   const say = text => { $('build-msg').textContent = text; };
@@ -53,6 +53,7 @@
     if (Array.isArray(data.ranking)) b.ranking = data.ranking.slice(0, 6).map(r => ({ id: String(r.id), name: String(r.name), total: +r.total || 0 }));
     b.excluded = (Array.isArray(data.excluded) ? data.excluded : []).map(String).slice(0, 200);
     b.keys = (Array.isArray(data.keys) ? data.keys : []).map(String).slice(0, 6);   // yola eklenmesi istenen keystone'lar
+    b.sockets = (Array.isArray(data.sockets) ? data.sockets : []).map(String).slice(0, 8);   // yola eklenmesi istenen mücevher soketleri
     b.steps = data.steps.slice(0, MAX_STEPS).map(s => ({
       from: clamp(+s.from || 1), to: clamp(+s.to || 1), title: String(s.title || '').slice(0, 80), note: String(s.note || '').slice(0, 2000),
       skills: cleanSkills(s.skills),
@@ -233,7 +234,7 @@
     if ((build.ascAuto || !build.asc) && ranked.length) build.asc = ranked[0].asc.id;
     const asc = cls.asc.find(a => a.id === build.asc) || null;
     const last = CHECKPOINTS[CHECKPOINTS.length - 1];
-    const result = Planner.plan({ ...base, asc, budget: Planner.pointsAt(last), ascBudget: asc ? Planner.ascPointsAt(last) : 0, force: build.keys, checkpoints: CHECKPOINTS });
+    const result = Planner.plan({ ...base, asc, budget: Planner.pointsAt(last), ascBudget: asc ? Planner.ascPointsAt(last) : 0, force: [...build.keys, ...build.sockets], checkpoints: CHECKPOINTS });
     const details = await gemDetails();
     // Yazdığın adım adları, notlar ve elle düzenlediğin adım skill'leri kaybolmasın: önce aynı bitiş seviyeli eski adımla eşleşir (iç içe kalır), eşleşmeyenler aşağıda taşınır.
     const oldSteps = build.steps, usedOld = new Set(), carried = new Set();
@@ -275,14 +276,14 @@
     }
     build.reasons = {};
     for (const id of [...result.order, ...result.ascOrder]) if (data.nodes[id].t === 'notable') build.reasons[id] = reasonOf(result.why[id] || []);
-    for (const f of result.forced) if (f.ok) build.reasons[f.id] = 'Yola eklemeyi seçtiğin keystone: ağaçta ' + f.cost + ' ek puanlık bir yol gerektirir.';
-    const lost = result.forced.filter(f => !f.ok).map(f => data.nodes[f.id].n);
+    for (const f of result.forced) if (f.ok) build.reasons[f.id] = (data.nodes[f.id].t === 'jewel' ? 'Yola eklemeyi seçtiğin mücevher soketi: ' : 'Yola eklemeyi seçtiğin keystone: ağaçta ') + f.cost + ' ek puanlık bir yol gerektirir.';
+    const lost = result.forced.filter(f => !f.ok).map(f => data.nodes[f.id].t === 'jewel' ? 'mücevher soketi' : data.nodes[f.id].n);
     build.ranking = ranked.map(r => ({ id: r.asc.id, name: r.asc.name, total: Math.round(r.total * 10) / 10 }));
     save();
     draw();
     say(`Yol çizildi: ${CHECKPOINTS.length} adım, ${result.order.length} pasif puanı` + (asc ? ` + ${result.ascOrder.length} ascendancy puanı (${asc.name})` : '') +
       (filled ? `; ${filled} support oyunun önerilerinden takıldı.` : '.') +
-      (lost.length ? ` Keystone eklenemedi (bütçeye sığmadı): ${lost.join(', ')}.` : '') +
+      (lost.length ? ` Yola eklenemedi (bütçeye sığmadı): ${lost.join(', ')}.` : '') +
       (moved ? ` ${moved} adımın notu/adı seviye aralığı eşleşmediği için başka adıma taşındı.` : ''));
   }
 
@@ -365,15 +366,18 @@
     const data = plan?.data;
     if (!data) return el('p', { className: 'sub', textContent: `${s.nodes.length} node (ağaç verisi yükleniyor…)` });
     const cls = data.classes.find(c => c.name === build.cls), asc = cls?.asc.find(a => a.id === build.asc);
-    const notables = fresh.filter(id => data.nodes[id].t === 'notable' || data.nodes[id].t === 'keystone');
+    const notables = fresh.filter(id => ['notable', 'keystone', 'jewel'].includes(data.nodes[id].t));
     const small = fresh.length - notables.length;
     const row = id => {
       const lines = Planner.statsOf(data, cls, asc, id);
       const why = build.reasons?.[id];
       // Yola eklemeyi seçtiğin keystone "dışlanmaz", yoldan çıkarılır (build.keys); diğer node'lar eskisi gibi dışlanır.
-      const picked = build.keys.includes(id);
+      const picked = build.keys.includes(id), pickedSocket = build.sockets.includes(id), isSocket = data.nodes[id].t === 'jewel';
       return el('li', {}, el('div', {}, el('b', { textContent: data.nodes[id].n }), data.nodes[id].a ? el('span', { className: 'sub', textContent: ' (ascendancy)' }) : null,
-        picked
+        pickedSocket
+          ? el('button', { className: 'mini', textContent: 'Yoldan çıkar', title: 'Bu mücevher soketini yoldan çıkarır ve yolu yeniden çizer', onclick: () => removeSocket(id) })
+        : isSocket ? null   // soket yola eklenmediyse dışlama anlamsız (yoldan yalnızca geçiyor)
+        : picked
           ? el('button', { className: 'mini', textContent: 'Yoldan çıkar', title: 'Bu keystone\'u yoldan çıkarır ve yolu yeniden çizer',
             onclick: () => { build.keys = build.keys.filter(x => x !== id); save(); drawPath(); } })
           : el('button', { className: 'mini', textContent: '✕', title: 'Bu node\'u istemiyorum: yol onsuz yeniden çizilir',
@@ -480,22 +484,76 @@
   const socketsIn = s => plan?.data ? s.nodes.filter(id => plan.data.nodes[id]?.t === 'jewel').length : null;
   const SOCKETS_TOTAL = () => plan?.data ? Object.values(plan.data.nodes).filter(n => n.t === 'jewel').length : 0;
 
-  /* Yolunun en yakın, henüz alınmamış mücevher soketi: en kısa yol (ek puan) ve o yolun node'ları. Yol yoksa null. */
-  function nearestSocket() {
+  /* ---- Mücevher soketleri: yola ekleme (build.sockets) ve "en fazla N ek puan uzaktaki" öneri listesi ---- */
+  const SOCKET_DIST_KEY = 'poegems.socketdist';
+  let socketDist = 5;
+  try { socketDist = Math.min(20, Math.max(1, +localStorage.getItem(SOCKET_DIST_KEY) || 5)); } catch { /* kalıcı olmasa da çalışır */ }
+  const MAX_SOCKETS = 8;
+  const socketPathOk = id => { const n = plan.data.nodes[id]; return !n.a && n.t !== 'keystone' && n.t !== 'mastery' && n.t !== 'classStart' && !n.parent; };
+  // Soketin yanındaki en yakın notable'ın adı (en çok 4 node ötede): soketi ağaçta bulmak için insan okunur bir işaret.
+  function socketLabel(id) {
+    const { data, graph } = plan, seen = new Set([id]);
+    let ring = [id];
+    for (let depth = 0; depth < 4 && ring.length; depth++) {
+      const next = [];
+      for (const cur of ring) for (const n of graph.get(cur) || []) {
+        if (seen.has(n) || !data.nodes[n]) continue;
+        seen.add(n);
+        if (data.nodes[n].t === 'notable' && !data.nodes[n].a) return `${data.nodes[n].n} yanında`;
+        next.push(n);
+      }
+      ring = next;
+    }
+    return 'ağaçta';
+  }
+  // Soket adayları: yoldaki tüm node'lara (ya da yoksa sınıf başlangıcına) en kısa yolla ek puan uzaklığına göre; hangi adımdaki node'a bağlandığı da döner.
+  function socketCandidates(maxDist) {
     if (!plan?.data || !build.cls) return null;
     const { data, graph } = plan, cls = data.classes.find(c => c.name === build.cls);
-    const have = [...new Set(build.steps.flatMap(st => st.nodes))].filter(id => data.nodes[id] && !data.nodes[id].a);
-    if (!cls || !have.length) return null;
-    const ok = id => { const n = data.nodes[id]; return !n.a && n.t !== 'keystone' && n.t !== 'mastery' && n.t !== 'classStart' && !n.parent; };
-    let best = null;
+    if (!cls) return null;
+    const sorted = [...build.steps].sort((a, b) => a.from - b.from);
+    const have = [...new Set(sorted.flatMap(st => st.nodes))].filter(id => data.nodes[id] && !data.nodes[id].a);
+    const haveSet = new Set(have), out = [];
     for (const [id, n] of Object.entries(data.nodes)) {
-      if (n.t !== 'jewel' || have.includes(id)) continue;
-      const path = Planner.shortestPath(graph, [cls.start, ...have], id, ok);
-      if (path && (!best || path.length < best.path.length)) best = { id, path, have };
+      if (n.t !== 'jewel' || haveSet.has(id)) continue;
+      const path = Planner.shortestPath(graph, [cls.start, ...have], id, socketPathOk);
+      if (!path || path.length > maxDist) continue;
+      const anchor = (graph.get(path[0]) || []).find(x => x === cls.start || haveSet.has(x));
+      const step = anchor === cls.start ? sorted[0] : sorted.find(st => st.nodes.includes(anchor));
+      out.push({ id, cost: path.length, path, have, step: step || null });
     }
-    return best;
+    return { rows: out.sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id)), hasPath: have.length > 0 };
   }
-  /* Soket alınan adımlar: hangi seviye adımında kaç yeni mücevher soketi alınıyor (planlayıcı soketleri hedeflemez; yol soketten geçtiği için alınanlar sayılır). */
+  const socketShow = (cand, graphPlan) => () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: [...cand.have, ...cand.path], skills: [] }; navigate('/agac'); };
+  const removeSocket = id => { build.sockets = build.sockets.filter(x => x !== id); save(); drawPath(); };
+  function socketChips() {
+    if (!build.sockets.length) return null;
+    return el('div', { className: 'supchips' }, el('span', { className: 'sub', textContent: 'Yola eklenen mücevher soketleri:' }),
+      ...build.sockets.map(id => el('span', { className: 'supchip' }, plan?.data ? `Soket · ${socketLabel(id)}` : 'Soket',
+        el('button', { textContent: '×', title: 'Yoldan çıkar', onclick: () => removeSocket(id) }))));
+  }
+  function socketSuggestions() {
+    const select = el('select', { title: 'Soketin, çizilmiş yolundan en çok kaç ek pasif puan uzakta olabileceği', ariaLabel: 'En fazla ek puan' },
+      ...Array.from({ length: 20 }, (_, i) => el('option', { value: String(i + 1), textContent: String(i + 1), selected: i + 1 === socketDist })));
+    select.onchange = () => { socketDist = +select.value; try { localStorage.setItem(SOCKET_DIST_KEY, String(socketDist)); } catch { /* kalıcı olmasa da çalışır */ } draw(); };
+    const head = el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Yolunun en çok' }), select, el('span', { className: 'sub', textContent: 'ek pasif puan yakınındaki soketler önerilir' }));
+    const found = socketCandidates(socketDist);
+    if (!found) return el('div', { className: 'socketsug' }, head, el('p', { className: 'sub', textContent: 'Soket önerisi için sınıfını seç ve yolunu çiz.' }));
+    const chosen = new Set(build.sockets);
+    const rows = found.rows.filter(c => !chosen.has(c.id)).slice(0, 10).map(c => {
+      const add = el('button', { className: 'chip', textContent: 'Yola ekle', disabled: build.sockets.length >= MAX_SOCKETS,
+        title: build.sockets.length >= MAX_SOCKETS ? `En çok ${MAX_SOCKETS} soket eklenebilir` : 'Soketi ve ona giden yolu plana ekler, yolu yeniden çizer (not ve düzenlemelerin korunur)',
+        onclick: () => { build.sockets = [...build.sockets, c.id]; save(); drawPath(); } });
+      const show = el('button', { className: 'chip', textContent: 'Ağaçta göster', title: 'Yolunu ve bu sokete giden en kısa yolu pasif ağaç sayfasında açar', onclick: socketShow(c) });
+      return el('div', { className: 'ksrow' }, el('div', { className: 'kshead' }, el('b', { textContent: `Soket · ${socketLabel(c.id)}` }),
+        el('span', { className: 'sub', textContent: `${c.cost} ek puan` + (c.step ? ` · Sv ${c.step.from}-${c.step.to} adımındaki node'a bağlanır` : '') }), el('span', { className: 'ksbtns' }, add, show)));
+    });
+    const none = !rows.length ? el('p', { className: 'sub', textContent: found.hasPath
+      ? `Yolunun ${socketDist} ek puan yakınında (eklenmemiş) soket yok: mesafeyi artırabilirsin.` : `Henüz yol çizilmedi: sınıf başlangıcından ${socketDist} puan içinde soket yok. Yol çizince soketler yolundan 1-5 puan uzakta çıkar.` }) : null;
+    return el('div', { className: 'socketsug' }, head, ...rows, none,
+      el('p', { className: 'sub', textContent: 'Öneri yalnızca maliyete (ek puan) göredir; soketin çevresindeki node\'lar ve yarıçapı hesaplanmaz. Soket yola eklenince bütçeden o kadar puan düşer ve planın son node\'larından biri çıkar.' }));
+  }
+  /* Soket alınan adımlar: hangi seviye adımında kaç yeni mücevher soketi alınıyor + soket önerileri. */
   function socketTimeline(s) {
     if (!plan?.data) return null;
     const sorted = [...build.steps].sort((a, b) => a.from - b.from), isSocket = id => plan.data.nodes[id]?.t === 'jewel';
@@ -503,19 +561,15 @@
       const before = new Set(sorted[i - 1]?.nodes || []);
       return { st, fresh: st.nodes.filter(id => !before.has(id) && isSocket(id)).length, total: st.nodes.filter(isSocket).length };
     });
-    const near = nearestSocket();
-    const nearLine = near ? el('p', { className: 'sub' }, `Yolunun en yakın mücevher soketi ${near.path.length} ek puan uzakta. `,
-      el('button', { className: 'chip', textContent: 'Ağaçta göster', title: 'Yolunu ve bu sokete giden en kısa yolu pasif ağaç sayfasında açar',
-        onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: [...near.have, ...near.path], skills: [] }; navigate('/agac'); } })) : null;
-    if (!rows.some(r => r.total)) return el('div', { className: 'socketline' }, el('p', { className: 'sub', textContent: 'Çizilen yol hiçbir mücevher soketinden geçmiyor: yol planlayıcı soketleri hedeflemediği için soket almıyor. Mücevher takmak için pasif ağaçta bir soket düğümünü elle almalısın.' }), nearLine);
     const mine = rows.find(r => r.st === s);
-    return el('div', { className: 'socketline' },
+    const timeline = rows.some(r => r.total) ? [
       el('div', { className: 'sub', textContent: mine.fresh ? `Bu adımda ${mine.fresh} yeni mücevher soketi alınıyor.` : 'Bu adımda yeni mücevher soketi alınmıyor.' }),
       el('div', { className: 'wz-chips' }, ...rows.map(r => el('span', { className: 'wz-chip' + (r.st === s ? ' now' : ''), title: `Bu adıma kadar toplam ${r.total} soket`,
-        textContent: `Sv ${r.st.from}-${r.st.to}: ${r.fresh ? '+' + r.fresh : '–'}` }))),
-      nearLine,
-      el('p', { className: 'sub', textContent: 'Yol planlayıcı mücevher soketlerini hedeflemez; yol bir soketin yanından geçtiği için alınanlar sayılır. Takacağın mücevheri ilk soket alındığı adımda ya da sonrasında kullanabilirsin.' }));
+        textContent: `Sv ${r.st.from}-${r.st.to}: ${r.fresh ? '+' + r.fresh : '–'}` })))]
+      : [el('p', { className: 'sub', textContent: 'Çizilen yol hiçbir mücevher soketinden geçmiyor: yol planlayıcı soketleri kendiliğinden almaz. Aşağıdan yakın bir soketi yola ekleyebilirsin.' })];
+    return el('div', { className: 'socketline' }, ...timeline, socketChips(), socketSuggestions());
   }
+
   function adviseUniques(uniques, list) {
     const main = list.find(k => k.role === 'main') || list.find(k => k.role !== 'utility');
     const out = uniques.map(u => (u.skillVariant && main?.name)
@@ -695,7 +749,7 @@
       el('div', { className: 'wz-cta-row' }, el('button', { className: 'chip primary wz-cta', textContent: 'Yol çiz', disabled: !!missing, onclick: drawPath,
         title: 'Seçtiğin skill\'lere göre her seviye adımı için pasif ağaçta alınacak node\'ları önerir' }),
         el('span', { className: 'sub', textContent: missing || 'Tahmini öneridir: skill etiketleri ve node metinlerine göre puanlanır, DPS hesaplamaz.' })),
-      result, excluded, ranking);
+      result, excluded, socketChips(), ranking);
   }
 
   function renderKeystones() {
