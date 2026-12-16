@@ -2,7 +2,9 @@
    Kaynak: data/items.json (PoB'un mod listesi, kademeleriyle ve ticaret sitesi arama kodlarıyla; tools/build_items.py).
    Her mod grubunun, karakter seviyesinde çıkabilen en yüksek kademesi planner.js'in lineScore kural tablosuyla puanlanır;
    slot başına en iyi 3 ön ek (prefix) ve 3 son ek (suffix) seçilir. Ticaret bağlantısı yalnızca bir adrestir: site ticaret
-   sitesine istek atmaz, bağlantı kullanıcının tarayıcısında açılır.
+   sitesine istek atmaz, bağlantı kullanıcının tarayıcısında açılır. Bağlantıya adımın seviye aralığı "gereken seviye" filtresi
+   olarak eklenir (req_filters.lvl). Silah ve yan el slotları (w_*, o_*) data/items.json'da zırhla aynı biçimde durur;
+   hangi silahın aranacağı ana skill'in gem'inden tahmin edilir (weaponFor).
    Tarayıcıda window.Items, Node'da module.exports olarak kullanılır. */
 (() => {
   const Planner = globalThis.Planner;
@@ -32,13 +34,17 @@
     return Planner.lineScore(t, P, def);
   }
 
-  /* opts: { items (data/items.json), profile, defense (0..1), level (karakter seviyesi), kind: 'str'|'dex'|'int' (zırh türü) }
-     Döner: [{ slot, name, prefixes: [mod], suffixes: [mod] }]; mod = { group, text, lvl, score, rule, trade: [id], tierMin } */
+  /* opts: { items (data/items.json), profile, defense (0..1), level (karakter seviyesi), kind: 'str'|'dex'|'int' (zırh türü),
+            slots: önerilecek slot kimlikleri (verilmezse yalnız zırh ve takılar; silah için 'w_bow', yan el için 'o_quiver' gibi) }
+     Döner: [{ slot, name, cat, group, prefixes: [mod], suffixes: [mod] }]; mod = { group, text, lvl, score, rule, trade: [id], tierMin } */
   function recommend(opts) {
     const { items, profile: P, level, kind = 'int' } = opts;
     const def = opts.defense ?? 0.35;
+    const wanted = opts.slots || Object.keys(items.slots).filter(id => items.slots[id].group === 'armour');
     const out = [];
-    for (const [slot, info] of Object.entries(items.slots)) {
+    for (const slot of wanted) {
+      const info = items.slots[slot];
+      if (!info) continue;
       const picked = { p: [], s: [] };
       for (const group of info.mods) {
         const tiers = group.tiers.filter(t => t.lvl <= level && (!info.armour || t.on.includes(kind)));
@@ -54,27 +60,44 @@
         const seen = new Set();
         return list.sort((a, b) => b.score - a.score).filter(m => { const k = m.text.replace(/[\d().\-+%\s]/g, ''); return !seen.has(k) && seen.add(k); }).slice(0, 3);
       };
-      out.push({ slot, name: info.name, prefixes: top(picked.p), suffixes: top(picked.s) });
+      out.push({ slot, name: info.name, cat: info.cat, group: info.group, prefixes: top(picked.p), suffixes: top(picked.s) });
     }
     return out;
   }
 
-  const CATEGORY = { helmet: 'armour.helmet', body: 'armour.chest', gloves: 'armour.gloves', boots: 'armour.boots',
-    belt: 'accessory.belt', ring: 'accessory.ring', amulet: 'accessory.amulet' };
+  /* Ana skill gem'inin silah alanından ("Bow", "One Hand Sword, Two Hand Sword"…) aranacak silah slotu.
+     Büyülerde alan boştur: asa (wand). "Any Martial Weapon" gibi belirsiz alanlarda tek el kılıç varsayılır (menüden değiştirilir). */
+  const WEAPON_WORDS = [[/crossbow/i, 'w_crossbow'], [/bow/i, 'w_bow'], [/spear/i, 'w_spear'], [/quarterstaff/i, 'w_warstaff'], [/dagger/i, 'w_dagger'],
+    [/talisman/i, 'w_talisman'], [/flail/i, 'w_flail'], [/claw/i, 'w_claw'], [/mace/i, 'w_mace1'], [/axe/i, 'w_axe1'], [/sword/i, 'w_sword1']];
+  function weaponFor(text) {
+    const t = String(text || '');
+    for (const [re, id] of WEAPON_WORDS) if (re.test(t)) return id;
+    return /martial/i.test(t) ? 'w_sword1' : 'w_wand';
+  }
+  /* Yan el: yay -> ok kılıfı; wand ve sceptre -> odak; diğer tek el silahlar -> kalkan; çift el silahlarda yan el yok. */
+  function offhandFor(weaponSlot) {
+    if (weaponSlot === 'w_bow') return 'o_quiver';
+    if (weaponSlot === 'w_wand' || weaponSlot === 'w_sceptre') return 'o_focus';
+    return ['w_spear', 'w_sword1', 'w_axe1', 'w_mace1', 'w_dagger', 'w_claw', 'w_flail'].includes(weaponSlot) ? 'o_shield' : null;
+  }
 
-  /* pathofexile.com/trade2 arama adresi: slot kategorisi + önerilen modlardan en az `need` tanesi (alt değerleriyle). */
-  function tradeUrl(rec, league, need) {
+  /* pathofexile.com/trade2 arama adresi: slot kategorisi + önerilen modlardan en az `need` tanesi (alt değerleriyle).
+     range = { from, to }: adımın seviye aralığı, "gereken seviye" filtresi olarak eklenir. */
+  function tradeUrl(rec, league, need, range) {
     const filters = [...rec.prefixes, ...rec.suffixes].filter(m => m.trade.length).map(m => {
       const f = { id: m.trade[0], disabled: false };
       if (m.tierMin != null) f.value = { min: m.tierMin };
       return f;
     });
     const query = { status: { option: 'online' }, stats: [{ type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters }] };
-    if (CATEGORY[rec.slot]) query.filters = { type_filters: { filters: { category: { option: CATEGORY[rec.slot] } } } };
+    const group = {};
+    if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
+    if (range && range.to >= range.from) group.req_filters = { filters: { lvl: { min: Math.max(1, range.from), max: range.to } } };
+    if (Object.keys(group).length) query.filters = group;
     const q = JSON.stringify({ query, sort: { price: 'asc' } });
     return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || 'Standard')}?q=${encodeURIComponent(q)}`;
   }
 
-  globalThis.Items = { recommend, tradeUrl, modScore };
+  globalThis.Items = { recommend, tradeUrl, modScore, weaponFor, offhandFor };
   if (typeof module !== 'undefined') module.exports = globalThis.Items;
 })();

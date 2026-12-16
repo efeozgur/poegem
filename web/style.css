@@ -380,6 +380,13 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .stepmore[open]>summary{margin-bottom:8px}
 
 /* Eşya önerisi (/build) */
-.itemgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-top: 8px; }
+.itemgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 10px; margin-top: 8px; }
 .itemcard { border: 1px solid var(--line, #3a3a3a); border-radius: 8px; padding: 8px 10px; }
 .itemcard a.chip { text-decoration: none; margin-left: 6px; }
+
+/* /build adım kartı: eylem satırı ve adım içi eşya önerisi */
+.stepactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gearbox{margin-top:10px;padding:10px 12px;border:1px solid var(--line2)}
+.gearhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gearbox .itemgrid{margin-top:8px}
+.planbox .goalbar select{max-width:100%}

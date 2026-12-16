@@ -1,6 +1,7 @@
 /* Build planlayıcı (/build): karakter + seviye aralıklı adımlar. Her adımda skill/support düzenleyicisi (web/skilleditor.js).
    "Yol çiz": seçilen skill'lere göre pasif ağaç yolu (web/planner.js) seviye adımlarına bölünür (step.nodes = o adıma kadar alınan
-   node'lar, birikimli). Eşya adımı sonraki sürümlerde eklenir (step.gear).
+   node'lar, birikimli). Her adımda "Eşya öner": o adımın seviyesine göre silah, yan el, zırh ve takılarda aranacak modlar ve
+   adımın seviye aralığıyla "Ticarette ara" bağlantıları (web/items.js); sonuç kaydedilmez, tercihler poegems.itemprefs'te.
    Kayıt: localStorage['poegems.build'] (JSON). Oyun verisi sürümü değişirse silinen gem'ler düzenleyicide adıyla değil kimliğiyle görünür. */
 (() => {
   const KEY = 'poegems.build', MAX_LEVEL = 100, MAX_STEPS = 12;
@@ -106,12 +107,14 @@
     return el('section', { className: 'buildstep' },
       el('div', { className: 'stephead' },
         el('span', { className: 'sub', textContent: `Adım ${i + 1}` }), el('label', { className: 'sub' }, 'Sv ',
-          num(s.from, 1, v => { s.from = v; if (s.to < v) s.to = v; save(); draw(); }), ' – ',
-          num(s.to, 1, v => { s.to = Math.max(v, s.from); save(); draw(); })),
+          num(s.from, 1, v => { s.from = v; if (s.to < v) s.to = v; gear.delete(s); save(); draw(); }), ' – ',
+          num(s.to, 1, v => { s.to = Math.max(v, s.from); gear.delete(s); save(); draw(); })),
         title,
         el('button', { className: 'mini', textContent: '✕', title: 'Adımı sil', disabled: build.steps.length < 2,
           onclick: () => { if (confirm('Bu adım silinsin mi?')) { build.steps.splice(i, 1); save(); draw(); } } })),
       treeBlock(s),
+      stepActions(s),
+      gearBlock(s),
       el('details', { className: 'stepmore', open: !s.nodes.length },
         el('summary', { textContent: `Bu adımın skill ve support'ları (${s.skills.length}) ve notların` }), host, copy, note));
   }
@@ -213,7 +216,7 @@
       el('div', { className: 'setup-bar' }, el('button', { className: 'chip primary', textContent: 'Yol çiz', onclick: drawPath,
         title: 'Seçtiğin skill\'lere göre her seviye adımı için pasif ağaçta alınacak node\'ları önerir' }),
         el('span', { className: 'sub', textContent: 'Tahmini öneridir: skill etiketleri ve node metinlerine göre puanlanır, DPS hesaplamaz.' })),
-      excluded, ranking);
+      excluded, ranking, gearSettings());
     return host;
   }
 
@@ -260,69 +263,130 @@
     };
     return el('div', { className: 'treeblock' },
       el('div', { className: 'sub', textContent: `Bu adıma kadar ${s.nodes.length} pasif puan harcanmış olur; bu adımda ${fresh.length} yeni (${notables.length} büyük node, ${small} yol/küçük node). Büyük node'lar:` }),
-      notables.length ? el('ul', { className: 'newnodes' }, ...notables.map(row)) : null,
-      el('button', { className: 'chip', textContent: 'Ağaçta göster',
+      notables.length ? el('ul', { className: 'newnodes' }, ...notables.map(row)) : null);
+  }
+  // Adım kartındaki eylem satırı: "Ağaçta göster" (yalnız yol çizilmişse) ve "Eşya öner" (her adımda).
+  function stepActions(s) {
+    return el('div', { className: 'stepactions' },
+      s.nodes.length ? el('button', { className: 'chip', textContent: 'Ağaçta göster',
         title: 'Bu adıma kadar alınan node\'ları pasif ağaç sayfasında açar',
-        onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: s.nodes, skills: s.skills.map(k => ({ gem: k.gem, level: k.level, supports: [...k.supports] })) }; navigate('/agac'); } }));
+        onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: s.nodes, skills: s.skills.map(k => ({ gem: k.gem, level: k.level, supports: [...k.supports] })) }; navigate('/agac'); } }) : null,
+      el('button', { className: 'chip primary', textContent: 'Eşya öner', onclick: () => suggestItems(s),
+        title: `Sv ${s.from}-${s.to} için silah, yan el, zırh ve takılarda aranacak modları ve Ticaret bağlantılarını gösterir` }));
   }
 
-  /* ---- Eşya önerisi: slot başına aranacak modlar + "Ticarette ara" bağlantısı (items.js) ---- */
-  const ITEM_LEVELS = [20, 30, 50, 70, 90];
+  /* ---- Eşya önerisi (adım başına): adımın seviyesine göre slot başına modlar + seviye aralıklı "Ticarette ara" (items.js) ---- */
+  const PREFS_KEY = 'poegems.itemprefs';
   const ARMOUR = [['int', 'Enerji kalkanı (Int)'], ['dex', 'Evasion (Dex)'], ['str', 'Zırh (Str)']];
-  const itemUi = { level: 90, kind: 'int', league: localStorage.getItem('poegems.league') || 'Conquerors of Wraeclast', items: null, result: null, msg: '' };
-  const rangesOf = text => (text.match(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g) || []).map(r => r.slice(1, -1)).join(' / ');
-  async function suggestItems() {
-    if (!build.skills.some(k => k.role !== 'utility')) { itemUi.msg = 'Önce en az bir hasar veren skill ekle.'; return drawItems(); }
-    itemUi.msg = 'Hesaplanıyor…';
-    drawItems();
+  const OFFHAND_AUTO = [['auto', 'Yan el: otomatik'], ['none', 'Yan el: yok']];
+  const prefs = { kind: 'int', weapon: 'auto', offhand: 'auto', league: 'Conquerors of Wraeclast' };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')); } catch { /* bozuk kayıt: varsayılanlar */ }
+  try { prefs.league = localStorage.getItem('poegems.league') || prefs.league; } catch { /* localStorage kapalı */ }
+  if (!ARMOUR.some(([id]) => id === prefs.kind)) prefs.kind = 'int';
+  const savePrefs = () => {
     try {
-      if (!itemUi.items) itemUi.items = await (await fetch('/api/items')).json();
-      const profile = await profileOf(build.skills);
-      itemUi.result = Items.recommend({ items: itemUi.items, profile, defense: build.defense, level: itemUi.level, kind: itemUi.kind });
-      itemUi.msg = '';
-    } catch { itemUi.msg = 'Eşya verisi yüklenemedi.'; }
-    drawItems();
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ kind: prefs.kind, weapon: prefs.weapon, offhand: prefs.offhand }));
+      localStorage.setItem('poegems.league', prefs.league);
+    } catch { /* kalıcı olmasa da çalışır */ }
+  };
+  let itemData = null;                 // /api/items (ilk kullanımda ya da sayfa açılırken yüklenir)
+  const gear = new Map();              // adım -> { open, msg, result, range, host }
+  const rangesOf = text => (text.match(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g) || []).map(r => r.slice(1, -1)).join(' / ');
+  const slotsOf = group => Object.keys(itemData?.slots || {}).filter(id => itemData.slots[id].group === group);
+
+  // Aranacak silah ve yan el: menüde seçilmediyse ana skill'in gem'inden (büyüler için asa + odak).
+  function weaponsFor(skills) {
+    const main = skills.find(k => k.role === 'main') || skills.find(k => k.role !== 'utility');
+    const auto = Items.weaponFor(byId.get(main?.gem)?.weapon);
+    const weapon = prefs.weapon !== 'auto' && itemData?.slots[prefs.weapon]?.group === 'weapon' ? prefs.weapon : auto;
+    let offhand = prefs.offhand === 'auto' ? Items.offhandFor(weapon) : prefs.offhand === 'none' ? null : prefs.offhand;
+    if (offhand && itemData?.slots[offhand]?.group !== 'offhand') offhand = null;
+    return { weapon, offhand };
   }
+  async function suggestItems(s) {
+    const skills = s.skills.length ? s.skills : build.skills;
+    const state = gear.get(s) || {};
+    gear.set(s, state);
+    state.open = true;
+    state.result = null;
+    state.range = { from: s.from, to: s.to };
+    if (!skills.some(k => k.role !== 'utility')) { state.msg = 'Önce en az bir hasar veren skill ekle (bu adıma ya da yukarıdaki "Skill\'lerin" bölümüne).'; return paintGear(s); }
+    state.msg = 'Hesaplanıyor…';
+    paintGear(s);
+    try {
+      if (!itemData) itemData = await (await fetch('/api/items')).json();
+      const profile = await profileOf(skills);
+      const { weapon, offhand } = weaponsFor(skills);
+      const slots = [weapon, offhand, ...slotsOf('armour')].filter(Boolean);
+      state.result = Items.recommend({ items: itemData, profile, defense: build.defense, level: s.to, kind: prefs.kind, slots });
+      state.msg = '';
+    } catch { state.msg = 'Eşya verisi yüklenemedi.'; }
+    paintGear(s);
+  }
+  const rerunOpen = () => build.steps.forEach(s => { if (gear.get(s)?.open && gear.get(s).result) suggestItems(s); });
+
   function modRow(m) {
     const span = turkish(el('span', { className: 'nodeline' }), m.text.replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)/g, (_, a, b) => Math.round((+a + +b) / 2)));
     return el('li', {}, span, el('span', { className: 'sub', textContent: `  [${rangesOf(m.text) || '-'}] · eşya seviyesi ${m.lvl}+`, title: m.text }));
   }
-  function drawItems() {
-    const host = $('build-items');
-    if (!host) return;
-    const levels = el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Karakter seviyesi:' }),
-      ...ITEM_LEVELS.map(lv => el('button', { className: 'chip' + (itemUi.level === lv ? ' on' : ''), textContent: String(lv),
-        onclick: () => { itemUi.level = lv; if (itemUi.result) suggestItems(); else drawItems(); } })));
-    const kind = el('select', { title: 'Kask/gövde/eldiven/bot için taban türü: bazı modlar yalnız belli türe çıkar' },
-      ...ARMOUR.map(([id, label]) => el('option', { value: id, textContent: label, selected: id === itemUi.kind })));
-    kind.onchange = () => { itemUi.kind = kind.value; if (itemUi.result) suggestItems(); };
-    const league = el('input', { className: 'box', value: itemUi.league, size: 22, title: 'Ticaret sitesindeki lig adı: lig değişince buradan güncelle' });
-    league.setAttribute('list', 'league-list');
-    league.onchange = () => { itemUi.league = league.value.trim() || 'Standard'; localStorage.setItem('poegems.league', itemUi.league); drawItems(); };
-    const cards = (itemUi.result || []).map(rec => {
+  const slotTitle = rec => rec.group === 'weapon' ? `Silah · ${rec.name}` : rec.group === 'offhand' ? `Yan el · ${rec.name}` : rec.name;
+  function fillGear(s, state, host) {
+    host.hidden = !state.open;
+    if (!state.open) return;
+    const range = state.range || { from: s.from, to: s.to };
+    const cards = (state.result || []).map(rec => {
       const rows = [...rec.prefixes, ...rec.suffixes];
       return el('div', { className: 'itemcard' },
-        el('div', {}, el('b', { textContent: rec.name }), ' ',
+        el('div', {}, el('b', { textContent: slotTitle(rec) }), ' ',
           rows.length ? el('a', { className: 'chip', textContent: 'Ticarette ara', target: '_blank', rel: 'noopener',
-            href: Items.tradeUrl(rec, itemUi.league, 3), title: 'pathofexile.com ticaret sayfasını yeni sekmede açar: bu modlardan en az 3 tanesi olan eşyalar' }) : null),
+            href: Items.tradeUrl(rec, prefs.league, 3, range),
+            title: `pathofexile.com ticaret sayfasını yeni sekmede açar: bu modlardan en az 3 tanesi olan, gereken seviyesi ${range.from}-${range.to} arası eşyalar` }) : null),
         rows.length ? el('ul', { className: 'newnodes' },
           el('li', { className: 'sub', textContent: 'Ön ek (prefix)' }), ...rec.prefixes.map(modRow),
           el('li', { className: 'sub', textContent: 'Son ek (suffix)' }), ...rec.suffixes.map(modRow)) : el('p', { className: 'sub', textContent: 'Bu slot için uygun mod bulunamadı.' }));
     });
-    put(host, el('h2', { className: 'sub', textContent: 'Eşya önerisi' }),
-      el('p', { className: 'sub', textContent: 'Skill\'lerine göre her slotta aranacak modlar (seçtiğin seviyede çıkabilen en yüksek kademe). Tahmini öneridir: modlar metinlerine göre puanlanır, DPS hesaplamaz. Silahlar henüz yok. Dirençlerini 75\'e tamamlamayı unutma.' }),
-      levels, el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Zırh türü:' }), kind, el('span', { className: 'sub', textContent: 'Lig:' }), league,
-        el('button', { className: 'chip primary', textContent: 'Eşya öner', onclick: suggestItems })),
-      el('datalist', { id: 'league-list' }, ...['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'].map(v => el('option', { value: v }))),
-      itemUi.msg ? el('p', { className: 'sub', textContent: itemUi.msg }) : null,
+    put(host,
+      el('div', { className: 'gearhead' }, el('b', { textContent: `Eşya önerisi · Sv ${range.from}-${range.to}` }),
+        el('button', { className: 'mini', textContent: '✕', title: 'Kapat', onclick: () => { state.open = false; host.hidden = true; } })),
+      el('p', { className: 'sub', textContent: `Her slotta bu seviyede çıkabilen en yüksek kademeler. "Ticarette ara" gereken seviyesi ${range.from}-${range.to} olan eşyaları arar `
+        + '(eşya seviyesi ile gereken seviye her zaman örtüşmez; az sonuç çıkarsa bağlantıdaki aralığı ticaret sitesinde genişlet). '
+        + 'Tahmini öneridir: modlar metinlerine göre puanlanır, DPS hesaplamaz. Dirençlerini 75\'e tamamlamayı unutma.' }),
+      state.msg ? el('p', { className: 'sub', textContent: state.msg }) : null,
       el('div', { className: 'itemgrid' }, ...cards));
+  }
+  function paintGear(s) { const state = gear.get(s); if (state?.host) fillGear(s, state, state.host); }
+  function gearBlock(s) {
+    const state = gear.get(s) || {};
+    gear.set(s, state);
+    state.host = el('div', { className: 'gearbox' });
+    fillGear(s, state, state.host);
+    return state.host;
+  }
+
+  // Ortak eşya ayarları (plan bölümünde): zırh türü, silah, yan el, lig.
+  function gearSettings() {
+    const select = (value, options, title, onchange) => {
+      const node = el('select', { title }, ...options.map(([id, label]) => el('option', { value: id, textContent: label, selected: id === value })));
+      node.onchange = () => { onchange(node.value); savePrefs(); rerunOpen(); };
+      return node;
+    };
+    const weapons = [['auto', 'Silah: ana skill\'e göre'], ...slotsOf('weapon').map(id => [id, itemData.slots[id].name])];
+    const offhands = [...OFFHAND_AUTO, ...slotsOf('offhand').map(id => [id, itemData.slots[id].name])];
+    const league = el('input', { className: 'box', value: prefs.league, size: 22, title: 'Ticaret sitesindeki lig adı: lig değişince buradan güncelle' });
+    league.setAttribute('list', 'league-list');
+    league.onchange = () => { prefs.league = league.value.trim() || 'Standard'; savePrefs(); rerunOpen(); };
+    return el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: 'Eşya:' }),
+      select(prefs.kind, ARMOUR, 'Kask/gövde/eldiven/bot için taban türü: bazı modlar yalnız belli türe çıkar', v => { prefs.kind = v; }),
+      itemData ? select(prefs.weapon, weapons, 'Aranacak silah türü: otomatikte ana skill\'in gem\'indeki silah kısıtına göre seçilir (büyülerde asa)', v => { prefs.weapon = v; }) : null,
+      itemData ? select(prefs.offhand, offhands, 'Yan el: otomatikte silaha göre (yay: ok kılıfı, asa/sceptre: odak, tek el: kalkan, çift el: yok)', v => { prefs.offhand = v; }) : null,
+      el('span', { className: 'sub', textContent: 'Lig:' }), league,
+      el('datalist', { id: 'league-list' }, ...['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'].map(v => el('option', { value: v }))));
   }
 
   function draw() {
     editors.splice(0).forEach(e => e.destroy());
     drawHeader();
     put($('build-plan'), planControls());
-    drawItems();
     const problems = rangeProblems();
     put($('build-steps'), ...build.steps.map(stepCard),
       el('button', { className: 'chip', textContent: '+ Adım ekle', disabled: build.steps.length >= MAX_STEPS,
@@ -349,6 +413,7 @@
     if (!loaded) {
       loaded = true;
       try { classes = await (await fetch('/api/classes')).json(); } catch { classes = []; }
+      try { itemData = await (await fetch('/api/items')).json(); } catch { itemData = null; }   // silah/yan el seçenekleri için
       try { build = normalize(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { build = fresh(); }
     }
     draw();
