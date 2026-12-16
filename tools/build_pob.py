@@ -118,10 +118,17 @@ def main():
     (new / 'LICENSE.md').write_bytes(fetch(f'https://raw.githubusercontent.com/{REPO}/{COMMIT}/LICENSE.md'))
     (new / 'COMMIT').write_text(COMMIT, encoding='ascii')
     check(new)
-    if (OUT / 'lib').is_dir():
-        shutil.move(str(OUT / 'lib'), str(new / 'lib'))
-    shutil.rmtree(OUT, ignore_errors=True)
+    old = OUT.with_name('pob.eski')
+    shutil.rmtree(old, ignore_errors=True)
+    if OUT.exists():
+        try:
+            OUT.rename(old)                    # tek adımda: kullanımdaysa hiçbir şeye dokunmadan durur
+        except OSError:
+            sys.exit('data/pob kullanımda (Windows): DPS motorunu kapatıp yeniden çalıştır. Yeni kopya data/pob.yeni içinde.')
+    if (old / 'lib').is_dir():
+        shutil.move(str(old / 'lib'), str(new / 'lib'))
     new.rename(OUT)
+    shutil.rmtree(old, ignore_errors=True)
     print('hazır:', OUT)
 
 
