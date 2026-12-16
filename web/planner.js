@@ -13,11 +13,26 @@
     shock: /\bshock\w*|\belectrocut\w*/, bleed: /\bbleed\w*/, poison: /\bpoison\w*/ };
   const SKILL_AIL_TEXT = { ignite: /\bignit\w*/, freeze: /\bfreez\w*|\bfrozen\b/, shock: /\bshock\w*/, bleed: /\bbleed\w*/, poison: /\bpoison\w*/ };
 
+  /* ---- silah şartı ----
+     Ağaç satırları "with Quarterstaves", "Bow Attacks", "while wielding a Staff" gibi bir silah ailesi adlandırır. O silahı kullanan bir skill yoksa
+     satır puan almaz. Skill'in gem'indeki silah metni ("Bow", "Two Hand Mace", "Spear, Bow") doğrudan aile verir; "Any … Martial Weapon" karakterde
+     seçilen silaha (hand) bakar. Silah istemeyen skill (tuzak, büyü) hiçbir aile eklemez. */
+  const FAMILIES = [['quarterstaff', /\bquarterstaff|\bquarterstaves/], ['crossbow', /\bcrossbows?\b/], ['bow', /\bbows?\b/], ['spear', /\bspears?\b/],
+    ['mace', /\bmaces?\b/], ['sword', /\bswords?\b/], ['axe', /\baxes?\b/], ['flail', /\bflails?\b/], ['dagger', /\bdaggers?\b/], ['claw', /\bclaws?\b/],
+    ['staff', /\bstaff\b|\bstaves\b/], ['wand', /\bwands?\b/], ['talisman', /\btalismans?\b/], ['unarmed', /\bunarmed\b/]];
+  const familiesIn = text => FAMILIES.filter(([, re]) => re.test(text)).map(([name]) => name);
+  const weaponsOf = skill => {
+    const need = (skill.weapon || '').toLowerCase();
+    const found = familiesIn(need);
+    if (/\bany\b.*martial/.test(need) && skill.hand && skill.hand !== 'caster') found.push(skill.hand);
+    return found;
+  };
+
   /* ---- skill profili ----
-     skills: [{ tags: [..], text: '...', role: 'main'|'side'|'utility', goals: [..] (kullanıcı hedefleri + support'ların hedefleri) }]
-     Her değer 0..1: ilgili skill'lerin (rol ağırlıklı) oranı. */
+     skills: [{ tags: [..], text: '...', role: 'main'|'side'|'utility', goals: [..] (kullanıcı hedefleri + support'ların hedefleri), weapon, hand }]
+     Her değer 0..1: ilgili skill'lerin (rol ağırlıklı) oranı. weapons: hasar skill'lerinin kullandığı silah aileleri. */
   function profile(skills) {
-    const P = { elem: {}, kind: {}, ail: { ignite: 0, freeze: 0, chill: 0, shock: 0, bleed: 0, poison: 0 }, crit: 0, total: 0, names: [] };
+    const P = { elem: {}, kind: {}, ail: { ignite: 0, freeze: 0, chill: 0, shock: 0, bleed: 0, poison: 0 }, crit: 0, total: 0, names: [], weapons: new Set() };
     ELEMENTS.forEach(e => { P.elem[e] = 0; });
     KINDS.forEach(k => { P.kind[k] = 0; });
     const weights = skills.map(s => s.role === 'utility' ? 0 : s.role === 'side' ? 0.5 : 1);
@@ -27,6 +42,7 @@
     skills.forEach((s, i) => {
       const w = weights[i] / P.total;
       if (!w) return;
+      weaponsOf(s).forEach(f => P.weapons.add(f));
       const tags = new Set((s.tags || []).map(t => t.toLowerCase()));
       const text = (s.text || '').toLowerCase();
       let elems = ELEMENTS.filter(e => tags.has(e));
@@ -112,6 +128,8 @@
   function lineScore(raw, P, def) {
     const text = clean(raw);
     if (!text) return [0, ''];
+    const needs = familiesIn(text);
+    if (needs.length && !needs.some(f => P.weapons?.has(f))) return [0, ''];   // kullanılmayan silahın bonusu (bütün kurallardan önce)
     const n = first(text);
     const sign = /\b(reduced|less)\b/.test(text) || /^-\d/.test(text) ? -1 : 1;
     const unit = n / 10 * sign;

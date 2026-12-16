@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.15.1",
+    "date": "16 Aralık 2026",
+    "title": "Pasif yolda silah düzeltmesi",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Pasif ağaç yolu artık kullanmadığın silahın node'larını almıyor (ör. tuzak build'inde Quarterstaff). Daha önce çizdiğin yol için **Yol çiz**'e yeniden bas."}
+    ]
+  },
+  {
     "version": "1.15",
     "date": "16 Aralık 2026",
     "title": "Skill sinerjisi",

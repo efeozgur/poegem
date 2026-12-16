@@ -210,7 +210,7 @@
       try { gem = await getGem(skill.gem); } catch { /* metin olmadan etiketlerle devam */ }
       const goals = new Set(skill.goals);
       skill.supports.forEach(id => (byId.get(id)?.goals || []).forEach(g => goals.add(g)));
-      list.push({ name: meta?.name, type: meta?.type, tags: meta?.tags || [], text: gemText(gem), role: skill.role, goals: [...goals], weapon: meta?.weapon || '' });
+      list.push({ name: meta?.name, type: meta?.type, tags: meta?.tags || [], text: gemText(gem), role: skill.role, goals: [...goals], weapon: meta?.weapon || '', hand: build.weapon });
     }
     return list;
   }
