@@ -42,11 +42,8 @@ Notebook'taki sinerji prompt'undan veriyle doğrulanan kısımlar eklendi: `bloc
 - Bekleyen fikirler: nginx `limit_req` `/api/build` için (karar bekliyor); Search Console'da sitemap yeniden gönder; pasif ağaçtaki Skiller sekmesine (tree.js) Spirit havuzu/anti-sinerji uyarısı henüz eklenmedi (yalnız skilleditor.js: /build ve /kurulum); rehber ekran görüntüleri Türkçe arayüz.
 - Dikkat: bash heredoc ile Python yazarken ters eğik çizgi/kaçışlar bozulabiliyor, Edit aracı daha güvenli; `_` parametre adı çeviri işlevini gölgeler.
 
-(ayrıntı) 1.21 (17 Aralık, yerel)
-Notebook'taki sinerji prompt'undan veriyle doğrulanan kısımlar eklendi: `blocks/critUse/trigger` (synergy.py), `web/antisyn.js` uyarıları, Spirit havuzu/verimlilik kutusu, sinerji grafiği. Silah seti ayrımı ve doğrulanamayan kurallar (Frostfire %100, Gemling, Solus Ipse…) bilerek yapılmadı. Testler: tests/antisyn.test.js, scratchpad anti.mjs.
-
-## 1.20.2 (17 Aralık, yerel)
-Varsayılan dil İngilizce (kayıt yoksa Türkçe adresler `/en/`'e geçer, bot hariç; düğmeler EN | TR; x-default İngilizce). İngilizce seçiliyken kalan Türkçe yerler (node bilgisi, terim balonu, keystone/plan satırları, sinerji açıklaması, etiketler) düzeltildi; `(_, k) =>` parametresinin çeviri işlevini gölgelemesi yüzünden boş support slotları çizilmiyordu, düzeltildi. Test betikleri (scratchpad, repo dışı): deep.mjs (genel Türkçe taraması), default.mjs (varsayılan dil), i18n/lang2/in/e2e/syn2.
+## 1.20.2 (17 Aralık, canlıda)
+Varsayılan dil İngilizce (kayıt yoksa Türkçe adresler `/en/`'e geçer, bot hariç; düğmeler EN | TR; x-default İngilizce). İngilizce seçiliyken kalan Türkçe yerler düzeltildi; `(_, k) =>` parametresi çeviri işlevini gölgelediği için boş support slotları çizilmiyordu, düzeltildi.
 
 ## İşyerinde yerel kurulum
 - `git pull`, sonra `Baslat.bat` (eksik `data/` dosyalarını üretir; `data/items.json` yoksa `python -I tools/build_items.py`). Test için SSH anahtarı ve çeviri için `deepseek.key` repoda yok.
