@@ -691,37 +691,22 @@ body.treeview .sitever{display:none}
 .syn-listbox{max-height:calc(100vh - 300px)}
 
 /* /instill: Instilling hesaplayıcı */
-.in-layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}
-.in-left{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:14px;border:1px solid var(--line);background:#0f0c09;min-width:0}
-.in-right{min-width:0;display:flex;flex-direction:column;gap:10px}
-.in-rows{display:flex;flex-direction:column;gap:4px;margin:6px 0}
-.in-row{display:flex;align-items:center;gap:6px}
-.in-row .em{flex:1 1 auto}
 .in-n{width:64px;padding:4px 6px;background:#0b0907;color:#fff;border:1px solid var(--line);border-radius:2px;font:inherit;font-size:14px;text-align:right}
 .in-unit{margin:6px 0;padding:6px 10px;font-size:14px}
 .in-check{display:flex;align-items:center;gap:6px;font-size:14px;margin:6px 0;cursor:pointer}
-.em{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border:1px solid var(--c);border-radius:3px;background:color-mix(in srgb,var(--c) 14%,#0b0907);color:#fff;font-size:13px;white-space:nowrap}
-.em small{color:var(--c);font-size:11px}
 .in-card{padding:12px 14px;border:1px solid var(--line);background:#0f0c09;display:flex;flex-direction:column;gap:6px}
 .in-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .in-head strong{font-size:17px;color:var(--gold2)}
 .in-badge{padding:1px 8px;border:1px solid var(--line2);border-radius:9px;font-size:11px;color:var(--mute)}
 .in-badge.ok{border-color:#3f8f4a;color:#7fd08a}.in-badge.no{border-color:#a8443a;color:#e08a80}
 .in-badge.only{border-color:var(--gold);color:var(--gold2)}.in-badge.potent{border-color:hsl(42 75% 52%);color:hsl(42 75% 62%)}
-.in-recipe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
-.in-arrow{color:var(--gold)}
 .in-meta{display:flex;flex-wrap:wrap;gap:0 4px}.in-save{color:#7fd08a}
 .in-steps summary{cursor:pointer;font-size:13px;color:var(--gold2)}.in-steps ol{margin:6px 0 0;padding-left:22px;font-size:14px}
 .in-tools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .in-tools select{padding:6px 8px;font-size:14px}
 .in-list{display:flex;flex-direction:column;gap:8px}
-.in-slots{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
-.in-slots select{flex:1 1 90px;min-width:0;padding:6px 8px;font-size:14px}
-.in-sim .in-card{margin-top:8px}
-.in-prices{margin-top:8px}.in-prices summary{cursor:pointer;font-size:14px;color:var(--gold2)}
 .in-banner{position:relative;margin-top:12px;padding:10px 38px 10px 14px;border:1px solid var(--gold);background:#1b1610;font-size:14px}
 .in-banner p{margin:0 0 4px}.in-banner .mini{position:absolute;top:8px;right:8px}
-@media (max-width:900px){.in-layout{grid-template-columns:1fr}.in-left{position:static;max-height:none}}
 
 /* Dil seçimi (TR | EN) ve İngilizce öneri çubuğu */
 nav .langnav{display:flex;margin-left:6px;border:1px solid var(--line);flex:none}
@@ -730,3 +715,41 @@ nav .langnav a.on{background:var(--gold);color:#14110f}
 #langbar{display:flex;justify-content:center;align-items:center;gap:12px;padding:6px 12px;background:#1b1610;border-bottom:1px solid var(--gold);font-size:13px}
 #langbar a{color:var(--gold2)}
 #langbar button{background:none;border:0;color:var(--mute);cursor:pointer;font-size:14px}
+
+/* /instill: simge tabanlı düzen */
+.in-top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;margin-top:12px;align-items:start}
+.in-panel{padding:14px;border:1px solid var(--line);background:#0f0c09;min-width:0}
+.in-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 16px;margin:8px 0}
+.in-slot{display:flex;align-items:center;gap:10px;min-width:0}
+.in-slot-body{display:flex;flex-direction:column;gap:5px;min-width:0}
+.in-ename{font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:var(--gold2);line-height:1.25}
+.in-row{display:flex;align-items:center;gap:6px}
+.in-invtools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px}
+.in-ico{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--s,40px);height:var(--s,40px);cursor:help;outline:0}
+.in-ico img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--c) 55%,transparent))}
+.in-ico:hover img,.in-ico:focus-visible img{filter:drop-shadow(0 0 6px var(--c)) brightness(1.15)}
+.in-ico-text{padding:2px 6px;border:1px solid var(--c);color:var(--c);font-size:11px;white-space:nowrap}
+.in-ico-n{position:absolute;right:-3px;bottom:-3px;min-width:14px;height:14px;line-height:14px;text-align:center;border-radius:7px;background:#000b;color:#fff;font-size:10px}
+.in-ico.empty{border:1px dashed var(--line2);color:var(--mute);cursor:default}
+.in-pricegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px;margin:8px 0}
+.in-pname{flex:1;font-size:13px}
+.in-prices{margin-top:10px}.in-prices summary{cursor:pointer;font-size:14px;color:var(--gold2)}
+.in-other{display:flex;align-items:center;gap:4px;margin:3px 0}
+.in-sim .in-card{margin-top:8px}
+.in-total{margin:14px 0 6px}
+.in-searchwrap{margin:6px 0}
+.in-card{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:16px}
+.in-main .line{margin:0}
+.in-main{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.in-recipe{display:flex;align-items:center;gap:8px;flex:none;padding-top:2px}
+.in-tip{position:fixed;z-index:100;max-width:300px;padding:10px 12px;border:1px solid var(--gold);background:#0b0907f2;box-shadow:0 6px 24px #000a;font-size:13px;pointer-events:none}
+.in-tip[hidden]{display:none}
+.in-tip p{margin:5px 0 0}
+.in-tip-name{font-size:15px}
+@media (max-width:900px){.in-top{grid-template-columns:1fr}}
+@media (max-width:560px){.in-card{flex-direction:column}.in-recipe{align-self:flex-start}}
+.in-slots{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.in-slotpick{display:flex;align-items:center;gap:8px;min-width:0}
+.in-slotpick select{flex:1;min-width:0;padding:6px 8px;font-size:14px}
+.in-slots .in-arrow{display:none}
+.in-arrow{color:var(--gold)}

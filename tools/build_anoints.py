@@ -7,6 +7,8 @@ SIRA önemlidir (permütasyon). Metin satırları data/tree.json ile aynı temiz
 """
 import json
 import sys
+import time
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -15,6 +17,15 @@ from describe import clean  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'data' / 'anoints.json'
+ICON_DIR = ROOT / 'data' / 'icons' / 'emotions'
+CDN = 'https://cdn.poe2db.tw/image/Art/2DItems/Currency/DistilledEmotions/'
+# Duygu simgeleri (poe2db CDN, sitenin gem ikonlarıyla aynı kaynak): kısa kimlik -> dosya adı
+ICON_FILES = {
+    'ire': 'DilutedDistilledIre', 'guilt': 'DilutedDistilledGuilt', 'greed': 'DilutedDistilledGreed', 'paranoia': 'DistilledParanoia',
+    'envy': 'DistilledEnvy', 'disgust': 'DistilledDisgust', 'despair': 'DistilledDespair', 'fear': 'ConcentratedDistilledFear',
+    'suffering': 'ConcentratedDistilledSuffering', 'isolation': 'ConcentratedDistilledIsolation',
+    'melancholy': 'UniqueHumansEmotion', 'ferocity': 'UniqueConstructsEmotion', 'contempt': 'UniqueBeastEmotion',
+}
 
 # Oyun kimliği -> (kısa kimlik, kademe, oyundaki adı). Kademe 1-10 3:1 yükseltme zinciridir; kademe 0 = Potent (yükseltilemez, bench'ten çıkmaz).
 EMOTIONS = [
@@ -36,7 +47,24 @@ BY_GAME_ID = {game: short for game, short, _, _ in EMOTIONS}
 POTENT = {short for _, short, tier, _ in EMOTIONS if tier == 0}
 
 
+def fetch_icons():
+    """data/icons/emotions/<kimlik>.webp: yalnız eksikler indirilir (poe2db'ye az yük için araya bekleme konur). Başarısız olan atlanır."""
+    ICON_DIR.mkdir(parents=True, exist_ok=True)
+    for short, file in ICON_FILES.items():
+        target = ICON_DIR / f'{short}.webp'
+        if target.exists():
+            continue
+        try:
+            request = urllib.request.Request(CDN + file + '.webp', headers={'User-Agent': 'Mozilla/5.0 (Exilepedia build script)'})
+            with urllib.request.urlopen(request, timeout=30) as r:
+                target.write_bytes(r.read())
+            time.sleep(1)
+        except OSError as e:
+            print(f'  UYARI: {short} simgesi indirilemedi: {e}')
+
+
 def main():
+    fetch_icons()
     data = json.loads(build_tree.fetch('data.json').read_text(encoding='utf-8'))
     notables, unknown, skipped = [], {}, []
     for key, node in data['nodes'].items():
@@ -69,7 +97,8 @@ def main():
     notables.sort(key=lambda n: (n['name'].casefold(), int(n['id'])))
     out = {
         'source': build_tree.COMMIT, 'notables': notables,
-        'emotions': [{'id': short, 'game': game, 'tier': tier, 'name': name} for game, short, tier, name in EMOTIONS],
+        'emotions': [{'id': short, 'game': game, 'tier': tier, 'name': name, 'icon': f'/icons/emotions/{short}.webp' if (ICON_DIR / f'{short}.webp').is_file() else None}
+                     for game, short, tier, name in EMOTIONS],
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 

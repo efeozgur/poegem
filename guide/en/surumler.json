@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.20.1",
+    "date": "17 December 2026",
+    "title": "Instilling with icons",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The **Instilling** page was redone with the game's **Liquid Emotion icons**: a stock grid with icons, and three numbered icons on the right of every recipe, in order."},
+      {"etiket": "yeni", "metin": "Hovering over an icon opens an **info window**: its name, tier, Ire equivalent, what it turns into at the bench, how many recipes it appears in and your stock."}
+    ]
+  },
+  {
     "version": "1.20",
     "date": "17 December 2026",
     "title": "The whole site in English",

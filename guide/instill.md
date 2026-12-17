@@ -17,10 +17,10 @@ Düşükten yükseğe 10 kademe vardır: **Ire** (1), Guilt, Greed, Paranoia, En
 
 ## Sayfa nasıl kullanılır?
 
-- **Stokun:** soldaki listede her duygudan kaç tane olduğunu yaz. **Bench kullan** açıkken eksik kalan duygular, alt kademelerden 3:1 yükseltilerek karşılanır.
-- **Tarif kartları:** notable'ın adı, etkileri ve **sırayla 3 duygu**. Stok girdiysen kartta **Üretilebilir**, **Bench ile üretilebilir** (açılır **Bench adımları** alttan üste yazar, örn. *6× Greed → 2× Paranoia*) ya da **Eksik: …** rozeti çıkar.
+- **Stokun:** üstteki ızgarada her duygunun simgesi, oyundaki adı ve **−  / adet / +** kutusu vardır; her duygudan kaç tane olduğunu yaz. **Bench kullan** açıkken eksik kalan duygular, alt kademelerden 3:1 yükseltilerek karşılanır. Bir **simgenin üzerine gelince** (telefonda dokununca) bilgi penceresi açılır: adı, kademesi, Ire eşdeğeri, bench'te neye dönüştüğü, kaç tarifte geçtiği ve stokun.
+- **Tarif kartları:** notable'ın adı ve etkileri solda, tarifin **3 duygusu sırayla (1, 2, 3 numaralı simgeler)** sağdadır; simgelerin üzerine gelince yine bilgi penceresi açılır. Stok girdiysen kartta **Üretilebilir**, **Bench ile üretilebilir** (açılır **Bench adımları** alttan üste yazar, örn. *6× Greed → 2× Paranoia*) ya da **Eksik: …** rozeti çıkar.
 - **Ire eşdeğeri:** tarifin bench'e göre ham maliyeti. Potent duygular ayrı sayılır.
-- **Arama ve süzgeçler:** notable adı ya da etki yaz (İngilizce ya da Türkçe). **Yalnız üretilebilenler**, **Yalnız-instill notable'larını göster**, **Potent tarifleri gizle** ve sıralama (ad, Ire eşdeğeri, piyasa maliyeti) vardır. EN / TR düğmesi etki satırlarının dilini değiştirir.
+- **Arama ve süzgeçler:** notable adı ya da etki yaz (İngilizce ya da Türkçe). **Yalnız üretilebilenler**, **Yalnız-instill notable'larını göster**, **Potent tarifleri gizle** ve sıralama (ad, Ire eşdeğeri, piyasa maliyeti) vardır. Etki satırları üstteki TR | EN seçiminin dilinde gelir.
 - **Yuva simülatörü:** üç yuvaya sırayla duygu seç, hangi notable çıktığını gör. Altında aynı üç duygunun **diğer sıralamaları** ve çıkan notable'lar listelenir.
 - **Fiyatlar (isteğe bağlı):** duygu başına piyasa fiyatı ve bir birim adı gir. Hesaplayıcı her duygunun en ucuz edinme yolunu bulur (*kademe t için: piyasa fiyatı ile 3 × bir alt kademenin en ucuz fiyatından küçüğü*) ve alt kademeleri yükseltmenin daha ucuz olduğu tarifleri **tasarruf** olarak gösterir. Fiyatlar yalnız tarayıcında saklanır; sitede hazır fiyat yoktur.
 

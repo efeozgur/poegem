@@ -139,7 +139,7 @@ def find_candidates(src):
         after = src[tok[2]:tok[2] + 12]
         line_no = src.count('\n', 0, tok[1]) + 1
         line = src[lines_start[line_no - 1]:src.find('\n', tok[1]) if '\n' in src[tok[1]:] else len(src)]
-        wrapped = bool(re.search(r'\b_(?:p)?\(\s*(?:\d+\s*,\s*)?$', before))
+        wrapped = bool(re.search(r"\b_(?:p)?\(\s*(?:[^,'\"`()]+,\s*)?$", before))
         unsafe = bool(UNSAFE_BEFORE.search(before) or UNSAFE_AFTER.search(after))
         out.append({'tok': tok, 'text': text, 'exprs': exprs, 'line': line_no, 'wrapped': wrapped, 'unsafe': unsafe, 'src_line': line.strip()})
     return out

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.20.1",
+    "date": "17 Aralık 2026",
+    "title": "Instilling simgeli düzen",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "**Instilling** sayfası oyundaki Liquid Emotion **simgeleriyle** yenilendi: stok simgeli bir ızgara, her tarifin sağında sırayla numaralı üç simge."},
+      {"etiket": "yeni", "metin": "Bir simgenin üzerine gelince **bilgi penceresi** açılır: adı, kademesi, Ire eşdeğeri, bench'te neye dönüştüğü, kaç tarifte geçtiği ve stokun."}
+    ]
+  },
+  {
     "version": "1.20",
     "date": "17 Aralık 2026",
     "title": "Bütün site İngilizce",

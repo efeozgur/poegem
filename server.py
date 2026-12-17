@@ -109,6 +109,9 @@ for gem in gems.values():
         if (ROOT / 'data' / 'icons' / 'game' / rest).is_file():
             STATIC[f'/icons/game/{rest}'] = (f'data/icons/game/{rest}', 'image/webp')
             gem['icon'] = f'/icons/game/{rest}'
+# Instilling duygu simgeleri (tools/build_anoints.py).
+for _icon in sorted((ROOT / 'data' / 'icons' / 'emotions').glob('*.webp')) if (ROOT / 'data' / 'icons' / 'emotions').is_dir() else []:
+    STATIC[f'/icons/emotions/{_icon.name}'] = (f'data/icons/emotions/{_icon.name}', 'image/webp')
 # Lineage gem'ler düşerek bulunur: kimden ve hangi seviyede (tools/build_lineage.py).
 drops = read_json(ROOT / 'data' / 'lineage.json', {})
 for gem in gems.values():

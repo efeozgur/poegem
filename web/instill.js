@@ -83,28 +83,77 @@
   /* ================= arayüz ================= */
   const KEY = 'poegems.instill';
   const DEFAULTS = { inv: {}, prices: {}, unit: '', bench: true, only: false, instillOnly: true, noPotent: false, sort: 'name', banner: true };
-  let st = { ...DEFAULTS }, data = null, loading = null, hays = new Map(), shown = 40, query = '', slots = ['', '', ''];
+  let st = { ...DEFAULTS }, data = null, loading = null, shown = 40, query = '', slots = ['', '', ''], usage = {};
   try { st = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* kayıt yoksa varsayılanlar */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* kalıcı olmasa da çalışır */ } };
   const NOTE = _('Tarifler Grinding Gear Games\'in resmi pasif ağaç verisinden gelir. Bench (3:1), Potent ve Ancient kuralları veride yoktur, oyun rehberlerine dayanır; oyunda doğrula.');
   const name = id => id[0].toUpperCase() + id.slice(1);
   const emotionInfo = id => data.emotions.find(e => e.id === id);
-  const fmt = n => n === null ? '-' : Number.isInteger(n) ? n.toLocaleString('tr-TR') : n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  const fmt = n => n === null ? '-' : Number.isInteger(n) ? n.toLocaleString(SITE_LANG === 'en' ? 'en-US' : 'tr-TR') : n.toLocaleString(SITE_LANG === 'en' ? 'en-US' : 'tr-TR', { maximumFractionDigits: 2 });
   const anyStock = () => Object.values(st.inv).some(v => whole(v) > 0);
+  const tierColor = id => { const t = tierOf(id); return t ? `hsl(${210 - t * 17} 60% ${46 + t * 1.5}%)` : 'hsl(42 75% 52%)'; };
 
   const load = () => loading ||= fetch('/api/anoints').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
     data = d;
-    for (const n of d.notables) n.hay = foldTr([n.name, ...n.stats, ...n.tr.filter(Boolean)].join(' '));
+    usage = {};
+    for (const n of d.notables) {
+      n.hay = foldTr([n.name, ...n.stats, ...n.tr.filter(Boolean)].join(' '));
+      for (const e of new Set(n.recipe)) usage[e] = (usage[e] || 0) + 1;
+    }
   }).catch(e => { loading = null; throw e; });
 
-  // Duygu rozeti: kademeye göre renk (alçaktan yükseğe), Potent ayrı renk.
-  const chip = (id, extra = '') => {
-    const t = tierOf(id), info = data && emotionInfo(id);
-    return el('span', { className: 'em ' + extra, title: info ? info.name + (t ? _(' (kademe {0})', t) : _(' (Potent: yükseltilemez, bench\'ten çıkmaz)')) : id,
-      style: `--c:${t ? `hsl(${210 - t * 17} 60% ${46 + t * 1.5}%)` : 'hsl(42 75% 52%)'}` }, name(id), el('small', { textContent: t ? `K${t}` : 'Potent' }));
+  // Duygu simgesi (üzerine gelince bilgi penceresi açılır). Simge dosyası yoksa renkli yazı rozeti gösterilir.
+  const emotionIcon = (id, size = 40, index = 0) => {
+    const info = data && emotionInfo(id), t = tierOf(id);
+    const node = el('span', { className: 'in-ico', tabIndex: 0, ariaLabel: info?.name || name(id), style: `--c:${tierColor(id)};--s:${size}px` });
+    node.dataset.emotion = id;
+    node.append(info?.icon ? el('img', { src: info.icon, alt: '', loading: 'lazy' }) : el('span', { className: 'in-ico-text', textContent: name(id) + (t ? '' : ' ★') }));
+    if (index) node.append(el('small', { className: 'in-ico-n', textContent: String(index) }));
+    return node;
   };
   // Notable metni: EN'de hover çevirili t(), TR'de hazır Türkçe (yoksa İngilizce).
   const statLine = (n, i) => lang === 'tr' && n.tr[i] ? el('div', { className: 'line' }, el('span', { className: 'tx' }, ...marked(n.tr[i]))) : el('div', { className: 'line' }, t(n.stats[i]));
+
+  /* ---- simge üzerine gelince bilgi penceresi ---- */
+  const tip = el('div', { className: 'in-tip', hidden: true, role: 'tooltip' });
+  let tipFor = null;
+  function tipView(id) {
+    const info = emotionInfo(id), t = tierOf(id);
+    const lines = [el('b', { className: 'in-tip-name', textContent: info.name, style: `color:${tierColor(id)}` }),
+      el('div', { className: 'sub', textContent: t ? _('Liquid Emotion · Kademe {0}', t) : _('Potent Liquid Emotion') }),
+      el('p', { textContent: _('Amulete bir notable işlemek (instill) için kullanılır.') })];
+    if (t) {
+      lines.push(el('p', { textContent: _('Ire eşdeğeri: {0}', fmt(3 ** (t - 1))) }));
+      if (t < 10) lines.push(el('p', { textContent: _('Bench: 3 tanesi 1 {0} eder.', name(TIERED[t])) }));
+      if (t > 1) lines.push(el('p', { textContent: _('1 tanesi için bench\'te 3 {0} gerekir.', name(TIERED[t - 2])) }));
+    } else {
+      lines.push(el('p', { textContent: _('Yükseltilemez ve bench\'ten çıkmaz.') }));
+    }
+    lines.push(el('p', { className: 'sub', textContent: _p(usage[id] || 0, '{0} tarifte geçer') + ' · ' + _('Stokun: {0}', whole(st.inv[id])) }));
+    return lines;
+  }
+  function showTip(target, x, y) {
+    if (!data) return;
+    const id = target.dataset.emotion;
+    if (tipFor !== target) { tip.replaceChildren(...tipView(id)); tipFor = target; }
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, rect = target.getBoundingClientRect();
+    const left = Math.min(innerWidth - w - 8, Math.max(8, (x || rect.left) + 14));
+    const top = (y || rect.bottom) + 16 + h > innerHeight ? Math.max(8, (y || rect.top) - h - 12) : (y || rect.bottom) + 16;
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  const hideTip = () => { tip.hidden = true; tipFor = null; };
+  if (!window.__instillTip) {
+    window.__instillTip = true;
+    document.body.append(tip);
+    document.addEventListener('mouseover', e => { const t = e.target.closest?.('.in-ico'); if (t) showTip(t, e.clientX, e.clientY); else hideTip(); });
+    document.addEventListener('mousemove', e => { if (!tip.hidden && tipFor && e.target.closest?.('.in-ico') === tipFor) showTip(tipFor, e.clientX, e.clientY); });
+    document.addEventListener('focusin', e => { const t = e.target.closest?.('.in-ico'); if (t) showTip(t); });
+    document.addEventListener('focusout', hideTip);
+    document.addEventListener('click', e => { const t = e.target.closest?.('.in-ico'); if (t && matchMedia('(pointer: coarse)').matches) showTip(t); else if (!t) hideTip(); });
+    document.addEventListener('scroll', hideTip, { passive: true, capture: true });
+  }
 
   function stepsView(result) {
     if (!result.steps.length) return null;
@@ -121,13 +170,14 @@
     const money = c.best === null ? null : el('span', { className: 'in-cost', textContent: _('Piyasa: {0}', fmt(c.best) + unit) },
       c.saving !== null && c.saving > 0.005 ? el('small', { className: 'in-save', title: _('Alt kademeleri bench\'te 3:1 yükseltmek doğrudan almaktan ucuz'), textContent: _(' (doğrudan {0}, bench ile {1} tasarruf)', fmt(c.direct), fmt(c.saving)) }) : null);
     return el('article', { className: 'in-card' },
-      el('div', { className: 'in-head' }, el('strong', { textContent: n.name }),
-        n.instillOnly ? el('span', { className: 'in-badge only', title: _('Ağaçta yok, yalnız instill ile alınır'), textContent: _('Yalnız instill') }) : null,
-        n.requiresPotent ? el('span', { className: 'in-badge potent', title: _('Potent duygu ister: yükseltilemez, bench\'ten çıkmaz'), textContent: 'Potent' }) : null, status),
-      ...n.stats.map((_, i) => statLine(n, i)),
-      el('div', { className: 'in-recipe', ariaLabel: _('Tarif (sırayla)') }, ...n.recipe.flatMap((e, i) => [i ? el('span', { className: 'in-arrow', textContent: '→' }) : null, chip(e)])),
-      el('div', { className: 'in-meta sub' }, eq.potent ? _('Ire eşdeğeri: {0} + {1} Potent', fmt(eq.ire), eq.potent) : _('Ire eşdeğeri: {0}', fmt(eq.ire)), money ? ' · ' : '', money),
-      result?.ok ? stepsView(result) : null);
+      el('div', { className: 'in-main' },
+        el('div', { className: 'in-head' }, el('strong', { textContent: n.name }),
+          n.instillOnly ? el('span', { className: 'in-badge only', title: _('Ağaçta yok, yalnız instill ile alınır'), textContent: _('Yalnız instill') }) : null,
+          n.requiresPotent ? el('span', { className: 'in-badge potent', title: _('Potent duygu ister: yükseltilemez, bench\'ten çıkmaz'), textContent: 'Potent' }) : null, status),
+        ...n.stats.map((_s, i) => statLine(n, i)),
+        el('div', { className: 'in-meta sub' }, eq.potent ? _('Ire eşdeğeri: {0} + {1} Potent', fmt(eq.ire), eq.potent) : _('Ire eşdeğeri: {0}', fmt(eq.ire)), money ? ' · ' : '', money),
+        result?.ok ? stepsView(result) : null),
+      el('div', { className: 'in-recipe', ariaLabel: _('Tarif (sırayla)') }, ...n.recipe.map((e, i) => emotionIcon(e, 38, i + 1))));
   }
 
   async function open() {
@@ -135,8 +185,9 @@
     host.replaceChildren(el('p', { className: 'hint', textContent: _('Yükleniyor…') }));
     try { await load(); } catch { return host.replaceChildren(el('p', { className: 'hint', textContent: _('Tarif verisi yüklenemedi (data/anoints.json yok olabilir: python -I tools/build_anoints.py).') })); }
     const byRecipe = new Map(data.notables.map(n => [key(n.recipe), n]));
-    const list = el('div', { className: 'in-list' }), count = el('p', { className: 'sub' }), sim = el('div', { className: 'in-sim' });
-    const invBox = el('div', { className: 'in-inv' }), banner = el('div');
+    const list = el('div', { className: 'in-list' }), count = el('p', { className: 'sub' }), sim = el('div', { className: 'in-panel in-sim' });
+    const invBox = el('div', { className: 'in-panel in-inv' }), banner = el('div');
+    const ALL = [...TIERED, ...POTENT];
 
     const matches = () => {
       const words = foldTr(query.trim()).split(/\s+/).filter(Boolean);
@@ -153,48 +204,52 @@
       list.replaceChildren(...rows.slice(0, shown).map(n => card(n)),
         ...(rows.length > shown ? [el('button', { className: 'chip', textContent: _('Daha fazla göster ({0})', rows.length - shown), onclick: () => { shown += 40; paintList(); } })] : []));
     };
+    // Stok: simge + oyundaki ad + −/adet/+ (ızgara). Aria etiketi kısa ad kullanır.
     const stepper = id => {
       const input = el('input', { type: 'number', min: 0, max: 99999, className: 'in-n', ariaLabel: `${name(id)} adedi`, value: whole(st.inv[id]) || '' });
       const set = v => { st.inv[id] = whole(v); input.value = st.inv[id] || ''; save(); shown = 40; paintList(); paintSim(); };
       input.oninput = () => { st.inv[id] = whole(input.value); save(); paintList(); paintSim(); };
-      return el('div', { className: 'in-row' }, chip(id), el('button', { className: 'mini', textContent: '−', ariaLabel: _('Azalt'), onclick: () => set(whole(st.inv[id]) - 1) }), input,
-        el('button', { className: 'mini', textContent: '+', ariaLabel: _('Artır'), onclick: () => set(whole(st.inv[id]) + 1) }));
+      return el('div', { className: 'in-slot' }, emotionIcon(id, 44),
+        el('div', { className: 'in-slot-body' }, el('span', { className: 'in-ename', textContent: emotionInfo(id).name }),
+          el('div', { className: 'in-row' }, el('button', { className: 'mini', textContent: '−', ariaLabel: _('Azalt'), onclick: () => set(whole(st.inv[id]) - 1) }), input,
+            el('button', { className: 'mini', textContent: '+', ariaLabel: _('Artır'), onclick: () => set(whole(st.inv[id]) + 1) }))));
     };
     const priceInput = id => {
       const input = el('input', { type: 'number', min: 0, step: 'any', className: 'in-n', ariaLabel: _('{0} fiyatı', name(id)), value: st.prices[id] || '' });
       input.oninput = () => { st.prices[id] = input.value === '' ? '' : +input.value; save(); paintList(); };
-      return el('div', { className: 'in-row' }, chip(id), input);
+      return el('div', { className: 'in-row' }, emotionIcon(id, 28), el('span', { className: 'in-pname', textContent: name(id) }), input);
     };
     const paintInv = () => {
       const unit = el('input', { className: 'box in-unit', value: st.unit, placeholder: _('Birim (örn. Exalted, Divine)'), maxLength: 16, ariaLabel: _('Fiyat birimi') });
       unit.oninput = () => { st.unit = unit.value; save(); paintList(); };
       invBox.replaceChildren(
         el('h3', { className: 'syn-h', textContent: _('Stokun') }),
-        el('div', { className: 'in-rows' }, ...[...TIERED, ...POTENT].map(stepper)),
-        el('label', { className: 'in-check' }, el('input', { type: 'checkbox', checked: st.bench, onchange: e => { st.bench = e.target.checked; save(); paintList(); } }),
-          _(' Bench kullan (3 duygu → 1 üst kademe)')),
-        el('button', { className: 'chip', textContent: _('Stoğu temizle'), onclick: () => { st.inv = {}; save(); paintInv(); paintList(); paintSim(); } }),
+        el('div', { className: 'in-rows' }, ...ALL.map(stepper)),
+        el('div', { className: 'in-invtools' },
+          el('label', { className: 'in-check' }, el('input', { type: 'checkbox', checked: st.bench, onchange: e => { st.bench = e.target.checked; save(); paintList(); } }),
+            _(' Bench kullan (3 duygu → 1 üst kademe)')),
+          el('button', { className: 'chip', textContent: _('Stoğu temizle'), onclick: () => { st.inv = {}; save(); paintInv(); paintList(); paintSim(); } })),
         el('details', { className: 'in-prices' }, el('summary', { textContent: _('Fiyatlar (isteğe bağlı)') }),
           el('p', { className: 'sub', textContent: _('Duygu başına piyasa fiyatını gir; hesaplayıcı alt kademeleri 3:1 yükseltmenin daha ucuz olduğu yerleri bulur. Fiyat sitede kayıtlı değil, tarayıcında saklanır.') }),
-          unit, el('div', { className: 'in-rows' }, ...[...TIERED, ...POTENT].map(priceInput)),
+          unit, el('div', { className: 'in-pricegrid' }, ...ALL.map(priceInput)),
           el('button', { className: 'chip', textContent: _('Fiyatları temizle'), onclick: () => { st.prices = {}; save(); paintInv(); paintList(); } })));
     };
     // Ters arama: üç yuvaya sırayla duygu koy, hangi notable çıkıyor.
     const paintSim = () => {
       const selects = slots.map((v, i) => {
         const s = el('select', { ariaLabel: _('{0}. yuva', i + 1), onchange: () => { slots[i] = s.value; paintSim(); } },
-          el('option', { value: '', textContent: _('{0}. yuva', i + 1) }), ...[...TIERED, ...POTENT].map(id => el('option', { value: id, textContent: name(id) })));
+          el('option', { value: '', textContent: _('{0}. yuva', i + 1) }), ...ALL.map(id => el('option', { value: id, textContent: name(id) })));
         s.value = v;
-        return s;
+        return el('div', { className: 'in-slotpick' }, v ? emotionIcon(v, 36, i + 1) : el('span', { className: 'in-ico empty', textContent: String(i + 1) }), s);
       });
       const full = slots.every(Boolean), hit = full ? byRecipe.get(key(slots)) : null;
       const others = full ? permutations(slots).filter(r => key(r) !== key(slots)) : [];
-      sim.replaceChildren(el('h3', { className: 'syn-h', textContent: _('Yuva simülatörü') }),
+      put(sim, el('h3', { className: 'syn-h', textContent: _('Yuva simülatörü') }),
         el('div', { className: 'in-slots' }, ...selects.flatMap((s, i) => [i ? el('span', { className: 'in-arrow', textContent: '→' }) : null, s])),
         !full ? el('p', { className: 'sub', textContent: _('Üç yuvayı sırayla doldur.') })
           : hit ? card(hit) : el('p', { className: 'hint', textContent: _('Bu sıra için tarif yok.') }),
         others.length ? el('div', { className: 'sub' }, el('b', { textContent: _('Sırayı değiştirirsen: ') }),
-          ...others.map(r => el('div', {}, r.map(name).join(' → ') + ' : ', el('em', { textContent: byRecipe.get(key(r))?.name || _('tarif yok') })))) : null);
+          ...others.map(r => el('div', { className: 'in-other' }, ...r.map((e, i) => emotionIcon(e, 22, 0)), ' : ', el('em', { textContent: byRecipe.get(key(r))?.name || _('tarif yok') })))) : null);
     };
     const paintBanner = () => banner.replaceChildren(...(st.banner ? [el('div', { className: 'in-banner', role: 'note' },
       el('button', { className: 'mini', textContent: '✕', ariaLabel: _('Kapat'), title: _('Kapat'), onclick: () => { st.banner = false; save(); paintBanner(); } }),
@@ -211,8 +266,9 @@
     const tools = el('div', { className: 'in-tools' }, check(_('Yalnız üretilebilenler'), 'only'), check(_('Yalnız-instill notable\'ları göster'), 'instillOnly'), check(_('Potent tarifleri gizle'), 'noPotent'), sort);
 
     paintInv(); paintSim(); paintBanner(); paintList();
-    host.replaceChildren(banner, el('div', { className: 'in-layout' }, el('div', { className: 'in-left' }, invBox, sim),
-      el('div', { className: 'in-right' }, el('p', { className: 'sub', textContent: _('{0} tarif · {1} yalnız instill ile alınır', data.notables.length, data.notables.filter(n => n.instillOnly).length) }), search, tools, count, list)),
+    host.replaceChildren(banner, el('div', { className: 'in-top' }, invBox, sim),
+      el('p', { className: 'sub in-total', textContent: _('{0} tarif · {1} yalnız instill ile alınır', data.notables.length, data.notables.filter(n => n.instillOnly).length) }),
+      el('div', { className: 'in-searchwrap' }, search), tools, count, list,
       el('p', { className: 'sub syn-note', textContent: NOTE }));
   }
   window.openInstill = open;

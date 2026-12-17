@@ -17,10 +17,10 @@ There are 10 tiers from low to high: **Ire** (1), Guilt, Greed, Paranoia, Envy, 
 
 ## Using the page
 
-- **Your stock:** in the list on the left, write how many of each emotion you have. With **Use the bench** on, missing emotions are covered by upgrading lower tiers 3:1.
-- **Recipe cards:** the notable's name, effects and the **3 emotions in order**. If you entered stock, the card shows a **Craftable**, **Craftable with the bench** (the expandable **Bench steps** list from the bottom up, e.g. *6× Greed → 2× Paranoia*) or **Missing: …** badge.
+- **Your stock:** in the grid at the top every emotion has its icon, its in-game name and a **− / amount / +** box; write how many of each emotion you have. With **Use the bench** on, missing emotions are covered by upgrading lower tiers 3:1. **Hover over an icon** (tap it on a phone) and an info window opens: its name, tier, Ire equivalent, what it turns into at the bench, how many recipes it appears in and your stock.
+- **Recipe cards:** the notable's name and effects are on the left, and the recipe's **3 emotions in order (icons numbered 1, 2, 3)** are on the right; hovering over the icons opens the same info window. If you entered stock, the card shows a **Craftable**, **Craftable with the bench** (the expandable **Bench steps** list from the bottom up, e.g. *6× Greed → 2× Paranoia*) or **Missing: …** badge.
 - **Ire equivalent:** the raw cost of the recipe in terms of the bench. Potent emotions are counted separately.
-- **Search and filters:** type a notable name or an effect. There are **Craftable only**, **Show instill-only notables**, **Hide Potent recipes** and sorting (name, Ire equivalent, market cost). With the Turkish site, the TR / EN switch changes the language of the effect lines.
+- **Search and filters:** type a notable name or an effect. There are **Craftable only**, **Show instill-only notables**, **Hide Potent recipes** and sorting (name, Ire equivalent, market cost). The effect lines follow the language chosen with TR | EN at the top.
 - **Slot simulator:** pick an emotion in each of three slots in order and see which notable comes out. Below it, the **other orders** of the same three emotions and the notables they give are listed.
 - **Prices (optional):** enter a market price per emotion and a unit name. The calculator finds the cheapest way to obtain each emotion (*for tier t: the smaller of the market price and 3 × the cheapest price of the tier below*) and shows the recipes for which upgrading lower tiers is cheaper as **savings**. Prices are stored only in your browser; the site has no ready-made prices.
 
