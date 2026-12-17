@@ -2,6 +2,7 @@
 baslik: Build Planı
 ozet: Altı ekranlı sihirbaz: karakter, skill, pasif ağaç yolu, keystone, ekipman ve seviye planı; eşya ve mücevher önerisi.
 sira: 7
+esdeger: build
 ---
 
 ## Genel bakış
@@ -133,6 +134,10 @@ Adım kartının altındaki **DPS tahmini**, o adımın seviyesindeki karakteri 
 - **Düşman donmuş ve yanıyor** kutusu o durumlara bağlı bonusları açar.
 - PoB her etkiyi (ör. bazı ascendancy node'larını) hesaplamaz ve sayı oyunda doğrulanmadı: build'leri birbiriyle kıyaslamak için kullan.
 - Düğme görünmüyorsa hesap motoru o an kapalıdır.
+
+### Yayınla ve paylaş
+
+Plan ekranının en altındaki **Yayınla ve link al** build'ini herkesin açabileceği kısa bir linke çevirir. Ayrıntı: [Paylaşma ve içe aktarma](/rehber/paylasma).
 
 ## Temizle
 

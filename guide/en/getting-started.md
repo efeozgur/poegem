@@ -1,0 +1,47 @@
+---
+baslik: Getting Started
+ozet: The home page, top menu, search, language selection and use on a phone.
+sira: 2
+esdeger: baslarken
+---
+
+## Home page
+
+![Exilepedia home page: search box, section cards and class selection](ana-sayfa.webp)
+
+The home page has the search box at the top, the Gems, Passive Tree and Glossary cards below it, and then the **Choose your class** section. If you click a class, the passive tree opens with that class. As you look at gem cards and star gems, **Favourites** and **Recently viewed** lists appear on the home page.
+
+## Top menu
+
+- **Home**: the entry page (hidden on narrow phone screens; the brand name at the top left also takes you home).
+- **Gems**: all skill and support gems.
+- **Tree**: the passive tree.
+- **Setup**: skill and support planning without a tree.
+- **Build**: a level-by-level build plan.
+- **Synergy**: which skills and supports work well together.
+- **Instilling**: the amulet instilling calculator.
+- **Glossary**: game terms.
+- **Guide**: the page you are reading now.
+- **TR | EN**: switches the language of the whole site.
+
+## Search
+
+The search box at the top searches by **gem name**: suggestions appear as you type, change the selection with the **arrow keys** and press **Enter** to open the gem card. To search by effect ("freeze", "poison", "critical") use the search box on the **Gems** page or the **By effect** buttons: [Gems](/en/guide/gems). That box accepts English or Turkish, and you do not have to type characters like `ı`, `ç`, `ş` (`isik` and `ışık` give the same result).
+
+> **Tip:** If you don't know the exact name of the gem you are looking for, type the effect on the Gems page; the gems that carry that effect are listed.
+
+## Language: EN / TR
+
+The **TR | EN** buttons at the top right switch the language of the **whole site**. The English site lives under `/en/` (for example `/en/gems`) and the Turkish one at the usual addresses; the button takes you to the same page in the other language, and your choice is remembered in your browser.
+
+The game's texts are in English and the game has no Turkish client, so **gem and node names and game terms are deliberately left in English** in both languages. The language chosen at the top also decides the language of the game's explanatory sentences: on the Turkish site they are shown in Turkish, on the English site in the game's original English. A line without a translation stays in English on the Turkish site too.
+
+If you see an **underlined** game term in a text, hover over it (tap it on a phone) and a short explanation appears; the details are in the [Glossary](/en/guide/glossary).
+
+## Use on a phone
+
+The site is phone-friendly. On the passive tree you zoom with two fingers and pan with one; tapping a node opens its info and shows a **Take / Remove** button. The Build Planner works as a six-screen wizard on a phone too.
+
+## Where your data is kept
+
+Your saved tree builds, setups, the Build Planner, favourites and preferences (language, distance choice and so on) are stored **in your own browser**; they are not sent to the server. If you clear your browser data or move to another device they will not come along: to move them, use [sharing by link and code](/en/guide/sharing). The only exception is a build you choose to **publish**: that one is stored on the server so that others can open it.

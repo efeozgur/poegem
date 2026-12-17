@@ -305,10 +305,10 @@ function decodePob(xmlText) {
 }
 
 function pobMessage(report) {
-  const parts = [`Path of Building build'i yüklendi: ${theClass().name}${Tree.asc ? ' · ' + theAsc().name : ''}, ${Tree.nodes.size} node, ${Tree.skills.length} skill.`];
-  if (report.missing) parts.push(`${report.missing} node bu ağaç sürümünde yok, atlandı.`);
-  if (report.unknownGems) parts.push(`${report.unknownGems} gem bulunamadı.`);
-  if (report.cut) parts.push(`${report.cut} skill sığmadı (en fazla ${MAX_SKILLS}).`);
+  const parts = [_('Path of Building build\'i yüklendi: {0}{1}, {2} node, {3} skill.', theClass().name, Tree.asc ? ' · ' + theAsc().name : '', Tree.nodes.size, Tree.skills.length)];
+  if (report.missing) parts.push(_('{0} node bu ağaç sürümünde yok, atlandı.', report.missing));
+  if (report.unknownGems) parts.push(_('{0} gem bulunamadı.', report.unknownGems));
+  if (report.cut) parts.push(_('{0} skill sığmadı (en fazla {1}).', report.cut, MAX_SKILLS));
   return parts.join(' ');
 }
 
@@ -351,11 +351,11 @@ function drawControls() {
   const option = (value, text) => el('option', { value, textContent: text });
   $('tree-class').replaceChildren(...Tree.data.classes.map(c => option(c.index, c.name)));
   $('tree-class').value = Tree.cls;
-  $('tree-asc').replaceChildren(option('', 'Ascendancy: yok'), ...theClass().asc.map(a => option(a.id, a.name)));
+  $('tree-asc').replaceChildren(option('', _('Ascendancy: yok')), ...theClass().asc.map(a => option(a.id, a.name)));
   $('tree-asc').value = Tree.asc;
   $('tree-ascgo').hidden = !Tree.asc;
   const names = builds().map(b => b.name);
-  $('tree-builds').replaceChildren(option('', `Kayıtlı build'ler (${names.length})`), ...names.map(n => option(n, n)));
+  $('tree-builds').replaceChildren(option('', _('Kayıtlı build\'ler ({0})', names.length)), ...names.map(n => option(n, n)));
   let main = 0, asc = 0, extra = 0;
   Tree.nodes.forEach(id => {
     const node = Tree.data.nodes[id];
@@ -363,7 +363,7 @@ function drawControls() {
     if (node.free || node.parent || node.t === 'ascStart') return;
     if (node.a) asc++; else main++;
   });
-  $('tree-points').textContent = `Puan: ${main}${extra ? ` (+${extra} ek hak)` : ''}${Tree.asc ? `  ·  Ascendancy: ${asc}` : ''}`;
+  $('tree-points').textContent = _('Puan: {0}', main) + (extra ? _(' (+{0} ek hak)', extra) : '') + (Tree.asc ? `  ·  Ascendancy: ${asc}` : '');
 }
 
 /* ---- çizim ---- */
@@ -515,7 +515,7 @@ function showInfo(id, event) {
   const box = $('tree-info'), node = info(id), path = Tree.preview;
   const rows = node.s.flatMap(text => {
     const turkish = el('div', { className: 'tr', textContent: '…' });
-    translate(text).then(r => { turkish.textContent = r.tr; }, () => { turkish.textContent = 'Çeviri alınamadı'; });
+    translate(text).then(r => { turkish.textContent = r.tr; }, () => { turkish.textContent = _('Çeviri alınamadı'); });
     return [el('div', { className: 'en' }, ...marked(text)), turkish];
   });
   // Sabitlemeden de anlaşılsın diye en fazla üç terimin kısa açıklaması kutuya yazılır.
@@ -523,14 +523,14 @@ function showInfo(id, event) {
     .flatMap(part => termsIn(part.textContent))))].filter(k => !BASIC_TERMS.test(k.term)).slice(0, 3);
   box.classList.toggle('pinned', Tree.pinned);
   box.replaceChildren(...[
-    Tree.pinned ? el('button', { className: 'close', textContent: '✕', title: 'Kapat (Esc)', onclick: unpin }) : null,
+    Tree.pinned ? el('button', { className: 'close', textContent: '✕', title: _('Kapat (Esc)'), onclick: unpin }) : null,
     el('h4', { textContent: node.n }),
     ...rows,
     ...found.map(k => el('div', { className: 'def' }, el('b', { textContent: k.term }), ': ', (k.tr || k.text).split('\n')[0])),
-    !unlocked(Tree.data.nodes[id], Tree.nodes) ? el('div', { className: 'sub', textContent: 'Kilitli: önce gerekli node alınmalı.' }) : null,
-    path.length && !Tree.pinned ? el('div', { className: 'sub', textContent: `Almak için ${path.length} node` }) : null,
-    Tree.nodes.has(id) && !Tree.pinned ? el('div', { className: 'sub', textContent: 'Alındı. Bırakmak için tıkla.' }) : null,
-    Tree.pinned ? actionButton(id, event) : el('div', { className: 'sub', textContent: 'Sabitlemek için sağ tıkla.' }),
+    !unlocked(Tree.data.nodes[id], Tree.nodes) ? el('div', { className: 'sub', textContent: _('Kilitli: önce gerekli node alınmalı.') }) : null,
+    path.length && !Tree.pinned ? el('div', { className: 'sub', textContent: _('Almak için {0} node', path.length) }) : null,
+    Tree.nodes.has(id) && !Tree.pinned ? el('div', { className: 'sub', textContent: _('Alındı. Bırakmak için tıkla.') }) : null,
+    Tree.pinned ? actionButton(id, event) : el('div', { className: 'sub', textContent: _('Sabitlemek için sağ tıkla.') }),
   ].filter(Boolean));
   box.hidden = false;
   const view = $('tree-view').getBoundingClientRect();
@@ -549,7 +549,7 @@ function actionButton(id, event) {
   if (starts().includes(id)) return null;
   const have = Tree.nodes.has(id), path = Tree.preview;
   const point = { clientX: event.clientX, clientY: event.clientY };
-  const label = have ? 'Bırak' : path.length ? `Al${path.length > 1 ? ` (${path.length} node)` : ''}` : 'Şu an alınamıyor';
+  const label = have ? _('Bırak') : path.length ? `Al${path.length > 1 ? ` (${path.length} node)` : ''}` : _('Şu an alınamıyor');
   return el('button', {
     className: 'chip act', textContent: label, disabled: !have && !path.length,
     onclick: () => { unpin(); clickNode(id, point); },
@@ -570,7 +570,7 @@ function askAttribute(path, event) {
   const box = $('tree-choice'), view = $('tree-view').getBoundingClientRect();
   const attributes = path.filter(n => Tree.data.nodes[n].attr);
   box.replaceChildren(
-    el('h4', { textContent: attributes.length > 1 ? `${attributes.length} attribute node'u için seç` : 'Attribute seç' }),
+    el('h4', { textContent: attributes.length > 1 ? _('{0} attribute node\'u için seç', attributes.length) : _('Attribute seç') }),
     ...Tree.data.attributes.map((a, i) => el('button', {
       textContent: `${a.n}: ${a.s.join(', ')}`,
       onclick: () => {
@@ -580,7 +580,7 @@ function askAttribute(path, event) {
         changed();
       },
     })),
-    el('button', { textContent: 'Vazgeç', onclick: () => { box.hidden = true; } }));
+    el('button', { textContent: _('Vazgeç'), onclick: () => { box.hidden = true; } }));
   box.hidden = false;
   box.style.left = Math.max(8, Math.min(event.clientX - view.left, view.width - 328)) + 'px';
   box.style.top = Math.max(8, Math.min(event.clientY - view.top, view.height - 200)) + 'px';
@@ -595,7 +595,7 @@ function clickNode(id, event) {
     return changed();
   }
   const path = pathTo(id);
-  if (!path.length) return say('Bu node şu an alınamıyor.');
+  if (!path.length) return say(_('Bu node şu an alınamıyor.'));
   if (path.some(n => Tree.data.nodes[n].attr)) return askAttribute(path, event);
   allocate(path);
   changed();
@@ -627,7 +627,7 @@ function totals() {
     ...[...plain].map(([text, n]) => ({ text: n > 1 ? `${text} (×${n})` : text, count: n }))];
 }
 
-const EMPTY_HINT = 'Sınıfını seç ve haritada bir node\'a tıkla. Alınan node\'ların toplamı burada görünür.';
+const EMPTY_HINT = _('Sınıfını seç ve haritada bir node\'a tıkla. Alınan node\'ların toplamı burada görünür.');
 /* Özet satırının metni: EN'de bugünkü t() (hover çevirisi), TR'de Türkçe. Hazırsa hemen, değilse İngilizce gelir ve çeviri gelince yerine geçer;
    çevrilemezse İngilizce kalır (bozuk metin gösterilmez). "(×2)" eki şablonu bozmasın diye çeviri taban metinle istenir. */
 function lineText(text) {
@@ -635,8 +635,8 @@ function lineText(text) {
   const m = text.match(/^(.*) \(×(\d+)\)$/), base = m ? m[1] : text, suffix = m ? ` (×${m[2]})` : '';
   const ready = cachedTr(base);
   const span = el('span', { className: 'tx' }, ...marked(ready ? ready + suffix : text));
-  if (!ready) translate(base).then(r => { if (r?.tr) span.replaceChildren(...marked(r.tr + suffix)); else span.title = 'Çeviri yok: İngilizcesi gösteriliyor'; },
-    () => { span.title = 'Çeviri yok: İngilizcesi gösteriliyor'; });
+  if (!ready) translate(base).then(r => { if (r?.tr) span.replaceChildren(...marked(r.tr + suffix)); else span.title = _('Çeviri yok: İngilizcesi gösteriliyor'); },
+    () => { span.title = _('Çeviri yok: İngilizcesi gösteriliyor'); });
   return span;
 }
 const line = row => el('div', { className: 'line' }, lineText(row.text));
@@ -650,9 +650,9 @@ function drawSummary() {
 const ELEMENTS = ['Fire', 'Cold', 'Lightning'];
 const MAIN_STATS = [
   ['Attribute', ['Strength', 'Dexterity', 'Intelligence']],
-  ['Can ve kaynak', ['Life', 'Mana', 'Energy Shield', 'Spirit', 'Life Regeneration', 'Mana Regeneration', 'Saniyede yenilenen Life']],
-  ['Savunma', ['Armour', 'Evasion', 'Deflection', ...[...ELEMENTS, 'Chaos'].flatMap(e => [`${e} Resistance`, `Maksimum ${e} Resistance`])]],
-  ['Hız ve isabet', ['Movement Speed', 'Attack Speed', 'Cast Speed', 'Skill Speed', 'Accuracy', 'Critical Hit Chance', 'Critical Damage Bonus']],
+  [_('Can ve kaynak'), ['Life', 'Mana', 'Energy Shield', 'Spirit', 'Life Regeneration', 'Mana Regeneration', 'Saniyede yenilenen Life']],
+  [_('Savunma'), ['Armour', 'Evasion', 'Deflection', ...[...ELEMENTS, 'Chaos'].flatMap(e => [`${e} Resistance`, `Maksimum ${e} Resistance`])]],
+  [_('Hız ve isabet'), ['Movement Speed', 'Attack Speed', 'Cast Speed', 'Skill Speed', 'Accuracy', 'Critical Hit Chance', 'Critical Damage Bonus']],
 ];
 // Satırdaki hedef -> eklendiği değerler. Yalnız birebir eşleşen (koşulsuz) satırlar sayılır.
 const TARGETS = {
@@ -700,12 +700,12 @@ const CATEGORIES = [
   ['Minion, Companion, Totem', /^(Minions?|Companions?|Shades?|Totems?)\b|\b(Minion|Companion|Totem)s? (Damage|Life|Duration|Placement)/],
   ['Attribute', /^[+-]?[\d.]+%? (to|increased|reduced) ((all )?Attributes|Strength|Dexterity|Intelligence)( and (Dexterity|Intelligence))?$/],
   // Düşmanı zayıflatanlar savunma değil, hasar bonusudur.
-  ['Hasar', /Penetrat|Break.*Armour|Armour Break|^Enemies .*Resistance/],
-  ['Savunma', /Damage taken|Armour|Evasion|Deflect|Energy Shield|Resistance|Block|maximum Life|Life Regenerat|Regenerate|Recoup|Leech|Threshold|Ward|\bon [Yy]ou\b/],
-  ['Hasar', /Damage|Critical|Magnitude of (Poison|Bleeding|Shock|Chill|Damaging)|Ignite|Flammability|Shock|Poison|Bleed|Freeze|Chill|Buildup|Accuracy|Exposure|Ailments|deal damage/],
-  ['Hız', /Speed|Cooldown/],
-  ['Kaynak', /Mana|Spirit|Rage|Charge|Glory|Cost|Infusion|Remnant|Flask|Life/],
-  ['Diğer', /./],
+  [_('Hasar'), /Penetrat|Break.*Armour|Armour Break|^Enemies .*Resistance/],
+  [_('Savunma'), /Damage taken|Armour|Evasion|Deflect|Energy Shield|Resistance|Block|maximum Life|Life Regenerat|Regenerate|Recoup|Leech|Threshold|Ward|\bon [Yy]ou\b/],
+  [_('Hasar'), /Damage|Critical|Magnitude of (Poison|Bleeding|Shock|Chill|Damaging)|Ignite|Flammability|Shock|Poison|Bleed|Freeze|Chill|Buildup|Accuracy|Exposure|Ailments|deal damage/],
+  [_('Hız'), /Speed|Cooldown/],
+  [_('Kaynak'), /Mana|Spirit|Rage|Charge|Glory|Cost|Infusion|Remnant|Flask|Life/],
+  [_('Diğer'), /./],
 ];
 const DAMAGE_TYPES = ['Fire', 'Cold', 'Lightning', 'Physical', 'Chaos', 'Attack', 'Spell', 'Projectile', 'Melee'];
 const openCategories = new Set();
@@ -739,7 +739,7 @@ function drawOverview() {
     const bar = el('i');
     bar.style.width = `${count(list) / max * 100}%`;
     const node = el('details', { className: 'weight', open: openCategories.has(title) },
-      el('summary', {}, el('span', { textContent: title }), el('b', { textContent: `${count(list)} bonus` }), el('span', { className: 'bar' }, bar)),
+      el('summary', {}, el('span', { textContent: title }), el('b', { textContent: _p(count(list), '{0} bonus') }), el('span', { className: 'bar' }, bar)),
       types.length ? el('div', { className: 'types' }, ...types.map(([type, n]) => el('span', { textContent: `${type} ${n}` }))) : null,
       ...list.map(line));
     node.ontoggle = () => { openCategories[node.open ? 'add' : 'delete'](title); };
@@ -747,11 +747,11 @@ function drawOverview() {
   });
 
   $('tree-overview').replaceChildren(
-    el('h4', { textContent: 'Ana değerler' }),
-    ...(main.length ? main : [el('p', { className: 'hint', textContent: 'Henüz koşulsuz bir ana değer yok.' })]),
-    el('h4', { textContent: 'Build ağırlığı' }),
+    el('h4', { textContent: _('Ana değerler') }),
+    ...(main.length ? main : [el('p', { className: 'hint', textContent: _('Henüz koşulsuz bir ana değer yok.') })]),
+    el('h4', { textContent: _('Build ağırlığı') }),
     ...weights,
-    el('p', { className: 'hint', textContent: 'Yalnız ağaçtan gelen bonuslar. Eşya, sınıfın temel değerleri ve koşullu bonuslar ana değerlere dahil değil.' }));
+    el('p', { className: 'hint', textContent: _('Yalnız ağaçtan gelen bonuslar. Eşya, sınıfın temel değerleri ve koşullu bonuslar ana değerlere dahil değil.') }));
 }
 
 function drawList() {
@@ -764,7 +764,7 @@ function drawList() {
     .filter(([, n]) => !q || `${n.n} ${n.s.join(' ')}`.toLowerCase().includes(q))
     .sort((a, b) => a[1].n.localeCompare(b[1].n));
   $('tree-list').replaceChildren(
-    el('div', { className: 'sub', textContent: `${items.length} node${items.length > 200 ? ' (ilk 200; aramayla daralt)' : ''}` }),
+    el('div', { className: 'sub', textContent: _p(items.length, '{0} node') + (items.length > 200 ? _(' (ilk 200; aramayla daralt)') : '') }),
     ...items.slice(0, 200).map(([id, n]) => el('button', { className: `nodeitem${Tree.nodes.has(id) ? ' got' : ''}`, onclick: () => goTo(id) },
       el('b', { textContent: n.n }), ...n.s.map(text => lineText(text)))));
 }
@@ -897,7 +897,7 @@ new ResizeObserver(() => draw()).observe($('tree-view'));
 /* Sınıf değişince alınan node'lar bırakılır; önce sorulur. */
 function switchClass(index) {
   if (index === Tree.cls) return;
-  if (Tree.nodes.size && !confirm(`Sınıf değişince alınan ${Tree.nodes.size} node bırakılacak. Devam edilsin mi?`)) {
+  if (Tree.nodes.size && !confirm(_('Sınıf değişince alınan {0} node bırakılacak. Devam edilsin mi?', Tree.nodes.size))) {
     $('tree-class').value = Tree.cls;
     return;
   }
@@ -938,7 +938,7 @@ $('tree-search').oninput = () => {
     return `${node.n} ${node.s.join(' ')}`.toLowerCase().includes(q);
   });
   Tree.foundAt = 0;
-  say(q.length < 2 ? '' : `${Tree.found.length} eşleşme`);
+  say(q.length < 2 ? '' : _('{0} eşleşme', Tree.found.length));
   if (Tree.found.length) goTo(Tree.found[0], 0.1); else draw();
 };
 $('tree-search').onkeydown = e => {
@@ -948,66 +948,66 @@ $('tree-search').onkeydown = e => {
   say(`${Tree.foundAt + 1} / ${Tree.found.length}`);
 };
 $('tree-save').onclick = () => {
-  const name = prompt('Build adı:')?.trim();
+  const name = prompt(_('Build adı:'))?.trim();
   if (!name) return;
   save('builds', [...builds().filter(b => b.name !== name), { name, code: encode() }]);
   drawControls();
-  say(`"${name}" kaydedildi.`);
+  say(_('"{0}" kaydedildi.', name));
 };
 $('tree-builds').onchange = () => {
   const found = builds().find(b => b.name === $('tree-builds').value);
   if (!found) return;
-  try { apply(found.code); } catch { return say('Kayıt okunamadı.'); }
+  try { apply(found.code); } catch { return say(_('Kayıt okunamadı.')); }
   changed();
   $('tree-builds').value = found.name;
   goTo(theClass().start, 0.05);
 };
 $('tree-delete').onclick = () => {
   const name = $('tree-builds').value;
-  if (!name) return say('Önce listeden bir build seç.');
-  if (!confirm(`"${name}" silinsin mi?`)) return;
+  if (!name) return say(_('Önce listeden bir build seç.'));
+  if (!confirm(_('"{0}" silinsin mi?', name))) return;
   save('builds', builds().filter(b => b.name !== name));
   drawControls();
-  say(`"${name}" silindi.`);
+  say(_('"{0}" silindi.', name));
 };
 $('tree-copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(encode());
-    say('Build kodu kopyalandı.');
+    say(_('Build kodu kopyalandı.'));
   } catch {
-    prompt('Build kodu:', encode());
+    prompt(_('Build kodu:'), encode());
   }
 };
 const READ_ERRORS = {
-  sürüm: 'Bu kod farklı bir ağaç sürümüne ait, yüklenemedi.',
-  poe1: "Bu bir Path of Exile 1 build'i. Yalnız Path of Exile 2 (Path of Building 2) build'leri yüklenebilir.",
-  link: "Bu bir bağlantı. Path of Building'de Import/Export > Generate ile üretilen kodu yapıştır.",
-  tarayıcı: 'Tarayıcın bu kodu açamıyor, güncel bir tarayıcı dene.',
-  pob: 'Path of Building kodu okunamadı.',
+  sürüm: _('Bu kod farklı bir ağaç sürümüne ait, yüklenemedi.'),
+  poe1: _('Bu bir Path of Exile 1 build\'i. Yalnız Path of Exile 2 (Path of Building 2) build\'leri yüklenebilir.'),
+  link: _('Bu bir bağlantı. Path of Building\'de Import/Export > Generate ile üretilen kodu yapıştır.'),
+  tarayıcı: _('Tarayıcın bu kodu açamıyor, güncel bir tarayıcı dene.'),
+  pob: _('Path of Building kodu okunamadı.'),
 };
-const readError = error => READ_ERRORS[error.message] || 'Kod okunamadı.';
+const readError = error => READ_ERRORS[error.message] || _('Kod okunamadı.');
 $('tree-paste').onclick = async () => {
-  const code = prompt('Build kodunu yapıştır (Exilepedia ya da Path of Building 2):');
+  const code = prompt(_('Build kodunu yapıştır (Exilepedia ya da Path of Building 2):'));
   if (!code) return;
   try {
     const note = await importCode(code);
     changed();
-    say(note || 'Build yüklendi.');
+    say(note || _('Build yüklendi.'));
   } catch (error) { say(readError(error)); }
 };
 
 // Paylaşım bağlantısı: /agac?b=<kod>. Dokunmatik cihazda sistemin paylaş menüsü, yoksa panoya kopyalanır.
 $('tree-link').onclick = async () => {
-  if (!Tree.nodes.size) return say('Önce haritadan node al, sonra paylaş.');
-  const url = `${location.origin}/agac?b=${encode()}`;
+  if (!Tree.nodes.size) return say(_('Önce haritadan node al, sonra paylaş.'));
+  const url = `${location.origin}${L('/agac')}?b=${encode()}`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Exilepedia pasif ağaç build\'i', url }); return; } catch (error) { if (error.name === 'AbortError') return; }
+    try { await navigator.share({ title: _('Exilepedia pasif ağaç build\'i'), url }); return; } catch (error) { if (error.name === 'AbortError') return; }
   }
   try {
     await navigator.clipboard.writeText(url);
-    say('Paylaşım linki kopyalandı.');
+    say(_('Paylaşım linki kopyalandı.'));
   } catch {
-    prompt('Paylaşım linki:', url);
+    prompt(_('Paylaşım linki:'), url);
   }
 };
 
@@ -1015,23 +1015,23 @@ $('tree-link').onclick = async () => {
 function importShared(code) {
   history.replaceState(history.state, '', location.pathname); // adres çubuğu temiz kalsın, yenilemede tekrar sorulmasın
   const before = encode(), hadNodes = Tree.nodes.size > 0;
-  try { apply(code); } catch (error) { say(readError(error).replace('Kod', 'Paylaşılan link')); return; }
-  if (hadNodes && encode() !== before && !confirm('Paylaşılan bir build açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır; kayıtlı build\'lerin etkilenmez.)')) {
+  try { apply(code); } catch (error) { say(READ_ERRORS[error.message] || _('Paylaşılan link okunamadı.')); return; }
+  if (hadNodes && encode() !== before && !confirm(_('Paylaşılan bir build açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır; kayıtlı build\'lerin etkilenmez.)'))) {
     apply(before);
-    say('Paylaşılan build yüklenmedi.');
+    say(_('Paylaşılan build yüklenmedi.'));
     return;
   }
-  say(`Paylaşılan build yüklendi (${Tree.nodes.size} node${Tree.skills.length ? `, ${Tree.skills.length} skill` : ''}).` +
-    (Tree.skillsDropped ? ' Skill listesi bu gem sürümüyle uyuşmadığı için atlandı.' : ''));
+  say(_('Paylaşılan build yüklendi ({0} node{1}).', Tree.nodes.size, Tree.skills.length ? `, ${Tree.skills.length} skill` : '') +
+    (Tree.skillsDropped ? _(' Skill listesi bu gem sürümüyle uyuşmadığı için atlandı.') : ''));
 }
 $('tree-reset').onclick = () => {
-  if (Tree.nodes.size && !confirm('Alınan tüm node\'lar bırakılsın mı?')) return;
+  if (Tree.nodes.size && !confirm(_('Alınan tüm node\'lar bırakılsın mı?'))) return;
   Tree.nodes = new Set();
   Tree.attrs = {};
   changed();
 };
 function paintMasteryButton() {
-  $('tree-mastery').textContent = `Mastery yazıları: ${Tree.masteries ? 'açık' : 'kapalı'}`;
+  $('tree-mastery').textContent = _('Mastery yazıları: {0}', Tree.masteries ? _('açık') : _('kapalı'));
   $('tree-mastery').classList.toggle('on', Tree.masteries);
 }
 $('tree-mastery').onclick = () => {
@@ -1069,11 +1069,11 @@ function skillsChanged() {
 
 function addGem(id, slot) {
   if (slot < 0) {
-    if (Tree.skills.length >= MAX_SKILLS) return say(`En fazla ${MAX_SKILLS} skill eklenebilir.`);
+    if (Tree.skills.length >= MAX_SKILLS) return say(_('En fazla {0} skill eklenebilir.', MAX_SKILLS));
     Tree.skills.push({ gem: id, level: 20, supports: [] });
   } else {
     const skill = Tree.skills[slot];
-    if (skill.supports.length >= MAX_SUPPORTS) return say(`Bir skill'e en fazla ${MAX_SUPPORTS} support eklenebilir.`);
+    if (skill.supports.length >= MAX_SUPPORTS) return say(_('Bir skill\'e en fazla {0} support eklenebilir.', MAX_SUPPORTS));
     skill.supports.push(id);
   }
   picker.slot = null;
@@ -1085,7 +1085,7 @@ function pickerBox(slot) {
   const skillGem = slot < 0 ? null : skillDetails(Tree.skills[slot].gem);
   const input = el('input', {
     className: 'box', autocomplete: 'off', value: picker.query,
-    placeholder: slot < 0 ? 'Skill ara…' : 'Support ara…',
+    placeholder: slot < 0 ? _('Skill ara…') : _('Support ara…'),
   });
   const list = el('div', { className: 'pickres' });
   const paint = () => {
@@ -1093,7 +1093,7 @@ function pickerBox(slot) {
     const q = foldTr(input.value.trim());
     let pool;
     if (slot < 0) pool = index.filter(g => !g.support);
-    else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: 'Yükleniyor…' })); return; }
+    else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: _('Yükleniyor…') })); return; }
     else {
       const have = new Set(Tree.skills[slot].supports);
       // Önerilenler üstte (rankSupports, app.js); 40 satırlık kesim sıralamadan sonra yapılır, en uygunlar görünür.
@@ -1103,71 +1103,66 @@ function pickerBox(slot) {
     list.replaceChildren(...(rows.length ? rows.map(g => {
       const warn = skillGem?.warn?.[g.id];
       const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
-        warn ? el('small', { textContent: `⚠ ${warn} hasarı gerekir`, title: 'Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.' }) : null,
-        g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null,
+        warn ? el('small', { textContent: _('⚠ {0} hasarı gerekir', warn), title: _('Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.') }) : null,
+        g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
         fitChip(g.id, skillGem));
       row.onclick = () => addGem(g.id, slot);
       return row;
-    }) : [el('p', { className: 'hint', textContent: 'Sonuç yok.' })]));
+    }) : [el('p', { className: 'hint', textContent: _('Sonuç yok.') })]));
   };
   input.oninput = paint;
   paint();
   if (slot < 0 || skillGem) queueMicrotask(() => input.focus());
   return el('div', { className: 'pick' }, input,
-    slot < 0 ? el('p', { className: 'sub', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null,
+    slot < 0 ? el('p', { className: 'sub', textContent: _('▶ işaretli skill\'lerin önizleme videosu var.') }) : null,
     slot >= 0 && skillGem?.fit && Object.keys(skillGem.fit).length ? el('p', { className: 'sub', textContent: FIT_NOTE }) : null, list);
 }
 
 function skillSlot(skill, i) {
   const meta = byId.get(skill.gem), gem = skillDetails(skill.gem);
   const spirit = spiritOf(gem, skill.level);
-  const level = el('input', { type: 'number', className: 'lvl', min: 1, max: gem?.maxLevel || 40, value: skill.level, title: 'Gem seviyesi' });
+  const level = el('input', { type: 'number', className: 'lvl', min: 1, max: gem?.maxLevel || 40, value: skill.level, title: _('Gem seviyesi') });
   level.onchange = () => { skill.level = Math.min(+level.max, Math.max(1, Math.round(+level.value) || 1)); skillsChanged(); };
   const mini = (text, title, onclick, disabled = false) => el('button', { className: 'mini', textContent: text, title, onclick, disabled });
   const swap = delta => () => { [Tree.skills[i], Tree.skills[i + delta]] = [Tree.skills[i + delta], Tree.skills[i]]; skillsChanged(); };
   const chips = skill.supports.map((id, j) => {
     const support = byId.get(id), warn = gem?.warn?.[id];
-    return el('span', { className: 'supchip' + (warn ? ' weak' : ''), title: warn ? `⚠ ${warn} hasarı gerekir` : '' },
+    return el('span', { className: 'supchip' + (warn ? ' weak' : ''), title: warn ? _('⚠ {0} hasarı gerekir', warn) : '' },
       el('a', { href: href(id), textContent: support?.name || id }),
-      el('button', { textContent: '×', title: 'Kaldır', onclick: () => { skill.supports.splice(j, 1); skillsChanged(); } }));
+      el('button', { textContent: '×', title: _('Kaldır'), onclick: () => { skill.supports.splice(j, 1); skillsChanged(); } }));
   });
   const adding = picker.slot === i;
   return el('div', { className: 'skillslot' },
     el('div', { className: 'skillhead' }, icon(meta?.icon), el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }),
-      el('label', { className: 'sub' }, 'Sv ', level),
-      mini('↑', 'Yukarı', swap(-1), i === 0), mini('↓', 'Aşağı', swap(1), i === Tree.skills.length - 1),
-      mini('✕', 'Skill\'i kaldır', () => { Tree.skills.splice(i, 1); picker.slot = null; skillsChanged(); })),
-    spirit ? el('div', { className: 'spirit', textContent: `Spirit: ${spirit} (taban)` }) : null,
+      el('label', { className: 'sub' }, _('Sv '), level),
+      mini('↑', _('Yukarı'), swap(-1), i === 0), mini('↓', _('Aşağı'), swap(1), i === Tree.skills.length - 1),
+      mini('✕', _('Skill\'i kaldır'), () => { Tree.skills.splice(i, 1); picker.slot = null; skillsChanged(); })),
+    spirit ? el('div', { className: 'spirit', textContent: _('Spirit: {0} (taban)', spirit) }) : null,
     el('div', { className: 'supchips' }, ...chips,
-      el('button', { className: 'chip', textContent: adding ? 'Kapat' : '+ Support',
+      el('button', { className: 'chip', textContent: adding ? _('Kapat') : '+ Support',
         onclick: () => { picker.slot = adding ? null : i; picker.query = ''; drawSkills(); } })),
     adding ? pickerBox(i) : null);
 }
 
 function drawSkills() {
-  $('tab-skills').textContent = Tree.skills.length ? `Skiller (${Tree.skills.length})` : 'Skiller';
+  $('tab-skills').textContent = Tree.skills.length ? _('Skiller ({0})', Tree.skills.length) : _('Skiller');
   const total = Tree.skills.reduce((sum, s) => sum + spiritOf(skillGems.get(s.gem), s.level), 0);
   const warned = Tree.skills.reduce((sum, s) => sum + s.supports.filter(id => skillGems.get(s.gem)?.warn?.[id]).length, 0);
   const adding = picker.slot === -1;
   put($('tree-skills'),
-    ...(Tree.skills.length ? [] : [el('p', { className: 'hint', textContent: 'Build\'ine skill ekle, her skill\'e seviye ve support seç. Paylaşım linki bunları da taşır.' })]),
+    ...(Tree.skills.length ? [] : [el('p', { className: 'hint', textContent: _('Build\'ine skill ekle, her skill\'e seviye ve support seç. Paylaşım linki bunları da taşır.') })]),
     ...Tree.skills.map(skillSlot),
-    el('button', { className: 'chip', textContent: adding ? 'Kapat' : '+ Skill ekle',
+    el('button', { className: 'chip', textContent: adding ? _('Kapat') : _('+ Skill ekle'),
       onclick: () => { picker.slot = adding ? null : -1; picker.query = ''; drawSkills(); } }),
     adding ? pickerBox(-1) : null,
-    total ? el('div', { className: 'spirit total', textContent: `Toplam Spirit: ${total}` }) : null,
-    total ? el('div', { className: 'sub', textContent: 'Taban değerler; support çarpanları ve ekipman dahil değildir.' }) : null,
-    warned ? el('div', { className: 'sub warn', textContent: `⚠ ${warned} support bu skill'de boşa gidebilir (kırmızı çerçeveli).` }) : null);
+    total ? el('div', { className: 'spirit total', textContent: _('Toplam Spirit: {0}', total) }) : null,
+    total ? el('div', { className: 'sub', textContent: _('Taban değerler; support çarpanları ve ekipman dahil değildir.') }) : null,
+    warned ? el('div', { className: 'sub warn', textContent: _('⚠ {0} support bu skill\'de boşa gidebilir (kırmızı çerçeveli).', warned) }) : null);
 }
 
-/* Özet / Genel / Keystone-Notable satırları için EN/TR anahtarı (gem kartıyla ortak tercih: poegems.lang); Skiller sekmesinde gizli. */
 let sideTab = 'sum';
-function drawLang() {
-  put($('tree-lang'), sideTab === 'skills' ? null : langSwitch(() => { drawLang(); drawSummary(); drawOverview(); drawList(); }));
-}
 function showTab(name) {
   sideTab = name;
-  drawLang();
   for (const [tab, panel] of [['sum', 'summary'], ['over', 'overview'], ['list', 'listbox'], ['skills', 'skills']]) {
     $('tree-' + panel).hidden = tab !== name;
     $('tab-' + tab).classList.toggle('on', tab === name);
@@ -1175,7 +1170,6 @@ function showTab(name) {
   drawList();
 }
 for (const tab of ['sum', 'over', 'list', 'skills']) $('tab-' + tab).onclick = () => showTab(tab);
-drawLang();
 $('tree-filter').oninput = drawList;
 ['keystone', 'notable'].forEach(type => {
   $('list-' + type).onclick = () => { $('list-' + type).classList.toggle('on'); drawList(); };
@@ -1188,13 +1182,13 @@ function showPending() {
   if (!plan || !Tree.cls) return;
   Tree.pending = null;
   const cls = Tree.data.classes.find(c => c.name === plan.cls);
-  if (!cls) return say('Plandaki sınıf bu ağaçta yok.');
-  if (Tree.nodes.size && !confirm('Planlayıcının önerisi açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır.)')) return;
+  if (!cls) return say(_('Plandaki sınıf bu ağaçta yok.'));
+  if (Tree.nodes.size && !confirm(_('Planlayıcının önerisi açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır.)'))) return;
   applyData({ cls, asc: cls.asc.some(a => a.id === plan.asc) ? plan.asc : '', nodes: plan.nodes, attrs: {}, skills: plan.skills || [], skillsDropped: false });
   $('tree-class').value = Tree.cls;
   changed();
   goTo(cls.start, 0.07);
-  say(`Planlayıcının önerisi açıldı (${Tree.nodes.size} node). Düzenleyebilir, kendi build'in gibi kaydedebilirsin.`);
+  say(_('Planlayıcının önerisi açıldı ({0} node). Düzenleyebilir, kendi build\'in gibi kaydedebilirsin.', Tree.nodes.size));
 }
 
 /* app.js "#agac" rotasında çağırır; veri yalnızca ilk açılışta yüklenir. */
@@ -1205,7 +1199,7 @@ async function openTree() {
   const response = await fetch('/api/tree');
   if (!response.ok) {
     Tree.loading = false;
-    return say('Ağaç verisi yok. Proje klasöründe: python -I tools/build_tree.py');
+    return say(_('Ağaç verisi yok. Proje klasöründe: python -I tools/build_tree.py'));
   }
   Tree.data = await response.json();
   Object.keys(Tree.data.nodes).forEach(id => Tree.graph.set(id, []));

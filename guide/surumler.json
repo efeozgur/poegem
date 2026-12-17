@@ -1,5 +1,45 @@
 [
   {
+    "version": "1.20",
+    "date": "17 Aralık 2026",
+    "title": "Bütün site İngilizce",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Bütün site artık **İngilizce** de: üstteki **TR | EN** seçimi sayfayı aynı adresin öteki dildeki haline (`/en/...`) çevirir ve seçimin hatırlanır."},
+      {"etiket": "yeni", "metin": "İngilizce rehber ve sürüm notları, İngilizce sözlük (çekirdek terimlerin açıklamaları dahil), İngilizce sayfa başlıkları ve paylaşım önizlemeleri; arama motorları için dil bağlantıları (hreflang) eklendi."},
+      {"etiket": "iyilestirme", "metin": "Üstteki dil seçimi oyun metnini de belirler: İngilizce sitede her şey İngilizce, Türkçe sitede oyun metni Türkçe çevirisiyle gelir. Sayfalardaki ayrı EN / TR düğmeleri kaldırıldı; tek anahtar üstteki **TR | EN**."}
+    ]
+  },
+  {
+    "version": "1.19",
+    "date": "17 Aralık 2026",
+    "title": "Instilling hesaplayıcı",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Instilling** sayfası: oyunun resmi verisinden **959 amulet tarifi** (3 Liquid Emotion, sıra önemli), etki ya da ada göre arama, Türkçe/İngilizce etki satırları."},
+      {"etiket": "yeni", "metin": "Stokunu gir: hangi tarifleri **üretebileceğini** ve bench'te (3:1) hangi duyguları yükseltmen gerektiğini adım adım gör. Hesap her duyguyu tek yerde harcar."},
+      {"etiket": "yeni", "metin": "**Yuva simülatörü** üç duyguyu sırayla seçince çıkan notable'ı ve sırayı değiştirince çıkanları gösterir. İsteğe bağlı **fiyat tablosu** ile alt kademeleri yükseltmenin daha ucuz olduğu tarifler işaretlenir."}
+    ]
+  },
+  {
+    "version": "1.18",
+    "date": "17 Aralık 2026",
+    "title": "Sinerji sayfasında gem araması",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Sinerji** sayfası tek ekran oldu: solda **tüm skill ve support'ların listesi** (ad, etki ya da etiketle arama, Skill / Support ve durum süzgeci), sağda seçtiğin gem'in **birlikte çalıştığı gem'ler**. Sağdaki bir gem'e tıklayınca o gem'in ortaklarına geçersin; gem sayfasına yalnız **Gem kartı** bağlantısı götürür."},
+      {"etiket": "yeni", "metin": "**Support gem kartlarında** da **Birlikte iyi çalışır** bölümü var. Skill ve support'lar ayrı listelenir; skill ile support arasında yalnız birbiriyle **uyumlu** olanlar gösterilir."},
+      {"etiket": "iyilestirme", "metin": "Arama Türkçe durum adlarını da bulur (*dondur*, *ceset*, *yakma*). Eski \"Durum seç\" sekmesi ve \"Akış\" görünümü kalktı; durum süzgeci aynı işi listede yapar."}
+    ]
+  },
+  {
+    "version": "1.17",
+    "date": "17 Aralık 2026",
+    "title": "Build'ini yayınla ve paylaş",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Build Planı'nın **Plan** ekranında **Yayınla ve link al**: build'in (sınıf, skill'ler, pasif ağaç yolu, adım notları) sunucuya kaydedilir ve `exilepedia.com/b/…` biçiminde kısa bir link alırsın."},
+      {"etiket": "yeni", "metin": "Linki açan kişi build'i salt-okunur görür, **Kendi build'ime kopyala** ile kendi Build Planı'na alır ya da **Ağaçta göster** ile pasif yolu inceler."},
+      {"etiket": "yeni", "metin": "Yayınladıklarını Plan ekranında görür, **Yayından kaldır** ile silersin. Silme anahtarı yalnızca bu tarayıcıda durur."}
+    ]
+  },
+  {
     "version": "1.16",
     "date": "17 Aralık 2026",
     "title": "DPS tahmini",

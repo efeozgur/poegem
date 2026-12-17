@@ -17,6 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
+import buildstore  # noqa: E402
+import i18n  # noqa: E402
 import relevance  # noqa: E402
 import fit  # noqa: E402
 import glossary  # noqa: E402
@@ -54,6 +56,9 @@ STATIC = {
     '/keystones.js': ('web/keystones.js', 'text/javascript'),
     '/items.js': ('web/items.js', 'text/javascript'),
     '/guide.js': ('web/guide.js', 'text/javascript'),
+    '/shared.js': ('web/shared.js', 'text/javascript'),
+    '/i18n.js': ('web/i18n.js', 'text/javascript'),
+    '/instill.js': ('web/instill.js', 'text/javascript'),
     '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
@@ -194,6 +199,35 @@ def keywords():
     return result
 
 
+ANOINT_FILE = ROOT / 'data' / 'anoints.json'
+anoint_cache = {'stamp': None, 'body': b'', 'etag': ''}
+
+
+def anoints_body():
+    """/api/anoints: tarifler + her stat satırının hazır Türkçesi ('tr' dizisi, yoksa boş metin). Kaynak dosyalar değişince yeniden hazırlanır."""
+    stamp = []
+    for f in (ANOINT_FILE, GLOSSARY_FILE, AI_FILE):
+        try:
+            stamp.append(f.stat().st_mtime_ns)
+        except OSError:
+            stamp.append(0)
+    stamp = tuple(stamp)
+    if stamp != anoint_cache['stamp']:
+        data = read_json(ANOINT_FILE, None)
+        if data is None:
+            return None, None
+        glossary, done = read_json(GLOSSARY_FILE, {}), ai_translations()
+        for n in data['notables']:
+            rows = []
+            for line in n['stats']:
+                template, numbers = textkey.split(line)
+                rows.append((glossary.get(line) if template == line else None) or (textkey.fill(done[template], numbers) if template in done else ''))
+            n['tr'] = rows
+        body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        anoint_cache.update(stamp=stamp, body=body, etag='"' + hashlib.md5(body).hexdigest() + '"')
+    return anoint_cache['body'], anoint_cache['etag']
+
+
 KEYWORDS_FILES = (ROOT / 'data' / 'keywords.json', GLOSSARY_FILE, AI_FILE)
 keywords_cache = {'stamp': None, 'body': b'', 'etag': ''}
 
@@ -303,6 +337,11 @@ FIT = fit.Fit(gems)
 TREE = read_json(ROOT / 'data' / 'tree.json', {})
 GEM_IDS = sorted(gems)  # build kodundaki skill/support sırası; imzası kodda taşınır
 GEM_NAMES = {i: g['name'] for i, g in gems.items()}
+# Yayınlanan build'lerin doğrulaması için (buildstore.py).
+GEM_ID_SET = set(gems)
+NODE_ID_SET = set(TREE.get('nodes', {}))
+CLASS_NAME_SET = {c['name'] for c in TREE.get('classes', [])}
+ASC_NAMES = {a['id']: a['name'] for c in TREE.get('classes', []) for a in c.get('asc', [])}
 
 # Sözlük: oyun terimleri + temel kavramlar + hangi gem'lerde geçtikleri (glossary.py).
 GLOSSARY = glossary.build(keywords(), read_json(ROOT / 'web' / 'terimler.json', []), gems)
@@ -311,28 +350,45 @@ TERM_BY_SLUG = {t['slug']: t for t in TERMS}
 
 # Rehber (/rehber): guide/*.md sayfaları ve sürüm notları (guide.py). Görselleri guide/img/ altından sunulur.
 GUIDE = guide.Guide()
+_EN_GUIDE = ROOT / 'guide' / 'en'
+GUIDE_BY_LANG = {'tr': GUIDE, 'en': guide.Guide(_EN_GUIDE, 'en') if (_EN_GUIDE / 'surumler.json').exists() else GUIDE}   # guide/en: İngilizce rehber
 for _png in sorted((ROOT / 'guide' / 'img').glob('*.webp')) if (ROOT / 'guide' / 'img').is_dir() else []:
     if guide.IMAGE_NAME.fullmatch(_png.name):
         STATIC[f'/rehber/img/{_png.name}'] = (f'guide/img/{_png.name}', 'image/webp')
-# Listeye İngilizce ham metin konmaz (yük küçük kalsın); terim açılınca /api/term ile gelir.
-TERMS_BODY = json.dumps([{k: v for k, v in t.items() if k != 'text'} for t in TERMS],
-                        ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-TERMS_ETAG = '"' + hashlib.md5(TERMS_BODY).hexdigest() + '"'
+# Listeye İngilizce ham metin konmaz (yük küçük kalsın); terim açılınca /api/term ile gelir. İngilizcede kısa açıklama İngilizcesidir, Türkçe alan boş.
+TERMS_BODIES = {}
+for _lang in ('tr', 'en'):
+    _rows = [{k: v for k, v in (({**t, 'short': t['short_en'], 'tr': ''} if _lang == 'en' else t)).items() if k not in ('text', 'en', 'short_en')} for t in TERMS]
+    _body = json.dumps(_rows, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    TERMS_BODIES[_lang] = (_body, '"' + hashlib.md5(_body).hexdigest() + '"')
 
 HOME_TITLE = 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'
-PAGES = {
+PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlükteki terim sayısı
     '/': (HOME_TITLE, "Path of Exile 2 için Türkçe rehber: gem ve support'lar, skill videoları, pasif ağaç, "
-                      f"skiller ve Path of Building içe aktarmalı build planlama, {len(TERMS)} terimlik sözlük."),
+                      "skiller ve Path of Building içe aktarmalı build planlama, {0} terimlik sözlük."),
     '/gemler': ('Gemler · Exilepedia', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
     '/agac': ('Pasif Ağaç · Exilepedia', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
     '/sinerji': ('Skill Sinerjisi · Exilepedia', "Path of Exile 2 skill sinerjisi: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır. Birbirini tamamlayan skill'ler."),
     '/kurulum': ('Gem Kurulumu · Exilepedia', "Path of Exile 2 gem kurulumu planlayıcı: skill ve support seç, Spirit toplamını ve boşa giden support uyarılarını gör, bağlantıyla paylaş."),
     '/build': ('Build Planı · Exilepedia', "Path of Exile 2 build planlayıcı: sınıfını seç, seviye aralıklarına böl, her adımda skill ve support'larını planla."),
-    '/sozluk': ('Sözlük · Exilepedia', f'Path of Exile 2 sözlüğü: {len(TERMS)} oyun teriminin Türkçe anlatımı, '
-                                    'hangi gem\'lerde geçtikleri ve ilişkili terimler.'),
+    '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
+                                                      "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
+    '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
-NAV_LINKS = ('<p><a href="/">Ana sayfa</a> · <a href="/gemler">Gemler</a> · <a href="/agac">Pasif ağaç</a> · <a href="/kurulum">Gem kurulumu</a> · <a href="/build">Build planı</a> · <a href="/sinerji">Skill sinerjisi</a> · '
-             '<a href="/sozluk">Sözlük</a> · <a href="/rehber">Rehber</a></p>')
+NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Gem kurulumu'), ('/build', 'Build planı'),
+       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
+
+
+def page_meta(path, lang):
+    """(başlık, açıklama) dilde."""
+    title, description = PAGES[path]
+    return i18n.tr(title, lang), i18n.tr(description, lang, len(TERMS))
+
+
+def nav_links(lang='tr'):
+    return '<p>' + ' · '.join(f'<a href="{i18n.to_lang_path(p, lang)}">{html.escape(i18n.tr(label, lang))}</a>' for p, label in NAV) + '</p>'
+
+
 template = {'mtime': None, 'text': ''}
 
 
@@ -345,27 +401,36 @@ def page_template():
     return template['text']
 
 
-def render_page(base, path, title, description, seo, image=None, noindex=False):
-    """Arama motorlarının ve paylaşım önizlemelerinin okuduğu başlık, açıklama, canonical ve içerik."""
+def render_page(base, path, title, description, seo, image=None, noindex=False, lang='tr', alt=None):
+    """Arama motorlarının ve paylaşım önizlemelerinin okuduğu başlık, açıklama, canonical ve içerik.
+    path: Türkçe anahtarlı yol; lang: sayfa dili; alt: {'tr': yol, 'en': yol} (rehberde öteki dilin eşdeğeri)."""
     e = html.escape
-    url = base + path
+    own = (alt or {}).get(lang) or i18n.to_lang_path(path, lang)
+    url = base + own
     tags = [
         f'<title>{e(title)}</title>',
         f'<meta name="description" content="{e(description)}">',
         f'<link rel="canonical" href="{e(url)}">',
         '<meta property="og:type" content="website">',
         '<meta property="og:site_name" content="Exilepedia">',
-        '<meta property="og:locale" content="tr_TR">',
+        f'<meta property="og:locale" content="{"en_US" if lang == "en" else "tr_TR"}">',
         f'<meta property="og:title" content="{e(title)}">',
         f'<meta property="og:description" content="{e(description)}">',
         f'<meta property="og:url" content="{e(url)}">',
     ]
+    if not noindex:
+        tags += i18n.alternates(base, path, alt)
     if image:
         tags.append(f'<meta property="og:image" content="{e(image)}">')
     if noindex:
         tags.append('<meta name="robots" content="noindex">')
-    version = f'<a href="/rehber/surumler">Sürüm {html.escape(GUIDE.version)}</a>' if 'GUIDE' in globals() else ''
-    return page_template().replace('<!--head-->', '\n'.join(tags)).replace('<!--seo-->', seo).replace('<!--surum-->', version)
+    guide = GUIDE_BY_LANG[lang] if 'GUIDE_BY_LANG' in globals() else None
+    version = (f'<a href="{i18n.to_lang_path("/rehber/surumler", lang) if lang == "tr" else "/en/guide/release-notes"}">'
+               f'{i18n.tr("Sürüm", lang)} {html.escape(guide.version)}</a>') if guide else ''
+    text = i18n.template_for(lang, page_template())
+    return (text.replace('<!--head-->', chr(10).join(tags)).replace('<!--seo-->', seo).replace('<!--surum-->', version)
+            .replace('<!--i18n-->', '<script src="/en.js"></script>' if lang == 'en' else '')
+            .replace('<!--langnav-->', i18n.langnav(path, lang, alt)))
 
 
 def short(text, limit=155):
@@ -379,18 +444,18 @@ def turkish_of(gem, text):
     return textkey.fill(found, numbers) if found else ''
 
 
-def simple_seo(title, description):
+def simple_seo(title, description, lang='tr'):
     e = html.escape
-    return f'<article id="seo" class="seo"><h1>{e(title)}</h1><p>{e(description)}</p>{NAV_LINKS}</article>'
+    return f'<article id="seo" class="seo"><h1>{e(title)}</h1><p>{e(description)}</p>{nav_links(lang)}</article>'
 
 
-def gem_page(gem, base):
+def gem_page(gem, base, lang='tr'):
     """(başlık, açıklama, içerik, görsel) — uygulama JS ile çizse de arama motoru bu metni okur."""
     e = html.escape
     kind = 'Support Gem' if gem['support'] else 'Skill Gem'
     effect = gem['effects'][0]
     description = effect['description'] or ''
-    description_tr = turkish_of(gem, description) if description else ''
+    description_tr = turkish_of(gem, description) if description and lang == 'tr' else ''
     lines = next(iter(effect['sets'][0]['lines'].values()), []) if effect['sets'] else []
     related_ids = (gem.get('skills') if gem['support'] else gem.get('supports')) or []
     related = [gems[i] for i in related_ids[:40]]
@@ -404,40 +469,42 @@ def gem_page(gem, base):
         parts.append(f'<p lang="tr">{e(description_tr)}</p>')
     if lines:
         parts.append('<ul>' + ''.join(f'<li lang="en">{e(line)}</li>' for line in lines) + '</ul>')
-        turkish = [turkish_of(gem, line) for line in lines]
-        if all(turkish):
+        turkish = [turkish_of(gem, line) for line in lines] if lang == 'tr' else []
+        if turkish and all(turkish):
             parts.append('<ul>' + ''.join(f'<li lang="tr">{e(line)}</li>' for line in turkish) + '</ul>')
     if related:
-        heading = "Takılabildiği skill'ler" if gem['support'] else "Uyumlu support'lar"
-        links = ''.join('<li><a href="/gem/' + r['slug'] + '">' + e(r['name']) + '</a></li>' for r in related)
+        heading = i18n.tr("Takılabildiği skill'ler" if gem['support'] else "Uyumlu support'lar", lang)
+        links = ''.join('<li><a href="' + i18n.to_lang_path('/gem/' + r['slug'], lang) + '">' + e(r['name']) + '</a></li>' for r in related)
         parts.append('<h2>' + heading + '</h2><ul>' + links + '</ul>')
-    parts += [NAV_LINKS, '</article>']
+    parts += [nav_links(lang), '</article>']
     summary = short(gem['name'] + ' (' + kind + '). ' + (description_tr or description or ', '.join(gem['tags'])))
     icon = gem.get('icon') or ''
     image = base + icon if icon.startswith('/') else icon or None
     return gem['name'] + ' · Exilepedia', summary, ''.join(parts), image
 
 
-def term_page(term, base):
+def term_page(term, base, lang='tr'):
     """(başlık, açıklama, içerik) — sözlük girdisi için arama motorunun okuyacağı sayfa."""
     e = html.escape
     parts = ['<article id="seo" class="seo"><h1>' + e(term['term']) + '</h1>',
-             '<p class="sub">' + e(term['group']) + '</p>']
-    if term['tr']:
+             '<p class="sub">' + e(i18n.tr(term['group'], lang)) + '</p>']
+    if term['tr'] and lang == 'tr':
         parts.append('<p lang="tr">' + e(term['tr']).replace('\n', '<br>') + '</p>')
-    if term['text']:
-        parts.append('<p lang="en">' + e(term['text']).replace('\n', '<br>') + '</p>')
+    english = term['text'] or term['en']
+    if english:
+        parts.append('<p lang="en">' + e(english).replace('\n', '<br>') + '</p>')
     related = [TERM_BY_SLUG[s] for s in term['related']]
     if related:
-        parts.append('<h2>İlişkili terimler</h2><ul>' + ''.join(
-            '<li><a href="/sozluk/' + r['slug'] + '">' + e(r['term']) + '</a></li>' for r in related) + '</ul>')
+        parts.append('<h2>' + e(i18n.tr('İlişkili terimler', lang)) + '</h2><ul>' + ''.join(
+            '<li><a href="' + i18n.to_lang_path('/sozluk/' + r['slug'], lang) + '">' + e(r['term']) + '</a></li>' for r in related) + '</ul>')
     used = GLOSSARY['usage'].get(term['slug'], [])[:20]
     if used:
-        parts.append('<h2>Bu terimi kullanan gem\'ler</h2><ul>' + ''.join(
-            '<li><a href="/gem/' + gems[i]['slug'] + '">' + e(gems[i]['name']) + '</a></li>' for i in used) + '</ul>')
-    parts += [NAV_LINKS, '</article>']
-    title = term['term'] + ' nedir? · Exilepedia Sözlük'
-    return title, short(term['short'] or term['tr'] or term['text']), ''.join(parts)
+        parts.append('<h2>' + e(i18n.tr("Bu terimi kullanan gem'ler", lang)) + '</h2><ul>' + ''.join(
+            '<li><a href="' + i18n.to_lang_path('/gem/' + gems[i]['slug'], lang) + '">' + e(gems[i]['name']) + '</a></li>' for i in used) + '</ul>')
+    parts += [nav_links(lang), '</article>']
+    title = i18n.tr('{0} nedir? · Exilepedia Sözlük', lang, term['term'])
+    blurb = (term['short_en'] if lang == 'en' else term['short']) or term['tr'] or term['text']
+    return title, short(blurb), ''.join(parts)
 
 
 def sitemap(base):
@@ -446,10 +513,26 @@ def sitemap(base):
     except OSError:
         day = datetime.date.today().isoformat()
     paths = (list(PAGES) + ['/gem/' + g['slug'] for g in sorted(gems.values(), key=lambda g: g['slug'])]
-             + ['/sozluk/' + t['slug'] for t in sorted(TERMS, key=lambda t: t['slug'])] + GUIDE.paths())
-    rows = ''.join(f'<url><loc>{html.escape(base + p)}</loc><lastmod>{day}</lastmod></url>' for p in paths)
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-            + rows + '</urlset>')
+             + ['/sozluk/' + t['slug'] for t in sorted(TERMS, key=lambda t: t['slug'])])
+    rows = []
+    for p in paths:   # her adres iki dilde; birbirinin hreflang karşılığıdır
+        urls = {code: html.escape(base + i18n.to_lang_path(p, code)) for code in ('tr', 'en')}
+        links = ''.join(f'<xhtml:link rel="alternate" hreflang="{code}" href="{urls[code]}"/>' for code in ('tr', 'en'))
+        for code in ('tr', 'en'):
+            rows.append(f'<url><loc>{urls[code]}</loc><lastmod>{day}</lastmod>{links}</url>')
+    en_guide = GUIDE_BY_LANG['en']
+    for slug in ['index'] + [s for s in GUIDE.order if s != 'index']:      # rehber: her Türkçe sayfa ve İngilizce eşdeğeri
+        tr_path = '/rehber' + ('' if slug == 'index' else '/' + slug)
+        counterpart = GUIDE.pages[slug]['esdeger']
+        if en_guide is GUIDE or counterpart not in en_guide.pages:
+            rows.append(f'<url><loc>{html.escape(base + tr_path)}</loc><lastmod>{day}</lastmod></url>')
+            continue
+        urls = {'tr': html.escape(base + tr_path), 'en': html.escape(base + i18n.to_lang_path('/rehber' + ('' if counterpart == 'index' else '/' + counterpart), 'en'))}
+        links = ''.join(f'<xhtml:link rel="alternate" hreflang="{code}" href="{urls[code]}"/>' for code in ('tr', 'en'))
+        for code in ('tr', 'en'):
+            rows.append(f'<url><loc>{urls[code]}</loc><lastmod>{day}</lastmod>{links}</url>')
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+            + ''.join(rows) + '</urlset>')
 
 
 COMPRESSIBLE = ('text/', 'application/json', 'application/xml', 'image/svg')
@@ -604,47 +687,59 @@ class Handler(BaseHTTPRequestHandler):
         data = body.encode('utf-8')
         return self.send(200, data, kind, '"' + hashlib.md5(data).hexdigest() + '"')
 
-    def page(self, path, query=None):
+    def page(self, path, query=None, lang='tr'):
         """index.html'i sayfaya özel başlık, açıklama ve içerikle gönderir; gem yoksa 404."""
-        base, status, image, noindex = self.base_url(), 200, None, False
+        base, status, image, noindex, alt = self.base_url(), 200, None, False, None
         if path == '/rehber' or path.startswith('/rehber/'):
             slug = path[len('/rehber/'):] if path != '/rehber' else ''
-            data = GUIDE.page(slug) if slug != 'index' else None
+            data = GUIDE_BY_LANG[lang].page(slug) if slug != 'index' else None
             if data:
-                title = 'Rehber · Exilepedia' if data['slug'] == 'index' else f'{data["title"]} · Rehber · Exilepedia'
+                title = i18n.tr('Rehber · Exilepedia', lang) if data['slug'] == 'index' else i18n.tr('{0} · Rehber · Exilepedia', lang, data['title'])
                 description = data['summary']
-                seo = (f'<article id="seo" class="seo"><h1>{html.escape(data["title"])}</h1>' + data['html'] + NAV_LINKS + '</article>')
+                alt = {code: i18n.to_lang_path('/rehber' + ('' if data['alt'][code] == 'index' else '/' + data['alt'][code]), code) for code in ('tr', 'en')}
+                seo = (f'<article id="seo" class="seo"><h1>{html.escape(data["title"])}</h1>' + data['html'] + nav_links(lang) + '</article>')
             else:
                 status, noindex = 404, True
-                title, description = 'Rehber sayfası bulunamadı · Exilepedia', 'Bu adreste bir rehber sayfası yok.'
-                seo = simple_seo(title, description)
+                title, description = i18n.tr('Rehber sayfası bulunamadı · Exilepedia', lang), i18n.tr('Bu adreste bir rehber sayfası yok.', lang)
+                seo = simple_seo(title, description, lang)
         elif path in PAGES:
-            title, description = PAGES[path]
-            shared = treecode.summary(query['b'][0][:3000], TREE, GEM_IDS, GEM_NAMES) if path == '/agac' and query and query.get('b') and TREE else None
+            title, description = page_meta(path, lang)
+            shared = treecode.summary(query['b'][0][:3000], TREE, GEM_IDS, GEM_NAMES, lang) if path == '/agac' and query and query.get('b') and TREE else None
             if shared:
                 # Paylaşılan build bir kullanıcı içeriğidir: önizleme başlığı olur, arama motoruna kapalıdır.
                 title, description = shared
                 noindex = True
             if path == '/kurulum' and query and query.get('k'):
                 noindex = True  # paylaşılan kurulum kullanıcı içeriğidir
-            seo = simple_seo(title, description)
+            seo = simple_seo(title, description, lang)
+        elif path.startswith('/b/'):
+            # Yayınlanan build bir kullanıcı içeriğidir: önizleme başlığı olur, arama motoruna kapalıdır, site haritasında yok.
+            shared = buildstore.get(path[len('/b/'):])
+            noindex = True
+            if shared:
+                title, description = buildstore.summary(shared, GEM_NAMES, ASC_NAMES, lang)
+                title += ' · Exilepedia'
+            else:
+                status = 404
+                title, description = i18n.tr('Build bulunamadı · Exilepedia', lang), i18n.tr('Bu adreste yayınlanmış bir build yok ya da silinmiş.', lang)
+            seo = simple_seo(title, description, lang)
         elif path.startswith('/sozluk/'):
             term = TERM_BY_SLUG.get(path[len('/sozluk/'):])
             if term:
-                title, description, seo = term_page(term, base)
+                title, description, seo = term_page(term, base, lang)
             else:
                 status, noindex = 404, True
-                title, description = 'Terim bulunamadı · Exilepedia', 'Bu adreste bir sözlük terimi yok.'
-                seo = simple_seo(title, description)
+                title, description = i18n.tr('Terim bulunamadı · Exilepedia', lang), i18n.tr('Bu adreste bir sözlük terimi yok.', lang)
+                seo = simple_seo(title, description, lang)
         else:
             gem = gems.get(SLUGS.get(path[len('/gem/'):]))
             if gem:
-                title, description, seo, image = gem_page(gem, base)
+                title, description, seo, image = gem_page(gem, base, lang)
             else:
                 status, noindex = 404, True
-                title, description = 'Gem bulunamadı · Exilepedia', 'Bu adreste bir gem yok.'
-                seo = simple_seo(title, description)
-        data = render_page(base, path, title, description, seo, image, noindex).encode('utf-8')
+                title, description = i18n.tr('Gem bulunamadı · Exilepedia', lang), i18n.tr('Bu adreste bir gem yok.', lang)
+                seo = simple_seo(title, description, lang)
+        data = render_page(base, path, title, description, seo, image, noindex or status != 200, lang, alt).encode('utf-8')
         return self.send(status, data, 'text/html', '"' + hashlib.md5(data).hexdigest() + '"' if status == 200 else None)
 
     @staticmethod
@@ -663,28 +758,40 @@ class Handler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
         path = url.path if url.path == '/' else url.path.rstrip('/')
-        if path in PAGES or path.startswith('/gem/') or path.startswith('/sozluk/') or path == '/rehber' or (path.startswith('/rehber/') and not path.startswith('/rehber/img/')):
-            return self.page(path, query)
+        lang, inner = i18n.split_path(path)      # /en/gems -> ('en', '/gemler'); Türkçe yol aynen
+        if lang == 'en':
+            if inner is None or inner.startswith('/rehber/img/'):
+                return self.page('/gem/__yok__', query, 'en')      # /en altında bilinmeyen adres: 404 sayfası
+            path = inner
+        if path in PAGES or path.startswith('/gem/') or path.startswith('/sozluk/') or path.startswith('/b/') or path == '/rehber' or (path.startswith('/rehber/') and not path.startswith('/rehber/img/')):
+            return self.page(path, query, lang)
+        if lang == 'en':
+            return self.page('/gem/__yok__', query, 'en')
         if path.startswith('/video/'):
             return self.video(path[len('/video/'):])
         if path == '/api/rehber':
+            glang = 'en' if query.get('lang', [''])[0] == 'en' else 'tr'
             slug = query.get('slug', [None])[0]
             if slug is None:
-                return self.send(200, {'version': GUIDE.version, 'nav': GUIDE.nav()})
-            data = GUIDE.page(slug)
+                return self.send(200, {'version': GUIDE_BY_LANG[glang].version, 'nav': GUIDE_BY_LANG[glang].nav(), 'notes': GUIDE_BY_LANG[glang].notes_slug})
+            data = GUIDE_BY_LANG[glang].page(slug)
             return self.send(200, data) if data else self.send(404, {'error': 'sayfa yok'})
         if path == '/api/terms':
-            return self.send(200, TERMS_BODY, 'application/json', TERMS_ETAG)
+            body, etag = TERMS_BODIES['en' if query.get('lang', [''])[0] == 'en' else 'tr']
+            return self.send(200, body, 'application/json', etag)
         if path == '/api/term':
             term = TERM_BY_SLUG.get(query.get('slug', [''])[0])
             if not term:
                 return self.send(404, {'error': 'terim yok'})
-            return self.send(200, {'text': term['text'], 'gems': GLOSSARY['usage'][term['slug']]})
+            return self.send(200, {'text': term['text'], 'en': term['en'], 'gems': GLOSSARY['usage'][term['slug']]})
         if path == '/robots.txt':
             rules = ['User-agent: *', 'Disallow: /api/', '', 'Sitemap: ' + self.base_url() + '/sitemap.xml', '']
             return self.text('\n'.join(rules), 'text/plain')
         if path == '/sitemap.xml':
             return self.text(sitemap(self.base_url()), 'application/xml')
+        if url.path == '/en.js':
+            body, etag = i18n.en_js()
+            return self.send(200, body, 'text/javascript', etag)
         if url.path in STATIC:
             file, kind = STATIC[url.path]
             try:
@@ -697,6 +804,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, body, kind, etag)
         if url.path == '/api/dps':
             return self.send(200, {'ok': dps_ready()})
+        if url.path == '/api/anoints':
+            body, etag = anoints_body()
+            if body is None:
+                return self.send(404, {'error': 'data/anoints.json yok'})
+            return self.send(200, body, 'application/json', etag)
+        if url.path == '/api/build':
+            shared = buildstore.get(query.get('id', [''])[0])
+            if not shared:
+                return self.send(404, {'error': 'build yok'})
+            return self.send(200, shared)
         if url.path == '/api/classes':
             return self.send(200, [{'name': c['name'], 'asc': [{'id': a['id'], 'name': a['name']} for a in c.get('asc', [])]}
                                    for c in TREE.get('classes', [])])
@@ -708,7 +825,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(400, {'error': 'sorgu çok uzun'})
             return self.send(200, find(query))
         if url.path == '/api/synergy':
-            return self.send(200, {'states': synergy.STATES})
+            return self.send(200, {'states': synergy.STATES_EN if query.get('lang', [''])[0] == 'en' else synergy.STATES})
         if url.path == '/api/keywords':
             body, etag = keywords_body()
             return self.send(200, body, 'application/json', etag)
@@ -733,7 +850,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.headers.get('Host') not in ALLOWED_HOSTS:
             return self.send(403, {'error': 'host'})
-        if urllib.parse.urlparse(self.path).path != '/api/dps':
+        post_path = urllib.parse.urlparse(self.path).path
+        if post_path in ('/api/build', '/api/build/delete'):
+            return self.build_post(post_path)
+        if post_path != '/api/dps':
             return self.send(404, {'error': 'yok'})
         try:
             length = int(self.headers.get('Content-Length', 0))
@@ -746,6 +866,30 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(400, {'error': 'geçersiz istek'})
         status, reply = dps(json.dumps(request, sort_keys=True, separators=(',', ':')))
         return self.send(status, reply)
+
+    def build_post(self, path):
+        """Build yayınlama (/api/build) ve silme anahtarıyla silme (/api/build/delete)."""
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+            if not 0 < length <= buildstore.MAX_BODY:
+                raise ValueError
+            request = json.loads(self.rfile.read(length))
+            if path == '/api/build':
+                build = buildstore.validate(request, GEM_ID_SET, NODE_ID_SET, CLASS_NAME_SET)
+            elif not isinstance(request, dict):
+                raise ValueError
+        except (ValueError, RecursionError):
+            return self.send(400, {'error': 'geçersiz build'})
+        if path == '/api/build/delete':
+            ok = buildstore.delete(request.get('id'), request.get('secret'))
+            return self.send(200, {'ok': True}) if ok else self.send(403, {'error': 'silme anahtarı yanlış ya da build yok'})
+        try:
+            build_id, secret = buildstore.publish(build)
+        except OverflowError as e:
+            return self.send(429, {'error': str(e)})
+        except Exception:
+            return self.send(500, {'error': 'kaydedilemedi'})
+        return self.send(200, {'id': build_id, 'secret': secret})
 
     do_HEAD = do_GET
 

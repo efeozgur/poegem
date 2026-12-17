@@ -23,7 +23,7 @@
     // Skill profilinde karşılığı olmayan skill sınıfları (warcry, lanet, mark, banner, herald): bu satırlar skill'e uymaz, puan almasın.
     if (/\b(warcr(?:y|ies)|curses?|marks?|banners?|heralds?)\b/i.test(t)) return [0, ''];
     // Time-Lost mücevher: yarıçaptaki Small/Notable node'ların etkisini artırır (kaç node'a değdiği bilinmediği için ılımlı puan).
-    if ((m = t.match(/^(\d+)% increased Effect of (Small|Notable) Passive Skills in Radius/i))) return [m[1] / 10 * 0.8, 'yarıçap etkisi'];
+    if ((m = t.match(/^(\d+)% increased Effect of (Small|Notable) Passive Skills in Radius/i))) return [m[1] / 10 * 0.8, _('yarıçap etkisi')];
     if ((m = t.match(/^\+?(\d+) to maximum (life|energy shield|mana)$/i))) {
       const w = m[2].toLowerCase() === 'life' ? 0.9 : 0.5;
       return [m[1] / FLAT[m[2].toLowerCase()] * w * Math.max(def, 0.2), 'savunma'];

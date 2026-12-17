@@ -15,7 +15,23 @@ GUIDE_DIR = ROOT / 'guide'
 IMG_DIR = GUIDE_DIR / 'img'
 SLUG = re.compile(r'^[a-z0-9-]+$')
 IMAGE_NAME = re.compile(r'^[a-z0-9-]+\.webp$')
-TAGS = {'yeni': 'Yeni', 'iyilestirme': 'İyileştirme', 'duzeltme': 'Düzeltme'}
+TAGS = {'yeni': 'Yeni', 'iyilestirme': 'İyileştirme', 'duzeltme': 'Düzeltme'}   # sürüm notu etiket anahtarları (iki dilde de aynı)
+# Dile bağlı sabitler: not kutusu başlık sözcükleri, sürüm tablosu metinleri, sürüm notları sayfasının adresi.
+LANGS = {
+    'tr': {
+        'tags': TAGS, 'callouts': (('İpucu', 'tip'), ('Uyarı', 'warn'), ('Not', 'note'), ('Sınır', 'warn')), 'notes_slug': 'surumler',
+        'notes_title': 'Sürüm notları', 'notes_summary': "Exilepedia'nın her sürümünde eklenenler, iyileştirilenler ve düzeltilenler.",
+        'current': 'güncel', 'link_title': 'Bu sürümün bağlantısı', 'region': 'Sürüm notları tablosu', 'cols': ('Sürüm', 'Başlık', 'Neler değişti'),
+        'hint': 'Tabloyu kaydırarak tüm sürümleri görebilirsin; başlık satırı yerinde kalır. Sürüm numarasına tıklayınca o sürümün bağlantısı oluşur.',
+    },
+    'en': {
+        'tags': {'yeni': 'New', 'iyilestirme': 'Improvement', 'duzeltme': 'Fix'},
+        'callouts': (('Tip', 'tip'), ('Warning', 'warn'), ('Note', 'note'), ('Limit', 'warn')), 'notes_slug': 'release-notes',
+        'notes_title': 'Release notes', 'notes_summary': 'What was added, improved and fixed in every version of Exilepedia.',
+        'current': 'current', 'link_title': 'Link to this version', 'region': 'Release notes table', 'cols': ('Version', 'Title', 'What changed'),
+        'hint': 'Scroll the table to see all versions; the header row stays in place. Click a version number to get a link to that version.',
+    },
+}
 
 _TR = str.maketrans('çğıöşüÇĞİÖŞÜâîû', 'cgiosucgiosuaiu')
 
@@ -42,7 +58,7 @@ def inline(text, version=''):
     return re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', link, text)
 
 
-def render(md, version=''):
+def render(md, version='', lang='tr'):
     """Markdown alt kümesi -> (HTML, içindekiler [{id, text, level}])."""
     out, toc, ids = [], [], {}
     lines = md.replace('\r\n', '\n').split('\n')
@@ -91,7 +107,7 @@ def render(md, version=''):
                 i += 1
             text = ' '.join(body)
             kind = 'note'
-            for word, cls in (('İpucu', 'tip'), ('Uyarı', 'warn'), ('Not', 'note'), ('Sınır', 'warn')):
+            for word, cls in LANGS[lang]['callouts']:
                 if text.startswith(f'**{word}'):
                     kind = cls
                     break
@@ -124,23 +140,25 @@ def load_versions(path=None):
     return data
 
 
-def versions_html(versions):
+def versions_html(versions, lang='tr'):
     """Sürüm notları: kaydırılabilir tablo (Sürüm + tarih | Başlık | Neler değişti). Her satırın kendi adresi (#v1-13) vardır."""
+    text = LANGS[lang]
     rows, toc = [], []
     for n, v in enumerate(versions):
         ident = 'v' + v['version'].replace('.', '-')
         toc.append({'id': ident, 'text': f'{v["version"]} · {v["title"]}', 'level': 2})
-        items = ''.join(f'<li><span class="vtag {i["etiket"]}">{TAGS.get(i["etiket"], i["etiket"])}</span><span class="vtext">{inline(i["metin"])}</span></li>'
+        items = ''.join(f'<li><span class="vtag {i["etiket"]}">{text["tags"].get(i["etiket"], i["etiket"])}</span><span class="vtext">{inline(i["metin"])}</span></li>'
                         for i in v['maddeler'])
         summary = f'<small>{inline(v["ozet"])}</small>' if v.get('ozet') else ''
         current = ' class="current"' if n == 0 else ''
-        badge = '<em>güncel</em>' if n == 0 else ''
+        badge = f'<em>{text["current"]}</em>' if n == 0 else ''
         version = html.escape(v['version'])
-        rows.append(f'<tr id="{ident}"{current}><td class="vver"><a href="#{ident}" title="Bu sürümün bağlantısı">{version}</a>{badge}<span class="vdate">{html.escape(v["date"])}</span></td>'
+        rows.append(f'<tr id="{ident}"{current}><td class="vver"><a href="#{ident}" title="{text["link_title"]}">{version}</a>{badge}<span class="vdate">{html.escape(v["date"])}</span></td>'
                     f'<td class="vname"><b>{html.escape(v["title"])}</b>{summary}</td><td><ul class="vlist">{items}</ul></td></tr>')
-    table = ('<p class="vhint">Tabloyu kaydırarak tüm sürümleri görebilirsin; başlık satırı yerinde kalır. Sürüm numarasına tıklayınca o sürümün bağlantısı oluşur.</p>'
-             '<div class="vtable-wrap" tabindex="0" role="region" aria-label="Sürüm notları tablosu"><table class="vtable"><thead><tr>'
-             '<th scope="col">Sürüm</th><th scope="col">Başlık</th><th scope="col">Neler değişti</th></tr></thead>'
+    c1, c2, c3 = text['cols']
+    table = (f'<p class="vhint">{text["hint"]}</p>'
+             f'<div class="vtable-wrap" tabindex="0" role="region" aria-label="{text["region"]}"><table class="vtable"><thead><tr>'
+             f'<th scope="col">{c1}</th><th scope="col">{c2}</th><th scope="col">{c3}</th></tr></thead>'
              '<tbody>' + ''.join(rows) + '</tbody></table></div>')
     return table, toc
 
@@ -148,8 +166,11 @@ def versions_html(versions):
 class Guide:
     """Yüklenmiş rehber: sayfalar (sıralı), sürüm listesi ve güncel sürüm."""
 
-    def __init__(self, directory=None):
+    def __init__(self, directory=None, lang='tr'):
         directory = Path(directory or GUIDE_DIR)
+        self.lang = lang
+        text = LANGS[lang]
+        self.notes_slug = text['notes_slug']
         self.versions = load_versions(directory / 'surumler.json')
         self.version = self.versions[0]['version'] if self.versions else '0'
         self.pages = {}
@@ -158,12 +179,13 @@ class Guide:
             if not SLUG.match(slug) or slug == 'oku':
                 continue
             meta, body = parse_page(file.read_text(encoding='utf-8'))
-            page_html, toc = render(body, self.version)
+            page_html, toc = render(body, self.version, lang)
             self.pages[slug] = {'slug': slug, 'title': meta.get('baslik', slug), 'summary': meta.get('ozet', ''),
-                                'order': int(meta.get('sira', 50)), 'html': page_html, 'toc': toc}
-        notes, notes_toc = versions_html(self.versions)
-        self.pages['surumler'] = {'slug': 'surumler', 'title': 'Sürüm notları', 'order': 99, 'toc': notes_toc, 'html': notes,
-                                  'summary': 'Exilepedia\'nın her sürümünde eklenenler, iyileştirilenler ve düzeltilenler.'}
+                                'order': int(meta.get('sira', 50)), 'html': page_html, 'toc': toc, 'esdeger': meta.get('esdeger', slug)}
+        notes, notes_toc = versions_html(self.versions, lang)
+        other_notes = LANGS['en' if lang == 'tr' else 'tr']['notes_slug']
+        self.pages[self.notes_slug] = {'slug': self.notes_slug, 'title': text['notes_title'], 'order': 99, 'toc': notes_toc, 'html': notes,
+                                       'summary': text['notes_summary'], 'esdeger': other_notes}
         self.order = [p['slug'] for p in sorted(self.pages.values(), key=lambda p: (p['order'], p['slug']))]
 
     def nav(self):
@@ -179,7 +201,8 @@ class Guide:
         prev = self.pages[self.order[i - 1]] if i else None
         nxt = self.pages[self.order[i + 1]] if i + 1 < len(self.order) else None
         link = lambda p: {'slug': p['slug'], 'title': p['title']} if p else None   # noqa: E731
-        return {**page, 'prev': link(prev), 'next': link(nxt), 'version': self.version}
+        other = 'en' if self.lang == 'tr' else 'tr'
+        return {**page, 'prev': link(prev), 'next': link(nxt), 'version': self.version, 'alt': {self.lang: slug, other: page['esdeger']}}
 
     def paths(self):
         """Sitemap için adresler."""

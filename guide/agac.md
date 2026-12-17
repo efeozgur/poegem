@@ -2,6 +2,7 @@
 baslik: Pasif Ağaç
 ozet: Pasif ağaçta gezinme, node alma, özet panelleri, kaydetme ve skill ekleme.
 sira: 4
+esdeger: tree
 ---
 
 ## Ağaç sayfası
@@ -40,11 +41,11 @@ Alınan node'ların toplamı sağdaki panelde, dört sekmede görünür:
 - **Keystone / Notable**: ağaçtaki tüm keystone ve notable node'ları listeler. Listede arayabilir, ada tıklayıp ağaçta o node'a atlayabilirsin.
 - **Skiller**: build'ine skill ve support ekleme (aşağıda).
 
-### EN / TR düğmesi
+### Metin dili
 
 ![Pasif ağaç Özet paneli Türkçe: satırlar Türkçe çevrilmiş](agac-ozet-tr.webp)
 
-Özet, Genel ve Keystone / Notable sekmelerinin üstündeki **EN / TR** düğmesiyle satırları Türkçe okursun. EN'de satırın üzerine gelince çeviri küçük balonda çıkar; TR'de satırlar doğrudan Türkçedir (oyun terimleri İngilizce kalır ve altı çizilidir). Seçim, gem kartındakiyle ortaktır.
+Özet, Genel ve Keystone / Notable satırları üstteki **TR | EN** seçiminin diliyle gelir: Türkçe sitede satırlar Türkçeye çevrilmiştir (oyun terimleri İngilizce kalır ve altı çizilidir), İngilizce sitede oyunun özgün metnidir. Ayrı bir düğme yoktur; dili değiştirmek için üst menüdeki **TR | EN**'i kullan. Çevirisi olmayan bir satır İngilizce kalır.
 
 ## Skiller sekmesi
 

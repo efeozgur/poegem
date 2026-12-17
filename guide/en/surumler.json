@@ -1,0 +1,268 @@
+[
+  {
+    "version": "1.20",
+    "date": "17 December 2026",
+    "title": "The whole site in English",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The whole site is now available in **English** too: the **TR | EN** switch at the top takes you to the same page in the other language (`/en/...`), and your choice is remembered."},
+      {"etiket": "yeni", "metin": "An English guide and release notes, an English glossary (including the explanations of the core terms), English page titles and share previews, and language links for search engines (hreflang)."},
+      {"etiket": "iyilestirme", "metin": "The language switch at the top also decides the game text: on the English site everything is English, on the Turkish site game text comes as its Turkish translation. The separate EN / TR buttons on the pages were removed; the **TR | EN** switch at the top is the only one."}
+    ]
+  },
+  {
+    "version": "1.19",
+    "date": "17 December 2026",
+    "title": "Instilling calculator",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The **Instilling** page: **959 amulet recipes** from the game's official data (3 Liquid Emotions, order matters), search by effect or name, effect lines in Turkish/English."},
+      {"etiket": "yeni", "metin": "Enter your stock: see step by step which recipes you **can craft** and which emotions you need to upgrade at the bench (3:1). The calculation spends each emotion in only one place."},
+      {"etiket": "yeni", "metin": "The **slot simulator** shows the notable you get when you pick three emotions in order, and what you get when you change the order. With the optional **price table**, recipes for which upgrading lower tiers is cheaper are marked."}
+    ]
+  },
+  {
+    "version": "1.18",
+    "date": "17 December 2026",
+    "title": "Gem search on the synergy page",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The **Synergy** page became a single screen: on the left the **list of all skills and supports** (search by name, effect or tag, Skill / Support and state filter), on the right the **gems the selected gem works with**. Clicking a gem on the right moves to that gem's partners; only the **Gem card** link takes you to the gem page."},
+      {"etiket": "yeni", "metin": "**Support gem cards** now have a **Works well together** section too. Skills and supports are listed separately; between a skill and a support only those that are **compatible with each other** are shown."},
+      {"etiket": "iyilestirme", "metin": "Search also finds Turkish state names (*dondur*, *ceset*, *yakma*). The old \"Pick a state\" tab and the \"Flow\" view are gone; the state filter does the same job in the list."}
+    ]
+  },
+  {
+    "version": "1.17",
+    "date": "17 December 2026",
+    "title": "Publish and share your build",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Publish and get a link** on the **Plan** screen of the Build Planner: your build (class, skills, passive tree path, step notes) is saved on the server and you get a short link in the form `exilepedia.com/b/…`."},
+      {"etiket": "yeni", "metin": "The person who opens the link sees the build read-only, takes it into their own Build Planner with **Copy to my build**, or looks at the passive path with **Show on tree**."},
+      {"etiket": "yeni", "metin": "You see what you have published on the Plan screen and delete it with **Unpublish**. The delete key stays only in this browser."}
+    ]
+  },
+  {
+    "version": "1.16",
+    "date": "17 December 2026",
+    "title": "DPS estimate",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "A **DPS estimate** at every level step of the Build Planner: the Path of Building engine calculates it with the passive path, skills, supports and the items the site recommends."}
+    ]
+  },
+  {
+    "version": "1.15.4",
+    "date": "17 December 2026",
+    "title": "Converted damage",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "If your main skill cannot critically hit (e.g. **Controlled Destruction** is socketed), the passive path and item suggestions no longer add up crit."},
+      {"etiket": "duzeltme", "metin": "Passives that depend on a condition you cannot meet are no longer taken: bonuses that need minions if you have no minion, \"Spells that cost Life\" bonuses if you do not spend Life."},
+      {"etiket": "duzeltme", "metin": "The Build Planner now also sees damage types that are not written in the tag but come through conversion (e.g. **Concussive Trap**: fire and cold). Passive tree, keystone and item suggestions follow it; for a saved path, press **Draw path** again."}
+    ]
+  },
+  {
+    "version": "1.15.3",
+    "date": "17 December 2026",
+    "title": "Skill roles",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "In the Build Planner the first skill you add is now the **Main skill**, the following ones become **Side skills**, and what the roles are for is written on screen. Roles in saved builds do not change."}
+    ]
+  },
+  {
+    "version": "1.15.2",
+    "date": "16 December 2026",
+    "title": "Trap weapon in gear",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "**Trap** was added to the weapon list on the Gear screen. If your main skill is a trap, the item suggestion picks it automatically (mods such as Trap level and Trap limit only roll on this weapon)."}
+    ]
+  },
+  {
+    "version": "1.15.1",
+    "date": "16 December 2026",
+    "title": "Weapon fix in the passive path",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "The passive tree path no longer takes nodes for a weapon you do not use (e.g. Quarterstaff on a trap build). For a path you drew earlier, press **Draw path** again."}
+    ]
+  },
+  {
+    "version": "1.15",
+    "date": "16 December 2026",
+    "title": "Skill synergy",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The **Synergy** page: which skill freezes, ignites or grants charges, and which one uses it; look by searching for a skill or by state."},
+      {"etiket": "yeni", "metin": "**How your skills work together** in the Build Planner and Gem Setup: the links between your picks, a missing-piece warning and skills that could complete it."},
+      {"etiket": "yeni", "metin": "A **Works well together** section on the gem card."}
+    ]
+  },
+  {
+    "version": "1.14",
+    "date": "16 December 2026",
+    "title": "Skills by weapon and support combinations",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Weapon choice** on the Character screen of the Build Planner: the skill list shows those usable with the weapon you chose and those that need no weapon; the automatic weapon in item suggestions follows it too."},
+      {"etiket": "yeni", "metin": "**🎲 Combinations** on every skill: Balanced, Damage, Ailment and Utility support sets; make a new one with **↻ Another**, socket it with **Use this**."},
+      {"etiket": "iyilestirme", "metin": "**⭐ Add the best** now pushes supports socketed on other skills to the back; similar skills (e.g. three traps) get different supports."},
+      {"etiket": "duzeltme", "metin": "Skills that cannot be cut as a gem (those that come from a weapon, item or ascendancy) are hidden by default in the Build Planner list."}
+    ]
+  },
+  {
+    "version": "1.13.2",
+    "date": "16 December 2026",
+    "title": "Skill list by class",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "In the Build Planner the skill picker now shows skills that match your chosen class's attribute (Str / Dex / Int) and skills with no attribute; **Show all skills** opens them all. Since skill gems are not class-bound, this is only a filter by attribute requirement."}
+    ]
+  },
+  {
+    "version": "1.13.1",
+    "date": "16 December 2026",
+    "title": "Guide layout",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The release notes are now a **scrollable table**: Version, Date, Title and What changed columns, a fixed header row; each version number gives its own link."},
+      {"etiket": "duzeltme", "metin": "The guide's left topic menu was squeezed into a tiny box and scrolled inside it; all topics and the headings of the open topic are now fully visible."}
+    ]
+  },
+  {
+    "version": "1.13",
+    "date": "16 December 2026",
+    "title": "Guide",
+    "ozet": "A wiki-style guide explaining how to use the site, and release notes kept with every update.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "[Guide](/en/guide): a separate page for each section (Getting Started, Gems, Passive Tree, Gem Setup, Build Planner, Glossary, Sharing and Importing, FAQ) and screenshots."},
+      {"etiket": "yeni", "metin": "Release notes (this page) and the current version number in the footer. The guide and this list are updated together with every update."},
+      {"etiket": "iyilestirme", "metin": "A Guide link was added to the top menu; on phones the menu was squeezed again to fit the new tab."}
+    ]
+  },
+  {
+    "version": "1.12",
+    "date": "16 December 2026",
+    "title": "Jewel suggestions",
+    "ozet": "Suggestions for jewels socketed into the passive tree sockets in the Build Planner.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Build Planner > Plan > **Jewels** tab: for Ruby, Emerald, Sapphire, Diamond and Time-Lost jewels with a radius, the best 2 prefixes + 2 suffixes for your skills and a Search on trade link."},
+      {"etiket": "yeni", "metin": "A list of 13 unique jewels with Turkish descriptions; a \"Suitable\" mark for Prism of Belief when it matches your main skill."},
+      {"etiket": "yeni", "metin": "**Add socket to path**: choose within how many extra points of your path jewel sockets are suggested, add one to the path with one click; the step in which it is taken is shown."},
+      {"etiket": "duzeltme", "metin": "In some cases the level range filter was dropped from the Trade links in item suggestions; fixed."}
+    ]
+  },
+  {
+    "version": "1.11",
+    "date": "16 December 2026",
+    "title": "New build wizard",
+    "ozet": "The Build Planner turned from one long page into a six-screen wizard.",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The Build Planner is now six screens: Character, Skills, Passive tree, Keystones, Gear, Plan. There is a step indicator at the top, summary chips and Back / Next buttons."},
+      {"etiket": "yeni", "metin": "Visual class cards on the Character screen; a timeline for level steps and sub-tabs (Passive tree, Items, Jewels, Skills, Notes) on the Plan screen."},
+      {"etiket": "yeni", "metin": "An **EN / TR** switch for the Summary, Overview and Keystones / Notables lines in the passive tree panel."},
+      {"etiket": "iyilestirme", "metin": "\"Search on trade\" links were changed to a readable colour on the dark background."}
+    ]
+  },
+  {
+    "version": "1.10",
+    "date": "16 December 2026",
+    "title": "Keystone suggestions",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Keystone suggestions: those that suit your skills, those that conflict and those that depend; for each the extra point cost in the tree, **Add to path** and **Remove from path**."},
+      {"etiket": "yeni", "metin": "A **Clear** button that resets the build with one click (asks for confirmation)."},
+      {"etiket": "iyilestirme", "metin": "When the path is redrawn, step notes, custom step names and the step skills you edited by hand are kept."}
+    ]
+  },
+  {
+    "version": "1.9",
+    "date": "16 December 2026",
+    "title": "Item suggestions",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Suggest items** at every level step: the mods to look for on helmet, body armour, gloves, boots, belt, rings, amulet, weapon and off-hand; a Search on trade link with the level range."},
+      {"etiket": "yeni", "metin": "The weapon type is chosen automatically from your main skill's gem (bow, wand, crossbow…); the off-hand is set by the weapon, and both can be changed from the menu."},
+      {"etiket": "duzeltme", "metin": "On phones the top menu and the Build Planner rows did not fit on the screen; fixed."}
+    ]
+  },
+  {
+    "version": "1.8",
+    "date": "16 December 2026",
+    "title": "Build planner",
+    "ozet": "A build plan split into level ranges and a passive tree path for your skills.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The new **Build Planner** page: choose a class, create steps with level ranges, plan skills and supports at each step, and see gem level warnings."},
+      {"etiket": "yeni", "metin": "**Draw path**: splits a passive tree path for your chosen skills into level steps, suggests an ascendancy and opens it on the tree page with \"Show on tree\"."},
+      {"etiket": "yeni", "metin": "The suggested nodes are explained in Turkish and the reason they were picked (\"For your skills, it increases its damage\") is written."}
+    ]
+  },
+  {
+    "version": "1.7",
+    "date": "15 December 2026",
+    "title": "Gem setup",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The **Gem Setup** page: choose skills, levels and supports without a tree; the Spirit total, warnings about wasted supports, sharing by link and code."},
+      {"etiket": "yeni", "metin": "1-5 slots per skill, the one-support-per-category (I/II/III) rule, **⭐ Add the best** by goal (ignite, freeze, critical…)."},
+      {"etiket": "iyilestirme", "metin": "At most 5 supports can be socketed into a skill (in line with the game's rule)."}
+    ]
+  },
+  {
+    "version": "1.6",
+    "date": "15 December 2026",
+    "title": "Speed and quick search",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**By effect** quick search buttons on the Gems tab (freeze, poison, critical, minion…)."},
+      {"etiket": "iyilestirme", "metin": "Gem icons now come from the site's own server; the term list is cached, pages open faster."},
+      {"etiket": "iyilestirme", "metin": "A poe2db source note was added to the footer."}
+    ]
+  },
+  {
+    "version": "1.5",
+    "date": "15 December 2026",
+    "title": "Exilepedia and support suggestions",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "A skill gem's compatible support list is now in **recommended order**: the game's recommendations are on top with ⭐, the others with an \"N% recommend it\" label. It is not a DPS calculation; what is measured is the game's recommendation rate on similar skills."},
+      {"etiket": "iyilestirme", "metin": "The site's name became **Exilepedia**."},
+      {"etiket": "iyilestirme", "metin": "Skills with a video are marked with ▶ in the compatible list and in the Skills picker."}
+    ]
+  },
+  {
+    "version": "1.4",
+    "date": "15 December 2026",
+    "title": "Skills on the tree and import",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "A **Skills** tab on the passive tree: add skills, levels and supports to your build; it is included in the share code."},
+      {"etiket": "yeni", "metin": "**Path of Building 2 import**: paste a PoB2 code with \"Load code\" and the tree and skills come in."},
+      {"etiket": "duzeltme", "metin": "The \"null\" text seen in some panels was fixed."}
+    ]
+  },
+  {
+    "version": "1.3",
+    "date": "15 December 2026",
+    "title": "Skill preview videos",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The skill's in-game **preview video** on the gem card (loaded when you press the play button)."},
+      {"etiket": "yeni", "metin": "A \"With video\" filter on the Gems tab and a ▶ mark on tiles."}
+    ]
+  },
+  {
+    "version": "1.2",
+    "date": "15 December 2026",
+    "title": "Glossary and sharing",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The renewed **Glossary**: a searchable, filterable list, a separate page for each term, which gems it appears in."},
+      {"etiket": "yeni", "metin": "**Sharing a passive tree build by link**."}
+    ]
+  },
+  {
+    "version": "1.1",
+    "date": "15 December 2026",
+    "title": "Readable addresses and mobile tree",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Readable gem addresses (`/gem/ice-nova`), a sitemap and search engine rules."},
+      {"etiket": "iyilestirme", "metin": "Passive tree on phones: pinch zoom, selecting by tapping and a Take / Remove button."},
+      {"etiket": "yeni", "metin": "An update script to refresh the data after a game patch (for the site administrator)."}
+    ]
+  },
+  {
+    "version": "1.0",
+    "date": "15 December 2026",
+    "title": "First release",
+    "ozet": "Exilepedia (then called PoeGems) goes live for the first time.",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "A Path of Exile 2 skill and support gem list, level values and compatible supports."},
+      {"etiket": "yeni", "metin": "Passive tree: choose class and ascendancy, take nodes, see stat totals, save."},
+      {"etiket": "yeni", "metin": "Turkish and English search (with or without characters like ı, ç, ş), sorting and favourites."},
+      {"etiket": "yeni", "metin": "An **EN / TR** switch on the gem card: descriptions can be read in Turkish."}
+    ]
+  }
+]

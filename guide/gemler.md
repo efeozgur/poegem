@@ -2,6 +2,7 @@
 baslik: Gemler
 ozet: Gem listesi, filtreler, etkiye göre arama, gem kartı ve önerilen support'lar.
 sira: 3
+esdeger: gems
 ---
 
 ## Gem listesi
@@ -38,8 +39,9 @@ Bir kutucuğa tıklayınca gem kartı açılır. Kartta şunlar bulunur:
 - **Önizleme videosu** (varsa): oynat düğmesine basana kadar hiçbir şey yüklenmez.
 - **Etiketler ve gereken nitelik.**
 - **Gem seviyesi kaydırıcısı**: seviyeyi değiştirdikçe maliyet, hasar, süre gibi değerler o seviyeye göre güncellenir.
-- **Açıklama ve stat satırları**: **EN / TR** düğmesiyle İngilizce oyun metni ile Türkçe çeviri arasında geçersin. Altı çizili terimlerin üzerine gelince tanımı çıkar.
+- **Açıklama ve stat satırları**: üstteki **TR | EN** seçiminin dilinde gelir (Türkçe sitede çeviri, İngilizce sitede oyunun özgün metni). Altı çizili terimlerin üzerine gelince tanımı çıkar.
 - **Lineage bilgisi** (Lineage gem'lerde): nereden ve hangi seviyede düştüğü.
+- **Birlikte iyi çalışır**: bu gem'i tamamlayan skill ve support'lar; ayrıntı [Skill Sinerjisi](/rehber/sinerji) sayfasında.
 
 ## Uyumlu support'lar (skill kartında)
 

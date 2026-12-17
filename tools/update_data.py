@@ -51,8 +51,8 @@ REPOS = {
     'pob': ('PathOfBuildingCommunity/PathOfBuilding-PoE2', ROOT / 'tools' / 'build_data.py'),
     'tree': ('grindinggear/poe2-skilltree-export', ROOT / 'tools' / 'build_tree.py'),
 }
-STEPS = ['build_data', 'build_tree', 'build_keywords', 'build_lineage', 'build_icons', 'build_items', 'build_videos']
-BACKUP_FILES = ['gems.json', 'tree.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'videos.json']
+STEPS = ['build_data', 'build_tree', 'build_anoints', 'build_keywords', 'build_lineage', 'build_icons', 'build_items', 'build_videos']
+BACKUP_FILES = ['gems.json', 'tree.json', 'anoints.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'videos.json']
 KEEP_BACKUPS = 3
 COMMIT_LINE = re.compile(r"^COMMIT = '[0-9a-f]{40}'[^\r\n]*", re.M)
 SHA = re.compile(r'[0-9a-f]{40}')
@@ -334,6 +334,10 @@ def deploy():
     check = subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'check_guide.py')], cwd=ROOT)
     if check.returncode != 0:
         sys.exit('Rehber denetimi başarısız (yukarıdaki HATA satırları): düzeltmeden dağıtım yapılmaz.')
+    # İngilizce sürüm: _() anahtarlarının hepsinin web/en.json'da çevirisi olmalı (yoksa İngilizce sayfada Türkçe kalır).
+    check = subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'check_i18n.py')], cwd=ROOT)
+    if check.returncode != 0:
+        sys.exit('Çeviri denetimi başarısız (tools/check_i18n.py): web/en.json eksik, düzeltmeden dağıtım yapılmaz.')
     remote = os.environ.get('POEGEMS_REMOTE_DIR', '/opt/poegems')
     command = os.environ.get('POEGEMS_REMOTE_UPDATE', 'poegems-guncelle')
     key = os.environ.get('POEGEMS_SSH_KEY')

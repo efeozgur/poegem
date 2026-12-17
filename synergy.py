@@ -34,6 +34,28 @@ STATES = {
     'corpse': ('Ceset (Corpse)', 'ceset sağlar', 'ceset'),
     'detonate': ('Patlatma (Detonate)', 'patlatılabilir nesne bırakır', 'patlatılacak nesne'),
 }
+STATES_EN = {
+    'freeze': ('Freeze', 'freezes', 'frozen enemy'),
+    'ignite': ('Ignite', 'ignites', 'ignited enemy'),
+    'shock': ('Shock', 'shocks', 'shocked enemy'),
+    'electrocute': ('Electrocute', 'electrocutes', 'electrocuted enemy'),
+    'bleed': ('Bleed', 'causes bleeding', 'bleeding enemy'),
+    'poison': ('Poison', 'poisons', 'poisoned enemy'),
+    'stun': ('Stun', 'stuns', 'stunned enemy'),
+    'parried': ('Parried', 'applies Parried', 'Parried enemy'),
+    'armour_break': ('Armour Break', 'breaks armour', 'armour-broken enemy'),
+    'pin': ('Pin / Immobilise', 'pins', 'immobilised enemy'),
+    'mark': ('Mark', 'marks', 'marked enemy'),
+    'curse': ('Curse', 'curses', 'cursed enemy'),
+    'frenzy': ('Frenzy Charge', 'grants Frenzy Charges', 'Frenzy Charge'),
+    'power': ('Power Charge', 'grants Power Charges', 'Power Charge'),
+    'endurance': ('Endurance Charge', 'grants Endurance Charges', 'Endurance Charge'),
+    'fire_infusion': ('Fire Infusion', 'leaves Fire Infusion', 'Fire Infusion'),
+    'cold_infusion': ('Cold Infusion', 'leaves Cold Infusion', 'Cold Infusion'),
+    'lightning_infusion': ('Lightning Infusion', 'leaves Lightning Infusion', 'Lightning Infusion'),
+    'corpse': ('Corpse', 'provides corpses', 'corpse'),
+    'detonate': ('Detonate', 'leaves a detonatable object', 'detonatable object'),
+}
 # Hasar türünün kendiliğinden yaratabildiği durumlar (zayıf sağlayıcı).
 BY_DAMAGE = {'Cold': ('freeze',), 'Fire': ('ignite',), 'Lightning': ('shock',), 'Physical': ('bleed',)}
 # Gem etiketi yeterli olan ilişkiler.
@@ -148,7 +170,7 @@ def analyse(gem):
 
 
 def attach(gems):
-    """Kesilebilir ve eşyadan gelen bütün skill'lere gem['gives'] ve gem['uses'] ekler."""
+    """Bütün gem'lere (skill ve support) gem['gives'] ve gem['uses'] ekler. Support'larda hasar türü kuralı çalışmaz (type Attack/Spell değil);
+    yalnız metinleri durumu açıkça yaratıyor ya da ondan yararlanıyorsa sayılır."""
     for gem in gems.values():
-        if not gem['support']:
-            gem['gives'], gem['uses'] = analyse(gem)
+        gem['gives'], gem['uses'] = analyse(gem)

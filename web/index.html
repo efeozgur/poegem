@@ -11,7 +11,8 @@
 <body>
 <nav>
   <a class="brand" href="/">EXILE<b>◆</b>PEDIA</a>
-  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-guide" href="/rehber">Rehber</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-synergy" href="/sinerji">Sinerji</a><a id="nav-terms" href="/sozluk">Sözlük</a>
+  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-guide" href="/rehber">Rehber</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-synergy" href="/sinerji">Sinerji</a><a id="nav-instill" href="/instill">Instilling</a><a id="nav-terms" href="/sozluk">Sözlük</a>
+  <span class="langnav" aria-label="Language"><!--langnav--></span>
 </nav>
 
 <div id="hero">
@@ -63,7 +64,7 @@
   </div>
   <div id="synergy" hidden>
     <h1 class="title">SKILL SİNERJİSİ</h1>
-    <p class="sub setup-intro">Bazı skill'ler birlikte kullanılınca güçlenir: biri düşmanı hazırlar (dondurur, yakar…), diğeri bundan yararlanır. Bir skill seç, hangi sırayla kullanacağını gör.</p>
+    <p class="sub setup-intro">Bazı gem'ler birlikte kullanılınca güçlenir: biri düşmanı hazırlar (dondurur, yakar…), diğeri bundan yararlanır. Soldan bir skill ya da support seç, sağda birlikte çalıştığı gem'leri gör.</p>
     <div id="synergy-body"></div>
   </div>
   <div id="build" hidden>
@@ -73,6 +74,15 @@
     <div id="build-msg" class="sub wz-msg" role="status"></div>
     <section id="wz-screen" class="wz-screen"></section>
     <div id="wz-nav" class="wz-nav"></div>
+  </div>
+  <div id="shared" hidden>
+    <h1 class="title">YAYINLANAN BUILD</h1>
+    <div id="shared-body"></div>
+  </div>
+  <div id="instill" hidden>
+    <h1 class="title">INSTILLING HESAPLAYICI</h1>
+    <p class="sub setup-intro">Amulete bir notable işlemek için tam 3 Liquid Emotion gerekir ve sıra önemlidir. Stokunu gir, hangi tarifleri üretebileceğini, bench'te neyi yükseltmen gerektiğini ve maliyeti gör.</p>
+    <div id="instill-body"></div>
   </div>
   <div id="tree" hidden>
     <div class="treebar">
@@ -101,7 +111,6 @@
       </div>
       <aside id="tree-side">
         <div class="row"><button class="chip on" id="tab-sum">Özet</button><button class="chip" id="tab-over">Genel</button><button class="chip" id="tab-list">Keystone / Notable</button><button class="chip" id="tab-skills">Skiller</button></div>
-        <div id="tree-lang" class="treelang"></div>
         <div id="tree-summary"></div>
         <div id="tree-overview" hidden></div>
         <div id="tree-skills" hidden></div>
@@ -150,6 +159,8 @@
   <div id="preview" hidden></div>
   <div id="tip"></div>
 </dialog>
+<!--i18n-->
+<script src="/i18n.js"></script>
 <script src="/app.js"></script>
 <script src="/tree.js"></script>
 <script src="/skilleditor.js"></script>
@@ -158,6 +169,8 @@
 <script src="/planner.js"></script>
 <script src="/keystones.js"></script>
 <script src="/items.js"></script>
+<script src="/shared.js"></script>
+<script src="/instill.js"></script>
 <script src="/build.js"></script>
 <script src="/guide.js"></script>
 </body>

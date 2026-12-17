@@ -7,6 +7,8 @@ Eski v1 kodları (base64 JSON) burada çözülmez, önizleme genel kalır.
 """
 import base64
 
+import i18n
+
 ASC_START = 'ascStart'
 
 
@@ -74,7 +76,7 @@ def decode(code, tree, gem_ids=()):
         return None
 
 
-def summary(code, tree, gem_ids=(), gem_names=None):
+def summary(code, tree, gem_ids=(), gem_names=None, lang='tr'):
     """(başlık, açıklama) ya da None."""
     info = decode(code, tree, gem_ids)
     if not info:
@@ -89,12 +91,12 @@ def summary(code, tree, gem_ids=(), gem_names=None):
         else:
             main += 1
     name = info['cls']['name'] + (' · ' + info['asc']['name'] if info['asc'] else '')
-    parts = [f'{main} puanlık pasif ağaç build\'i' + (f' ve {asc} ascendancy puanı' if asc else '') + '.']
+    parts = [i18n.tr('{0} puanlık pasif ağaç build\'i', lang, main) + (i18n.tr(' ve {0} ascendancy puanı', lang, asc) if asc else '') + '.']
     if info['skills'] and gem_names:
         shown = [gem_names.get(gem, gem) + (f' (+{len(sup)} support)' if sup else '') for gem, _, sup in info['skills'][:4]]
-        parts.append('Skiller: ' + ', '.join(shown) + (' …' if len(info['skills']) > 4 else '') + '.')
+        parts.append(i18n.tr('Skiller', lang) + ': ' + ', '.join(shown) + (' …' if len(info['skills']) > 4 else '') + '.')
     for kind, label, limit in (('keystone', 'Keystone', 3), ('notable', 'Notable', 4)):
         picked = [n['n'] for n in nodes if n.get('t') == kind and n.get('n')]
         if picked:
             parts.append(f'{label}: ' + ', '.join(picked[:limit]) + (' …' if len(picked) > limit else '') + '.')
-    return f'{name} build\'i · Exilepedia', ' '.join(parts)
+    return i18n.tr('{0} build\'i · Exilepedia', lang, name), ' '.join(parts)

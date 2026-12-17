@@ -2,6 +2,7 @@
 baslik: Gem Kurulumu
 ozet: Pasif ağaç olmadan skill, seviye ve support planı; Spirit toplamı ve uyarılar.
 sira: 5
+esdeger: setup
 ---
 
 ## Ne işe yarar?

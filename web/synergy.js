@@ -1,16 +1,16 @@
 /* Skill sinerjisi arayüzü: kim bir durum yaratır, kim kullanır (veri: synergy.py; /api/index'teki gives/uses, kanıt satırı /api/gem'de).
-   Synergy.panel: seçili skill'ler (/build, /kurulum) · Synergy.card: gem kartı · Synergy.open: /sinerji sayfası. DPS hesabı değildir. */
+   Synergy.panel: seçili skill'ler (/build, /kurulum) · Synergy.card: gem kartı · Synergy.open: /sinerji sayfası (skill ve support aranır). DPS hesabı değildir. */
 (() => {
   let states = null, loading = null, picked = '';
-  const load = () => loading ||= fetch('/api/synergy').then(r => r.json()).then(d => { states = d.states; }).catch(e => { loading = null; throw e; });
-  const NOTE = 'Oyunun skill metinlerinden çıkarılmıştır; DPS hesabı ya da "en iyi kombo" sıralaması değildir. Charge gibi şeyler pasif ağaç ve eşyadan da gelebilir.';
+  const load = () => loading ||= fetch('/api/synergy?lang=' + SITE_LANG).then(r => r.json()).then(d => { states = d.states; }).catch(e => { loading = null; throw e; });
+  const NOTE = _('Oyunun skill metinlerinden çıkarılmıştır; DPS hesabı ya da "en iyi kombo" sıralaması değildir. Charge gibi şeyler pasif ağaç ve eşyadan da gelebilir.');
   const meta = id => byId.get(id);
   const gemLink = id => el('a', { className: 'syn-gem', href: href(id) }, icon(meta(id).icon), el('span', { textContent: meta(id).name }));
   // Yalnız kesilebilir skill'ler; givers yalnız durumu açıkça yaratanlar (hasar türünden olanlar çok geniş kalır).
   const skillsAll = () => index.filter(g => !g.support && g.tier !== 0);
   const givers = state => skillsAll().filter(g => g.gives?.[state] === 2);
   const users = state => skillsAll().filter(g => g.uses?.[state]);
-  const useWord = type => type === 'consume' ? 'tüketir / ister' : 'o durumda güçlenir';
+  const useWord = type => type === 'consume' ? _('tüketir / ister') : _('o durumda güçlenir');
 
   // Oyunun kendi satırı (seçili dilde); ayrıntı yüklenince dolar.
   function proof(id, field, state) {
@@ -22,37 +22,48 @@
   function chips(list, onAdd, limit = 12) {
     const box = el('div', { className: 'syn-list' });
     const paint = count => box.replaceChildren(...list.slice(0, count).map(g => el('span', { className: 'syn-chip' }, gemLink(g.id),
-      onAdd ? el('button', { className: 'mini', textContent: '+', title: `${g.name} skill'ini ekle`, onclick: () => onAdd(g.id) }) : null)),
-      ...(list.length > count ? [el('button', { className: 'chip', textContent: `+${list.length - count} tane daha`, onclick: () => paint(list.length) })] : []));
+      onAdd ? el('button', { className: 'mini', textContent: '+', title: _('{0} skill\'ini ekle', g.name), onclick: () => onAdd(g.id) }) : null)),
+      ...(list.length > count ? [el('button', { className: 'chip', textContent: _('+{0} tane daha', list.length - count), onclick: () => paint(list.length) })] : []));
     paint(limit);
     return box;
   }
 
-  /* ---- tek bir skill'in ortakları (kart ve sayfa) ---- */
-  function partners(g) {
-    const box = el('div');
-    const block = (title, rows) => { if (rows.length) box.append(el('h4', { textContent: title }), ...rows); };
-    block('Bunu hazırlayanlar', Object.entries(g.uses || {}).map(([state, type]) => {
-      const list = givers(state).filter(o => o.id !== g.id);
-      return el('div', { className: 'syn-row' }, el('b', { textContent: `${states[state][2]} (${useWord(type)})` }), proof(g.id, 'uses', state),
-        list.length ? chips(list) : el('p', { className: 'hint', textContent: state === 'corpse' ? 'Cesetler öldürdüğün düşmanlardan gelir.' : 'Bunu açıkça yaratan skill bulunamadı; support, pasif ağaç ya da eşyadan gelebilir.' }));
-    }));
-    block('Bunun hazırladığını kullananlar', Object.entries(g.gives || {}).map(([state, strength]) => {
-      const list = users(state).filter(o => o.id !== g.id);
-      return list.length ? el('div', { className: 'syn-row' },
-        el('b', { textContent: `${g.name} ${states[state][1]}` + (strength < 2 ? ' (zayıf: yalnız hasar türünden)' : '') }),
-        strength < 2 ? null : proof(g.id, 'gives', state), chips(list)) : null;
-    }).filter(Boolean));
-    if (box.childElementCount) box.append(el('p', { className: 'sub', textContent: NOTE }));
-    return box;
+  /* ---- bir gem'in ortakları (gem kartı ve /sinerji sayfası ortak kullanır) ---- */
+  // Skill'ler ve support'lar birlikte; skill ile support arasında yalnız uyumlu olanlar sayılır (full: /api/gem yanıtı, skill'de supports, support'ta skills).
+  const gemsAll = () => index.filter(g => g.tier !== 0 && (g.gives || g.uses));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  function collect(g, full) {
+    const compatible = new Set((g.support ? full.skills : full.supports) || []);
+    let skipped = 0;
+    const pool = test => {
+      const all = gemsAll().filter(o => o.id !== g.id && test(o)), ok = all.filter(o => o.support === g.support || compatible.has(o.id));
+      skipped += all.length - ok.length;
+      return ok.sort(byName);
+    };
+    return {
+      needs: Object.entries(g.uses || {}).map(([state, type]) => ({ state, type, list: pool(o => o.gives?.[state] === 2) })),
+      feeds: Object.entries(g.gives || {}).map(([state, strength]) => ({ state, strength, list: pool(o => o.uses?.[state]) })).filter(f => f.list.length),
+      skipped,
+    };
   }
+  const emptyHint = state => state === 'corpse' ? _('Cesetler öldürdüğün düşmanlardan gelir.') : _('Bunu açıkça yaratan uyumlu bir gem bulunamadı; pasif ağaç ya da eşyadan gelebilir.');
 
   function card(g) {
     if (!Object.keys(g.uses || {}).length && !Object.keys(g.gives || {}).length) return null;
     const box = el('section', { className: 'syn' });
+    const labelled = list => [['Skill', list.filter(o => !o.support)], ['Support', list.filter(o => o.support)]].filter(([, l]) => l.length)
+      .map(([label, l]) => el('div', {}, el('small', { className: 'sub', textContent: `${label} (${l.length})` }), chips(l)));
     load().then(() => {
-      const body = partners(meta(g.id));
-      if (body.childElementCount) box.append(el('h3', { textContent: 'Birlikte iyi çalışır' }), body);
+      const { needs, feeds } = collect(meta(g.id), g);
+      if (!needs.length && !feeds.length) return;
+      box.append(el('h3', { textContent: _('Birlikte iyi çalışır') }),
+        ...(needs.length ? [el('h4', { textContent: _('Bunu hazırlayanlar') }), ...needs.map(n => el('div', { className: 'syn-row' },
+          el('b', { textContent: `${states[n.state][2]} (${useWord(n.type)})` }), proof(g.id, 'uses', n.state),
+          ...(n.list.length ? labelled(n.list) : [el('p', { className: 'hint', textContent: emptyHint(n.state) })])))] : []),
+        ...(feeds.length ? [el('h4', { textContent: _('Bunun hazırladığını kullananlar') }), ...feeds.map(f => el('div', { className: 'syn-row' },
+          el('b', { textContent: `${g.name} ${states[f.state][1]}` + (f.strength < 2 ? _(' (zayıf: yalnız hasar türünden)') : '') }),
+          f.strength < 2 ? null : proof(g.id, 'gives', f.state), ...labelled(f.list)))] : []),
+        el('p', { className: 'sub', textContent: NOTE }));
     }, () => {});
     return box;
   }
@@ -79,31 +90,37 @@
       const have = new Set(chosen.map(g => g.id));
       const suggestions = [...wanted].map(([state, names]) => {
         const list = givers(state).filter(g => !have.has(g.id) && filter(g));
-        return list.length ? el('div', { className: 'syn-row' }, el('b', { textContent: `${states[state][2]} hazırlayanlar` }),
-          el('small', { className: 'sub', textContent: ` — ${names.join(', ')} için` }), chips(list, add, 6)) : null;
+        return list.length ? el('div', { className: 'syn-row' }, el('b', { textContent: _('{0} hazırlayanlar', states[state][2]) }),
+          el('small', { className: 'sub', textContent: _(' — {0} için', names.join(', ')) }), chips(list, add, 6)) : null;
       }).filter(Boolean);
       host.replaceChildren(el('div', { className: 'syn syn-panel' },
-        el('h3', { textContent: 'Skill\'lerin birlikte nasıl çalışıyor' }),
+        el('h3', { textContent: _('Skill\'lerin birlikte nasıl çalışıyor') }),
         ...(links.length ? links.map(l => el('div', { className: 'syn-link' + (l.strength < 2 ? ' weak' : '') },
           el('div', { className: 'syn-pair' }, gemLink(l.a.id), el('span', { className: 'syn-arrow', textContent: `${states[l.state][1]} →` }), gemLink(l.b.id),
-            el('small', { className: 'sub', textContent: useWord(l.type) + (l.strength < 2 ? ' · zayıf: yalnız hasar türünden' : '') })),
-          proof(l.b.id, 'uses', l.state))) : [el('p', { className: 'hint', textContent: 'Seçtiğin skill\'ler arasında metinlerden okunabilen bir bağ yok.' })]),
-        ...missing.map(m => el('p', { className: 'sub warn', textContent: `⚠ ${m.b.name} şunlardan birini ister: ${m.needed.map(s => states[s][2]).join(', ')}. Skill'lerinde bunu açıkça yaratan yok.` })),
-        ...(suggestions.length ? [el('h4', { textContent: 'Tamamlayabilecek skill\'ler' }), ...suggestions] : []),
+            el('small', { className: 'sub', textContent: useWord(l.type) + (l.strength < 2 ? _(' · zayıf: yalnız hasar türünden') : '') })),
+          proof(l.b.id, 'uses', l.state))) : [el('p', { className: 'hint', textContent: _('Seçtiğin skill\'ler arasında metinlerden okunabilen bir bağ yok.') })]),
+        ...missing.map(m => el('p', { className: 'sub warn', textContent: _('⚠ {0} şunlardan birini ister: {1}. Skill\'lerinde bunu açıkça yaratan yok.', m.b.name, m.needed.map(s => states[s][2]).join(', ')) })),
+        ...(suggestions.length ? [el('h4', { textContent: _('Tamamlayabilecek skill\'ler') }), ...suggestions] : []),
         el('p', { className: 'sub', textContent: NOTE })));
     };
     if (states) paint(); else load().then(paint, () => {});
   }
 
-  /* ---- /sinerji sayfası: aynı anda tek konu. "Skill seç" = 1 önce ne yap → 2 seçtiğin skill → 3 sonra ne yap; "Durum seç" = yaratanlar → kullananlar. ---- */
-  const TODO = { freeze: 'Düşmanı dondur', ignite: 'Düşmanı yak', shock: 'Düşmanı şokla', electrocute: 'Düşmana elektrik çarptır', bleed: 'Düşmanı kanat',
-    poison: 'Düşmanı zehirle', stun: 'Düşmanı sersemlet', parried: 'Düşmanı Parried yap', armour_break: 'Düşmanın zırhını kır', pin: 'Düşmanı sabitle',
-    mark: 'Düşmanı işaretle', curse: 'Düşmana lanet koy', frenzy: 'Frenzy Charge topla', power: 'Power Charge topla', endurance: 'Endurance Charge topla',
-    fire_infusion: 'Fire Infusion topla', cold_infusion: 'Cold Infusion topla', lightning_infusion: 'Lightning Infusion topla', corpse: 'Yerde ceset olsun',
-    detonate: 'Patlatılacak bir şey yerleştir' };
-  let view = 'skill', stateKey = 'freeze';
+  /* ---- /sinerji sayfası: solda gem listesi (arama + süzgeç), sağda seçilen gem'in sinerjili ortakları ---- */
+  let kind = 'all', stateFilter = '', query = '';
+  const haystack = new Map();
+  // Arama metni: ad, tür, etiketler ve gem'in bağlı olduğu durumların Türkçe adları (Donma, dondurur, donmuş düşman…); büyük/küçük harf ve Türkçe karakter farkı yok.
+  const hay = g => {
+    let text = haystack.get(g.id);
+    if (text === undefined) {
+      const keys = Object.keys({ ...g.gives, ...g.uses });
+      text = foldTr([g.name, g.support ? 'support' : 'skill', g.type, ...(g.tags || []), ...keys.flatMap(k => [k, ...(states[k] || [])])].join(' '));
+      haystack.set(g.id, text);
+    }
+    return text;
+  };
 
-  // Sayfa anlaşılır olsun diye gem metni dil ayarından bağımsız Türkçe gösterilir (çevirisi yoksa İngilizce).
+  // Sayfada gem metni dil ayarından bağımsız Türkçe gösterilir (çevirisi yoksa İngilizce).
   function turkish(gem, text) {
     const numbers = [];
     const found = gem.tr?.[text.replace(/\d+(?:\.\d+)?/g, m => '{' + (numbers.push(m) - 1) + '}')];
@@ -114,76 +131,88 @@
     getGem(id).then(gem => { const text = gem.effects[0]?.description; if (text) box.textContent = turkish(gem, text); }, () => {});
     return box;
   }
-
-  // Büyük, tıklanınca sayfada o skill'i açan kutular.
-  function tiles(list, onPick, limit = 8) {
-    const box = el('div', { className: 'syn-tiles' });
-    const paint = count => box.replaceChildren(...list.slice(0, count).map(g => el('button', { className: 'syn-tile', title: `${g.name}: bağlarını göster`,
-      onclick: () => onPick(g.id) }, icon(g.icon), el('span', { textContent: g.name }))),
-      ...(list.length > count ? [el('button', { className: 'syn-tile more', textContent: `Tümünü göster (${list.length})`, onclick: () => paint(list.length) })] : []));
-    paint(limit);
+  // Oyundaki kanıt satırı: kapalı durur, satır yüklenince görünür.
+  function evidence(id, field, state) {
+    const box = el('details', { className: 'syn-ev', hidden: true }, el('summary', { textContent: _('Oyundaki satır') }));
+    getGem(id).then(gem => { const row = gem[field]?.[state]?.[1]; if (row) { box.append(el('div', { className: 'sub' }, tx(gem, row))); box.hidden = false; } }, () => {});
     return box;
   }
-  const step = (number, title, ...content) => el('section', { className: 'syn-step' },
-    el('h3', {}, el('span', { className: 'syn-no', textContent: number }), el('span', { textContent: title })), ...content);
-  const arrow = () => el('div', { className: 'syn-down', textContent: '↓' });
-
-  function flow(g, pick) {
-    const before = Object.keys(g.uses || {}).map(state => {
-      const list = givers(state).filter(o => o.id !== g.id);
-      return el('div', { className: 'syn-opt' }, el('b', { textContent: TODO[state] }),
-        list.length ? tiles(list, pick) : el('p', { className: 'sub', textContent: state === 'corpse' ? 'Öldürdüğün düşmanlar ceset bırakır.' : 'Bunu yapan bir skill bulunamadı; support, pasif ağaç ya da eşyayla olabilir.' }));
-    });
-    const after = Object.entries(g.gives || {}).filter(([, strength]) => strength === 2).map(([state]) => {
-      const list = users(state).filter(o => o.id !== g.id);
-      return list.length ? el('div', { className: 'syn-opt' }, el('b', { textContent: `${g.name} ${states[state][1]}; bundan şunlar yararlanır:` }), tiles(list, pick)) : null;
-    }).filter(Boolean);
-    const needs = Object.values(g.uses || {}).includes('consume');
-    const many = before.length > 1;
-    const n = before.length ? 2 : 1;
-    return el('div', { className: 'syn-flow' },
-      ...(before.length ? [step(1, needs ? `Önce hazırlık yap${many ? ' (biri yeter)' : ''}` : `İstersen önce güçlendir${many ? ' (biri yeter)' : ''}`, ...before), arrow()] : []),
-      step(n, before.length ? 'Sonra bu skill\'i kullan' : 'Bu skill\'i kullan',
-        el('div', { className: 'syn-main' }, icon(g.icon), el('div', {}, el('a', { href: href(g.id), textContent: g.name }), about(g.id)))),
-      ...(after.length ? [arrow(), step(n + 1, 'Ardından bunlarla devam edebilirsin', ...after)] : []),
-      before.length || after.length ? null : el('p', { className: 'sub', textContent: 'Bu skill için metinlerden okunabilen bir bağ yok.' }));
-  }
+  // Liste satırı: ikon, ad, (support ise rozet), isteğe bağlı kısa neden. Tıklayınca bu sayfada o gem seçilir.
+  const item = (g, why, onclick) => el('button', { className: 'syn-item', title: _('{0}: ortaklarını göster', g.name), onclick }, icon(g.icon), el('span', { className: 'syn-name', textContent: g.name }),
+    g.support ? el('small', { className: 'syn-kind', textContent: 'Support' }) : null, why ? el('small', { className: 'syn-why', textContent: why }) : null);
 
   async function open() {
     const host = document.getElementById('synergy-body');
-    try { await load(); } catch { return host.replaceChildren(el('p', { className: 'hint', textContent: 'Sinerji verisi yüklenemedi.' })); }
-    const list = skillsAll().filter(g => g.gives || g.uses).sort((a, b) => a.name.localeCompare(b.name));
-    if (!meta(picked)) picked = list.find(g => g.name === 'Concussive Trap')?.id || list[0]?.id || '';
-    const body = el('div');
-    const pick = id => { picked = id; view = 'skill'; paint(); window.scrollTo(0, 0); };
-    const tab = (id, text) => el('button', { className: 'syn-tab' + (view === id ? ' on' : ''), textContent: text, ariaPressed: String(view === id), onclick: () => { view = id; paint(); } });
-    function skillView() {
-      const input = el('input', { className: 'box', placeholder: 'Skill adı yaz (ör. Fire Trap)', autocomplete: 'off', ariaLabel: 'Skill ara' });
-      const results = el('div', { className: 'syn-list' });
-      input.oninput = () => {
-        const q = foldTr(input.value.trim());
-        results.replaceChildren(...(q ? list.filter(g => foldTr(g.name).includes(q)).slice(0, 12).map(g =>
-          el('button', { className: 'syn-tile', onclick: () => pick(g.id) }, icon(g.icon), el('span', { textContent: g.name }))) : []));
-      };
-      return [input, results, meta(picked) ? flow(meta(picked), pick) : null];
+    try { await load(); } catch { return host.replaceChildren(el('p', { className: 'hint', textContent: _('Sinerji verisi yüklenemedi.') })); }
+    const input = el('input', { className: 'box', value: query, autocomplete: 'off', ariaLabel: _('Gem ara'), placeholder: _('Gem ara (ad, etki, etiket)') });
+    const kindBox = el('div', { className: 'syn-states' }), stateBox = el('div', { className: 'syn-states' });
+    const count = el('p', { className: 'sub syn-count' }), listBox = el('div', { className: 'syn-listbox' }), right = el('div', { className: 'syn-right' });
+    let token = 0;
+    const chip = (text, on, onclick) => el('button', { className: 'chip' + (on ? ' on' : ''), textContent: text, ariaPressed: String(on), onclick });
+    const matches = () => {
+      const words = foldTr(query.trim()).split(/\s+/).filter(Boolean);
+      return gemsAll().filter(g => (kind === 'all' || (g.support ? 'support' : 'skill') === kind) && (!stateFilter || g.gives?.[stateFilter] || g.uses?.[stateFilter])
+        && words.every(w => hay(g).includes(w))).sort(byName);
+    };
+    // Seçili satırı işaretler ve (gerekirse) görünür kaydırır; liste yeniden çizilmez.
+    const mark = () => {
+      for (const row of listBox.children) row.classList.toggle('on', row.dataset.id === picked);
+      // Yalnız liste kutusu kayar (scrollIntoView sayfayı da kaydırırdı).
+      const on = listBox.querySelector('.on');
+      if (on) {
+        const r = on.getBoundingClientRect(), b = listBox.getBoundingClientRect();
+        if (r.top < b.top || r.bottom > b.bottom) listBox.scrollTop += (r.top - b.top) - (b.height - r.height) / 2;
+      }
+    };
+    const pick = id => {
+      picked = id;
+      mark();
+      paintRight();
+      if (matchMedia('(max-width: 800px)').matches) right.scrollIntoView({ block: 'start' });
+    };
+    const paintList = () => {
+      const list = matches();
+      count.textContent = _p(list.length, '{0} gem');
+      put(listBox, ...(list.length ? list.map(g => { const row = item(g, '', () => pick(g.id)); row.dataset.id = g.id; return row; })
+        : [el('p', { className: 'hint', textContent: _('Eşleşen gem yok. Aramayı kısaltmayı ya da süzgeçleri kaldırmayı dene.') })]));
+      mark();
+    };
+    const paintChips = () => {
+      put(kindBox, ...[['all', _('Tümü')], ['skill', 'Skill'], ['support', 'Support']].map(([id, text]) => chip(text, kind === id, () => { kind = id; paintChips(); paintList(); })));
+      const keys = Object.keys(states).filter(k => gemsAll().some(g => g.gives?.[k] || g.uses?.[k]));
+      const select = el('select', { className: 'syn-state', ariaLabel: _('Duruma göre süz'), title: _('Duruma göre süz') },
+        el('option', { value: '', textContent: _('Tüm durumlar') }), ...keys.map(k => el('option', { value: k, textContent: states[k][0] })));
+      select.value = stateFilter;
+      select.onchange = () => { stateFilter = select.value; paintList(); };
+      put(stateBox, select);
+    };
+    function paintRight() {
+      const g = meta(picked), mine = ++token;
+      if (!g) return put(right, el('p', { className: 'hint', textContent: _('Soldan bir gem seç; birlikte çalıştığı skill ve support\'lar burada listelenir.') }));
+      const body = el('div');
+      put(right, el('div', { className: 'syn-main' }, icon(g.icon), el('div', {}, el('strong', { className: 'syn-title', textContent: g.name }),
+        el('small', { className: 'sub', textContent: ` · ${g.support ? 'Support' : 'Skill'} gem · ` }), el('a', { className: 'syn-cardlink', href: href(g.id), textContent: _('Gem kartı ↗') }), about(g.id))), body);
+      getGem(g.id).then(full => {
+        if (mine !== token) return;
+        const { needs, feeds, skipped } = collect(g, full);
+        const group = (label, list, why) => list.length ? el('div', { className: 'syn-sub' }, el('small', { className: 'sub', textContent: `${label} (${list.length})` }),
+          el('div', { className: 'syn-items' }, ...list.map(o => item(o, why(o), () => pick(o.id))))) : null;
+        const groups = (list, why) => [group('Skill', list.filter(o => !o.support), why), group('Support', list.filter(o => o.support), why)];
+        body.replaceChildren(
+          ...(needs.length ? [el('h4', { textContent: _('Önce bunlar işine yarar') }), ...needs.map(n => el('div', { className: 'syn-row' },
+            el('b', { textContent: `${states[n.state][0]}: ${useWord(n.type)}` }), evidence(g.id, 'uses', n.state),
+            ...(n.list.length ? groups(n.list, () => states[n.state][1]) : [el('p', { className: 'hint', textContent: emptyHint(n.state) })])))] : []),
+          ...(feeds.length ? [el('h4', { textContent: _('Bununla birlikte bunlar güçlenir') }), ...feeds.map(f => el('div', { className: 'syn-row' + (f.strength < 2 ? ' weak' : '') },
+            el('b', { textContent: `${g.name} ${states[f.state][1]}` + (f.strength < 2 ? _(' (zayıf: yalnız hasar türünden)') : '') }),
+            f.strength < 2 ? null : evidence(g.id, 'gives', f.state), ...groups(f.list, o => `${states[f.state][2]}: ${useWord(o.uses[f.state])}`)))] : []),
+          ...(needs.length || feeds.length ? [] : [el('p', { className: 'sub', textContent: _('Bu gem için metinlerden okunabilen bir bağ yok.') })]),
+          skipped ? el('p', { className: 'sub', textContent: _('{0} gem, bu gem ile uyumlu olmadığı için listelenmedi.', skipped) }) : null);
+      }, () => { if (mine === token) body.replaceChildren(el('p', { className: 'hint', textContent: _('Gem bilgisi yüklenemedi.') })); });
     }
-    function stateView() {
-      const keys = Object.keys(states).filter(key => users(key).length);
-      const [name] = states[stateKey];
-      const from = givers(stateKey);
-      return [el('div', { className: 'syn-states' }, ...keys.map(key => el('button', { className: 'chip' + (key === stateKey ? ' on' : ''), textContent: states[key][0],
-        onclick: () => { stateKey = key; paint(); } }))),
-      el('div', { className: 'syn-flow' },
-        step(1, `${name}: bunu yapan skill'ler`, from.length ? tiles(from, pick, 30) : el('p', { className: 'sub', textContent: 'Bunu açıkça yapan skill bulunamadı.' })),
-        arrow(),
-        step(2, 'Bundan yararlanan skill\'ler', tiles(users(stateKey), pick, 30)))];
-    }
-    function paint() {
-      body.replaceChildren(el('div', { className: 'syn-tabs' }, tab('skill', 'Skill seç'), tab('state', 'Durum seç')),
-        ...(view === 'skill' ? skillView() : stateView()).filter(Boolean), el('p', { className: 'sub syn-note', textContent: NOTE }));
-    }
-    paint();
-    host.replaceChildren(body);
+    input.oninput = () => { query = input.value; paintList(); };
+    paintChips(); paintList(); paintRight();
+    host.replaceChildren(el('div', { className: 'syn-layout' }, el('div', { className: 'syn-left' }, input, kindBox, stateBox, count, listBox), right),
+      el('p', { className: 'sub syn-note', textContent: NOTE }));
   }
 
   window.Synergy = { panel, card, open };

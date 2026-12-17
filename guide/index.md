@@ -2,6 +2,7 @@
 baslik: Rehber
 ozet: Exilepedia'yı nasıl kullanacağını adım adım anlatan rehber.
 sira: 1
+esdeger: index
 ---
 
 ## Exilepedia nedir?
@@ -27,6 +28,7 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 - [Pasif Ağaç](/rehber/agac): ağaçta gezinme, node alma, özet panelleri, kaydetme.
 - [Gem Kurulumu](/rehber/kurulum): ağaçsız skill ve support planı, Spirit toplamı.
 - [Build Planı](/rehber/build): sihirbazın altı ekranı, keystone, eşya ve mücevher önerisi.
+- [Instilling Hesaplayıcı](/rehber/instill): amulet için Liquid Emotion tarifleri, bench adımları, maliyet.
 - [Sözlük](/rehber/sozluk): oyun terimleri.
 - [Paylaşma ve içe aktarma](/rehber/paylasma): link, kod, Path of Building ile çalışma.
 - [Sık sorulanlar](/rehber/sss): önerilerin sınırları, çeviriler, verilerin nerede durduğu.

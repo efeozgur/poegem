@@ -141,8 +141,6 @@ section>.t:not(.tag),section>.tx{display:block}
 .seo{max-width:900px;margin:0 auto;padding:16px 18px}
 .seo ul{margin:6px 0 12px;padding-left:20px}
 .seo a{color:var(--gold2)}
-.langsw{display:flex;gap:6px;margin-top:10px}
-.langsw .chip{min-width:44px}
 .stat{color:var(--stat);text-align:center;padding:2px}
 
 /* sözlük */
@@ -526,7 +524,6 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 /* ağaç paneli: Özet/Genel/Keystone satırları için EN/TR anahtarı */
 .treelang:empty{display:none}
 .treelang{margin:6px 0 2px}
-.treelang .langsw{margin-top:0;justify-content:flex-end}
 
 /* /build > Mücevher */
 .unique-jewel.fit{border-color:var(--gold)}
@@ -644,27 +641,92 @@ body.treeview .sitever{display:none}
 .syn-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 #synergy{max-width:900px;margin:0 auto}#synergy .box{width:100%;box-sizing:border-box}
 /* /sinerji sayfası */
-.syn-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.syn-tab{padding:12px;background:#0b0907;border:1px solid var(--line);color:inherit;cursor:pointer;font:inherit;font-size:15px}
-.syn-tab.on{border-color:var(--gold);color:var(--gold2);background:#1b1610}
-.syn-flow{margin-top:18px}
-.syn-step{border:1px solid var(--line);background:#0f0c09;padding:14px 16px}
-.syn-step h3{display:flex;gap:10px;align-items:center;margin:0 0 6px;font-size:17px;color:var(--gold2)}
-.syn-no{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#14110f;font-size:14px}
-.syn-down{text-align:center;font-size:30px;color:var(--gold);line-height:1.4}
-.syn-opt{margin-top:12px}.syn-opt>b{display:block;margin-bottom:8px;font-size:14px}
-.syn-tiles{display:flex;flex-wrap:wrap;gap:8px}
-.syn-tile{display:flex;gap:8px;align-items:center;min-width:170px;padding:7px 10px;background:#0b0907;border:1px solid var(--line);color:inherit;font:inherit;font-size:14px;cursor:pointer;text-align:left}
-.syn-tile:hover{border-color:var(--gold)}
-.syn-tile img,.syn-tile .noicon{width:32px;height:32px}
-.syn-tile.more{justify-content:center;color:var(--gold)}
 .syn-main{display:flex;gap:14px;align-items:flex-start;margin-top:8px}
 .syn-main img,.syn-main .noicon{width:56px;height:56px;flex:none}
 .syn-main a{color:var(--gold2);font-size:19px}
 .syn-about{margin:6px 0 0;line-height:1.5}
 .syn-states{display:flex;flex-wrap:wrap;gap:6px}
 .syn-note{margin-top:14px}
-@media (max-width:480px){.syn-tile{min-width:0;flex:1 1 46%}}
 .dpslist{list-style:none;margin:8px 0 4px;padding:0}
 .dpslist li{padding:4px 0;border-bottom:1px solid var(--line2)}
 .gearbox[hidden]{display:none}
+
+/* Yayınlanan build'ler: Plan ekranındaki yayınlama bloğu ve /b/<kod> sayfası */
+.pub{margin-top:12px}
+.pub-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.pub-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pub-row a{color:var(--gold2);overflow-wrap:anywhere}
+#shared-body .wz-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.shared-skills{margin:6px 0 0;padding-left:20px}
+.shared-skills li{margin:4px 0}
+.shared-note{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+
+/* /sinerji: gem araması (skill + support) ve ortaklar */
+.syn-kind{margin-left:auto;padding:0 6px;border:1px solid var(--line2);border-radius:8px;font-size:11px;color:var(--mute)}
+.syn-count{margin:10px 0 6px}
+.syn-states{margin:8px 0}
+.syn-sub{margin:8px 0 12px}.syn-sub>small{display:block;margin-bottom:6px}
+.syn-row.weak{opacity:.75}
+
+/* /sinerji: sol gem listesi, sağ sonuç paneli */
+.syn-layout{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:18px;align-items:start;margin-top:14px}
+.syn-left{display:flex;flex-direction:column;gap:8px;min-width:0}
+.syn-listbox{display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 340px);min-height:260px;overflow:auto;padding-right:4px}
+.syn-right{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;padding:14px 16px;border:1px solid var(--line);background:#0f0c09;min-width:0}
+.syn-item{display:flex;gap:8px;align-items:center;width:100%;padding:6px 10px;background:#0b0907;border:1px solid var(--line);color:inherit;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.syn-item:hover{border-color:var(--gold)}
+.syn-item.on{border-color:var(--gold);background:#1b1610}
+.syn-item img,.syn-item .noicon{width:28px;height:28px;flex:none}
+.syn-name{min-width:0;overflow-wrap:anywhere}
+.syn-why{margin-left:auto;padding-left:8px;text-align:right;color:var(--mute)}
+.syn-items{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.syn-title{font-size:19px;color:var(--gold2)}
+.syn-cardlink{font-size:12px}
+.syn-ev{margin:4px 0 6px}.syn-ev summary{cursor:pointer;font-size:12px;color:var(--mute)}
+.syn-right h4{margin:14px 0 6px;color:var(--gold2)}.syn-right h4:first-of-type{margin-top:10px}
+@media (max-width:800px){.syn-layout{grid-template-columns:1fr}.syn-right{position:static;max-height:none}.syn-listbox{max-height:50vh;min-height:0}}
+.syn-main a.syn-cardlink{font-size:12px}
+.syn-state{width:100%;padding:8px 10px;font-size:14px}
+.syn-left .syn-states{margin:0}
+.syn-listbox{max-height:calc(100vh - 300px)}
+
+/* /instill: Instilling hesaplayıcı */
+.in-layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}
+.in-left{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:14px;border:1px solid var(--line);background:#0f0c09;min-width:0}
+.in-right{min-width:0;display:flex;flex-direction:column;gap:10px}
+.in-rows{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.in-row{display:flex;align-items:center;gap:6px}
+.in-row .em{flex:1 1 auto}
+.in-n{width:64px;padding:4px 6px;background:#0b0907;color:#fff;border:1px solid var(--line);border-radius:2px;font:inherit;font-size:14px;text-align:right}
+.in-unit{margin:6px 0;padding:6px 10px;font-size:14px}
+.in-check{display:flex;align-items:center;gap:6px;font-size:14px;margin:6px 0;cursor:pointer}
+.em{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border:1px solid var(--c);border-radius:3px;background:color-mix(in srgb,var(--c) 14%,#0b0907);color:#fff;font-size:13px;white-space:nowrap}
+.em small{color:var(--c);font-size:11px}
+.in-card{padding:12px 14px;border:1px solid var(--line);background:#0f0c09;display:flex;flex-direction:column;gap:6px}
+.in-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.in-head strong{font-size:17px;color:var(--gold2)}
+.in-badge{padding:1px 8px;border:1px solid var(--line2);border-radius:9px;font-size:11px;color:var(--mute)}
+.in-badge.ok{border-color:#3f8f4a;color:#7fd08a}.in-badge.no{border-color:#a8443a;color:#e08a80}
+.in-badge.only{border-color:var(--gold);color:var(--gold2)}.in-badge.potent{border-color:hsl(42 75% 52%);color:hsl(42 75% 62%)}
+.in-recipe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.in-arrow{color:var(--gold)}
+.in-meta{display:flex;flex-wrap:wrap;gap:0 4px}.in-save{color:#7fd08a}
+.in-steps summary{cursor:pointer;font-size:13px;color:var(--gold2)}.in-steps ol{margin:6px 0 0;padding-left:22px;font-size:14px}
+.in-tools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.in-tools select{padding:6px 8px;font-size:14px}
+.in-list{display:flex;flex-direction:column;gap:8px}
+.in-slots{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.in-slots select{flex:1 1 90px;min-width:0;padding:6px 8px;font-size:14px}
+.in-sim .in-card{margin-top:8px}
+.in-prices{margin-top:8px}.in-prices summary{cursor:pointer;font-size:14px;color:var(--gold2)}
+.in-banner{position:relative;margin-top:12px;padding:10px 38px 10px 14px;border:1px solid var(--gold);background:#1b1610;font-size:14px}
+.in-banner p{margin:0 0 4px}.in-banner .mini{position:absolute;top:8px;right:8px}
+@media (max-width:900px){.in-layout{grid-template-columns:1fr}.in-left{position:static;max-height:none}}
+
+/* Dil seçimi (TR | EN) ve İngilizce öneri çubuğu */
+nav .langnav{display:flex;margin-left:6px;border:1px solid var(--line);flex:none}
+nav .langnav a{padding:4px 9px;font-size:12px;letter-spacing:1px;margin:0;height:auto;border:0}
+nav .langnav a.on{background:var(--gold);color:#14110f}
+#langbar{display:flex;justify-content:center;align-items:center;gap:12px;padding:6px 12px;background:#1b1610;border-bottom:1px solid var(--gold);font-size:13px}
+#langbar a{color:var(--gold2)}
+#langbar button{background:none;border:0;color:var(--mute);cursor:pointer;font-size:14px}

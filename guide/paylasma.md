@@ -2,6 +2,7 @@
 baslik: Paylaşma ve içe aktarma
 ozet: Bağlantı ve kodla paylaşma, Path of Building 2 içe aktarma, verilerin taşınması.
 sira: 9
+esdeger: sharing
 ---
 
 ## Pasif ağaç build'ini paylaşma
@@ -29,6 +30,16 @@ Yapıştırdığın PoB2 kodundan şunlar alınır: **sınıf ve ascendancy**, a
 
 > **Uyarı:** **Path of Exile 1** için üretilmiş Path of Building kodları reddedilir; yalnızca Path of Exile 2 build'leri yüklenir. pobb.in gibi **bağlantılar** alınamaz (tarayıcı güvenliği yüzünden); o sitede kodu kopyalayıp buraya yapıştırman gerekir.
 
+## Build Planı'nı yayınlama
+
+**Build Planı > Plan** ekranının altındaki **Yayınla ve link al** düğmesi build'ini sunucuya kaydeder ve `exilepedia/b/…` biçiminde kısa bir link verir (telefonda paylaşım menüsü açılır, bilgisayarda link panoya kopyalanır).
+
+- Yayına **sınıf, ascendancy, skill'ler, adımlar, pasif ağaç yolu ve adım notları** girer. Eşya önerileri ve "neden" satırları girmez.
+- Linki açan kişi build'i **salt-okunur** görür. **Kendi build'ime kopyala** onu kendi Build Planı'na alır (mevcut build'in yerine geçer, önce sorulur), **Ağaçta göster** her adımın pasif yolunu ağaç sayfasında açar.
+- Yayınlar **yalnızca linki bilenlere** açıktır: arama motorlarında çıkmaz, bir listede gösterilmez. Notlarına kişisel bilgi yazma.
+- **Yayından kaldır**: Plan ekranındaki "Yayınladıkların" listesinden silersin, link çalışmaz olur. Silme anahtarı **bu tarayıcıda** saklanır; tarayıcı verisini silersen ya da başka cihaza geçersen o yayını kaldıramazsın.
+- Oyun güncellenirse yayınlanan build'deki kalkmış skill'ler gösterilmez ve bu bir mesajla belirtilir.
+
 ## Gem kurulumunu paylaşma
 
 **Kurulum** sayfasındaki **Link kopyala / Kodu kopyala / Kod yükle** düğmeleri aynı şekilde çalışır (`kurulum?k=…`). Linki açınca mevcut kurulumunda skill varsa değişeceği sorulur.
@@ -42,4 +53,4 @@ Pasif ağaç ya da gem listesi oyun yamasıyla değişirse eski bir link şunlar
 
 ## Verilerini başka cihaza taşıma
 
-Kayıtlı build'lerin, kurulumların ve Build Planı **tarayıcında** saklanır; sunucuya gitmez. Cihaz değiştirirken ağaç build'lerini ve kurulumlarını **Kodu kopyala** ile alıp yeni cihazda **Kod yükle** ile yükleyebilirsin. Build Planı henüz kodla taşınamaz.
+Kayıtlı build'lerin, kurulumların ve Build Planı **tarayıcında** saklanır; yalnızca **Yayınla** dediğin build sunucuya gider. Cihaz değiştirirken ağaç build'lerini ve kurulumlarını **Kodu kopyala** ile alıp yeni cihazda **Kod yükle** ile yükleyebilirsin. Build Planı'nı taşımak için onu **yayınlayıp** linkini yeni cihazda açabilir, **Kendi build'ime kopyala** diyebilirsin.

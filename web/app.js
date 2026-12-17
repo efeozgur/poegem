@@ -38,13 +38,10 @@ function marked(text) {
 }
 const t = text => el('span', { className: 't' }, ...marked(text));
 
-// Kart dili: 'en' (oyundaki metin) ya da 'tr'. Seçim tarayıcıda hatırlanır; ilk açılışta İngilizce.
-let lang = 'en';
-try { lang = localStorage.getItem('poegems.lang') === 'tr' ? 'tr' : 'en'; } catch { /* localStorage kapalı olabilir */ }
-function setLang(value) {
-  lang = value;
-  try { localStorage.setItem('poegems.lang', value); } catch { /* kalıcı olmasa da çalışır */ }
-}
+// Oyun metni dili sitenin diliyle aynıdır (üstteki TR | EN seçimi): 'en' oyundaki özgün metin, 'tr' Türkçe çeviri (yoksa İngilizce kalır).
+// Eski sürümdeki ayrı "oyun metni" tercihi artık okunmaz, kayıtlıysa silinir.
+const lang = SITE_LANG;
+try { localStorage.removeItem('poegems.lang'); } catch { /* localStorage kapalı olabilir */ }
 
 // textkey.py'nin karşılığı: sayılar {0}, {1} olunca kalıp seviyeden bağımsızdır; sunucu kalıbın
 // Türkçesini (g.tr) verir, sayılar buradan geri doldurulur. Kalıp yoksa İngilizce satır olduğu gibi kalır.
@@ -58,41 +55,33 @@ function shown(g, text) {
 // Kart metni: oyun terimleri yine işaretlenir (tanım balonu), ama çeviri balonu açılmaz.
 const tx = (g, text) => el('span', { className: 'tx' }, ...marked(shown(g, text)));
 
-function langSwitch(redraw) {
-  const button = (value, label, title) => el('button', {
-    className: 'chip' + (lang === value ? ' on' : ''), textContent: label, title, ariaPressed: String(lang === value),
-    onclick: () => { setLang(value); redraw(); },
-  });
-  return el('div', { className: 'langsw', role: 'group', ariaLabel: 'Metin dili' },
-    button('en', 'EN', 'Oyundaki İngilizce metin'), button('tr', 'TR', 'Türkçe çeviri'));
-}
 const icon = url => url ? el('img', { src: url, alt: '', loading: 'lazy' }) : el('span', { className: 'noicon' });
 const kind = g => g.support ? 'Support Gem' : 'Skill Gem';
-const href = id => '/gem/' + byId.get(id).slug;
+const href = id => L('/gem/' + byId.get(id).slug);
 // Alt kenar rengi gem'in ana özelliğini gösterir (Str / Dex / Int).
 const attribute = g => Object.keys(g.req).filter(k => g.req[k] > 0).sort((a, b) => g.req[b] - g.req[a])[0] || '';
 const tile = g => {
   const node = el('a', { className: `tile ${attribute(g)}${g.drop ? ' lineage' : ''}`, href: href(g.id) },
     icon(g.icon), g.name, g.drop ? el('small', { textContent: '◆ Lineage' }) : null,
-    g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null);
+    g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null);
   node.onmouseenter = () => schedulePreview(g.id, node);
   node.onmouseleave = scheduleClose;
   return node;
 };
 
 /* ---- Lineage gem'ler: Uncut Support Gem'den işlenmez, düşer ---- */
-const sources = drop => drop.from.map(name => name === 'Global' ? 'Genel drop' : name).join(', ') || 'bilinmiyor';
+const sources = drop => drop.from.map(name => name === 'Global' ? _('Genel drop') : name).join(', ') || 'bilinmiyor';
 const dropLine = g => g.drop && el('small', { className: 'drop',
-  textContent: `◆ Lineage · ${g.drop.level ? `Sv ${g.drop.level} · ` : ''}${sources(g.drop)}` });
+  textContent: '◆ Lineage · ' + (g.drop.level ? _('Sv {0} · ', g.drop.level) : '') + sources(g.drop) });
 function dropSection(g) {
   if (!g.drop) return null;
   const url = g.drop.url?.startsWith('https://poe2db.tw/') ? g.drop.url : null;
   return el('section', { className: 'lineage' },
-    el('h2', { textContent: '◆ Lineage gem: nasıl bulunur' }),
-    field('Kimden düşer', g.drop.from.join() === 'Global' ? 'Genel drop (belirli bir boss yok)' : sources(g.drop)),
-    field('Gereken seviye', g.drop.level || 'bilinmiyor'),
-    el('div', { className: 'sub' }, 'Uncut Support Gem\'den işlenmez. ',
-      url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Kaynak: poe2db' }) : null));
+    el('h2', { textContent: _('◆ Lineage gem: nasıl bulunur') }),
+    field(_('Kimden düşer'), g.drop.from.join() === 'Global' ? _('Genel drop (belirli bir boss yok)') : sources(g.drop)),
+    field(_('Gereken seviye'), g.drop.level || 'bilinmiyor'),
+    el('div', { className: 'sub' }, _('Uncut Support Gem\'den işlenmez. '),
+      url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: _('Kaynak: poe2db') }) : null));
 }
 
 /* ---- favoriler ve son bakılanlar (tarayıcıda saklanır) ---- */
@@ -163,9 +152,9 @@ let filtered = [], page = 1;
 let hideLineage = localStorage.getItem('poegems.hideLineage') === '1';
 const hidden = g => hideLineage && Boolean(g.drop);
 function lineageButton(onChange) {
-  const button = el('button', { className: 'chip', title: 'Lineage gem\'leri göster / gizle' });
+  const button = el('button', { className: 'chip', title: _('Lineage gem\'leri göster / gizle') });
   const paint = () => {
-    button.textContent = `◆ Lineage gem'ler: ${hideLineage ? 'gizli' : 'görünür'}`;
+    button.textContent = _('◆ Lineage gem\'ler: {0}', hideLineage ? _('gizli') : _('görünür'));
     button.classList.toggle('on', !hideLineage);
   };
   button.onclick = () => {
@@ -214,7 +203,7 @@ function applyFilters() {
   if (filter.textRank) filtered.sort((a, b) => filter.textRank.get(a.id) - filter.textRank.get(b.id));
   else if (filter.sort === 'tier') filtered.sort((a, b) => (a.tier || 99) - (b.tier || 99) || a.name.localeCompare(b.name));
   page = 1;
-  $('count').textContent = `${filtered.length} gem`;
+  $('count').textContent = _p(filtered.length, '{0} gem');
   showPage();
 }
 
@@ -243,12 +232,13 @@ function chip(label, isOn, toggle, extraClass = '') {
 }
 const flip = (set, value) => () => set.has(value) ? set.delete(value) : set.add(value);
 
-// Etkiye göre hızlı arama: her düğme arama kutusuna bir Türkçe kök ya da İngilizce terim yazar (esanlamlilar.json bunları genişletir).
+// Etkiye göre hızlı arama: her düğme, sitenin diline göre arama kutusuna bir Türkçe kök ya da İngilizce terim yazar (esanlamlilar.json Türkçe kökleri genişletir).
+// [etiket, Türkçe kök, İngilizce terim]
 const EFFECTS = [
-  ['Dondurma', 'donma'], ['Yakma', 'yanma'], ['Şok', 'sok'], ['Zehir', 'zehir'], ['Kanama', 'kanama'],
-  ['Kritik', 'kritik'], ['Sersemletme', 'sersem'], ['İyileşme', 'iyiles'], ['Minyon', 'minyon'],
-  ['Mermi', 'mermi'], ['Zincir', 'zincir'], ['Alan hasarı', 'area'], ['Lanet', 'lanet'], ['Totem', 'totem'],
-  ['Zırh', 'zirh'], ['Kaçınma', 'kacinma'], ['Direnç', 'direnc'], ['Hız', 'hiz'], ['Menzil', 'menzil'],
+  [_('Dondurma'), 'donma', 'freeze'], [_('Yakma'), 'yanma', 'ignite'], [_('Şok'), 'sok', 'shock'], [_('Zehir'), 'zehir', 'poison'], [_('Kanama'), 'kanama', 'bleed'],
+  [_('Kritik'), 'kritik', 'critical'], [_('Sersemletme'), 'sersem', 'stun'], [_('İyileşme'), 'iyiles', 'recovery'], [_('Minyon'), 'minyon', 'minion'],
+  [_('Mermi'), 'mermi', 'projectile'], [_('Zincir'), 'zincir', 'chain'], [_('Alan hasarı'), 'area', 'area'], [_('Lanet'), 'lanet', 'curse'], [_('Totem'), 'totem', 'totem'],
+  [_('Zırh'), 'zirh', 'armour'], [_('Kaçınma'), 'kacinma', 'evasion'], [_('Direnç'), 'direnc', 'resistance'], [_('Hız'), 'hiz', 'speed'], [_('Menzil'), 'menzil', 'range'],
 ];
 
 function drawFilters() {
@@ -269,7 +259,7 @@ function drawFilters() {
   const tiers = [...new Set(index.map(g => g.tier).filter(Boolean))].sort((a, b) => a - b);
 
   const wasOpen = $('filters').querySelector('details')?.open;
-  const clear = el('button', { className: 'chip', textContent: 'Temizle' });
+  const clear = el('button', { className: 'chip', textContent: _('Temizle') });
   clear.onclick = () => {
     Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null });
     findCall++;
@@ -280,29 +270,31 @@ function drawFilters() {
   };
   const box = el('input', {
     className: 'box', value: filter.text, autocomplete: 'off',
-    placeholder: 'Açıklama ya da stat içinde ara… (Türkçe: donma, kritik, zehir; İngilizce de olur)',
+    placeholder: _('Açıklama ya da stat içinde ara… (Türkçe: donma, kritik, zehir; İngilizce de olur)'),
   });
   let typing;
   box.oninput = () => { clearTimeout(typing); typing = setTimeout(() => findText(box.value), 250); };
   $('filters').replaceChildren(
     box,
     el('div', { className: 'row' },
-      kindChip('', 'Hepsi'), kindChip('skill', 'Skill'), kindChip('support', 'Support'),
+      kindChip('', _('Hepsi')), kindChip('skill', 'Skill'), kindChip('support', 'Support'),
       ...['Strength', 'Dexterity', 'Intelligence'].map(a =>
         chip(a.slice(0, 3), () => filter.attrs.has(a), flip(filter.attrs, a), a)),
-      select('weapon', 'Silah: hepsi', weapons),
-      select('tier', 'Tier: hepsi', tiers, v => 'Tier ' + v),
-      select('sort', 'Sırala: ada göre', ['tier'], () => 'Sırala: tier\'a göre'),
-      chip('★ Favoriler', () => filter.favs, () => { filter.favs = !filter.favs; }),
-      chip(`▶ Videolu (${index.filter(g => g.video).length})`, () => filter.video, () => { filter.video = !filter.video; }),
+      select('weapon', _('Silah: hepsi'), weapons),
+      select('tier', _('Tier: hepsi'), tiers, v => 'Tier ' + v),
+      select('sort', _('Sırala: ada göre'), ['tier'], () => _('Sırala: tier\'a göre')),
+      chip(_('★ Favoriler'), () => filter.favs, () => { filter.favs = !filter.favs; }),
+      chip(_('▶ Videolu ({0})', index.filter(g => g.video).length), () => filter.video, () => { filter.video = !filter.video; }),
       lineageButton(applyFilters),
       clear),
-    el('div', { className: 'row' }, el('small', { textContent: 'Etkiye göre:' }),
-      ...EFFECTS.map(([label, query]) => chip(label, () => filter.text === query,
-        () => findText(filter.text === query ? '' : query)))),
+    el('div', { className: 'row' }, el('small', { textContent: _('Etkiye göre:') }),
+      ...EFFECTS.map(([label, trQuery, enQuery]) => {
+        const query = SITE_LANG === 'en' ? enQuery : trQuery;
+        return chip(label, () => filter.text === query, () => findText(filter.text === query ? '' : query));
+      })),
     el('div', { className: 'row' }, ...tags.slice(0, 16).map(tagChip)),
     el('details', { open: wasOpen || tags.slice(16).some(tag => filter.tags.has(tag)) },
-      el('summary', { textContent: 'Diğer etiketler' }),
+      el('summary', { textContent: _('Diğer etiketler') }),
       el('div', { className: 'row' }, ...tags.slice(16).map(tagChip))));
 }
 
@@ -311,29 +303,29 @@ const num = n => Math.round(n * 100) / 100;
 // PoB alan adı -> [etiket, biçim]
 const INFO = {
   costMana: ['Mana', v => v],
-  costLife: ['Can maliyeti', v => v],
-  costES: ['Energy Shield maliyeti', v => v],
-  costWard: ['Ward maliyeti', v => v],
+  costLife: [_('Can maliyeti'), v => v],
+  costES: [_('Energy Shield maliyeti'), v => v],
+  costWard: [_('Ward maliyeti'), v => v],
   costManaPercent: ['Mana', v => '%' + v],
-  costLifePercent: ['Can maliyeti', v => '%' + v],
+  costLifePercent: [_('Can maliyeti'), v => '%' + v],
   costManaPerMinute: ['Mana / sn', v => num(v / 60)],
   costManaPercentPerMinute: ['Mana / sn', v => '%' + num(v / 60)],
   costLifePerMinute: ['Can / sn', v => num(v / 60)],
   costLifePercentPerMinute: ['Can / sn', v => '%' + num(v / 60)],
-  costESPercentPerMinute: ['Energy Shield / sn', v => '%' + num(v / 60)],
+  costESPercentPerMinute: [_('Energy Shield / sn'), v => '%' + num(v / 60)],
   costRagePerMinute: ['Rage / sn', v => num(v / 60)],
   costWardPerMinute: ['Ward / sn', v => num(v / 60)],
   spiritReservationFlat: ['Spirit', v => v],
-  reservationMultiplier: ['Rezervasyon çarpanı', v => (v > 0 ? '+' : '') + v + '%'],
-  manaMultiplier: ['Maliyet çarpanı', v => (100 + v) + '%'],
-  levelRequirement: ['Gereken seviye', v => v],
-  baseMultiplier: ['Saldırı hasarı', v => '%' + Math.round(v * 100)],
-  attackSpeedMultiplier: ['Saldırı hızı', v => (v > 0 ? '+' : '') + v + '%'],
-  attackTime: ['Saldırı süresi', v => num(v / 1000) + ' sn'],
-  additionalAttackTime: ['Ek saldırı süresi', v => v + ' sn'],
-  critChance: ['Kritik şansı', v => '%' + v],
-  cooldown: ['Bekleme süresi', v => v + ' sn'],
-  storedUses: ['Kullanım hakkı', v => v],
+  reservationMultiplier: [_('Rezervasyon çarpanı'), v => (v > 0 ? '+' : '') + v + '%'],
+  manaMultiplier: [_('Maliyet çarpanı'), v => (100 + v) + '%'],
+  levelRequirement: [_('Gereken seviye'), v => v],
+  baseMultiplier: [_('Saldırı hasarı'), v => '%' + Math.round(v * 100)],
+  attackSpeedMultiplier: [_('Saldırı hızı'), v => (v > 0 ? '+' : '') + v + '%'],
+  attackTime: [_('Saldırı süresi'), v => num(v / 1000) + ' sn'],
+  additionalAttackTime: [_('Ek saldırı süresi'), v => v + ' sn'],
+  critChance: [_('Kritik şansı'), v => '%' + v],
+  cooldown: [_('Bekleme süresi'), v => v + ' sn'],
+  storedUses: [_('Kullanım hakkı'), v => v],
 };
 
 // Değeri 0 olunca anlamsız olan satırlar gösterilmez.
@@ -351,7 +343,7 @@ function effectBody(g, effect, level) {
     .filter(([key]) => info[key] !== undefined && !(HIDE_ZERO.has(key) && !info[key]))
     .map(([key, [label, format]]) => field(label, format(info[key])));
   if (effect.castTime && !g.support && g.type !== 'Attack') {
-    fields.push(field('Cast süresi', num(effect.castTime) + ' sn'));
+    fields.push(field(_('Cast süresi'), num(effect.castTime) + ' sn'));
   }
   const stats = effect.sets.flatMap(set => [
     effect.sets.length > 1 ? el('h2', { textContent: set.label }) : null,
@@ -360,17 +352,15 @@ function effectBody(g, effect, level) {
   return [
     fields.length ? el('section', { className: 'grid' }, ...fields) : null,
     stats.length ? el('section', {}, ...stats) : null,
-    effect.quality.length ? el('section', {}, el('h2', { textContent: 'Kalite %20 ile ek olarak' }),
+    effect.quality.length ? el('section', {}, el('h2', { textContent: _('Kalite %20 ile ek olarak') }),
       ...effect.quality.map(line => el('div', { className: 'stat' }, tx(g, line)))) : null,
   ].filter(Boolean);
 }
 
-// redraw verilirse (kart gövdesi) ilk açıklamanın altına EN/TR anahtarı konur; önizlemede verilmez.
 const effects = (g, level, redraw = null) => g.effects.flatMap((effect, i) => [
   el('section', {},
     i ? el('h2', { textContent: effect.name }) : null,
-    effect.description ? tx(g, effect.description) : el('em', { textContent: 'Açıklama yok.' }),
-    i === 0 && redraw && Object.keys(g.tr || {}).length ? langSwitch(redraw) : null),
+    effect.description ? tx(g, effect.description) : el('em', { textContent: _('Açıklama yok.') })),
   ...effectBody(g, effect, level),
 ]);
 
@@ -387,17 +377,17 @@ function videoSection(g) {
   if (!g.video) return null;
   const mb = (g.video.size / 1048576).toFixed(1).replace('.', ',');
   const frame = el('div', { className: 'vidframe' });
-  const play = el('button', { className: 'playbtn', title: 'Skill önizlemesini oynat' },
-    el('span', { textContent: '▶' }), el('small', { textContent: `Skill önizlemesi · ${mb} MB` }));
+  const play = el('button', { className: 'playbtn', title: _('Skill önizlemesini oynat') },
+    el('span', { textContent: '▶' }), el('small', { textContent: _('Skill önizlemesi · {0} MB', mb) }));
   play.onclick = () => {
     const video = el('video', { src: g.video.url, loop: true, muted: true, controls: true, playsInline: true });
-    video.onerror = () => frame.replaceChildren(el('p', { className: 'hint', textContent: 'Video yüklenemedi.' }));
+    video.onerror = () => frame.replaceChildren(el('p', { className: 'hint', textContent: _('Video yüklenemedi.') }));
     frame.replaceChildren(video);
     video.play().catch(() => {}); // oynatma engellenirse kontroller yine de açık
   };
   frame.append(play);
   return el('section', { className: 'skillvideo' }, frame,
-    el('div', { className: 'sub vidcap', textContent: 'Oyun içi önizleme · © Grinding Gear Games' }));
+    el('div', { className: 'sub vidcap', textContent: _('Oyun içi önizleme · © Grinding Gear Games') }));
 }
 
 function levelSlider(g, state, paint) {
@@ -406,8 +396,8 @@ function levelSlider(g, state, paint) {
   const output = el('b', { textContent: '1' });
   const range = el('input', { type: 'range', min: 1, max, value: 1 });
   range.oninput = () => { output.textContent = range.value; state.level = +range.value; hideTip(); paint(); };
-  return el('section', {}, el('label', {}, 'Gem seviyesi ', output,
-    max > g.maxLevel ? el('span', { className: 'sub', textContent: `  (normalde en fazla ${g.maxLevel})` }) : null), range);
+  return el('section', {}, el('label', {}, _('Gem seviyesi '), output,
+    max > g.maxLevel ? el('span', { className: 'sub', textContent: _('  (normalde en fazla {0})', g.maxLevel) }) : null), range);
 }
 
 // Bir skill'in support'larını sıralar: önce oyunun önerdikleri, sonra benzer skill'lerde önerilme yüzdesine göre;
@@ -423,11 +413,11 @@ function fitChip(id, detail) {
   const pct = detail?.fit?.[id];
   if (pct === undefined) return null;
   return detail.recommended?.includes(id)
-    ? el('span', { className: 'fitchip rec', textContent: '⭐ Önerilen',
-      title: `Oyunun bu skill için önerdiği support. Benzer skill'lerin %${pct}'sinde de önerilir.` })
-    : el('span', { className: 'fitchip', textContent: `%${pct} önerilir`, title: `Benzer skill'lerin %${pct}'sinde oyun bu support'u önerir.` });
+    ? el('span', { className: 'fitchip rec', textContent: _('⭐ Önerilen'),
+      title: _('Oyunun bu skill için önerdiği support. Benzer skill\'lerin %{0}\'sinde de önerilir.', pct) })
+    : el('span', { className: 'fitchip', textContent: _('%{0} önerilir', pct), title: _('Benzer skill\'lerin %{0}\'sinde oyun bu support\'u önerir.', pct) });
 }
-const FIT_NOTE = 'Sıra: oyunun önerdikleri, sonra benzer skill\'lerin önerilerine göre. DPS hesabı değildir.';
+const FIT_NOTE = _('Sıra: oyunun önerdikleri, sonra benzer skill\'lerin önerilerine göre. DPS hesabı değildir.');
 
 // Sağdaki uyumlu gem listesi: skill için support'lar, support için skill'ler.
 // detail verilirse (skill kartı) support'lar önerilir sırasında ve yüzdeleriyle gelir; "A-Z" ile eski sıraya dönülür.
@@ -438,10 +428,10 @@ function gemPanel(gems, kindName, warn = {}, detail = null) {
   try { if (localStorage.getItem('poegems.supsort') === 'az') sortMode = 'az'; } catch { /* localStorage kapalı olabilir */ }
 
   const rows = gems.map(g => {
-    const note = warn[g.id] && `⚠ ${warn[g.id]} hasarı ${kindName === 'skill' ? 'vermeyen skill' : 'gerekir'}`;
+    const note = warn[g.id] && (kindName === 'skill' ? _('⚠ {0} hasarı vermeyen skill', warn[g.id]) : _('⚠ {0} hasarı gerekir', warn[g.id]));
     const row = el('a', { className: note ? 'support weak' : 'support', href: href(g.id) }, icon(g.icon),
       el('span', {}, g.name, dropLine(g), note ? el('small', { textContent: note }) : null),
-      g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: 'Skill önizleme videosu var' }) : null,
+      g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
       fitChip(g.id, detail));
     row.onmouseenter = () => schedulePreview(g.id, row);
     row.onmouseleave = scheduleClose;
@@ -450,7 +440,7 @@ function gemPanel(gems, kindName, warn = {}, detail = null) {
   });
   const rowOf = new Map(gems.map((g, i) => [g, rows[i]]));
   const recGems = gems.filter(g => recIds.has(g.id)), otherGems = gems.filter(g => !recIds.has(g.id));
-  const sepRec = el('div', { className: 'sep' }), sepOther = el('div', { className: 'sep', textContent: 'Diğer uyumlu support\'lar' });
+  const sepRec = el('div', { className: 'sep' }), sepOther = el('div', { className: 'sep', textContent: _('Diğer uyumlu support\'lar') });
   const list = el('div', { className: 'supports' });
   list.onscroll = closePreview;
 
@@ -466,14 +456,14 @@ function gemPanel(gems, kindName, warn = {}, detail = null) {
     }
   };
 
-  const input = el('input', { className: 'box', placeholder: `${kindName[0].toUpperCase() + kindName.slice(1)} ara…`, autocomplete: 'off' });
+  const input = el('input', { className: 'box', placeholder: _('{0} ara…', kindName[0].toUpperCase() + kindName.slice(1)), autocomplete: 'off' });
   const title = el('h2');
   const show = () => {
     const q = input.value.trim().toLowerCase();
     rows.forEach((row, i) => { row.hidden = hidden(gems[i]) || !gems[i].name.toLowerCase().includes(q); });
-    title.textContent = `Uyumlu ${kindName} gem'ler (${gems.filter(g => !hidden(g)).length})`;
+    title.textContent = _('Uyumlu {0} gem\'ler ({1})', kindName, gems.filter(g => !hidden(g)).length);
     const visible = group => group.filter(g => !rowOf.get(g).hidden).length;
-    sepRec.textContent = `Oyunun önerdikleri (${visible(recGems)})`;
+    sepRec.textContent = _('Oyunun önerdikleri ({0})', visible(recGems));
     sepRec.hidden = !visible(recGems);
     sepOther.hidden = !visible(otherGems);
     closePreview();
@@ -482,7 +472,7 @@ function gemPanel(gems, kindName, warn = {}, detail = null) {
   // Listedeki tercih değişince arkadaki Gemler sekmesi de güncellensin.
   const toggle = gems.some(g => g.drop) ? lineageButton(() => { show(); drawFilters(); applyFilters(); }) : null;
 
-  const modes = [['fit', 'Önerilen sıra'], ['az', 'A-Z']];
+  const modes = [['fit', _('Önerilen sıra')], ['az', 'A-Z']];
   const buttons = modes.map(([mode, label]) => {
     const button = el('button', { className: 'chip', textContent: label });
     button.onclick = () => {
@@ -501,16 +491,16 @@ function gemPanel(gems, kindName, warn = {}, detail = null) {
   show();
   return el('aside', { className: 'side' },
     title,
-    el('p', { className: 'hint', textContent: 'Üzerine gel: bilgisi açılır. Liste etiket kurallarına göredir; silah kısıtı hesaba katılmaz.' }),
+    el('p', { className: 'hint', textContent: _('Üzerine gel: bilgisi açılır. Liste etiket kurallarına göredir; silah kısıtı hesaba katılmaz.') }),
     ranked ? el('p', { className: 'hint', textContent: FIT_NOTE }) : null,
-    ranked && !recGems.length ? el('p', { className: 'hint', textContent: 'Bu skill için oyun öneri listesi yok; yüzdeler benzer skill\'lerden tahmindir.' }) : null,
-    gems.some(g => g.video) ? el('p', { className: 'hint', textContent: '▶ işaretli skill\'lerin önizleme videosu var.' }) : null,
-    Object.keys(warn).length ? el('p', { className: 'hint', textContent: '⚠ Soluk olanlar: skill kendi başına gereken hasarı vermiyor, bu yüzden support boşa gidebilir. Eşya ya da başka bir support ile çalışabilir. Tahmindir.' }) : null,
+    ranked && !recGems.length ? el('p', { className: 'hint', textContent: _('Bu skill için oyun öneri listesi yok; yüzdeler benzer skill\'lerden tahmindir.') }) : null,
+    gems.some(g => g.video) ? el('p', { className: 'hint', textContent: _('▶ işaretli skill\'lerin önizleme videosu var.') }) : null,
+    Object.keys(warn).length ? el('p', { className: 'hint', textContent: _('⚠ Soluk olanlar: skill kendi başına gereken hasarı vermiyor, bu yüzden support boşa gidebilir. Eşya ya da başka bir support ile çalışabilir. Tahmindir.') }) : null,
     toggle, ranked ? el('div', { className: 'row sortbar' }, ...buttons) : null, input, list);
 }
 
 function starButton(g) {
-  const button = el('button', { className: 'star', title: 'Favorilere ekle / çıkar' });
+  const button = el('button', { className: 'star', title: _('Favorilere ekle / çıkar') });
   const paint = () => {
     const on = load('fav').includes(g.id);
     button.textContent = on ? '★' : '☆';
@@ -528,8 +518,8 @@ function starButton(g) {
 function drawCard(g) {
   const req = Object.entries(g.req).filter(([, v]) => v > 0).map(([k]) => k);
   const extra = [
-    req.length ? field('Gereken özellik', req.join(', ')) : null,
-    g.weapon ? field('Silah', g.weapon) : null,
+    req.length ? field(_('Gereken özellik'), req.join(', ')) : null,
+    g.weapon ? field(_('Silah'), g.weapon) : null,
   ].filter(Boolean);
   const state = { level: 1 };
   const body = el('div');
@@ -543,7 +533,7 @@ function drawCard(g) {
     extra.length ? el('section', { className: 'grid' }, ...extra) : null,
     levelSlider(g, state, paint),
     body,
-    g.support ? null : Synergy.card(g),
+    Synergy.card(g),
   ].filter(Boolean));
   const related = ((g.support ? g.skills : g.supports) || []).map(id => byId.get(id)).filter(Boolean);
   $('modal').classList.toggle('wide', related.length > 0);
@@ -615,9 +605,10 @@ const GROUP_DOT = {
   'Savunma ve kaynaklar': '#4f9f5a', 'Hasar': '#b4503f', 'Durum etkileri': '#d2a24a', 'Skill davranışları': '#4f7fc5',
   'Birikimler': '#9a6fc5', "Gem'ler": '#cfc8b8', 'Gem açıklamalarında': '#5f9fae', 'Oyun içeriği': '#7b6d52',
 };
+// Grup adları sunucudan Türkçe anahtar olarak gelir (kimlik); ekranda _() ile gösterilir.
 const CORE_GROUPS = ['Durum etkileri', 'Hasar', 'Savunma ve kaynaklar', 'Skill davranışları', 'Birikimler', "Gem'ler"];
-const GLOSS_CHIPS = [['', 'Hepsi'], ['core', 'Temel kavramlar'], ...CORE_GROUPS.map(g => [g, g]),
-  ['Gem açıklamalarında', 'Gem açıklamalarında'], ['Oyun içeriği', 'Oyun içeriği']];
+const GLOSS_CHIPS = [['', _('Hepsi')], ['core', _('Temel kavramlar')], ...CORE_GROUPS.map(g => [g, _(g)]),
+  ['Gem açıklamalarında', _('Gem açıklamalarında')], ['Oyun içeriği', _('Oyun içeriği')]];
 const GLOSS_PAGE = 60;
 const gloss = { list: null, bySlug: new Map(), loading: null, q: '', group: '', sort: 'rank', letter: '', shown: GLOSS_PAGE, scroll: 0 };
 
@@ -626,7 +617,7 @@ const foldTr = text => text.replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase()
   .replace(/[çğıöşüâîû]/g, c => 'cgiosuaiu'['çğıöşüâîû'.indexOf(c)]);
 
 function loadGlossary() {
-  gloss.loading ??= fetch('/api/terms').then(r => r.json()).then(list => {
+  gloss.loading ??= fetch('/api/terms?lang=' + SITE_LANG).then(r => r.json()).then(list => {
     for (const t of list) {
       t.nameKey = foldTr(t.term);
       t.aliasKey = foldTr(t.aliases.join(' '));
@@ -653,13 +644,13 @@ function glossRows() {
   return rows;
 }
 
-const termCard = t => el('a', { className: 'termcard', href: '/sozluk/' + t.slug, style: `--dot:${dotOf(t)}` },
+const termCard = t => el('a', { className: 'termcard', href: L('/sozluk/' + t.slug), style: `--dot:${dotOf(t)}` },
   el('h3', { textContent: t.term }),
-  el('small', { className: 'sub', textContent: t.group }),
+  el('small', { className: 'sub', textContent: _(t.group) }),
   el('p', { textContent: t.short }),
   el('footer', {},
-    el('span', { textContent: t.gems ? `${t.gems} gem'de geçer` : t.core ? 'Temel kavram' : '' }),
-    t.aliases.length ? el('span', { textContent: t.aliases.slice(0, 2).join(', '), title: 'Diğer yazılışlar: ' + t.aliases.join(', ') }) : null));
+    el('span', { textContent: t.gems ? _('{0} gem\'de geçer', t.gems) : t.core ? _('Temel kavram') : '' }),
+    t.aliases.length ? el('span', { textContent: t.aliases.slice(0, 2).join(', '), title: _('Diğer yazılışlar: ') + t.aliases.join(', ') }) : null));
 
 function drawGlossary() {
   const base = glossRows();
@@ -690,15 +681,15 @@ function drawGlossary() {
   rows.sort((a, b) => a[0] - b[0] || compare(a[1], b[1]));
 
   const used = gloss.list.filter(t => t.gems).length;
-  $('gloss-sub').textContent = `${gloss.list.length} terim · ${used} tanesi gem açıklamalarında geçiyor`;
-  $('gloss-count').textContent = rows.length === gloss.list.length ? '' : `${rows.length} terim`;
+  $('gloss-sub').textContent = _('{0} terim · {1} tanesi gem açıklamalarında geçiyor', gloss.list.length, used);
+  $('gloss-count').textContent = rows.length === gloss.list.length ? '' : _p(rows.length, '{0} terim');
   $('termgrid').className = rows.length ? 'termgrid' : '';
   $('termgrid').replaceChildren(...(rows.length
     ? rows.slice(0, gloss.shown).map(([, t]) => termCard(t))
-    : [el('p', { className: 'hint', textContent: 'Sonuç yok. Başka bir sözcük dene ya da süzgeçleri temizle.' })]));
+    : [el('p', { className: 'hint', textContent: _('Sonuç yok. Başka bir sözcük dene ya da süzgeçleri temizle.') })]));
   const left = rows.length - gloss.shown;
   $('gloss-more').hidden = left <= 0;
-  $('gloss-more').textContent = `Daha fazla göster (${left} terim daha)`;
+  $('gloss-more').textContent = _('Daha fazla göster ({0} terim daha)', left);
 }
 
 $('termsearch').oninput = () => { gloss.q = $('termsearch').value; gloss.letter = ''; gloss.shown = GLOSS_PAGE; drawGlossary(); };
@@ -707,36 +698,38 @@ $('gloss-more').onclick = () => { gloss.shown += GLOSS_PAGE; drawGlossary(); };
 
 // Tek terimin sayfası: Türkçe anlatım, İngilizce özgün metin, ilişkili terimler, kullanan gem'ler.
 function drawTermPage(t) {
-  document.title = `${t.term} nedir? · Exilepedia Sözlük`;
+  document.title = _('{0} nedir? · Exilepedia Sözlük', t.term);
   const related = t.related.map(slug => gloss.bySlug.get(slug)).filter(Boolean);
-  const english = el('div'), gemsBox = el('div');
+  const english = el('div'), gemsBox = el('div'), main = el('p', { textContent: SITE_LANG === 'en' ? t.short : (t.tr || t.short) });
   const badge = (text, extra = {}) => el('span', { className: 'badge', textContent: text, ...extra });
   put($('termpage'),
-    el('div', { className: 'crumbs' }, el('a', { href: '/sozluk', textContent: 'Sözlük' }), ' › ', t.group, ' › ', t.term),
+    el('div', { className: 'crumbs' }, el('a', { href: L('/sozluk'), textContent: _('Sözlük') }), ' › ', _(t.group), ' › ', t.term),
     el('h1', { textContent: t.term }),
     el('div', { className: 'badges' },
-      badge(t.group, { style: `--dot:${dotOf(t)}` }),
-      t.gems ? badge(`${t.gems} gem'de geçer`, { className: 'badge plain' }) : null,
-      ...t.aliases.map(alias => badge(alias, { className: 'badge plain', title: 'Diğer yazılış' }))),
+      badge(_(t.group), { style: `--dot:${dotOf(t)}` }),
+      t.gems ? badge(_('{0} gem\'de geçer', t.gems), { className: 'badge plain' }) : null,
+      ...t.aliases.map(alias => badge(alias, { className: 'badge plain', title: _('Diğer yazılış') }))),
     el('div', { className: 'termdef' },
-      t.short && t.short !== t.tr ? el('p', { className: 'lead', textContent: t.short }) : null,
-      el('p', { textContent: t.tr || t.short }),
+      SITE_LANG !== 'en' && t.short && t.short !== t.tr ? el('p', { className: 'lead', textContent: t.short }) : null,
+      main,
       english),
-    related.length ? el('div', { className: 'termrel' }, el('h2', { textContent: 'İlişkili terimler' }),
-      el('div', { className: 'row' }, ...related.map(r => el('a', { className: 'chip', href: '/sozluk/' + r.slug, textContent: r.term })))) : null,
-    t.gems ? el('div', { className: 'termrel' }, el('h2', { textContent: `Bu terimi kullanan gem'ler (${t.gems})` }), gemsBox) : null);
+    related.length ? el('div', { className: 'termrel' }, el('h2', { textContent: _('İlişkili terimler') }),
+      el('div', { className: 'row' }, ...related.map(r => el('a', { className: 'chip', href: L('/sozluk/' + r.slug), textContent: r.term })))) : null,
+    t.gems ? el('div', { className: 'termrel' }, el('h2', { textContent: _('Bu terimi kullanan gem\'ler ({0})', t.gems) }), gemsBox) : null);
   fetch('/api/term?slug=' + encodeURIComponent(t.slug)).then(r => r.json()).then(data => {
     if (currentRoute() !== 'sozluk/' + t.slug) return; // bu arada başka sayfaya geçildi
-    if (data.text) {
+    if (SITE_LANG === 'en') {
+      main.textContent = data.text || data.en || t.short;   // İngilizce sitede tam metin asıl açıklamadır
+    } else if (data.text) {
       english.replaceChildren(el('details', { className: 'en' },
-        el('summary', { textContent: 'Oyundaki İngilizce açıklama' }), el('p', { lang: 'en', textContent: data.text })));
+        el('summary', { textContent: _('Oyundaki İngilizce açıklama') }), el('p', { lang: 'en', textContent: data.text })));
     }
     const found = data.gems.map(id => byId.get(id)).filter(Boolean);
     if (!found.length) return;
-    const all = el('button', { className: 'chip', textContent: `Gemler sayfasında "${t.term}" ara →` });
+    const all = el('button', { className: 'chip', textContent: _('Gemler sayfasında "{0}" ara →', t.term) });
     all.onclick = () => { findText(t.term); drawFilters(); navigate('/gemler'); };
     gemsBox.replaceChildren(el('div', { className: 'gallery' }, ...found.slice(0, 48).map(tile)),
-      el('div', { className: 'gloss-more' }, found.length > 48 ? el('p', { className: 'sub', textContent: `İlk 48 gem gösteriliyor.` }) : null, all));
+      el('div', { className: 'gloss-more' }, found.length > 48 ? el('p', { className: 'sub', textContent: _('İlk 48 gem gösteriliyor.') }) : null, all));
   }).catch(() => {});
 }
 
@@ -745,7 +738,7 @@ async function openGlossary(slug) {
   try {
     await loadGlossary();
   } catch {
-    $('termgrid').replaceChildren(el('p', { className: 'hint', textContent: 'Sözlük yüklenemedi, sayfayı yenile.' }));
+    $('termgrid').replaceChildren(el('p', { className: 'hint', textContent: _('Sözlük yüklenemedi, sayfayı yenile.') }));
     return;
   }
   if (slug ? currentRoute() !== 'sozluk/' + slug : currentRoute() !== 'sozluk') return; // bu arada başka sayfaya geçildi
@@ -762,9 +755,9 @@ async function openGlossary(slug) {
     drawTermPage(term);
     scrollTo(0, 0);
   } else {
-    document.title = 'Terim bulunamadı · Exilepedia';
-    $('termpage').replaceChildren(el('h1', { textContent: 'Terim bulunamadı' }),
-      el('p', {}, 'Bu adreste bir sözlük terimi yok. ', el('a', { href: '/sozluk', textContent: 'Sözlüğe dön' }), '.'));
+    document.title = _('Terim bulunamadı · Exilepedia');
+    $('termpage').replaceChildren(el('h1', { textContent: _('Terim bulunamadı') }),
+      el('p', {}, _('Bu adreste bir sözlük terimi yok. '), el('a', { href: L('/sozluk'), textContent: _('Sözlüğe dön') }), '.'));
   }
 }
 
@@ -780,17 +773,18 @@ $('classes').replaceChildren(...CLASSES.map(name => el('button', {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/sinerji', '/sozluk', '/rehber']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/sinerji', '/instill', '/sozluk', '/rehber']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
-  const path = decodeURIComponent(location.pathname).replace(/\/+$/, '');
+  const path = (stripLang(decodeURIComponent(location.pathname).replace(/\/+$/, '')) ?? '/gem/__yok__').replace(/\/+$/, '');
   if (path.startsWith('/gem/')) return bySlug.get(path.slice(5))?.id ?? '';
   return path.slice(1);
 }
 
 // Yeni adrese sayfayı yeniden yüklemeden geçer; geri/ileri düğmeleri popstate ile çalışır.
 function navigate(path) {
+  path = L(path);
   if (path !== location.pathname) history.pushState({}, '', path);
   render();
 }
@@ -800,35 +794,39 @@ document.addEventListener('click', e => {
   const link = e.target.closest?.('a[href]');
   if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target) return;
   const url = new URL(link.href, location.href);
-  if (url.origin !== location.origin || !(PAGE_PATHS.has(url.pathname) || /^\/(gem|sozluk|rehber)\//.test(url.pathname)) || /^\/rehber\/img\//.test(url.pathname)) return;
+  if (url.origin !== location.origin || link.dataset.lang || link.hreflang) return;   // dil bağlantıları sayfayı baştan yükler
+  const inner = stripLang(url.pathname);
+  if (inner === null || !(PAGE_PATHS.has(inner.replace(/(.)\/$/, '$1')) || /^\/(gem|sozluk|rehber|b)\//.test(inner)) || /^\/rehber\/img\//.test(inner)) return;
   if (url.hash && url.pathname === location.pathname) return;   // sayfa içi bağlantı (içindekiler): tarayıcı kaydırsın
   e.preventDefault();
   navigate(url.pathname);
 });
 
 function drawShelves() {
-  drawShelf($('favs'), 'FAVORİLER', load('fav'));
-  drawShelf($('recents'), 'SON BAKILANLAR', load('recent'));
+  drawShelf($('favs'), _('FAVORİLER'), load('fav'));
+  drawShelf($('recents'), _('SON BAKILANLAR'), load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', sinerji: 'synergy', sozluk: 'terms', rehber: 'guide' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', sinerji: 'synergy', instill: 'instill', sozluk: 'terms', rehber: 'guide', b: 'shared' };
 const TITLES = {
-  home: 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi',
-  gems: 'Gemler · Exilepedia',
-  tree: 'Pasif Ağaç · Exilepedia',
-  setup: 'Gem Kurulumu · Exilepedia',
-  build: 'Build Planı · Exilepedia',
-  synergy: 'Skill Sinerjisi · Exilepedia',
-  terms: 'Sözlük · Exilepedia',
-  guide: 'Rehber · Exilepedia',
+  home: _('Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'),
+  gems: _('Gemler · Exilepedia'),
+  tree: _('Pasif Ağaç · Exilepedia'),
+  setup: _('Gem Kurulumu · Exilepedia'),
+  build: _('Build Planı · Exilepedia'),
+  synergy: _('Skill Sinerjisi · Exilepedia'),
+  instill: _('Instilling Hesaplayıcı · Exilepedia'),
+  terms: _('Sözlük · Exilepedia'),
+  guide: _('Rehber · Exilepedia'),
+  shared: _('Build · Exilepedia'),
 };
 
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'synergy', 'terms', 'guide']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'synergy', 'instill', 'terms', 'guide', 'shared']) {
     $(id).hidden = view !== id;
-    $('nav-' + id).classList.toggle('on', view === id);
+    $('nav-' + id)?.classList.toggle('on', view === id);   // yayınlanan build'in menü sekmesi yok
   }
   // Ana sayfada büyük başlık, gem listesinde yalnızca arama.
   $('hero').hidden = view !== 'home' && view !== 'gems';
@@ -838,6 +836,8 @@ function showView(name) {
 
 async function render() {
   const route = currentRoute();
+  if (!/^rehber\//.test(route)) window.guideAlt = null;
+  updateLangLinks();
   closePreview();
   closeSuggestions();
   if (!byId.has(route)) {
@@ -852,9 +852,11 @@ async function render() {
     if (view === 'setup') openSetup();
     if (view === 'build') openBuild();
     if (view === 'synergy') Synergy.open();
+    if (view === 'instill') openInstill();
     if (view === 'home') drawShelves();
     if (view === 'terms') openGlossary(rest);
     if (view === 'guide') openGuide(rest);
+    if (view === 'shared') openShared(rest);
     return;
   }
   // Yeni geçmiş girişinde state boştur; geri/ileri ile dönüldüğünde kayıtlı gelir.
@@ -885,7 +887,7 @@ function closeModal() {
   if (depth > 0) {
     history.go(-depth);
   } else {
-    history.replaceState(null, '', '/');
+    history.replaceState(null, '', L('/'));
     render();
   }
 }
@@ -955,13 +957,13 @@ document.addEventListener('mouseover', e => {
       place(x, y);
       return;
     }
-    tip.textContent = 'Çevriliyor…';
+    tip.textContent = _('Çevriliyor…');
     tip.style.display = 'block';
     place(x, y);
     let result;
-    try { result = await translate(target.textContent); } catch { result = { tr: 'Çeviri alınamadı.' }; }
+    try { result = await translate(target.textContent); } catch { result = { tr: _('Çeviri alınamadı.') }; }
     if (current !== target) return;
-    tip.replaceChildren(result.tr, ...(result.source === 'google' ? [el('small', { textContent: 'Google çevirisi' })] : []));
+    tip.replaceChildren(result.tr, ...(result.source === 'google' ? [el('small', { textContent: _('Google çevirisi') })] : []));
     place(x, y);
   }, 250);
 });
@@ -975,13 +977,13 @@ Promise.all([...['/api/index', '/api/keywords'].map(url => fetch(url).then(r => 
   index = gems;
   byId = new Map(gems.map(g => [g.id, g]));
   bySlug = new Map(gems.map(g => [g.slug, g]));
-  $('gem-total').textContent = `${gems.length} gem →`;
+  $('gem-total').textContent = _p(gems.length, '{0} gem →');
   drawFilters();
   applyFilters();
   // Eski "#..." bağlantıları (önceki sürümde paylaşılanlar) yeni adrese çevrilir.
-  if (location.hash.length > 1 && location.pathname === '/') {   // eski #gemler / #agac bağlantıları; /rehber/..#başlık gibi sayfa içi hash'ler dokunulmaz
+  if (location.hash.length > 1 && stripLang(location.pathname) === '/') {   // eski #gemler / #agac bağlantıları; /rehber/..#başlık gibi sayfa içi hash'ler dokunulmaz
     const old = decodeURIComponent(location.hash.slice(1));
-    history.replaceState(null, '', byId.has(old) ? href(old) : PAGE_PATHS.has('/' + old) ? '/' + old : '/');
+    history.replaceState(null, '', byId.has(old) ? href(old) : PAGE_PATHS.has('/' + old) ? L('/' + old) : L('/'));
   }
   addEventListener('popstate', render);
   // Sunucunun arama motorları için yazdığı içerik, uygulama çizmeye başlayınca gereksizdir.

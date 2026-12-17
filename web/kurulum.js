@@ -79,7 +79,7 @@
   const say = text => { $('setup-msg').textContent = text; };
   const editor = SkillEditor.create($('setup-list'), {
     skills: () => state.skills, onChange: () => { save(); paintSynergy(); }, say,
-    onDraw: ({ skills, supports }) => { $('setup-count').textContent = skills ? `${skills} skill, ${supports} support` : ''; },
+    onDraw: ({ skills, supports }) => { $('setup-count').textContent = skills ? _('{0} skill, {1} support', skills, supports) : ''; },
   });
   const paintSynergy = () => Synergy.panel($('setup-synergy'), () => state.skills, {
     add: id => { state.skills.push({ gem: id, level: 20, supports: [], slots: SkillEditor.DEFAULT_SLOTS, goals: [] }); save(); draw(); },
@@ -92,37 +92,37 @@
       await navigator.clipboard.writeText(text);
       say(done);
     } catch {
-      say('Panoya kopyalanamadı; adres çubuğundaki bağlantıyı elle kopyala.');
+      say(_('Panoya kopyalanamadı; adres çubuğundaki bağlantıyı elle kopyala.'));
     }
   }
   async function shareLink() {
-    if (!state.skills.length) return say('Paylaşmak için önce skill ekle.');
-    const url = `${location.origin}/kurulum?k=${encode()}`;
+    if (!state.skills.length) return say(_('Paylaşmak için önce skill ekle.'));
+    const url = `${location.origin}${L('/kurulum')}?k=${encode()}`;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      try { return await navigator.share({ title: 'Exilepedia gem kurulumu', url }); } catch { /* vazgeçildi */ }
+      try { return await navigator.share({ title: _('Exilepedia gem kurulumu'), url }); } catch { /* vazgeçildi */ }
     }
-    copy(url, 'Bağlantı kopyalandı.');
+    copy(url, _('Bağlantı kopyalandı.'));
   }
   $('setup-link').onclick = shareLink;
   $('setup-copy').onclick = () => {
-    if (!state.skills.length) return say('Kopyalanacak skill yok.');
-    copy(encode(), 'Kod kopyalandı.');
+    if (!state.skills.length) return say(_('Kopyalanacak skill yok.'));
+    copy(encode(), _('Kod kopyalandı.'));
   };
   $('setup-paste').onclick = () => {
-    const text = prompt('Kurulum kodunu ya da /kurulum?k= bağlantısını yapıştır:');
+    const text = prompt(_('Kurulum kodunu ya da /kurulum?k= bağlantısını yapıştır:'));
     if (!text) return;
     try {
       const code = text.includes('k=') ? new URLSearchParams(text.slice(text.indexOf('?') + 1)).get('k') || '' : text;
       state.skills = decode(code);
       editor.ui.slot = null;
       save(); draw();
-      say(`${state.skills.length} skill yüklendi.`);
+      say(_('{0} skill yüklendi.', state.skills.length));
     } catch (e) {
-      say(e.message === 'sürüm' ? 'Bu kod başka bir gem sürümüne ait, yüklenemedi.' : 'Geçersiz kurulum kodu.');
+      say(e.message === 'sürüm' ? _('Bu kod başka bir gem sürümüne ait, yüklenemedi.') : _('Geçersiz kurulum kodu.'));
     }
   };
   $('setup-reset').onclick = () => {
-    if (state.skills.length && !confirm('Tüm skill\'ler silinsin mi?')) return;
+    if (state.skills.length && !confirm(_('Tüm skill\'ler silinsin mi?'))) return;
     state.skills = [];
     editor.ui.slot = null;
     save(); draw();
@@ -142,15 +142,15 @@
     if (shared) {
       try {
         const skills = decode(shared);
-        if (!state.skills.length || confirm('Paylaşılan kurulum yüklensin mi? Mevcut kurulumun değişir.')) {
+        if (!state.skills.length || confirm(_('Paylaşılan kurulum yüklensin mi? Mevcut kurulumun değişir.'))) {
           state.skills = skills;
           save();
-          say(`Paylaşılan kurulum yüklendi (${skills.length} skill).`);
+          say(_('Paylaşılan kurulum yüklendi ({0} skill).', skills.length));
         }
       } catch (e) {
-        say(e.message === 'sürüm' ? 'Bu bağlantı başka bir gem sürümüne ait, yüklenemedi.' : 'Geçersiz kurulum bağlantısı.');
+        say(e.message === 'sürüm' ? _('Bu bağlantı başka bir gem sürümüne ait, yüklenemedi.') : _('Geçersiz kurulum bağlantısı.'));
       }
-      history.replaceState({}, '', '/kurulum');
+      history.replaceState({}, '', L('/kurulum'));
     }
     draw();
   };

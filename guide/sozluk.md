@@ -2,6 +2,7 @@
 baslik: Sözlük
 ozet: Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler.
 sira: 8
+esdeger: glossary
 ---
 
 ## Sözlük nedir?

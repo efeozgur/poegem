@@ -1,0 +1,39 @@
+---
+baslik: Guide
+ozet: A step-by-step guide to using Exilepedia.
+sira: 1
+esdeger: index
+---
+
+## What is Exilepedia?
+
+Exilepedia is a helper site for **Path of Exile 2**. It lets you explore the game's skill and support gems, the passive tree and game terms (in Turkish or English), plan your own build, and share that plan by link.
+
+The site is not an official project; the game's data and images belong to Grinding Gear Games. Our data sources are the [Path of Building (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) community project and [poe2db](https://poe2db.tw/).
+
+> **Note:** The site's suggestions (which support, which node, which item mod) are **estimates**. They are made from skill tags, the game's own recommendations and text rules; no damage (DPS) calculation is done. Every suggestion screen explains how it is calculated and what its limits are.
+
+## Get started in 5 minutes
+
+1. Type a gem name in the search box at the top (for example `Arc`), click a result or press Enter, and the gem card opens. To search by an effect (for example `freeze`) use the Gems page. See [Gems](/en/guide/gems) for details.
+2. For the passive tree, open **Tree** in the top menu, choose your class and click nodes. See [Passive Tree](/en/guide/tree) for details.
+3. To choose skills and supports without a tree, open **Setup**. See [Gem Setup](/en/guide/setup) for details.
+4. For a full level-by-level plan, open **Build**; a six-screen wizard takes you through it step by step. See [Build Planner](/en/guide/build) for details.
+5. If you meet a game term you don't know, check the **Glossary**: [Glossary](/en/guide/glossary).
+
+## Topics
+
+- [Getting Started](/en/guide/getting-started): home page, menu, search, language and use on a phone.
+- [Gems](/en/guide/gems): the gem list, filters, the gem card, recommended supports.
+- [Passive Tree](/en/guide/tree): moving around the tree, taking nodes, summary panels, saving.
+- [Gem Setup](/en/guide/setup): skill and support planning without a tree, Spirit total.
+- [Build Planner](/en/guide/build): the wizard's six screens, keystones, item and jewel suggestions.
+- [Instilling Calculator](/en/guide/instill): Liquid Emotion recipes for amulets, bench steps, cost.
+- [Glossary](/en/guide/glossary): game terms.
+- [Sharing and Importing](/en/guide/sharing): links, codes, working with Path of Building.
+- [FAQ](/en/guide/faq): the limits of the suggestions, translations, where the data comes from.
+- [Release notes](/en/guide/release-notes): what was added in each update.
+
+## Version
+
+You are on version **{{surum}}**. This guide and the [release notes](/en/guide/release-notes) are updated together with every release; the version number at the bottom of the page changes accordingly.

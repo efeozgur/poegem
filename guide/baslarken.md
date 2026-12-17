@@ -2,6 +2,7 @@
 baslik: Başlarken
 ozet: Ana sayfa, üst menü, arama, dil seçimi ve telefonda kullanım.
 sira: 2
+esdeger: getting-started
 ---
 
 ## Ana sayfa
@@ -17,8 +18,11 @@ Ana sayfada üstte arama kutusu, altında Gemler, Pasif Ağaç ve Sözlük kartl
 - **Ağaç**: pasif ağaç.
 - **Kurulum**: ağaç olmadan skill ve support planı.
 - **Build**: seviye seviye build planı.
+- **Sinerji**: hangi skill ve support'lar birlikte iyi çalışır.
+- **Instilling**: amulet instilling hesaplayıcı.
 - **Sözlük**: oyun terimleri.
 - **Rehber**: şu an okuduğun sayfa.
+- **TR | EN**: bütün sitenin dilini değiştirir.
 
 ## Arama
 
@@ -26,9 +30,11 @@ Ana sayfada üstte arama kutusu, altında Gemler, Pasif Ağaç ve Sözlük kartl
 
 > **İpucu:** Aradığın gem'in adını tam bilmiyorsan Gemler sayfasında etkiyi yaz; o etkiyi taşıyan gem'ler listelenir.
 
-## Dil: EN / TR
+## Dil: TR / EN
 
-Oyun metinleri İngilizcedir ve oyunun Türkçe istemcisi yoktur. Bu yüzden **gem ve node adları ile oyun terimleri bilerek İngilizce bırakılır**; açıklama cümleleri Türkçeye çevrilir. Gem kartında ve pasif ağaç panelinde **EN / TR** düğmesiyle metni istediğin dilde okursun. Seçimin hatırlanır ve her yerde aynıdır; ilk açılışta İngilizcedir.
+Sağ üstteki **TR | EN** düğmeleri **bütün sitenin** dilini değiştirir. İngilizce site `/en/` altındadır (örneğin `/en/gems`), Türkçe site her zamanki adreslerdedir; düğme seni aynı sayfanın öteki dildeki haline götürür ve seçimin tarayıcında hatırlanır.
+
+Oyun metinleri İngilizcedir ve oyunun Türkçe istemcisi yoktur. Bu yüzden **gem ve node adları ile oyun terimleri iki dilde de bilerek İngilizce bırakılır**. Üstteki seçim açıklama cümlelerinin dilini de belirler: Türkçe sitede çevrilmiş, İngilizce sitede oyunun özgün metniyle gelir. Çevirisi olmayan bir satır Türkçe sitede de İngilizce kalır.
 
 Metinde **altı çizili** bir oyun terimi görürsen üzerine gelince (telefonda dokununca) kısa bir Türkçe açıklaması çıkar; ayrıntısı [Sözlük](/rehber/sozluk)'tedir.
 

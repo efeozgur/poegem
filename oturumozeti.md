@@ -1,9 +1,14 @@
 # Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 17 Aralık 2026)
 
 ## Nerede kaldık
-Proje **yayında**, sürüm **1.16**. Kod GitHub `main` = sunucu, yarım kalan commit'siz iş yok. **Yarın işyerinden devam edilecek.**
+Sürüm **1.20**. 17 Aralık'ta tek oturumda 1.17-1.20 yapıldı, commit + push + canlıya alma bu oturumun sonunda yapıldı (canlı doğrulama sonucu en alttaki "Canlıya alma" notunda). **Yeni özellikler:**
+- **1.17 Build yayınlama:** Plan ekranında "Yayınla ve link al", `/b/<id>` (anonim, silme anahtarı tarayıcıda, noindex). `buildstore.py` (sqlite, `POEGEMS_BUILDS`), `web/shared.js`.
+- **1.18 Sinerji sayfası:** solda skill+support listesi, sağda ortaklar; support kartında da "Birlikte iyi çalışır". `synergy.py` support'ları da çözümler.
+- **1.19 Instilling hesaplayıcı:** `/instill`, `tools/build_anoints.py` -> `data/anoints.json` (959 tarif), `web/instill.js`, `tests/instill.test.js`.
+- **1.20 Bütün site İngilizce:** TR | EN düğmesi, İngilizce site `/en/...`, `i18n.py`, `web/i18n.js`, `web/en.json` (~830 çeviri), `guide/en/` (rehber), `tools/check_i18n.py`. Oyun metni dili artık yalnızca üstteki seçime bağlı (ayrı anahtar ve eski `poegems.lang` kaldırıldı).
+**Kurallar (CLAUDE.md):** her yeni kullanıcıya görünen metin `_()` + `web/en.json` + iki dilli rehber/sürüm notu; `check_i18n.py` ve `check_guide.py` deploy'da çalışır.
 
-İlk iş (kullanıcıda bekleyen kontrol): canlıda https://exilepedia.com/build → bir build yap → Yol çiz → Plan → bir adım → **DPS tahmini**; aynı build'i Path of Building 2'de kurup sayıyı karşılaştır. Evdeki test build'i: Witch (Lich), Fireball ana + Flame Wall yan, "Dayanıklı" öncelik, Sv 90 → Fireball 96.305, Flame Wall 4.692 (canlı ve yerel aynı).
+İlk iş (kullanıcıda bekleyen kontrol): canlıda https://exilepedia.com/build → bir build yap → Yol çiz → Plan → DPS tahmini; Path of Building 2 ile karşılaştır (1.16'dan kalma). Yeni: `/en/` sayfalarını gözle gözden geçir (çeviriyi ben yazdım), rehber ekran görüntüleri İngilizce değil (Türkçe arayüzlü), bazı sabit cümlelerde "1 skills" gibi tekil/çoğul kusurları var.
 
 Sıradaki olası işler (hiçbirine onay verilmedi):
 - DPS eşya varsayımı **iyimser** (her eşyada istenen 4-6 modun hepsi, en üst kademenin ortası): daha gerçekçi bir varsayım (bir-iki kademe altı) önerildi.
@@ -14,6 +19,15 @@ Sıradaki olası işler (hiçbirine onay verilmedi):
 - **1.16 DPS tahmini:** Path of Building motoru ayrı süreçte (`tools/dps_engine.py` + `lupa`), PoB kodu `tools/build_pob.py` ile `data/pob/` altına iner (git'te yok). Ayrıntı CLAUDE.md "DPS estimate". On sınıfta da hesaplıyor; saldırı skill'leri silahsız 0 verir; tuzaklarda PoB vuruş başına hasar gösterir; minion sayıları incelenmedi.
 - Sunucuda yeni servis **`poegems-dps`** (tanımı `deploy/poegems-dps.service`): `/opt/poegems-dps/venv` (lupa 2.8), soket `/run/poegems-dps/dps.sock`, site servisine `/etc/systemd/system/poegems.service.d/dps.conf` ile verildi. Bellek ~450 MB (yerel denemede 850 MB'a kadar çıktı), hesap ~1,4 sn, 300 hesapta kendini yeniler. Geri alma: `systemctl disable --now poegems-dps` (site DPS düğmesiz çalışır). Günlük: `journalctl -u poegems-dps`.
 - `poegems-guncelle` yalnız site servisini yeniden başlatır: `dps_engine.py` ya da veri (`data/*.json`) değişince ayrıca `systemctl restart poegems-dps`. `update_data.py --deploy-only` bunu kendisi yapar.
+
+## 17 Aralık, sonra: build yayınlama (sürüm 1.17)
+Plan ekranında **Yayınla ve link al**: `buildstore.py` (sqlite), `/api/build`, `/b/<id>`, `web/shared.js`. Yerelde 18 kontrollük tarayıcı testi geçti (yayın, XSS, kopyala, sil). **Canlıya almadan önce:** `deploy/poegems-builds.conf`'u sunucuya `builds.conf` drop-in'i olarak koy (StateDirectory), nginx'e `limit_req` + `client_max_body_size` ekle, `daemon-reload`, `poegems-guncelle`; sonra canlıda uçtan uca dene. Hesap, herkese açık liste ve şikâyet ucu yapılmadı.
+
+## 17 Aralık, sonra: Instilling hesaplayıcı (sürüm 1.19)
+`/instill`: `tools/build_anoints.py` -> `data/anoints.json` (959 tarif), `web/instill.js`, `tests/instill.test.js` (14 test, `node --test tests/instill.test.js`), rehber sayfası `guide/instill.md`. Canlıya almadan önce: `python -I tools/build_anoints.py` çalıştır, `update_data.py --deploy-only` `anoints.json`'ı da gönderir (ya da scp), sonra `poegems-guncelle`. 1754 stat satırının 1733'ü Türkçe (21 satır çevrilmedi, `translate_all.py` için `deepseek.key` gerekir). Fiyatlar kullanıcı girişidir, hazır piyasa fiyatı yok. NotebookLM kaynak defteri: PoE2 Ajan ve Karakter Optimizasyon Motoru.
+
+## 17 Aralık, sonra: bütün site İngilizce (sürüm 1.20)
+TR | EN düğmesi, İngilizce site `/en/...` altında (`i18n.py`, `web/i18n.js`, `web/en.json` ~810 çeviri). Rehberin tamamı İngilizce (`guide/en/`, 11 sayfa + sürüm notları), sözlüğün 57 çekirdek terimi İngilizce, sayfa başlıkları/hreflang/sitemap iki dilde. Testler (scratchpad'de, repo dışı): İngilizce tarama (Türkçe metin ve eksik anahtar 0), dil geçişi 28 kontrol, Türkçe regresyon (e2e, synergy, instill) geçti. `tools/check_i18n.py` ve `check_guide.py` temiz. **Davranış değişikliği:** oyun metni dili artık yalnızca üstteki TR | EN ile belirleniyor (ayrı "Oyun metni" anahtarı ve eski `poegems.lang` kaydı kaldırıldı); Türkçe sitede gem/ağaç metinleri Türkçe çeviriyle gelir. Gemler sayfasındaki "Etkiye göre" düğmeleri ve birkaç aksansız Türkçe etiket (Skiller sekmesi, Plan alt sekmeleri, hedef düğmeleri) çevirisiz kalmıştı, düzeltildi; `check_i18n.py` artık aksansız Türkçe sözcükleri de yakalıyor. Canlıya almadan önce: nginx `/en.js` ve `/en/` yollarını Python'a yönlendirsin (genel vekil kuralı yetiyorsa bir şey gerekmez), `poegems-guncelle`, sonra canlıda `/en/` ve dil bağlantılarını dene; Search Console'da yeni adresler için sitemap yeniden gönderilebilir. Yapılmadı: İngilizce rehber ekran görüntüleri (Türkçe arayüzlü kalıyor), kalan tekil/çoğul ayrıntıları, Türkçe `/b/` içeriğinin çevirisi.
 
 ## İşyerinde yerel kurulum
 - `git pull`, sonra `Baslat.bat` (eksik `data/` dosyalarını üretir; `data/items.json` yoksa `python -I tools/build_items.py`). Test için SSH anahtarı ve çeviri için `deepseek.key` repoda yok.

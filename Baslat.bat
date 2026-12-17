@@ -5,6 +5,7 @@ if not exist data\gems.json (
   python -I tools\build_data.py || (pause & exit /b 1)
 )
 if not exist data\tree.json python -I tools\build_tree.py
+if not exist data\anoints.json python -I tools\build_anoints.py
 if not exist data\keywords.json python -I tools\build_keywords.py
 if not exist data\lineage.json python -I tools\build_lineage.py
 if not exist data\icons.json python -I tools\build_icons.py

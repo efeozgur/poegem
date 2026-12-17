@@ -167,8 +167,8 @@
       const source = m[2].trim() ? (relevance(m[2].trim(), P) || 0) : 1;
       return [+m[1] / 10 * 1.0 * Math.min(source, Math.max(relevance(m[3], P) || 0, 0.7)), 'ekstra hasar'];
     }
-    if ((m = text.match(/penetrates? (\d+)% (?:of )?(\w+) resistances?/))) return [+m[1] / 10 * 1.1 * (relevance(m[2], P) || 0), 'direnç delme'];
-    if (/\bexposure\b/.test(text) && /\b(fire|cold|lightning)\b/.test(text)) return [1.0 * Math.max(...['fire', 'cold', 'lightning'].filter(e => text.includes(e)).map(e => P.elem[e])), 'maruz bırakma'];
+    if ((m = text.match(/penetrates? (\d+)% (?:of )?(\w+) resistances?/))) return [+m[1] / 10 * 1.1 * (relevance(m[2], P) || 0), _('direnç delme')];
+    if (/\bexposure\b/.test(text) && /\b(fire|cold|lightning)\b/.test(text)) return [1.0 * Math.max(...['fire', 'cold', 'lightning'].filter(e => text.includes(e)).map(e => P.elem[e])), _('maruz bırakma')];
     if ((m = text.match(/^adds (\d+) to (\d+) (\w+) damage(?: to (attacks|spells))?/))) {
       // Sabit eklenen hasar: yalnız belirtilen skill türüne işler; element skill'inkiyle aynıysa daha değerli (çarpanlarından yararlanır).
       const kind = m[4] ? (relevance(m[4], P) || 0) : 1;
@@ -198,9 +198,9 @@
     }
     if (/\bdamage over time\b/.test(text)) return [unit * 0.9 * Math.max(P.ail.ignite, P.ail.bleed, P.ail.poison), 'zamanla hasar'];
     if (/cooldown recovery/.test(text)) return [unit * 0.9 * P.kind.trap + unit * 0.15, 'cooldown'];
-    if (/\b(attack speed)\b/.test(text)) return [unit * 0.8 * P.kind.attack, 'saldırı hızı'];
-    if (/\bcast speed\b/.test(text)) return [unit * 0.8 * P.kind.spell, 'büyü hızı'];
-    if (/\bskill speed\b/.test(text)) return [unit * 0.8 * cap(P.kind.trap + P.kind.spell + P.kind.attack), 'skill hızı'];
+    if (/\b(attack speed)\b/.test(text)) return [unit * 0.8 * P.kind.attack, _('saldırı hızı')];
+    if (/\bcast speed\b/.test(text)) return [unit * 0.8 * P.kind.spell, _('büyü hızı')];
+    if (/\bskill speed\b/.test(text)) return [unit * 0.8 * cap(P.kind.trap + P.kind.spell + P.kind.attack), _('skill hızı')];
     if (/\bpresence\b|\bcompanions?\b|\bminions?\b.*area/.test(text)) return [0, ''];
     if (/area of effect|\barea\b.*\b(increased|more)\b/.test(text)) return [unit * 0.55 * P.kind.aoe, 'alan'];
     if (/\bduration\b/.test(text) && !/ailment/.test(text)) return [unit * 0.25 * P.kind.duration, 'süre'];

@@ -1,7 +1,8 @@
 ---
 baslik: Skill Sinerjisi
-ozet: Hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır; birbirini tamamlayan skill'ler.
+ozet: Hangi skill ya da support dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır; gem araması ve birbirini tamamlayan gem'ler.
 sira: 6
+esdeger: synergy
 ---
 
 ## Ne işe yarar?
@@ -10,10 +11,17 @@ Bazı skill'ler bir durum **yaratır** (dondurur, yakar, şoklar, charge kazand�
 
 ## Sinerji sayfası
 
-Üst menüdeki **Sinerji** sayfasında ([aç](/sinerji)) iki görünüm var:
+Üst menüdeki **Sinerji** sayfası ([aç](/sinerji)) iki sütundur:
 
-- **Skill seç:** skill'ini yaz. Sayfa sırayla gösterir: **1** önce ne hazırlık yapacağın, **2** seçtiğin skill, **3** ardından neyle devam edebileceğin. Bir kutuya tıklayınca o skill'e geçersin.
-- **Durum seç:** Donma, Yakma, Frenzy Charge gibi bir durum seç; bunu yapan ve bundan yararlanan skill'leri gör.
+- **Solda gem listesi:** sinerjisi olan **skill ve support gem'lerin** hepsi alfabetik gelir. Üstteki kutuya gem adı, etki ya da etiket yaz (örn. *Fire Trap*, *dondur*, *ceset*); **Skill / Support** düğmeleri ve durum listesi (Donma, Yakma, Frenzy Charge…) listeyi daraltır.
+- **Sağda ortaklar:** soldan bir gem seçince, onunla birlikte çalışan gem'ler liste halinde açılır:
+  - **Önce bunlar işine yarar:** seçtiğin gem'in ihtiyaç duyduğu ya da yararlandığı durumu hazırlayan skill ve support'lar (her satırda ne yaptığı yazar, örn. *dondurur*).
+  - **Bununla birlikte bunlar güçlenir:** seçtiğin gem'in hazırladığı durumdan yararlanan skill ve support'lar.
+  - Sağdaki bir gem'e tıklayınca sayfa değişmez, o gem'in ortakları açılır. Gem'in kendi sayfası için başlıktaki **Gem kartı** bağlantısını kullan.
+  - Her durumun altındaki **Oyundaki satır**, bağın dayandığı oyun metnini gösterir.
+  - Skill ile support arasında yalnız **birbiriyle uyumlu** olanlar listelenir; uyumsuz olduğu için kaç gem'in gizlendiği yazar.
+
+Telefonda liste ve sonuç alt alta gelir; bir gem seçince sayfa sonuca kayar.
 
 ## Kendi skill'lerinle
 
@@ -23,7 +31,7 @@ Bazı skill'ler bir durum **yaratır** (dondurur, yakar, şoklar, charge kazand�
 - Bir skill'in istediği durumu hiçbiri yaratmıyorsa uyarı.
 - **Tamamlayabilecek skill'ler**; **+** ile ekle. Build Planı'nda öneriler silahına ve sınıfına göre süzülür.
 
-Gem kartındaki **Birlikte iyi çalışır** bölümü aynı bilgiyi tek skill için gösterir.
+Gem kartındaki **Birlikte iyi çalışır** bölümü aynı bilgiyi tek gem için gösterir; hem skill hem support kartlarında vardır.
 
 ## Sınırlar
 

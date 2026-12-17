@@ -2,6 +2,7 @@
 baslik: Sık sorulanlar
 ozet: Önerilerin sınırları, çeviriler, veri kaynakları ve verilerin güncelliği.
 sira: 10
+esdeger: faq
 ---
 
 ## Öneriler ne kadar güvenilir?
@@ -20,7 +21,7 @@ Oyunun Türkçe istemcisi olmadığı için bir Türkçe ad yoktur; uydurma ad k
 
 ## Çeviriler nasıl yapılıyor?
 
-Oyun metinleri yapay zekâ ile Türkçeye çevrildi ve bir elle yazılmış sözlükle düzeltilir. Çeviri hatalı ya da tuhaf görünürse **EN** düğmesiyle oyunun kendi İngilizce metnine bak; doğrusu odur. Çevirisi olmayan bir metin her zaman İngilizce kalır, uydurulmaz.
+Oyun metinleri yapay zekâ ile Türkçeye çevrildi ve bir elle yazılmış sözlükle düzeltilir. Çeviri hatalı ya da tuhaf görünürse üstteki **EN** düğmesiyle siteyi İngilizceye çevirip oyunun kendi metnine bak; doğrusu odur. Çevirisi olmayan bir metin her zaman İngilizce kalır, uydurulmaz.
 
 ## Veriler nereden geliyor, ne zaman güncelleniyor?
 

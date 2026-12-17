@@ -51,21 +51,23 @@ def build(keywords, curated, gems):
         seen.add((k['term'], digest))
         entry = {
             'id': k['term'] + '|' + digest, 'term': k['term'], 'names': [n for n in k['names'] if n],
-            'text': k['text'], 'tr': k.get('tr') or '', 'group': None, 'short': None, 'order': None,
+            'text': k['text'], 'tr': k.get('tr') or '', 'group': None, 'short': None, 'order': None, 'en': '',
         }
         entries.append(entry)
         for name in entry['names'] or [k['term']]:
             by_name.setdefault(name.lower(), entry)
 
     # Elle yazılmış temel kavramlar: oyun verisinde varsa onu zenginleştirir, yoksa ayrı girdi olur.
-    for order, (group, name, text) in enumerate(curated):
+    for order, row in enumerate(curated):
+        group, name, text = row[:3]
+        english = row[3] if len(row) > 3 else ''
         entry = by_name.get(name.lower())
         if entry is None:
             entry = {'id': name + '|elle', 'term': name, 'names': [name], 'text': '', 'tr': text,
-                     'group': None, 'short': None, 'order': None}
+                     'group': None, 'short': None, 'order': None, 'en': ''}
             entries.append(entry)
             by_name[name.lower()] = entry
-        entry.update(group=group, short=text, order=order)
+        entry.update(group=group, short=text, order=order, en=english)
 
     # Hangi gem'lerin metninde geçiyor (arayüzdeki terim işaretlemesiyle aynı kural: büyük/küçük harf duyarlı).
     name_owner = {n: e for e in entries for n in e['names']}
@@ -99,7 +101,7 @@ def build(keywords, curated, gems):
             'aliases': [n for n in e['names'] if n != e['term']],
             'group': group, 'core': e['order'] is not None,
             'short': e['short'] or summary(e['tr'] or e['text']),
-            'tr': e['tr'], 'text': e['text'],
+            'tr': e['tr'], 'text': e['text'], 'en': e['en'], 'short_en': summary(e['en'] or e['text'] or e['tr']),
             'gems': count[e['id']], 'related': related(e), 'rank': rank,
         })
     names = {g['id']: g['name'] for g in gems.values()}
