@@ -888,3 +888,4 @@ main:has(#build:not([hidden])){max-width:1240px}
 .bv-saved li.on{border-color:var(--gold)}
 .bv-savedname{display:flex;flex-direction:column;min-width:0;flex:1}.bv-savedname b{overflow-wrap:anywhere;color:var(--gold2)}
 .bv-savedacts{display:flex;flex-wrap:wrap;gap:6px}
+.bv-mine{margin-top:10px;padding:10px 16px;border:1px solid var(--gold);border-radius:10px;background:#0f0c09}.bv-mine h3{margin:4px 0 10px;color:var(--gold2)}

@@ -10,6 +10,7 @@
   let dps = null;                    // { result } | { msg } | null
   let run = 0;                       // eski DPS yanıtlarını ayırmak için
   let onLevel = [];                  // seviye kaydırıcısını izleyen bölümler
+  let showSaves = false;             // üst şeritteki "Build'lerim" listesi açık mı
   let naming = false, renaming = '', saveNote = '';   // kayıt: ad kutusu açık mı, adı değiştirilen kayıt, uyarı
   let engine = null;                 // Promise<boolean>: DPS motoru var mı
 
@@ -78,6 +79,7 @@
       picked = 0;
       weaponSet = 0;
       naming = false;
+      showSaves = false;
       saveNote = '';
       treeLevel = next.level;
       dps = null;
@@ -203,6 +205,8 @@
         r?.energyShield ? stat(number(r.energyShield), 'Energy Shield') : null,
         stat(view.ascOrder.length ? `${view.main.length} + ${view.ascOrder.length}` : String(view.main.length), _('pasif puan'))),
       saveControl(),
+      saves().length ? el('button', { type: 'button', className: 'chip' + (showSaves ? ' on' : ''), textContent: _('Build\'lerim ({0})', saves().length), ariaExpanded: String(showSaves),
+        title: _('Kayıtlı build\'ler'), onclick: () => { showSaves = !showSaves; renaming = ''; draw(); } }) : null,
       el('button', { type: 'button', className: 'chip bv-new', textContent: _('Başka build aç'), onclick: () => { entering = true; problem = ''; draw(); scrollTo(0, 0); } }),
       saveNote ? el('p', { className: 'sub warn bv-msg', role: 'alert', textContent: saveNote }) : null,
       dps?.msg ? el('p', { className: 'sub bv-msg', role: 'status', textContent: dps.msg }) : null, levelBar());
@@ -501,7 +505,8 @@
     if (!host()) return;
     onLevel = [];
     if (!view || entering) return put(host(), view ? header() : null, entry());
-    put(host(), header(), stageTabs(), summary(), skills(), gear(), passives(),
+    const mine = showSaves ? savedList() : null;
+    put(host(), header(), mine ? el('section', { className: 'bv-mine' }, mine) : null, stageTabs(), summary(), skills(), gear(), passives(),
       view.report.unknownGems ? el('p', { className: 'sub', textContent: _('{0} gem bulunamadı.', view.report.unknownGems) }) : null,
       dps?.result ? el('p', { className: 'sub', textContent: _('DPS, Path of Building motoruyla, koddaki eşyalar, ağaç ve ayarlarla hesaplanır. PoB her etkiyi hesaplamaz.') }) : null);
   }

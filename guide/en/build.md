@@ -49,4 +49,4 @@ The last build you opened is saved in your browser. Use **Open another build** t
 
 ## Saving builds
 
-**Save** in the top bar stores the build under a name (up to 30). The **Saved builds** list appears on the code screen (or after **Open another build**): **Open**, **Rename**, **Delete**. Saves live only in this browser: they are not sent to the server, do not show on other devices and are lost if you clear browser data.
+**Save** in the top bar stores the build under a name (up to 30). Open your saves with the **My builds** button in the top bar (they are also listed on the code screen): **Open**, **Rename**, **Delete**. Saves live only in this browser: they are not sent to the server, do not show on other devices and are lost if you clear browser data.

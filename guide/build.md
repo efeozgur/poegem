@@ -49,4 +49,4 @@ Açtığın son build tarayıcında saklanır. **Başka build aç** ile yenisini
 
 ## Build kaydetme
 
-Üst şeritteki **Kaydet** ile build'e bir ad verip saklarsın (en çok 30). **Kayıtlı build'ler** listesi kod ekranında (ya da **Başka build aç** deyince) görünür: **Aç**, **Adını değiştir**, **Sil**. Kayıtlar yalnız bu tarayıcıdadır; sunucuya gönderilmez, başka cihazda görünmez ve tarayıcı verisini silersen gider.
+Üst şeritteki **Kaydet** ile build'e bir ad verip saklarsın (en çok 30). Kayıtların, üst şeritteki **Build'lerim** düğmesiyle açılır (kod ekranında da görünür): **Aç**, **Adını değiştir**, **Sil**. Kayıtlar yalnız bu tarayıcıdadır; sunucuya gönderilmez, başka cihazda görünmez ve tarayıcı verisini silersen gider.

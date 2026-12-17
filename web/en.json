@@ -732,5 +732,6 @@
 "Kaydedilemedi: tarayıcıda yer yok ya da kayıt kapalı.": "Could not save: browser storage is full or turned off.",
 "Adını değiştir": "Rename",
 "\"{0}\" kaydı silinsin mi?": "Delete the saved build \"{0}\"?",
-"Kayıtlar yalnız bu tarayıcıda; tarayıcı verisini silersen gider.": "Saves live only in this browser; clearing browser data removes them."
+"Kayıtlar yalnız bu tarayıcıda; tarayıcı verisini silersen gider.": "Saves live only in this browser; clearing browser data removes them.",
+"Build'lerim ({0})": "My builds ({0})"
 }
