@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.28.1",
+    "date": "17 December 2026",
+    "title": "Weapon trade search fix",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "The **Trade search** and **search a similar one** buttons were missing for traps, axes, swords, maces and magic weapons."}
+    ]
+  },
+  {
     "version": "1.28",
     "date": "17 December 2026",
     "title": "Skills follow the level too",

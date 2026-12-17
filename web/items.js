@@ -10,7 +10,8 @@
       if (m.tierMin != null && !maxLevel) f.value = { min: m.tierMin };   // ara seviyede değer alt sınırı yok
       return f;
     });
-    const query = { status: { option: 'online' }, stats: [{ type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters }] };
+    // Eşleşen mod yoksa yalnız kategori (ve seviye) ile aranır.
+    const query = { status: { option: 'online' }, stats: [filters.length ? { type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters } : { type: 'and', filters }] };
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
     if (maxLevel && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { max: maxLevel } } };
@@ -31,9 +32,14 @@
   const SLOT_IDS = { Helmet: 'helmet', 'Body Armour': 'body', Gloves: 'gloves', Boots: 'boots', Belt: 'belt', 'Ring 1': 'ring', 'Ring 2': 'ring', Amulet: 'amulet' };
   const HAND_WORDS = [[/quiver/i, 'o_quiver'], [/focus/i, 'o_focus'], [/shield|buckler|targe/i, 'o_shield'], [/crossbow/i, 'w_crossbow'], [/bow\b/i, 'w_bow'],
     [/quarterstaff/i, 'w_warstaff'], [/spear/i, 'w_spear'], [/wand/i, 'w_wand'], [/sceptre/i, 'w_sceptre'], [/staff/i, 'w_staff'], [/talisman/i, 'w_talisman']];
+  // Silah ve yan el: oyunun eşya sınıfı -> items.json slotu (sınıf bilinmiyorsa HAND_WORDS ada bakar).
+  const CLASS_IDS = { Bow: 'w_bow', Crossbow: 'w_crossbow', Wand: 'w_wand', Sceptre: 'w_sceptre', Staff: 'w_staff', Warstaff: 'w_warstaff', Spear: 'w_spear',
+    'One Hand Sword': 'w_sword1', 'Two Hand Sword': 'w_sword2', 'One Hand Axe': 'w_axe1', 'Two Hand Axe': 'w_axe2', 'One Hand Mace': 'w_mace1', 'Two Hand Mace': 'w_mace2',
+    Dagger: 'w_dagger', Claw: 'w_claw', Flail: 'w_flail', Talisman: 'w_talisman', TrapTool: 'w_trap', Focus: 'o_focus', Quiver: 'o_quiver',
+    Buckler: 'o_shield', CrestShield: 'o_shield', TowerShield: 'o_shield', Targe: 'o_shield' };
   const template = text => text.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)|\d+(?:\.\d+)?/g, '#').toLowerCase();
-  function matchItem(data, item) {
-    let id = SLOT_IDS[item.slot];
+  function matchItem(data, item, itemClass) {
+    let id = SLOT_IDS[item.slot] || (/^Weapon/.test(item.slot) ? CLASS_IDS[itemClass] : undefined);
     if (!id && /^Weapon/.test(item.slot)) id = HAND_WORDS.find(([re]) => re.test(item.base))?.[1];
     if (item.slot === 'Jewel') id = 'j_' + (/time-lost/i.test(item.base) ? 'tl_' : '') + item.base.split(' ').pop().toLowerCase();
     const info = data.slots[id];

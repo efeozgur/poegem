@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.28.1",
+    "date": "17 Aralık 2026",
+    "title": "Silah ticaret araması düzeltmesi",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Tuzak, balta, kılıç, topuz gibi silahlarda ve magic silahlarda **Ticarette ara** ve **benzerini ara** düğmeleri çıkmıyordu."}
+    ]
+  },
+  {
     "version": "1.28",
     "date": "17 Aralık 2026",
     "title": "Skill'ler de seviyeye göre",

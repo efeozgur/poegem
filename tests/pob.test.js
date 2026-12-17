@@ -52,6 +52,15 @@ test('karakterin eşyası ticaret aramasına eşlenir', () => {
   assert.strictEqual(rec.unmatched, 1);
 });
 
+test('tuzak silahı sınıfından tanınır; eşleşen mod yoksa yalnız kategori ve seviye aranır', () => {
+  const data = { slots: { w_trap: { cat: 'weapon.trap', group: 'weapon', mods: [] } } };
+  const rec = globalThis.Items.matchItem(data, { slot: 'Weapon 1', base: 'Lethal Trap', mods: [{ text: 'x' }] }, 'TrapTool');
+  assert.strictEqual(rec.cat, 'weapon.trap');
+  const query = JSON.parse(decodeURIComponent(globalThis.Items.tradeUrl(rec, 'Standard', 1, 20).split('q=')[1])).query;
+  assert.deepStrictEqual(query.stats, [{ type: 'and', filters: [] }]);
+  assert.strictEqual(query.filters.type_filters.filters.category.option, 'weapon.trap');
+});
+
 test('node sırası bağlantılı, eksiksiz; bağlanamayan sona kalır', () => {
   const data = { nodes: Object.fromEntries(['s', 'a', 'b', 'c', 'd', 'x'].map(id => [id, {}])), edges: [['s', 'a'], ['a', 'b'], ['b', 'c'], ['a', 'd']] };
   const graph = Planner.makeGraph(data);

@@ -3,7 +3,7 @@
    Kayıt yalnız kodun kendisidir (localStorage['poegems.pobcode']). poe.ninja'dan veri çekilmez: yalnız süzülmüş listesine bağlantı verilir. */
 (() => {
   const CODE_KEY = 'poegems.pobcode', LEAGUE_KEY = 'poegems.league', DEFAULT_LEAGUE = 'Conquerors of Wraeclast';
-  let data = null, graph = null, items = null, art = { bases: {}, uniques: {}, levels: {} }, loading = null;
+  let data = null, graph = null, items = null, art = { bases: {}, uniques: {}, levels: {}, classes: {} }, loading = null;
   let weaponSet = 0;                 // silah seti I / II
   let code = '', view = null, problem = '', entering = false, picked = 0, treeLevel = 0;
   let dps = null;                    // { result } | { msg } | null
@@ -177,11 +177,12 @@
     el('span', { className: 'sub', textContent: _('Aşama') }), ...view.stages.map((name, i) => el('button', { type: 'button', className: 'chip' + (view.stage === i ? ' on' : ''),
       textContent: name, ariaPressed: String(view.stage === i), onclick: () => open(code, i) }))) : null;
 
+  // Taban adı: sihirli/normal eşyada ayrı yazmaz, eşya adının içinden bulunur.
+  const baseOf = item => item.base || Object.keys(art.classes).filter(b => item.name.includes(b)).sort((a, b) => b.length - a.length)[0] || item.name;
+  const match = item => Items.matchItem(items, { ...item, base: baseOf(item) }, art.classes[baseOf(item)]);
   // Eşyayı takmak için gereken seviye: koddaki LevelReq, yoksa tabanınki.
   function required(item) {
-    const name = item.base || item.name;
-    const base = art.levels[name] !== undefined ? name : Object.keys(art.levels).filter(b => name.includes(b)).sort((a, b) => b.length - a.length)[0];
-    return Math.max(item.req || 0, art.levels[base] || 0);
+    return Math.max(item.req || 0, art.levels[baseOf(item)] || 0);
   }
 
   /* ---------- bu build nasıl çalışıyor (olgular: buildsummary.js) ---------- */
@@ -299,7 +300,7 @@
   function trade(item) {
     const league = load(LEAGUE_KEY, DEFAULT_LEAGUE);
     if (item.rarity === 'UNIQUE') return { url: Items.uniqueUrl(item.name, item.base, league), unmatched: 0 };
-    const rec = items ? Items.matchItem(items, item) : null;
+    const rec = items ? match(item) : null;
     if (!rec?.prefixes.length) return { url: '', unmatched: 0 };
     return { url: Items.tradeUrl(rec, league, Math.max(1, Math.ceil(rec.prefixes.length / 2))), unmatched: rec.unmatched };
   }
@@ -323,9 +324,9 @@
   function locked(item) {
     const need = required(item);
     if (need <= treeLevel) return [need > 1 ? el('small', { className: 'sub', textContent: _('Sv {0} ile takılır.', need) }) : null];
-    const rec = item.rarity !== 'UNIQUE' && items ? Items.matchItem(items, item) : null;
+    const rec = item.rarity !== 'UNIQUE' && items ? match(item) : null;
     return [el('p', { className: 'bv-lock', textContent: _('🔒 Sv {0} ile takılır; şu an Sv {1}.', need, treeLevel) }),
-      rec?.prefixes.length && rec.group !== 'jewel' ? el('a', { className: 'chip', textContent: _('Sv {0} için benzerini ara', treeLevel), target: '_blank', rel: 'noopener',
+      rec?.cat && rec.group !== 'jewel' ? el('a', { className: 'chip', textContent: _('Sv {0} için benzerini ara', treeLevel), target: '_blank', rel: 'noopener',
         href: Items.tradeUrl(rec, load(LEAGUE_KEY, DEFAULT_LEAGUE), Math.max(1, Math.ceil(rec.prefixes.length / 2)), treeLevel) }) : null];
   }
 

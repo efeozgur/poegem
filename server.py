@@ -119,9 +119,10 @@ for gem in gems.values():
 for _icon in sorted((ROOT / 'data' / 'icons' / 'emotions').glob('*.webp')) if (ROOT / 'data' / 'icons' / 'emotions').is_dir() else []:
     STATIC[f'/icons/emotions/{_icon.name}'] = (f'data/icons/emotions/{_icon.name}', 'image/webp')
 # Ekipman resimleri (tools/build_item_art.py): yalnız eşlemede olup diskte bulunan dosyalar sunulur.
-ITEM_ART = {'bases': {}, 'uniques': {}, 'levels': {}}
+ITEM_ART = {'bases': {}, 'uniques': {}, 'levels': {}, 'classes': {}}
 _art = read_json(ROOT / 'data' / 'item_art.json', {})
 ITEM_ART['levels'] = _art.pop('levels', {})   # taban adı -> takmak için gereken seviye
+ITEM_ART['classes'] = _art.pop('classes', {})  # taban adı -> eşya sınıfı
 for _kind, _names in _art.items():
     for _name, _path in _names.items():
         if _kind in ITEM_ART and (ROOT / 'data' / 'icons' / 'items' / _path).is_file():

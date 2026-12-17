@@ -54,6 +54,7 @@ def main():
     uniques = json.loads(download(REPOE + 'uniques.min.json', 5_000_000))
     names = {'bases': {}, 'uniques': {}}
     levels = {}
+    classes = {}             # silah / yan el tabanı -> oyunun eşya sınıfı (ticaret kategorisi için)
     for entry in bases.values():
         path = art_path(entry)
         if path and entry.get('item_class') in CLASSES and entry.get('release_state') == 'released':
@@ -63,6 +64,7 @@ def main():
             level = (entry.get('requirements') or {}).get('level') or entry.get('drop_level') or 0
             if level > 1:
                 levels.setdefault(entry['name'], level)
+            classes.setdefault(entry['name'], entry['item_class'])
     # Alternatif çizimler yalnız asıl çizimi olmayan unique'lerde kullanılır.
     for entry in sorted(uniques.values(), key=lambda u: bool(u.get('is_alternate_art'))):
         path = art_path(entry)
@@ -75,6 +77,7 @@ def main():
         ok = dict(zip(paths, pool.map(fetch, paths)))
     names = {kind: {name: path for name, path in group.items() if ok[path]} for kind, group in names.items()}
     names['levels'] = levels
+    names['classes'] = classes
     OUT.write_text(json.dumps(names, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     size = sum((FOLDER / p).stat().st_size for p in paths if ok[p]) / 1048576
     print(f'Bitti: {sum(ok.values())} resim ({size:.1f} MB), alınamayan {len(paths) - sum(ok.values())}. {time.time() - started:.0f} sn')
