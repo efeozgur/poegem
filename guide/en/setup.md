@@ -29,7 +29,8 @@ Under a skill there are **Your goal** buttons: Ignite, Freeze / Shatter, Shock, 
 
 ## Warnings and Spirit
 
-- **Spirit total:** the base Spirit values of the skills that spend Spirit are added up. It is the base value only; support multipliers and gear are not included.
+- **Spirit total:** the base Spirit values of the skills plus the flat Spirit that socketed supports add (Precision, Clarity and so on) are added up. You can enter your **Spirit pool** and **efficiency %** yourself; you get a warning when the pool is exceeded. Gear and passive multipliers are not included and efficiency is an estimate.
+- **⛔ / ⚠ Anti-synergy:** when a skill or another support uses something a support blocks (for example Controlled Destruction turns off Critical Hits, Innocence's Ambition turns off Ignite), you get a red warning; a meta gem such as Cast on Critical is also flagged when every damaging skill has a support that blocks its Energy event. Warnings are derived from the game text and not verified in game.
 - **⚠ Warnings:** a support that boosts a damage type the skill does not deal on its own (it may be wasted), and two supports from the same category (the game does not accept this), get a warning.
 - The **Description** button shows what the skill does and what the socketed supports add, in the game's own texts (with the Turkish translation on the Turkish site).
 

@@ -31,6 +31,8 @@ In the [Build Planner](/en/guide/build) and [Gem Setup](/en/guide/setup) pages, 
 - A warning if none of them creates a state that one of your skills wants.
 - **Skills that could complete it**; add them with **+**. In the Build Planner the suggestions are filtered by your weapon and class.
 
+The **Graph** button draws the selected gem in the middle, the gems that prepare it on the left and the ones that use it on the right; states a support blocks are red dashed lines. Click a node to select that gem.
+
 The **Works well together** section on a gem card shows the same information for a single gem; it appears on both skill and support cards.
 
 ## Limits

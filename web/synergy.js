@@ -1,7 +1,7 @@
 /* Skill sinerjisi arayüzü: kim bir durum yaratır, kim kullanır (veri: synergy.py; /api/index'teki gives/uses, kanıt satırı /api/gem'de).
    Synergy.panel: seçili skill'ler (/build, /kurulum) · Synergy.card: gem kartı · Synergy.open: /sinerji sayfası (skill ve support aranır). DPS hesabı değildir. */
 (() => {
-  let states = null, loading = null, picked = '';
+  let states = null, loading = null, picked = '', graphOn = false;
   const load = () => loading ||= fetch('/api/synergy?lang=' + SITE_LANG).then(r => r.json()).then(d => { states = d.states; }).catch(e => { loading = null; throw e; });
   const NOTE = _('Oyunun skill metinlerinden çıkarılmıştır; DPS hesabı ya da "en iyi kombo" sıralaması değildir. Charge gibi şeyler pasif ağaç ve eşyadan da gelebilir.');
   const meta = id => byId.get(id);
@@ -142,6 +142,39 @@
   const item = (g, why, onclick) => el('button', { className: 'syn-item', title: _('{0}: ortaklarını göster', g.name), onclick }, icon(g.icon), el('span', { className: 'syn-name', textContent: g.name }),
     g.support ? el('small', { className: 'syn-kind', textContent: 'Support' }) : null, why ? el('small', { className: 'syn-why', textContent: why }) : null);
 
+  /* ---- grafik görünümü: seçili gem ortada, önce hazırlayanlar solda, birlikte güçlenenler sağda, engeller kırmızı kesikli ---- */
+  const SVG = 'http://www.w3.org/2000/svg';
+  function graph(g, needs, feeds, pick) {
+    const svg = (tag, attrs = {}, text) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+    const cut = s => s.length > 24 ? s.slice(0, 23) + '…' : s;
+    // Her yönde en çok 8 düğüm: durum başına sırayla birer birer alınır.
+    const take = rows => { const out = [], seen = new Set(); for (let i = 0; out.length < 8; i++) { let any = false;
+      for (const r of rows) { const o = r.list[i]; if (!o) continue; any = true; if (!seen.has(o.id) && out.length < 8) { seen.add(o.id); out.push({ o, state: r.state }); } }
+      if (!any) break; } return out; };
+    const left = take(needs), right = take(feeds);
+    // Engellenen durumlar (support'un "cannot" satırı): o durumu yaratan sağ düğümlere kırmızı kesikli çizgi.
+    const blocked = new Set((g.blocks || []).filter(k => states[k]));
+    const rows = Math.max(left.length, right.length, 1), H = rows * 44 + 20, cy = H / 2;
+    const root = svg('svg', { viewBox: `0 0 700 ${H}`, class: 'syn-graph', role: 'img', 'aria-label': _('{0} için sinerji grafiği', g.name) });
+    const node = (x, y, o, state, side) => {
+      const grp = svg('g', { class: 'gn', tabindex: 0, role: 'button' });
+      const bad = side === 'right' && blocked.has(state);
+      const x1 = side === 'left' ? 210 : 490, x2 = side === 'left' ? 275 : 425;
+      grp.append(svg('line', { x1, y1: y, x2, y2: cy, class: 'ge' + (bad ? ' bad' : '') }),
+        svg('rect', { x: x - 100, y: y - 17, width: 200, height: 34, rx: 8, class: 'gbox' + (o.support ? ' sup' : '') + (bad ? ' bad' : '') }),
+        svg('text', { x, y: y - 2, 'text-anchor': 'middle', class: 'gname' }, cut(o.name)),
+        svg('text', { x, y: y + 11, 'text-anchor': 'middle', class: 'gsub' }, (bad ? '⛔ ' : '') + (states[state]?.[0] || state)));
+      grp.onclick = () => pick(o.id);
+      grp.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(o.id); } };
+      return grp;
+    };
+    left.forEach((n, i) => root.append(node(110, 10 + (H - 20) / left.length * (i + .5), n.o, n.state, 'left')));
+    right.forEach((n, i) => root.append(node(590, 10 + (H - 20) / right.length * (i + .5), n.o, n.state, 'right')));
+    root.append(svg('rect', { x: 275, y: cy - 22, width: 150, height: 44, rx: 10, class: 'gcenter' }),
+      svg('text', { x: 350, y: cy + 4, 'text-anchor': 'middle', class: 'gname' }, cut(g.name)));
+    return root;
+  }
+
   async function open() {
     const host = document.getElementById('synergy-body');
     try { await load(); } catch { return host.replaceChildren(el('p', { className: 'hint', textContent: _('Sinerji verisi yüklenemedi.') })); }
@@ -199,7 +232,7 @@
         const group = (label, list, why) => list.length ? el('div', { className: 'syn-sub' }, el('small', { className: 'sub', textContent: `${label} (${list.length})` }),
           el('div', { className: 'syn-items' }, ...list.map(o => item(o, why(o), () => pick(o.id))))) : null;
         const groups = (list, why) => [group('Skill', list.filter(o => !o.support), why), group('Support', list.filter(o => o.support), why)];
-        body.replaceChildren(
+        const listView = [
           ...(needs.length ? [el('h4', { textContent: _('Önce bunlar işine yarar') }), ...needs.map(n => el('div', { className: 'syn-row' },
             el('b', { textContent: `${states[n.state][0]}: ${useWord(n.type)}` }), evidence(g.id, 'uses', n.state),
             ...(n.list.length ? groups(n.list, () => states[n.state][1]) : [el('p', { className: 'hint', textContent: emptyHint(n.state) })])))] : []),
@@ -207,7 +240,15 @@
             el('b', { textContent: `${g.name} ${states[f.state][1]}` + (f.strength < 2 ? _(' (zayıf: yalnız hasar türünden)') : '') }),
             f.strength < 2 ? null : evidence(g.id, 'gives', f.state), ...groups(f.list, o => `${states[f.state][2]}: ${useWord(o.uses[f.state])}`)))] : []),
           ...(needs.length || feeds.length ? [] : [el('p', { className: 'sub', textContent: _('Bu gem için metinlerden okunabilen bir bağ yok.') })]),
-          skipped ? el('p', { className: 'sub', textContent: _('{0} gem, bu gem ile uyumlu olmadığı için listelenmedi.', skipped) }) : null);
+          skipped ? el('p', { className: 'sub', textContent: _('{0} gem, bu gem ile uyumlu olmadığı için listelenmedi.', skipped) }) : null];
+        const view = el('div', {});
+        const drawView = () => put(view, ...(graphOn && (needs.length || feeds.length) ? [
+          graph(g, needs, feeds, pick),
+          el('p', { className: 'sub', textContent: _('Soldaki gem\'ler bunu hazırlar, sağdakiler bunun hazırladığını kullanır; kırmızı kesikli çizgi support\'un engellediği durumdur. Bir düğüme tıklayınca o gem seçilir.') })] : listView));
+        const toggle = el('button', { className: 'chip' + (graphOn ? ' on' : ''), textContent: _('Grafik'), ariaPressed: String(graphOn),
+          onclick: () => { graphOn = !graphOn; toggle.classList.toggle('on', graphOn); toggle.ariaPressed = String(graphOn); drawView(); } });
+        drawView();
+        body.replaceChildren(...(needs.length || feeds.length ? [toggle] : []), view);
       }, () => { if (mine === token) body.replaceChildren(el('p', { className: 'hint', textContent: _('Gem bilgisi yüklenemedi.') })); });
     }
     input.oninput = () => { query = input.value; paintList(); };

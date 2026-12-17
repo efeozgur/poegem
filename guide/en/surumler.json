@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.21",
+    "date": "17 December 2026",
+    "title": "Anti-synergy warnings, Spirit pool, synergy graph",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Anti-synergy warnings:** when something a support blocks (for example Controlled Destruction turns off Critical Hits, Innocence's Ambition turns off Ignite) is used by the skill or another support, Gem Setup and the Build Planner now warn you; also when a meta gem such as Cast on Critical has its Energy event blocked on every damaging skill. The rules are derived from the game's own text."},
+      {"etiket": "yeni", "metin": "**Spirit pool:** the Spirit total now includes the flat additions of supports (Precision, Clarity…); enter your pool and efficiency percentage to get a bar and an over-the-pool warning."},
+      {"etiket": "yeni", "metin": "**Synergy graph:** a **Graph** view on the synergy page shows the selected gem in the middle, the gems that prepare it on the left and the ones that use it on the right; blocked states are red dashed lines."}
+    ]
+  },
+  {
     "version": "1.20.2",
     "date": "17 December 2026",
     "title": "English by default",

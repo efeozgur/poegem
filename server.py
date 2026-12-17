@@ -54,6 +54,7 @@ STATIC = {
     '/build.js': ('web/build.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
     '/keystones.js': ('web/keystones.js', 'text/javascript'),
+    '/antisyn.js': ('web/antisyn.js', 'text/javascript'),
     '/items.js': ('web/items.js', 'text/javascript'),
     '/guide.js': ('web/guide.js', 'text/javascript'),
     '/shared.js': ('web/shared.js', 'text/javascript'),
@@ -149,7 +150,10 @@ index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'ico
           **({'goals': g['goals']} if g.get('goals') else {}),
           **({'kinds': g['kinds']} if g.get('kinds') else {}),
           **({'gives': {k: v[0] for k, v in g['gives'].items()}} if g.get('gives') else {}),
-          **({'uses': {k: v[0] for k, v in g['uses'].items()}} if g.get('uses') else {})}
+          **({'uses': {k: v[0] for k, v in g['uses'].items()}} if g.get('uses') else {}),
+          **({'blocks': list(g['blocks'])} if g.get('blocks') else {}),
+          **({'critUse': True} if g.get('critUse') else {}),
+          **({'trigger': g['trigger']} if g.get('trigger') else {})}
          for g in gems.values()]
 INDEX_BODY = json.dumps(index, ensure_ascii=False).encode('utf-8')
 INDEX_ETAG = '"' + hashlib.md5(INDEX_BODY).hexdigest() + '"'

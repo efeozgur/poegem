@@ -753,3 +753,13 @@ nav .langnav a.on{background:var(--gold);color:#14110f}
 .in-slotpick select{flex:1;min-width:0;padding:6px 8px;font-size:14px}
 .in-slots .in-arrow{display:none}
 .in-arrow{color:var(--gold)}
+.sub.warn.anti-block{color:#ff7b6b;font-weight:600}
+.spirit-bar{height:8px;background:#1d2a40;border-radius:4px;margin:6px 0;overflow:hidden;max-width:360px}
+.spirit-bar span{display:block;height:100%;background:#4a8cf0}
+.spirit-bar span.over{background:#e0553f}
+.spirit-box label{margin-right:8px}
+.syn-graph{width:100%;height:auto;max-width:720px;display:block;margin:8px 0}
+.syn-graph .gbox{fill:#16233a;stroke:#2f4a73}.syn-graph .gbox.sup{fill:#1c2a22;stroke:#3d6b50}.syn-graph .gbox.bad{stroke:#e0553f}
+.syn-graph .gcenter{fill:#25406b;stroke:#6fa4ff}.syn-graph .gname{fill:#e8eefc;font-size:12px}.syn-graph .gsub{fill:#8fa6c8;font-size:10px}
+.syn-graph .ge{stroke:#4a6a99;stroke-width:1.5}.syn-graph .ge.bad{stroke:#e0553f;stroke-dasharray:5 4}
+.syn-graph .gn{cursor:pointer}.syn-graph .gn:hover .gbox,.syn-graph .gn:focus .gbox{stroke:#9fc4ff}

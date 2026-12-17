@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
-FILES = ['app.js', 'tree.js', 'skilleditor.js', 'kurulum.js', 'synergy.js', 'items.js', 'keystones.js', 'planner.js', 'build.js', 'instill.js', 'shared.js', 'guide.js']
+FILES = ['app.js', 'tree.js', 'skilleditor.js', 'kurulum.js', 'synergy.js', 'items.js', 'keystones.js', 'antisyn.js', 'planner.js', 'build.js', 'instill.js', 'shared.js', 'guide.js']
 TURKISH = re.compile('[çğıöşüÇĞİÖŞÜ]')
 # Aksansız ama Türkçe olduğu belli sözcükler (aday tespiti için; elle gözden geçirilir)
 WORDS = re.compile(r'\b(ve|bir|için|ile|yok|var|seç|ekle|sil|kaydet|yükle|kopyala|temizle|geri|ileri|adım|skill\'ler|önce|sonra|hepsi|tümü|bu|şu|olan|daha|çok|az|yeni|eski|ağaç|puan|seviye|hata|uyarı|tarif|stok|fiyat|dil|sayfa|link|kod|ana|yan|sıra|ara|göster|gizle|aç|kapat|tamam|iptal|evet|hayır|neden|nasıl|kadar|veya|ya da|değil|gibi|ancak|yalnız|yalnızca|sadece|zaten|henüz|şimdi)\b', re.I)

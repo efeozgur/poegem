@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.21",
+    "date": "17 Aralık 2026",
+    "title": "Ters sinerji uyarıları, Spirit havuzu, sinerji grafiği",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Ters sinerji uyarıları:** bir support'un engellediği şey (ör. Controlled Destruction kritik vuruşu, Innocence's Ambition Ignite'ı kapatır) skill ya da başka bir support tarafından kullanılıyorsa Gem Kurulumu ve Build Planı'nda uyarı çıkar; Cast on Critical gibi meta gem'in enerji olayı bütün hasar skill'lerinde engelleniyorsa da. Kurallar oyunun kendi metninden çıkarılır."},
+      {"etiket": "yeni", "metin": "**Spirit havuzu:** toplam Spirit artık support'ların sabit eklerini (Precision, Clarity…) içerir; havuzunu ve verimlilik yüzdesini girersin, çubuk ve aşım uyarısı görünür."},
+      {"etiket": "yeni", "metin": "**Sinerji grafiği:** sinerji sayfasında seçili gem'i ortada, onu hazırlayanlar solda, ondan yararlananlar sağda gösteren **Grafik** görünümü; engellenen durumlar kırmızı kesikli çizgidir."}
+    ]
+  },
+  {
     "version": "1.20.2",
     "date": "17 Aralık 2026",
     "title": "Varsayılan dil İngilizce",

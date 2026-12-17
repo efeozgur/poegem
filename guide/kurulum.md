@@ -29,7 +29,8 @@ Skill'in altında **Hedefin** düğmeleri bulunur: Yakma (Ignite), Dondurma / Sh
 
 ## Uyarılar ve Spirit
 
-- **Spirit toplamı:** Spirit harcayan skill'lerin taban Spirit değerleri toplanır. Yalnızca taban değerdir; support çarpanları ve ekipman dahil değildir.
+- **Spirit toplamı:** skill'lerin taban Spirit değerleri ve takılı support'ların sabit Spirit ekleri (Precision, Clarity gibi) toplanır. İstersen **Spirit havuzunu** ve **verimlilik %** değerini kendin girersin; havuz aşılırsa uyarı çıkar. Ekipman ve pasif çarpanları dahil değildir, verimlilik tahmindir.
+- **⛔ / ⚠ Ters sinerji:** bir support'un engellediği şeyi (ör. Controlled Destruction kritik vuruşu, Innocence's Ambition Ignite'ı kapatır) skill ya da başka bir support kullanıyorsa kırmızı uyarı çıkar; hasar veren bütün skill'lerde enerji olayını engelleyen support varsa Cast on Critical gibi meta gem için de uyarılır. Uyarılar oyun metninden çıkarılır, oyunda doğrulanmadı.
 - **⚠ Uyarılar:** skill'in kendi başına vermediği bir hasar türünü artıran support (boşa gidebilir) ve aynı kategoriden iki support (oyun kabul etmez) uyarı alır.
 - **Açıklama** düğmesi skill'in ne yaptığını ve takılan support'ların katkısını oyunun kendi metinleriyle (Türkçe çevirisiyle, **EN / TR** düğmesi) gösterir.
 

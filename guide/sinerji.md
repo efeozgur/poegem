@@ -31,6 +31,8 @@ Telefonda liste ve sonuç alt alta gelir; bir gem seçince sayfa sonuca kayar.
 - Bir skill'in istediği durumu hiçbiri yaratmıyorsa uyarı.
 - **Tamamlayabilecek skill'ler**; **+** ile ekle. Build Planı'nda öneriler silahına ve sınıfına göre süzülür.
 
+**Grafik** düğmesi seçili gem'i ortada, onu hazırlayanları solda, ondan yararlananları sağda çizer; support'un engellediği durumlar kırmızı kesikli çizgidir. Düğüme tıklayınca o gem seçilir.
+
 Gem kartındaki **Birlikte iyi çalışır** bölümü aynı bilgiyi tek gem için gösterir; hem skill hem support kartlarında vardır.
 
 ## Sınırlar

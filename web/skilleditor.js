@@ -31,6 +31,16 @@
     return effect.info[lv]?.spiritReservationFlat || 0;
   }
 
+  // Support'un sabit Spirit eki (Precision, Clarity, Vitality ... oyun verisinde spiritReservationFlat); çoğu support 0.
+  function supportSpirit(gem) {
+    const effect = gem?.effects?.[0];
+    return effect ? effect.info[effect.levels[0]]?.spiritReservationFlat || 0 : 0;
+  }
+  // Skill'in toplam sabit Spirit'i: taban + takılı support'ların ekleri.
+  const skillSpirit = skill => spiritOf(details.get(skill.gem), skill.level) + skill.supports.reduce((sum, id) => sum + supportSpirit(details.get(id)), 0);
+  // Spirit havuzu ve verimlilik yüzdesi: kullanıcı girdisi, yalnız bu tarayıcıda hatırlanır.
+  const spiritPrefs = (() => { try { return JSON.parse(localStorage.getItem('poegems.spirit')) || {}; } catch { return {}; } })();
+  const saveSpirit = () => { try { localStorage.setItem('poegems.spirit', JSON.stringify(spiritPrefs)); } catch { /* yok say */ } };
 
   // Gem seviyesine göre gereken KARAKTER seviyesi (oyun verisindeki levelRequirement) ve verilen karakter seviyesinde alınabilen en yüksek gem seviyesi.
   function reqAt(gem, level) {
@@ -333,7 +343,9 @@
         opts.roles ? roleSelect(skill) : null,
         mini('↑', _('Yukarı'), swap(-1), i === 0), mini('↓', _('Aşağı'), swap(1), i === skills().length - 1),
         mini('✕', _('Skill\'i kaldır'), () => { skills().splice(i, 1); ui.slot = null; changed(); })),
-      spirit ? el('div', { className: 'spirit', textContent: _('Spirit: {0} (taban)', spirit) }) : null,
+      spirit ? el('div', { className: 'spirit', textContent: skillSpirit(skill) > spirit ? _('Spirit: {0} (taban {1} + support {2})', skillSpirit(skill), spirit, skillSpirit(skill) - spirit) : _('Spirit: {0} (taban)', spirit) }) : null,
+      ...Anti.check(meta, skill.supports, byId).map(p => el('div', { className: 'sub warn anti-' + p.level, textContent: p.text,
+        title: _('Oyun metninden çıkarıldı; oyunda doğrulanmadı.') })),
       levelWarning(skill, gem),
       el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: _('Hedefin:') }),
         ...GOALS.map(([key, label]) => el('button', { className: 'chip' + (skill.goals.includes(key) ? ' on' : ''), textContent: label,
@@ -356,8 +368,30 @@
       adding ? pickerBox(i) : null);
   }
 
+  // Spirit toplamı + havuz çubuğu. Verimlilik: toplam / (1 + yüzde/100) tahmini (oyunun yuvarlaması ve skill başına hesabı değil).
+  function spiritBox(total) {
+    const eff = Math.max(0, Math.min(500, +spiritPrefs.eff || 0)), pool = Math.max(0, Math.min(2000, +spiritPrefs.pool || 0));
+    const used = Math.ceil(total / (1 + eff / 100));
+    const input = (key, title, max) => {
+      const i = el('input', { type: 'number', className: 'lvl', min: 0, max, value: spiritPrefs[key] || '', placeholder: '0', title });
+      i.onchange = () => { spiritPrefs[key] = Math.max(0, Math.min(max, Math.round(+i.value) || 0)); saveSpirit(); draw(); };
+      return i;
+    };
+    const over = pool && used > pool;
+    return el('div', { className: 'spirit-box' },
+      el('div', { className: 'spirit total', textContent: eff ? _('Toplam Spirit: {0} (verimlilikle ≈{1})', total, used) : _('Toplam Spirit: {0}', total) }),
+      el('div', { className: 'sub' },
+        el('label', {}, _('Spirit havuzun '), input('pool', _('Toplam Spirit miktarın (kampanya, ekipman, pasifler)'), 2000)),
+        ' ', el('label', {}, _('Spirit verimliliği % '), input('eff', _('Toplam "increased reservation efficiency" yüzden (ekipman ve pasiflerden)'), 500))),
+      pool ? el('div', { className: 'spirit-bar', title: _('{0} / {1} Spirit', used, pool) },
+        el('span', { className: over ? 'over' : '', style: `width:${Math.min(100, Math.round(used / pool * 100))}%` })) : null,
+      over ? el('div', { className: 'sub warn', textContent: _('⛔ Spirit havuzunu {0} aşıyor; bu kurulum oyunda çalışmaz.', used - pool) }) : null,
+      el('div', { className: 'sub', textContent: _('Taban değerler ve support ekleri; ekipman ve pasif çarpanları dahil değildir, verimlilik tahmindir.') }));
+  }
+
   function draw() {
-    const total = skills().reduce((sum, s) => sum + spiritOf(details.get(s.gem), s.level), 0);
+    const total = skills().reduce((sum, s) => sum + skillSpirit(s), 0);
+    skills().forEach(s => s.supports.forEach(detail));   // support Spirit eki için ayrıntıları yükle
     const warned = skills().reduce((sum, s) => sum + s.supports.filter(id => details.get(s.gem)?.warn?.[id]).length, 0);
     const clashes = skills().reduce((sum, s) => sum + s.supports.filter(id => sameFamily(s, id)).length, 0);
     const supports = skills().reduce((sum, s) => sum + s.supports.length, 0);
@@ -369,10 +403,10 @@
       el('button', { className: 'chip', textContent: adding ? _('Kapat') : _('+ Skill ekle'),
         onclick: () => { ui.slot = adding ? null : -1; ui.query = ''; draw(); } }),
       adding ? pickerBox(-1) : null,
-      total ? el('div', { className: 'spirit total', textContent: _('Toplam Spirit: {0}', total) }) : null,
-      total ? el('div', { className: 'sub', textContent: _('Taban değerler; support çarpanları ve ekipman dahil değildir.') }) : null,
+      total ? spiritBox(total) : null,
       clashes ? el('div', { className: 'sub warn', textContent: _('⚠ {0} support aynı kategoriden başka bir support\'la birlikte takılı; oyun bir skill\'e kategori başına tek support kabul eder.', clashes) }) : null,
-      warned ? el('div', { className: 'sub warn', textContent: _('⚠ {0} support bu skill\'de boşa gidebilir (kırmızı çerçeveli).', warned) }) : null);
+      warned ? el('div', { className: 'sub warn', textContent: _('⚠ {0} support bu skill\'de boşa gidebilir (kırmızı çerçeveli).', warned) }) : null,
+      ...Anti.build(skills(), byId).map(p => el('div', { className: 'sub warn anti-' + p.level, textContent: p.text })));
   }
 
     redraws.add(draw);

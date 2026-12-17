@@ -174,3 +174,67 @@ def attach(gems):
     yalnız metinleri durumu açıkça yaratıyor ya da ondan yararlanıyorsa sayılır."""
     for gem in gems.values():
         gem['gives'], gem['uses'] = analyse(gem)
+    attach_anti(gems)
+
+
+# --- Anti-sinerji: support'un "engellediği" şeyler (oyun metni: "Supported Skills cannot ...") ---
+# Anahtarlar durum anahtarlarıyla aynıdır ('freeze', 'ignite'...); 'crit' kritik vuruş, 'consume:<durum>' tüketmeyi engeller.
+ELEMENTAL = r'Elemental Ailments|Freeze, Shock or Ignite'
+BLOCKS = {
+    'crit': r'cannot deal Critical Hits',
+    'freeze': rf'cannot (?:cause|inflict) Freeze|{ELEMENTAL}',
+    'shock': rf'cannot inflict Shock|{ELEMENTAL}',
+    'ignite': rf'cannot (?:inflict )?Ignite|{ELEMENTAL}',
+    'bleed': r'cannot inflict Bleeding',
+    'stun': r'cannot (?:cause )?(?:Heavy )?Stun|Stun buildup[^.]*cannot reach',
+    'pin': r'cannot cause Pin buildup',
+    'armour_break': r'cannot Break Armour',
+    'parried': r'cannot apply Parried',
+    'consume:fire_infusion': r'cannot consume (?:Fire |all )?Infusions?',
+    'consume:cold_infusion': r'cannot consume (?:Cold |all )?Infusions?',
+    'consume:lightning_infusion': r'cannot consume (?:Lightning |all )?Infusions?',
+    'consume:frenzy': r'cannot consume Charges',
+    'consume:power': r'cannot consume Charges',
+    'consume:endurance': r'cannot consume Charges',
+}
+BLOCKS_RE = {k: re.compile(v, re.I) for k, v in BLOCKS.items()}
+CRIT_USE = re.compile(r'Critical (?:Hit|Damage|Strike|Bonus)|Critically')
+# Meta gem'in enerji kazandığı olay -> engellenirse tetiklenmez (açıklama metninden).
+TRIGGERS = (('crit', r'Critically Hit'), ('freeze', r'\bFreeze'), ('shock', r'\bShock'), ('ignite', r'\bIgnite'),
+            ('stun', r'Stun enemies'))
+
+
+def stat_lines(gem):
+    for effect in gem['effects']:
+        for part in effect.get('sets') or []:
+            yield from next(iter(part['lines'].values()), [])
+
+
+def blocks_of(gem):
+    """Support'un engellediği şeyler: [{anahtar: kanıt satırı}]. Yalnız stat satırlarına ("Supported ..." geçen) bakılır."""
+    found = {}
+    for row in stat_lines(gem):
+        if 'Supported' not in row or 'Aftershock' in row:
+            continue
+        for key, pattern in BLOCKS_RE.items():
+            if pattern.search(row):
+                found.setdefault(key, row)
+    return found
+
+
+def trigger_of(gem):
+    """Meta gem'in enerji olayları: ['crit'] ya da ['freeze', 'shock', 'ignite'] ..."""
+    if 'Meta' not in gem['tags'] or gem['support']:
+        return []
+    text = next((e['description'] for e in gem['effects'] if e.get('description')), '') or ''
+    if 'gains Energy' not in text:
+        return []
+    event = re.split(r'gains Energy when', text, maxsplit=1)[-1].split(' and triggers', 1)[0].split(', and', 1)[0]
+    return [key for key, pattern in TRIGGERS if re.search(pattern, event)]
+
+
+def attach_anti(gems):
+    for gem in gems.values():
+        gem['blocks'] = blocks_of(gem) if gem['support'] else {}
+        gem['critUse'] = bool(gem['support'] and any(CRIT_USE.search(r) and not re.search(r'cannot|less', r, re.I) for r in stat_lines(gem)))
+        gem['trigger'] = trigger_of(gem)
