@@ -1,6 +1,24 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 17 Aralık 2026)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 18 Aralık 2026)
 
 ## Nerede kaldık
+Sürüm **1.30.1**, CANLIDA (commit `afc9184`). Çalışma ağacı temiz, bekleyen iş yok. Devam ortamı: işyeri bilgisayarı.
+
+Ev oturumunda yapılanlar (hepsi canlıda):
+- **1.22** `/sinerji` yeniden: Harita, Gem ağı, Kombo, Isı haritası.
+- **1.23-1.24** `/build` baştan: yalnız PoB2 kodu yapıştırıp hazır build inceleme (build kurma ve paylaşma kalktı; eski `/b/<id>` okunur ve silinir). DPS PoB motorundan, gerçek bir PoB dışa aktarımıyla aynı değerler. poe.ninja tarzı ekipman paneli.
+- **1.25-1.27** küçük pasif ağaç, seviyeye göre ekipman ve takma sırası, kurallı "Bu build nasıl çalışıyor" kartı (yapay zeka yok).
+- **1.28-1.29** skill ve support'lar seviye kaydırıcısına uyar, seviyene uygun support önerisi; ticaret aramaları Instant Buyout.
+- **1.30-1.30.1** build kaydetme (yalnız tarayıcıda, en çok 30) ve "Build'lerim" düğmesi.
+
+**Kurallar:** "tamam" denince sormadan commit + push + canlı. Her kullanıcıya görünen metin `_()` + `web/en.json` + iki dilli rehber ve sürüm notu (`check_i18n.py`, `check_guide.py`). poe.ninja ve pobb.in'den hiçbir şey çekilmez.
+
+**İşyerinde:** `git pull`, sonra `Baslat.bat` (eksik `data/` dosyalarını üretir; eşya resimleri için `tools/build_item_art.py` dahil). DPS için aşağıdaki "İşyerinde yerel kurulum".
+
+**Canlıya alma (yalnız kod):** `ssh -i <anahtar> root@<ip> 'poegems-guncelle'`; `tools/dps_engine.py` değiştiyse ayrıca `systemctl restart poegems-dps`. Eşya resmi/veri değiştiyse yalnız ilgili dosyaları gönder; bilgisayardaki `data/` sunucudakinden eski olabileceği için tüm veriyi basma.
+
+**Sıradaki olası işler (istenmedi):** özet kartında hasar türü sinerji bağlantıları; seviye aşamalı build'i gerçek bir rehber koduyla denemek (yalnız sahte kodla denendi); Search Console'da sitemap yeniden gönderme. Varsayım: skill açılma seviyesi ("~" ile gösterilen) oyunda doğrulanmadı.
+
+## Eski notlar: 1.20 oturumu (17 Aralık)
 Sürüm **1.20**. 17 Aralık'ta tek oturumda 1.17-1.20 yapıldı, commit + push + canlıya alma bu oturumun sonunda yapıldı (canlı doğrulama sonucu en alttaki "Canlıya alma" notunda). **Yeni özellikler:**
 - **1.17 Build yayınlama:** Plan ekranında "Yayınla ve link al", `/b/<id>` (anonim, silme anahtarı tarayıcıda, noindex). `buildstore.py` (sqlite, `POEGEMS_BUILDS`), `web/shared.js`.
 - **1.18 Sinerji sayfası:** solda skill+support listesi, sağda ortaklar; support kartında da "Birlikte iyi çalışır". `synergy.py` support'ları da çözümler.
@@ -38,7 +56,7 @@ Notebook'taki sinerji prompt'undan veriyle doğrulanan kısımlar eklendi: `bloc
 
 ### Durum ve sıradakiler (evde devam için)
 - Canlı: 1.21 (exilepedia.com). 1.20.2 (varsayılan dil İngilizce) de canlıda. Çalışma ağacı temiz olmalı.
-- Deploy: `POEGEMS_DEPLOY=root@45.94.169.47 POEGEMS_SSH_KEY=~/.ssh/poegems python -I tools/update_data.py --deploy-only`; deploy sırasında birkaç saniye 502 normal.
+- Deploy: `POEGEMS_DEPLOY=root@<ip> POEGEMS_SSH_KEY=~/.ssh/poegems python -I tools/update_data.py --deploy-only`; deploy sırasında birkaç saniye 502 normal.
 - Bekleyen fikirler: nginx `limit_req` `/api/build` için (karar bekliyor); Search Console'da sitemap yeniden gönder; pasif ağaçtaki Skiller sekmesine (tree.js) Spirit havuzu/anti-sinerji uyarısı henüz eklenmedi (yalnız skilleditor.js: /build ve /kurulum); rehber ekran görüntüleri Türkçe arayüz.
 - Dikkat: bash heredoc ile Python yazarken ters eğik çizgi/kaçışlar bozulabiliyor, Edit aracı daha güvenli; `_` parametre adı çeviri işlevini gölgeler.
 
@@ -95,7 +113,7 @@ Varsayılan dil İngilizce (kayıt yoksa Türkçe adresler `/en/`'e geçer, bot 
 - **16 Aralık (sürüm 1.13):** **Rehber** (`/rehber`, wiki tarzı, 9 sayfa + sürüm notları 1.0-1.13) eklendi: `guide/` klasörü, `guide.py`, `web/guide.js`, `tools/make_guide_shots.py` (15 görüntü), `tools/check_guide.py` (deploy'da çalışır). KURAL: her kullanıcıya görünen değişiklikte `guide/surumler.json` + ilgili sayfa güncellenir (CLAUDE.md'de ayrıntı). Testler: harness47 (rehber arayüzü, 37 kontrol), harness42 (mobil). Üst menü 7 sekme oldu: 480 px altında iki satır. 1.13.1: sürüm notları kaydırılabilir tablo; rehber kenar çubuğu `<nav>` yerine `<aside>` (global nav stili onu 56 px'e sıkıştırıyordu).
 
 - **16 Aralık (sürüm 1.13.2, canlıda 5ca401a):** /build skill seçicisi sınıfın niteliğine (Str/Dex/Int) göre süzülür, "Tüm skilleri göster" ile 586'nın hepsi açılır (`SkillEditor` `attrs`, `CLASS_ATTRS` build.js'te). Gem'ler PoE2'de sınıfa bağlı değil ve veride sınıf alanı yok, bu yüzden yalnız nitelik süzgeci; sınıf nitelikleri ELLE yazıldı, doğrulanmadı. Test harness48 (Witch/Warrior/Monk/Ranger). Sonraki fikir: silah şartına göre süzme (elle tablo gerekir).
-- **Evde devam için:** `git pull`, `python -I server.py`; deploy: `POEGEMS_DEPLOY=root@45.94.169.47 POEGEMS_SSH_KEY=~/.ssh/poegems python -I tools/update_data.py --deploy-only` (SSH anahtarı ve `deepseek.key` repoda yok, ev bilgisayarına ayrıca kopyalanmalı; `data/` git'te yok, `Baslat.bat` eksikleri üretir). Test harness'ları (harness40-48) repo dışında Temp klasöründeydi; evde yok. Her kullanıcıya görünen değişiklikte `guide/surumler.json` + ilgili guide sayfası + `check_guide.py` (CLAUDE.md). Twitch yayıncısına tanıtım mesajı yazıldı (yalnız metin, kodla ilgisi yok).
+- **Evde devam için:** `git pull`, `python -I server.py`; deploy: `POEGEMS_DEPLOY=root@<ip> POEGEMS_SSH_KEY=~/.ssh/poegems python -I tools/update_data.py --deploy-only` (SSH anahtarı ve `deepseek.key` repoda yok, ev bilgisayarına ayrıca kopyalanmalı; `data/` git'te yok, `Baslat.bat` eksikleri üretir). Test harness'ları (harness40-48) repo dışında Temp klasöründeydi; evde yok. Her kullanıcıya görünen değişiklikte `guide/surumler.json` + ilgili guide sayfası + `check_guide.py` (CLAUDE.md). Twitch yayıncısına tanıtım mesajı yazıldı (yalnız metin, kodla ilgisi yok).
 
 - **16 Aralık (konuşulanlar, yapılmadı):** Kullanıcı geri bildirimi için fikirler: kayıtsız kendi sunucumuzda uç (mesaj formu, 👍/👎, çeviri hatası bildir, anonim sayaç) önerildi; hesap sistemi (şifresiz e-posta girişi, build kütüphanesi) ve MediaWiki ŞİMDİLİK ertelendi (kullanıcı "sonra düşünelim" dedi; MediaWiki PHP+MySQL gerektirir, `/rehber` yeterli). Sıradaki olası işler: (1) kayıtsız geri bildirim ucu, (2) kayıtsız bulut build'i (kısa bağlantı), (3) www→apex ve poe.ozgurapp.com→exilepedia.com 301 (birkaç gün sorunsuz çalıştıktan sonra), (4) Search Console'da exilepedia.com mülkü, (5) silah şartına göre skill süzme. Twitch tanıtım mesajı taslağı yeni adresle (`https://exilepedia.com`) güncellenmeli.
 
