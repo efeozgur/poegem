@@ -724,5 +724,13 @@
 "öneri": "suggested",
 "{0} yerine (~Sv {1})": "Instead of {0} (~Lv {1})",
 "Son build'de: {0}": "Final build: {0}",
-"↓ alt sürüm; \"öneri\" o seviyede takılabilen uyumlu bir yedektir, güç hesabı değildir. Support seviyeleri yaklaşıktır.": "↓ lower version; \"suggested\" is a compatible stand-in available at that level, not a power calculation. Support levels are approximate."
+"↓ alt sürüm; \"öneri\" o seviyede takılabilen uyumlu bir yedektir, güç hesabı değildir. Support seviyeleri yaklaşıktır.": "↓ lower version; \"suggested\" is a compatible stand-in available at that level, not a power calculation. Support levels are approximate.",
+"Build adı": "Build name",
+"Kayıtlı ✓": "Saved ✓",
+"Bu build'i tarayıcına kaydet": "Save this build in your browser",
+"En çok {0} build kaydedilebilir; önce birini sil.": "You can save up to {0} builds; delete one first.",
+"Kaydedilemedi: tarayıcıda yer yok ya da kayıt kapalı.": "Could not save: browser storage is full or turned off.",
+"Adını değiştir": "Rename",
+"\"{0}\" kaydı silinsin mi?": "Delete the saved build \"{0}\"?",
+"Kayıtlar yalnız bu tarayıcıda; tarayıcı verisini silersen gider.": "Saves live only in this browser; clearing browser data removes them."
 }

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.30",
+    "date": "17 Aralık 2026",
+    "title": "Build kaydetme",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Build kaydetme:** açtığın build'i adlandırıp tarayıcında saklayabilir, listeden geri açabilirsin."}
+    ]
+  },
+  {
     "version": "1.29",
     "date": "17 Aralık 2026",
     "title": "Seviyene uygun support önerisi",

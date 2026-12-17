@@ -55,6 +55,7 @@ STATIC = {
     '/pob.js': ('web/pob.js', 'text/javascript'),
     '/minitree.js': ('web/minitree.js', 'text/javascript'),
     '/buildsummary.js': ('web/buildsummary.js', 'text/javascript'),
+    '/buildsaves.js': ('web/buildsaves.js', 'text/javascript'),
     '/synergy.js': ('web/synergy.js', 'text/javascript'),
     '/synergy-page.js': ('web/synergy-page.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),

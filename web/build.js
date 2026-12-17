@@ -2,6 +2,7 @@
    DPS, Path of Building motorundan gelir (server.py /api/dps-code; kod yalnız bunun için sunucuya gider, saklanmaz).
    Kayıt yalnız kodun kendisidir (localStorage['poegems.pobcode']). poe.ninja'dan veri çekilmez: yalnız süzülmüş listesine bağlantı verilir. */
 (() => {
+  const SAVES_KEY = 'poegems.pobsaves';
   const CODE_KEY = 'poegems.pobcode', LEAGUE_KEY = 'poegems.league', DEFAULT_LEAGUE = 'Conquerors of Wraeclast';
   let data = null, graph = null, items = null, art = { bases: {}, uniques: {}, levels: {}, classes: {} }, loading = null;
   let weaponSet = 0;                 // silah seti I / II
@@ -9,6 +10,7 @@
   let dps = null;                    // { result } | { msg } | null
   let run = 0;                       // eski DPS yanıtlarını ayırmak için
   let onLevel = [];                  // seviye kaydırıcısını izleyen bölümler
+  let naming = false, renaming = '', saveNote = '';   // kayıt: ad kutusu açık mı, adı değiştirilen kayıt, uyarı
   let engine = null;                 // Promise<boolean>: DPS motoru var mı
 
   const load = (key, fallback = '') => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
@@ -75,6 +77,8 @@
       entering = false;
       picked = 0;
       weaponSet = 0;
+      naming = false;
+      saveNote = '';
       treeLevel = next.level;
       dps = null;
       store(CODE_KEY, code);
@@ -104,6 +108,48 @@
     if (turn === run) draw();
   }
   const dpsText = k => k.minion !== null ? `minion DPS ${number(k.minion)}` : k.average ? _('vuruş başına {0}', number(k.dps)) : `DPS ${number(k.dps)}`;
+
+  /* ---------- kayıtlar (yalnız bu tarayıcıda, buildsaves.js) ---------- */
+  const saves = () => BuildSaves.parse(load(SAVES_KEY));
+  function keep(list) {
+    try { localStorage.setItem(SAVES_KEY, JSON.stringify(list)); return true; } catch { return false; }
+  }
+  const defaultName = () => [view.asc?.name || view.cls.name, byId.get(view.mainGem)?.name].filter(Boolean).join(' · ');
+  // Ad kutusu (sayfa içinde): Enter kaydeder, Esc vazgeçer.
+  function nameForm(value, submit, cancel) {
+    const input = el('input', { className: 'box', value, maxLength: 60, ariaLabel: _('Build adı') });
+    input.onkeydown = e => { if (e.key === 'Enter') submit(input.value); else if (e.key === 'Escape') cancel(); };
+    setTimeout(() => { input.focus(); input.select(); });
+    return el('span', { className: 'bv-name' }, input, el('button', { type: 'button', className: 'chip primary', textContent: _('Kaydet'), onclick: () => submit(input.value) }),
+      el('button', { type: 'button', className: 'chip', textContent: _('Vazgeç'), onclick: cancel }));
+  }
+  function saveControl() {
+    const saved = BuildSaves.find(saves(), code);
+    if (!naming) return el('button', { type: 'button', className: 'chip bv-save' + (saved ? ' on' : ''), textContent: saved ? _('Kayıtlı ✓') : _('Kaydet'),
+      title: saved ? saved.name : _('Bu build\'i tarayıcına kaydet'), onclick: () => { naming = true; saveNote = ''; draw(); } });
+    return nameForm(saved?.name || defaultName(), name => {
+      const made = BuildSaves.add(saves(), { code, name: name.trim() || defaultName(), cls: view.cls.name, asc: view.asc?.name || '', level: view.level, skill: byId.get(view.mainGem)?.name || '' });
+      saveNote = made.full ? _('En çok {0} build kaydedilebilir; önce birini sil.', BuildSaves.MAX) : keep(made.list) ? '' : _('Kaydedilemedi: tarayıcıda yer yok ya da kayıt kapalı.');
+      naming = false;
+      draw();
+    }, () => { naming = false; draw(); });
+  }
+  function savedList() {
+    const list = saves();
+    if (!list.length) return null;
+    const date = t => new Date(t).toLocaleDateString(SITE_LANG === 'en' ? 'en-GB' : 'tr-TR');
+    const row = e => el('li', { className: e.code === code ? 'on' : '' },
+      renaming === e.id
+        ? nameForm(e.name, name => { keep(BuildSaves.rename(saves(), e.id, name)); renaming = ''; draw(); }, () => { renaming = ''; draw(); })
+        : el('div', { className: 'bv-savedname' }, el('b', { textContent: e.name }),
+          el('small', { className: 'sub', textContent: [e.asc || e.cls, e.level ? _('Sv {0}', e.level) : '', e.skill, date(e.date)].filter(Boolean).join(' · ') })),
+      el('div', { className: 'bv-savedacts' },
+        el('button', { type: 'button', className: 'chip primary', textContent: _('Aç'), onclick: () => open(e.code) }),
+        el('button', { type: 'button', className: 'chip', textContent: _('Adını değiştir'), onclick: () => { renaming = e.id; draw(); } }),
+        el('button', { type: 'button', className: 'chip', textContent: _('Sil'), onclick: () => { if (confirm(_('"{0}" kaydı silinsin mi?', e.name))) { keep(BuildSaves.remove(saves(), e.id)); draw(); } } })));
+    return el('div', {}, el('h3', { textContent: _('Kayıtlı build\'ler') }), el('ul', { className: 'bv-saved' }, ...list.map(row)),
+      el('p', { className: 'sub', textContent: _('Kayıtlar yalnız bu tarayıcıda; tarayıcı verisini silersen gider.') }));
+  }
 
   /* ---------- kod giriş ekranı ---------- */
   function ninjaRow() {
@@ -136,7 +182,7 @@
       el('div', { className: 'stepactions' }, run, view ? el('button', { type: 'button', className: 'chip', textContent: _('Vazgeç'), onclick: () => { entering = false; problem = ''; draw(); } }) : null),
       problem ? el('p', { className: 'sub warn', role: 'alert', textContent: problem }) : null,
       el('p', { className: 'sub', textContent: _('poe.ninja\'da bir karakter sayfasındaki "Import code for Path of Building" kodu ya da kendi Path of Building 2 kodun olur. Kod tarayıcında okunur; DPS hesabı için sunucumuza gönderilir, saklanmaz.') }),
-      el('h3', { textContent: _('Build mi arıyorsun?') }), data ? ninjaRow() : null);
+      savedList(), el('h3', { textContent: _('Build mi arıyorsun?') }), data ? ninjaRow() : null);
   }
 
   /* ---------- özet ---------- */
@@ -156,7 +202,9 @@
         r ? stat(number(r.life), 'Life') : null,
         r?.energyShield ? stat(number(r.energyShield), 'Energy Shield') : null,
         stat(view.ascOrder.length ? `${view.main.length} + ${view.ascOrder.length}` : String(view.main.length), _('pasif puan'))),
+      saveControl(),
       el('button', { type: 'button', className: 'chip bv-new', textContent: _('Başka build aç'), onclick: () => { entering = true; problem = ''; draw(); scrollTo(0, 0); } }),
+      saveNote ? el('p', { className: 'sub warn bv-msg', role: 'alert', textContent: saveNote }) : null,
       dps?.msg ? el('p', { className: 'sub bv-msg', role: 'status', textContent: dps.msg }) : null, levelBar());
   }
 

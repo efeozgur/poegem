@@ -46,3 +46,7 @@ Path of Building'in hesap motoru, kodun içindeki eşyalar, ağaç, mücevherler
 > Kodda pasiflerin alınma sırası yoktur: **Seviye** kaydırıcısındaki node sırası yalnız bir tahmindir. İkinci silah setine özel pasifler gösterilmez.
 
 Açtığın son build tarayıcında saklanır. **Başka build aç** ile yenisini yapıştırırsın.
+
+## Build kaydetme
+
+Üst şeritteki **Kaydet** ile build'e bir ad verip saklarsın (en çok 30). **Kayıtlı build'ler** listesi kod ekranında (ya da **Başka build aç** deyince) görünür: **Aç**, **Adını değiştir**, **Sil**. Kayıtlar yalnız bu tarayıcıdadır; sunucuya gönderilmez, başka cihazda görünmez ve tarayıcı verisini silersen gider.

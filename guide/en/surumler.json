@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.30",
+    "date": "17 December 2026",
+    "title": "Saving builds",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Saving builds:** name the opened build, keep it in your browser and reopen it from a list."}
+    ]
+  },
+  {
     "version": "1.29",
     "date": "17 December 2026",
     "title": "Supports suited to your level",
