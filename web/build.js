@@ -24,7 +24,7 @@
     return data;
   }
   const CHECKPOINTS = [10, 20, 30, 50, 70, 90];          // "Yol çiz" bu seviyelerde adım keser
-  const DEFENSE = [[_('Hasar ağırlıklı'), 0.1], ['Dengeli', 0.35], [_('Dayanıklı'), 0.8]];
+  const DEFENSE = [[_('Hasar ağırlıklı'), 0.1], [_('Dengeli'), 0.35], [_('Dayanıklı'), 0.8]];
   let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
   const fresh = () => ({ v: 1, name: '', cls: '', weapon: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], sockets: [], steps: [step(1, 10, _('Başlangıç'))] });
   // auto: true = adımın skill'leri plandan türetildi ("Yol çiz" yeniden çizince plana uyar); false = kullanıcı elle düzenledi (yeniden çizilince korunur).
@@ -499,6 +499,7 @@
   // Oyun metnini Türkçeye çevirir (sitenin çeviri servisi: sözlük, yapay zekâ çevirisi); olmazsa İngilizcesi kalır.
   function turkish(span, text) {
     span.textContent = text;
+    if (SITE_LANG === 'en') return span;      // İngilizce sitede oyunun özgün metni olduğu gibi gösterilir
     translate(text).then(r => { if (r?.tr) span.textContent = r.tr; }, () => {});
     return span;
   }
@@ -683,7 +684,7 @@
   }
   function socketSuggestions() {
     const select = el('select', { title: _('Soketin, çizilmiş yolundan en çok kaç ek pasif puan uzakta olabileceği'), ariaLabel: _('En fazla ek puan') },
-      ...Array.from({ length: 20 }, (_, i) => el('option', { value: String(i + 1), textContent: String(i + 1), selected: i + 1 === socketDist })));
+      ...Array.from({ length: 20 }, (_unused, i) => el('option', { value: String(i + 1), textContent: String(i + 1), selected: i + 1 === socketDist })));
     select.onchange = () => { socketDist = +select.value; try { localStorage.setItem(SOCKET_DIST_KEY, String(socketDist)); } catch { /* kalıcı olmasa da çalışır */ } draw(); };
     const head = el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: _('Yolunun en çok') }), select, el('span', { className: 'sub', textContent: _('ek pasif puan yakınındaki soketler önerilir') }));
     const found = socketCandidates(socketDist);
@@ -890,7 +891,7 @@
     return el('div', {}, ...heading(_('Skill\'lerin'), _('Ana skill\'ini seç, sonra support\'larını. "⭐ En iyileri ekle" oyunun önerdiklerini takar; Birden çok skill ekleyebilirsin: Ana skill asıl hasarını vurur (pasif ağaçta tam ağırlık), Yan skill onu hazırlar ya da destekler (yarım), Hasarsız aura/buff\'lar ağacı etkilemez.')), host, links);
   }
 
-  const PRIORITIES = [[_('Hasar ağırlıklı'), 0.1, _('Yol çoğunlukla hasar node\'larından geçer.')], ['Dengeli', 0.35, _('Hasar ve dayanıklılık dengesi (önerilen).')], [_('Dayanıklı'), 0.8, _('Savunma node\'larına da öncelik verir.')]];
+  const PRIORITIES = [[_('Hasar ağırlıklı'), 0.1, _('Yol çoğunlukla hasar node\'larından geçer.')], [_('Dengeli'), 0.35, _('Hasar ve dayanıklılık dengesi (önerilen).')], [_('Dayanıklı'), 0.8, _('Savunma node\'larına da öncelik verir.')]];
   function renderTree() {
     const missing = !build.cls ? _('Önce Karakter ekranında sınıfını seç.') : !build.skills.some(k => k.role !== 'utility') ? _('Önce Skill\'ler ekranında en az bir hasar veren skill ekle.') : '';
     const pri = el('div', { className: 'wz-pris', role: 'radiogroup', ariaLabel: _('Öncelik') }, ...PRIORITIES.map(([text, value, sentence]) => el('button', {

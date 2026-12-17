@@ -514,6 +514,7 @@ const BASIC_TERMS = /^(Hit Damage|(Fire|Cold|Lightning|Physical|Chaos) Damage|At
 function showInfo(id, event) {
   const box = $('tree-info'), node = info(id), path = Tree.preview;
   const rows = node.s.flatMap(text => {
+    if (SITE_LANG === 'en') return [el('div', { className: 'en' }, ...marked(text))];    // İngilizce sitede çeviri satırı yok
     const turkish = el('div', { className: 'tr', textContent: '…' });
     translate(text).then(r => { turkish.textContent = r.tr; }, () => { turkish.textContent = _('Çeviri alınamadı'); });
     return [el('div', { className: 'en' }, ...marked(text)), turkish];
@@ -526,7 +527,7 @@ function showInfo(id, event) {
     Tree.pinned ? el('button', { className: 'close', textContent: '✕', title: _('Kapat (Esc)'), onclick: unpin }) : null,
     el('h4', { textContent: node.n }),
     ...rows,
-    ...found.map(k => el('div', { className: 'def' }, el('b', { textContent: k.term }), ': ', (k.tr || k.text).split('\n')[0])),
+    ...found.map(k => el('div', { className: 'def' }, el('b', { textContent: k.term }), ': ', termText(k).split('\n')[0])),
     !unlocked(Tree.data.nodes[id], Tree.nodes) ? el('div', { className: 'sub', textContent: _('Kilitli: önce gerekli node alınmalı.') }) : null,
     path.length && !Tree.pinned ? el('div', { className: 'sub', textContent: _('Almak için {0} node', path.length) }) : null,
     Tree.nodes.has(id) && !Tree.pinned ? el('div', { className: 'sub', textContent: _('Alındı. Bırakmak için tıkla.') }) : null,

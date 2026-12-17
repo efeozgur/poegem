@@ -93,7 +93,7 @@
   }
 
   // Kombinasyon türleri; anahtarlar goals.py'deki KINDS ile aynı ('' = dengeli).
-  const COMBOS = [['', 'Dengeli'], ['damage', 'Hasar'], ['ailment', _('Ailment (yakma, dondurma, şok…)')], ['utility', _('Kullanım (cooldown, maliyet, alan…)')]];
+  const COMBOS = [['', _('Dengeli')], ['damage', _('Hasar')], ['ailment', _('Ailment (yakma, dondurma, şok…)')], ['utility', _('Kullanım (cooldown, maliyet, alan…)')]];
 
   // Silah şartı: build'de seçilen silahla (bow, crossbow, spear, quarterstaff, mace, sword, dagger, talisman, caster) kullanılabilir mi?
   // Gem'in weapon alanı virgüllü seçenek listesidir ("Spear, Bow"). Kalkan skill'leri tek el silahlarla sayılır.
@@ -306,7 +306,7 @@
         el('button', { textContent: '×', title: _('Kaldır'), onclick: () => { skill.supports.splice(j, 1); changed(); } }));
     });
     // Takılı olmayan slotlar: açıksa boş kutu (tıklayınca seçici açılır), kapalıysa soluk kutu (tıklayınca slot açılır).
-    const boxes = Array.from({ length: MAX_SUPPORTS - skill.supports.length }, (_, k) => {
+    const boxes = Array.from({ length: MAX_SUPPORTS - skill.supports.length }, (_unused, k) => {
       const at = skill.supports.length + k;
       return at < skill.slots
         ? el('button', { className: 'slotbox', textContent: _('boş slot'), title: _('Support eklemek için tıkla'),
@@ -345,7 +345,7 @@
         gem?.supports?.length ? el('button', { className: 'chip', textContent: _('⭐ En iyileri ekle'),
           title: _('Boş slotları doldurur: önce seçtiğin hedefle eşleşenler, sonra oyunun önerdikleri, sonra benzer skill\'lerde en sık önerilenler. DPS sıralaması değildir.'),
           onclick: () => autoFill(i) }) : null,
-        gem?.supports?.length ? el('button', { className: 'chip', textContent: ui.combo === skill ? _('Kombinasyonları kapat') : '🎲 Kombinasyonlar',
+        gem?.supports?.length ? el('button', { className: 'chip', textContent: ui.combo === skill ? _('Kombinasyonları kapat') : _('🎲 Kombinasyonlar'),
           title: _('Bu skill için birkaç farklı support seti gösterir'),
           onclick: () => { ui.combo = ui.combo === skill ? null : skill; ui.sets = null; draw(); } }) : null),
       ui.combo === skill ? comboBox(i) : null,

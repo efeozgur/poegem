@@ -120,8 +120,9 @@
     return text;
   };
 
-  // Sayfada gem metni dil ayarından bağımsız Türkçe gösterilir (çevirisi yoksa İngilizce).
+  // Türkçe sitede gem metni Türkçe gösterilir (çevirisi yoksa İngilizce), İngilizce sitede özgün metin.
   function turkish(gem, text) {
+    if (SITE_LANG === 'en') return text;
     const numbers = [];
     const found = gem.tr?.[text.replace(/\d+(?:\.\d+)?/g, m => '{' + (numbers.push(m) - 1) + '}')];
     return found ? found.replace(/\{(\d+)\}/g, (m, i) => numbers[+i] ?? m) : text;

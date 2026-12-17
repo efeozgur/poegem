@@ -165,7 +165,7 @@
     const eq = ireEquivalent(n.recipe), c = cost(n.recipe, st.prices), has = anyStock(), result = has ? plan(st.inv, n.recipe, st.bench) : null;
     const status = !has ? null : result.ok
       ? el('span', { className: 'in-badge ok', textContent: result.steps.length ? _('Bench ile üretilebilir') : _('Üretilebilir') })
-      : el('span', { className: 'in-badge no', title: st.bench ? _('Bench ile bile karşılanamayan: eksik kısım en düşük kademe (Ire) cinsinden') : _('Stoğunda eksik olan'), textContent: _('Eksik: ') + Object.entries(result.lack).map(([e, k]) => `${k}× ${name(e)}${st.bench && e === 'ire' ? ' eşdeğeri' : ''}`).join(', ') });
+      : el('span', { className: 'in-badge no', title: st.bench ? _('Bench ile bile karşılanamayan: eksik kısım en düşük kademe (Ire) cinsinden') : _('Stoğunda eksik olan'), textContent: _('Eksik: ') + Object.entries(result.lack).map(([e, k]) => `${k}× ${name(e)}${st.bench && e === 'ire' ? _(' eşdeğeri') : ''}`).join(', ') });
     const unit = st.unit ? ' ' + st.unit : '';
     const money = c.best === null ? null : el('span', { className: 'in-cost', textContent: _('Piyasa: {0}', fmt(c.best) + unit) },
       c.saving !== null && c.saving > 0.005 ? el('small', { className: 'in-save', title: _('Alt kademeleri bench\'te 3:1 yükseltmek doğrudan almaktan ucuz'), textContent: _(' (doğrudan {0}, bench ile {1} tasarruf)', fmt(c.direct), fmt(c.saving)) }) : null);

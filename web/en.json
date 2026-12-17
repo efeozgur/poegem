@@ -15,6 +15,7 @@
 " Tüm skilleri göster ({0}); kapalıyken {1} skill: ": " Show all skills ({0}); when off, {1} skills: ",
 " Yola eklenemedi (bütçeye sığmadı): {0}.": " Could not be added to the path (did not fit the budget): {0}.",
 " ek puanlık bir yol gerektirir.": " extra points in the tree.",
+" eşdeğeri": " equivalent",
 " ve ": " and ",
 " ve {0} ascendancy puanı": " and {0} ascendancy points",
 " {0} adımın notu/adı seviye aralığı eşleşmediği için başka adıma taşındı.": " The note/name of {0} steps was moved to another step because the level ranges did not match.",
@@ -196,6 +197,7 @@
 "Daha fazla göster ({0} terim daha)": "Show more ({0} more terms)",
 "Daha fazla göster ({0})": "Show more ({0})",
 "Dayanıklı": "Sturdy",
+"Dengeli": "Balanced",
 "Devam etmek için en az bir skill ekle.": "Add at least one skill to continue.",
 "Devam etmek için sınıfını seç.": "Choose your class to continue.",
 "Diamond (her tür)": "Diamond (any type)",
@@ -835,5 +837,6 @@
 "⚠ {0} şunlardan birini ister: {1}. Skill'lerinde bunu açıkça yaratan yok.": "⚠ {0} wants one of these: {1}. None of your skills clearly creates it.",
 "⭐ En iyileri ekle": "⭐ Add the best",
 "⭐ Önerilen": "⭐ Recommended",
+"🎲 Kombinasyonlar": "🎲 Combinations",
 "🔒 kapalı": "🔒 closed"
 }

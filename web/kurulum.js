@@ -69,7 +69,7 @@
       skills.push({
         gem, level: Math.min(40, Math.max(1, level)), supports: list,
         slots: Math.min(MAX_SUPPORTS, Math.max(1, list.length, slots)),
-        goals: GOALS.filter((_, bit) => mask & (1 << bit)).map(([key]) => key),
+        goals: GOALS.filter((_unused, bit) => mask & (1 << bit)).map(([key]) => key),
       });
     }
     return skills;

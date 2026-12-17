@@ -22,7 +22,7 @@ Ana sayfada üstte arama kutusu, altında Gemler, Pasif Ağaç ve Sözlük kartl
 - **Instilling**: amulet instilling hesaplayıcı.
 - **Sözlük**: oyun terimleri.
 - **Rehber**: şu an okuduğun sayfa.
-- **TR | EN**: bütün sitenin dilini değiştirir.
+- **EN | TR**: bütün sitenin dilini değiştirir.
 
 ## Arama
 
@@ -32,7 +32,7 @@ Ana sayfada üstte arama kutusu, altında Gemler, Pasif Ağaç ve Sözlük kartl
 
 ## Dil: TR / EN
 
-Sağ üstteki **TR | EN** düğmeleri **bütün sitenin** dilini değiştirir. İngilizce site `/en/` altındadır (örneğin `/en/gems`), Türkçe site her zamanki adreslerdedir; düğme seni aynı sayfanın öteki dildeki haline götürür ve seçimin tarayıcında hatırlanır.
+Sağ üstteki **EN | TR** düğmeleri **bütün sitenin** dilini değiştirir. Site varsayılan olarak **İngilizcedir**: hiç seçim yapmamış biri Türkçe bir adrese gelirse İngilizce karşılığına yönlendirilir, **TR**'ye basınca Türkçe kalır ve seçimin tarayıcında hatırlanır. İngilizce site `/en/` altındadır (örneğin `/en/gems`), Türkçe site her zamanki adreslerdedir; düğme seni aynı sayfanın öteki dildeki haline götürür. Tarayıcı dili Türkçe olanlara İngilizce sayfada "Bu siteyi Türkçe görüntüle" önerisi çıkar.
 
 Oyun metinleri İngilizcedir ve oyunun Türkçe istemcisi yoktur. Bu yüzden **gem ve node adları ile oyun terimleri iki dilde de bilerek İngilizce bırakılır**. Üstteki seçim açıklama cümlelerinin dilini de belirler: Türkçe sitede çevrilmiş, İngilizce sitede oyunun özgün metniyle gelir. Çevirisi olmayan bir satır Türkçe sitede de İngilizce kalır.
 

@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.20.2",
+    "date": "17 December 2026",
+    "title": "English by default",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The site is now **English by default**: the language buttons are in **EN | TR** order, a visitor who has never chosen a language is taken to the English page when opening a Turkish address, and the choice of whoever presses **TR** is remembered. If the browser language is Turkish, a \"view this site in Turkish\" suggestion appears."},
+      {"etiket": "duzeltme", "metin": "Places that stayed Turkish while English was selected were fixed: the passive tree node info and term bubble, keystone and node lines in the Build Planner, the gem description on the synergy page, priority and combination labels, and the missing-stock text in Instilling."},
+      {"etiket": "duzeltme", "metin": "The empty support slot boxes (\"empty slot\") were not being drawn because of a bug; fixed."}
+    ]
+  },
+  {
     "version": "1.20.1",
     "date": "17 December 2026",
     "title": "Instilling with icons",

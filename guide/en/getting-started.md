@@ -22,7 +22,7 @@ The home page has the search box at the top, the Gems, Passive Tree and Glossary
 - **Instilling**: the amulet instilling calculator.
 - **Glossary**: game terms.
 - **Guide**: the page you are reading now.
-- **TR | EN**: switches the language of the whole site.
+- **EN | TR**: switches the language of the whole site.
 
 ## Search
 
@@ -32,7 +32,7 @@ The search box at the top searches by **gem name**: suggestions appear as you ty
 
 ## Language: EN / TR
 
-The **TR | EN** buttons at the top right switch the language of the **whole site**. The English site lives under `/en/` (for example `/en/gems`) and the Turkish one at the usual addresses; the button takes you to the same page in the other language, and your choice is remembered in your browser.
+The **EN | TR** buttons at the top right switch the language of the **whole site**. The site is **English by default**: someone who has never chosen a language and opens a Turkish address is taken to its English counterpart, pressing **TR** keeps the site in Turkish, and your choice is remembered in your browser. The English site lives under `/en/` (for example `/en/gems`) and the Turkish one at the usual addresses; the button takes you to the same page in the other language. If your browser language is Turkish, the English pages offer a "Bu siteyi Türkçe görüntüle" (view this site in Turkish) suggestion.
 
 The game's texts are in English and the game has no Turkish client, so **gem and node names and game terms are deliberately left in English** in both languages. The language chosen at the top also decides the language of the game's explanatory sentences: on the Turkish site they are shown in Turkish, on the English site in the game's original English. A line without a translation stays in English on the Turkish site too.
 

@@ -216,7 +216,7 @@ function showPage() {
     onclick: () => { page = target; showPage(); scrollTo(0, 0); },
   });
   // İlk, son ve bulunulan sayfanın iki komşusu; arası "…".
-  const numbers = [...Array(pages)].map((_, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n - page) <= 2);
+  const numbers = [...Array(pages)].map((_unused, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n - page) <= 2);
   $('pager').replaceChildren(...(pages < 2 ? [] : [
     go('‹', page - 1, page === 1),
     ...numbers.flatMap((n, i) => [i && n - numbers[i - 1] > 1 ? el('span', { textContent: '…' }) : null, go(String(n), n)]),

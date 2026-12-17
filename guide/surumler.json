@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.20.2",
+    "date": "17 Aralık 2026",
+    "title": "Varsayılan dil İngilizce",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Site artık varsayılan olarak **İngilizce**: dil düğmeleri **EN | TR** sırasında, hiç seçim yapmamış ziyaretçi Türkçe bir adrese gelince İngilizceye geçer; **TR**'ye basanın seçimi hatırlanır. Tarayıcı dili Türkçe olanlara \"Bu siteyi Türkçe görüntüle\" önerisi çıkar."},
+      {"etiket": "duzeltme", "metin": "İngilizce seçiliyken Türkçe kalan yerler düzeltildi: pasif ağaç node bilgisi ve terim balonu, Build Planı'ndaki keystone ve node satırları, sinerji sayfasındaki gem açıklaması, öncelik ve kombinasyon etiketleri, Instilling'deki eksik stok yazısı."},
+      {"etiket": "duzeltme", "metin": "Boş support slotu kutuları (\"boş slot\") bir hata yüzünden çizilmiyordu, düzeltildi."}
+    ]
+  },
+  {
     "version": "1.20.1",
     "date": "17 Aralık 2026",
     "title": "Instilling simgeli düzen",

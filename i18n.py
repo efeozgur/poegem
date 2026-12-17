@@ -138,7 +138,7 @@ def missing_static():
 def langnav(path, lang, alt=None):
     """Menüdeki TR | EN bağlantıları. alt: {'tr': yol, 'en': yol} (rehber sayfalarında öteki dilin eşdeğeri), yoksa aynı yolun çevirisi."""
     links = []
-    for code in ('tr', 'en'):
+    for code in ('en', 'tr'):      # İngilizce varsayılan dildir: düğmelerde önce EN
         target = (alt or {}).get(code) or to_lang_path(path, code)
         links.append(f'<a id="lang-{code}" class="{"on" if code == lang else ""}" href="{html.escape(target)}" hreflang="{code}" lang="{code}" '
                      f'title="{"Türkçe" if code == "tr" else "English"}">{code.upper()}</a>')
@@ -150,4 +150,4 @@ def alternates(base, path, alt=None):
     urls = {code: base + ((alt or {}).get(code) or to_lang_path(path, code)) for code in ('tr', 'en')}
     return [f'<link rel="alternate" hreflang="tr" href="{html.escape(urls["tr"])}">',
             f'<link rel="alternate" hreflang="en" href="{html.escape(urls["en"])}">',
-            f'<link rel="alternate" hreflang="x-default" href="{html.escape(urls["tr"])}">']
+            f'<link rel="alternate" hreflang="x-default" href="{html.escape(urls["en"])}">']
