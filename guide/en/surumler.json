@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.28.2",
+    "date": "17 December 2026",
+    "title": "Trade searches use Instant Buyout",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Trade links now search **Instant Buyout** listings instead of online sellers."}
+    ]
+  },
+  {
     "version": "1.28.1",
     "date": "17 December 2026",
     "title": "Weapon trade search fix",

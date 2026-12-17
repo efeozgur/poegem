@@ -41,6 +41,7 @@ test('ara seviye araması: gereken seviye sınırı, değer alt sınırı yok', 
   const rec = { cat: 'weapon.bow', group: 'weapon', prefixes: [{ trade: ['explicit.stat_1'], tierMin: 14 }], suffixes: [] };
   const query = JSON.parse(decodeURIComponent(globalThis.Items.tradeUrl(rec, 'Standard', 1, 30).split('q=')[1])).query;
   assert.deepStrictEqual(query.filters.req_filters.filters.lvl, { max: 30 });
+  assert.strictEqual(query.status.option, 'securable');
   assert.strictEqual(query.stats[0].filters[0].value, undefined);
 });
 

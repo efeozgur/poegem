@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.28.2",
+    "date": "17 Aralık 2026",
+    "title": "Ticaret aramaları Instant Buyout",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Ticaret bağlantıları artık çevrimiçi satıcılar yerine **Instant Buyout** ilanlarını arar."}
+    ]
+  },
+  {
     "version": "1.28.1",
     "date": "17 Aralık 2026",
     "title": "Silah ticaret araması düzeltmesi",

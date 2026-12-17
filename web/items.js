@@ -2,6 +2,8 @@
    kullanıcının tarayıcısında açılır. Arama kodları data/items.json'dan gelir (tools/build_items.py).
    Tarayıcıda window.Items, Node'da module.exports olarak kullanılır. */
 (() => {
+  const BUYOUT = 'securable';   // ticaret sitesindeki "Instant Buyout": satıcının çevrimiçi olması gerekmez
+
   /* pathofexile.com/trade2 arama adresi: slot kategorisi + önerilen modlardan en az `need` tanesi (alt değerleriyle).
      need: aranan modlardan en az kaçı tutmalı; maxLevel: gereken seviyesi en fazla bu olan eşyalar (ara seviye araması). */
   function tradeUrl(rec, league, need, maxLevel) {
@@ -11,7 +13,7 @@
       return f;
     });
     // Eşleşen mod yoksa yalnız kategori (ve seviye) ile aranır.
-    const query = { status: { option: 'online' }, stats: [filters.length ? { type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters } : { type: 'and', filters }] };
+    const query = { status: { option: BUYOUT }, stats: [filters.length ? { type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters } : { type: 'and', filters }] };
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
     if (maxLevel && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { max: maxLevel } } };
@@ -23,7 +25,7 @@
 
   /* Unique eşya için ticaret adresi: ad + taban. */
   function uniqueUrl(name, base, league) {
-    const q = JSON.stringify({ query: { status: { option: 'online' }, name, type: base }, sort: { price: 'asc' } });
+    const q = JSON.stringify({ query: { status: { option: BUYOUT }, name, type: base }, sort: { price: 'asc' } });
     return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || 'Standard')}?q=${encodeURIComponent(q)}`;
   }
 
