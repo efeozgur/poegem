@@ -33,7 +33,16 @@ TR | EN düğmesi, İngilizce site `/en/...` altında (`i18n.py`, `web/i18n.js`,
 Sürüm 1.20 https://exilepedia.com'da. Yapılanlar: sunucuda `/etc/systemd/system/poegems.service.d/builds.conf` (StateDirectory=poegems, `POEGEMS_BUILDS=/var/lib/poegems/builds.sqlite`; servis `ProtectSystem=strict` olduğu için gerekliydi), `update_data.py --deploy-only` (check_guide + check_i18n geçti, `data/anoints.json` gönderildi, `poegems-guncelle`, `poegems-dps` yeniden başlatıldı). Canlıda doğrulandı: `/`, `/en/`, `/en/gems`, `/instill`, `/en/instill`, `/sinerji`, `/en/synergy`, rehber (TR+EN), `/en.js`, `/api/anoints` (959 tarif), `/api/terms?lang=en`, sitemap (hreflang), `/en/nope` 404; build yayınlama uçtan uca denendi (yayın -> `/en/b/<id>` okuma -> silme, hepsi 200, deneme kaydı silindi).
 **Yapılmadı:** nginx'e `/api/build` için `limit_req` + `client_max_body_size` eklenmedi (paylaşımlı sunucu; ayrıntı `deploy/poegems-builds.conf` yorumlarında). Uygulama içi koruma yalnız genel 30 yayın/dakika ve 20000 kayıt sınırı. Deploy komutu: `POEGEMS_DEPLOY=root@<ip> POEGEMS_SSH_KEY=~/.ssh/poegems python -I tools/update_data.py --deploy-only` (bu bilgisayarda anahtar `~/.ssh/poegems`). Search Console'da yeni `/en/` adresleri için sitemap yeniden gönderilebilir.
 
-## 1.21 (17 Aralık, yerel)
+## 1.21 (17 Aralık, canlıda, commit 01d0701)
+Notebook'taki sinerji prompt'undan veriyle doğrulanan kısımlar eklendi: `blocks/critUse/trigger` (synergy.py), `web/antisyn.js` uyarıları, Spirit havuzu/verimlilik kutusu, sinerji grafiği. Silah seti ayrımı ve doğrulanamayan kurallar (Frostfire %100, Gemling, Solus Ipse…) bilerek yapılmadı. Testler: tests/antisyn.test.js, scratchpad anti.mjs (repo dışı).
+
+### Durum ve sıradakiler (evde devam için)
+- Canlı: 1.21 (exilepedia.com). 1.20.2 (varsayılan dil İngilizce) de canlıda. Çalışma ağacı temiz olmalı.
+- Deploy: `POEGEMS_DEPLOY=root@45.94.169.47 POEGEMS_SSH_KEY=~/.ssh/poegems python -I tools/update_data.py --deploy-only`; deploy sırasında birkaç saniye 502 normal.
+- Bekleyen fikirler: nginx `limit_req` `/api/build` için (karar bekliyor); Search Console'da sitemap yeniden gönder; pasif ağaçtaki Skiller sekmesine (tree.js) Spirit havuzu/anti-sinerji uyarısı henüz eklenmedi (yalnız skilleditor.js: /build ve /kurulum); rehber ekran görüntüleri Türkçe arayüz.
+- Dikkat: bash heredoc ile Python yazarken ters eğik çizgi/kaçışlar bozulabiliyor, Edit aracı daha güvenli; `_` parametre adı çeviri işlevini gölgeler.
+
+(ayrıntı) 1.21 (17 Aralık, yerel)
 Notebook'taki sinerji prompt'undan veriyle doğrulanan kısımlar eklendi: `blocks/critUse/trigger` (synergy.py), `web/antisyn.js` uyarıları, Spirit havuzu/verimlilik kutusu, sinerji grafiği. Silah seti ayrımı ve doğrulanamayan kurallar (Frostfire %100, Gemling, Solus Ipse…) bilerek yapılmadı. Testler: tests/antisyn.test.js, scratchpad anti.mjs.
 
 ## 1.20.2 (17 Aralık, yerel)
