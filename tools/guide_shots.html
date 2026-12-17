@@ -80,6 +80,7 @@ const SHOTS = {
     await sleep(800);
   },
   'build-ozet': async () => { await openViewer(); },
+  'build-pasif': async () => { await openViewer(); qsa(D(), '.bv-block')[2].scrollIntoView(); Win().scrollBy(0, -70); await sleep(1200); },
   'build-ekipman': async () => { await openViewer(); qsa(D(), '.bv-block')[1].scrollIntoView(); Win().scrollBy(0, -70); await sleep(600); },
   'sozluk': async () => { await load('/sozluk'); await until(() => qsa(D(), '#termgrid > *').length > 5); await sleep(1200); },
 };

@@ -32,6 +32,18 @@ class CleanTest(unittest.TestCase):
         self.assertIn('conditionMoving', xml)
         self.assertEqual(groups, [{'index': 2, 'name': 'Lightning Arrow', 'main': True}])
 
+    def test_stage_selects_matching_sets(self):
+        xml = ('<PathOfBuilding2><Build className="Ranger"/>'
+               '<Tree activeSpec="2"><Spec title="Sv 20" nodes="1"/><Spec title="Son" nodes="2"/></Tree>'
+               '<Skills activeSkillSet="2"><SkillSet id="1" title="Sv 20"><Skill enabled="true"><Gem nameSpec="Early"/></Skill></SkillSet>'
+               '<SkillSet id="2" title="Son"><Skill enabled="true"><Gem nameSpec="Late"/></Skill></SkillSet></Skills>'
+               '<Items activeItemSet="1"><ItemSet id="1" title="Son"/><ItemSet id="7" title="Sv 20"/></Items></PathOfBuilding2>')
+        early, groups = pobclean.clean(code(xml), 0)
+        self.assertEqual(groups[0]['name'], 'Early')
+        self.assertIn('activeSpec="1"', early)
+        self.assertIn('activeItemSet="7"', early)
+        self.assertEqual(pobclean.clean(code(xml))[1][0]['name'], 'Late')
+
     def test_rejects_bad_input(self):
         bomb = code('<PathOfBuilding2>' + ' ' * (pobclean.MAX_XML + 10) + '</PathOfBuilding2>')
         for bad in ('', 'abc!', code('<PathOfBuilding/>'), code('<!DOCTYPE x [<!ENTITY a "b">]><PathOfBuilding2/>'), bomb, None):

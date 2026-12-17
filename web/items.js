@@ -3,16 +3,17 @@
    Tarayıcıda window.Items, Node'da module.exports olarak kullanılır. */
 (() => {
   /* pathofexile.com/trade2 arama adresi: slot kategorisi + önerilen modlardan en az `need` tanesi (alt değerleriyle).
-     need: aranan modlardan en az kaçı tutmalı. */
-  function tradeUrl(rec, league, need) {
+     need: aranan modlardan en az kaçı tutmalı; maxLevel: gereken seviyesi en fazla bu olan eşyalar (ara seviye araması). */
+  function tradeUrl(rec, league, need, maxLevel) {
     const filters = [...rec.prefixes, ...rec.suffixes].filter(m => m.trade.length).map(m => {
       const f = { id: m.trade[0], disabled: false };
-      if (m.tierMin != null) f.value = { min: m.tierMin };
+      if (m.tierMin != null && !maxLevel) f.value = { min: m.tierMin };   // ara seviyede değer alt sınırı yok
       return f;
     });
     const query = { status: { option: 'online' }, stats: [{ type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters }] };
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
+    if (maxLevel && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { max: maxLevel } } };
     if (rec.type) query.type = rec.type;   // mücevher: taban adı (Ruby, Time-Lost Diamond…)
     if (Object.keys(group).length) query.filters = group;
     const q = JSON.stringify({ query, sort: { price: 'asc' } });

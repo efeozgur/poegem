@@ -53,6 +53,8 @@ STATIC = {
     '/kurulum.js': ('web/kurulum.js', 'text/javascript'),
     '/synergy-data.js': ('web/synergy-data.js', 'text/javascript'),
     '/pob.js': ('web/pob.js', 'text/javascript'),
+    '/minitree.js': ('web/minitree.js', 'text/javascript'),
+    '/buildsummary.js': ('web/buildsummary.js', 'text/javascript'),
     '/synergy.js': ('web/synergy.js', 'text/javascript'),
     '/synergy-page.js': ('web/synergy-page.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
@@ -117,8 +119,10 @@ for gem in gems.values():
 for _icon in sorted((ROOT / 'data' / 'icons' / 'emotions').glob('*.webp')) if (ROOT / 'data' / 'icons' / 'emotions').is_dir() else []:
     STATIC[f'/icons/emotions/{_icon.name}'] = (f'data/icons/emotions/{_icon.name}', 'image/webp')
 # Ekipman resimleri (tools/build_item_art.py): yalnız eşlemede olup diskte bulunan dosyalar sunulur.
-ITEM_ART = {'bases': {}, 'uniques': {}}
-for _kind, _names in read_json(ROOT / 'data' / 'item_art.json', {}).items():
+ITEM_ART = {'bases': {}, 'uniques': {}, 'levels': {}}
+_art = read_json(ROOT / 'data' / 'item_art.json', {})
+ITEM_ART['levels'] = _art.pop('levels', {})   # taban adı -> takmak için gereken seviye
+for _kind, _names in _art.items():
     for _name, _path in _names.items():
         if _kind in ITEM_ART and (ROOT / 'data' / 'icons' / 'items' / _path).is_file():
             _url = '/icons/items/' + urllib.parse.quote(_path)
@@ -883,7 +887,7 @@ class Handler(BaseHTTPRequestHandler):
             request = json.loads(self.rfile.read(length))
             if not isinstance(request, dict):
                 raise ValueError
-            xml, groups = pobclean.clean(request.get('code'))
+            xml, groups = pobclean.clean(request.get('code'), request.get('stage'))
         except (ValueError, RecursionError):
             return self.send(400, {'error': 'geçersiz kod'})
         status, reply = dps(json.dumps({'xml': xml, 'groups': groups}, separators=(',', ':')))

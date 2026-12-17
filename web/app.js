@@ -573,7 +573,8 @@ function scheduleClose() {
   closeTimer = setTimeout(closePreview, 250);
 }
 
-function schedulePreview(id, row) {
+// level: pencerede gösterilecek gem seviyesi (build görüntüleyici skill'in kendi seviyesini verir).
+function schedulePreview(id, row, level = 1) {
   clearTimeout(openTimer);
   clearTimeout(closeTimer);
   if (previewId === id && !preview.hidden) return;
@@ -585,7 +586,7 @@ function schedulePreview(id, row) {
     hideTip();
     // Modal açıkken pencere modalın içinde, değilken sayfada durmalı.
     (row.closest('dialog') || document.body).append(preview);
-    preview.replaceChildren(...[gemHeader(g), tagSection(g), dropSection(g), ...effects(g, 1)].filter(Boolean));
+    preview.replaceChildren(...[gemHeader(g), tagSection(g), dropSection(g), level > 1 ? el('section', {}, el('small', { className: 'sub', textContent: _('Sv {0} değerleri', level) })) : null, ...effects(g, level)].filter(Boolean));
     preview.hidden = false;
     preview.scrollTop = 0;
     const box = row.getBoundingClientRect(), width = preview.offsetWidth, height = preview.offsetHeight;

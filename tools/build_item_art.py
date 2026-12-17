@@ -53,10 +53,16 @@ def main():
     bases = json.loads(download(REPOE + 'base_items.min.json', 20_000_000))
     uniques = json.loads(download(REPOE + 'uniques.min.json', 5_000_000))
     names = {'bases': {}, 'uniques': {}}
+    levels = {}
     for entry in bases.values():
         path = art_path(entry)
         if path and entry.get('item_class') in CLASSES and entry.get('release_state') == 'released':
             names['bases'].setdefault(entry['name'], path)
+        if entry.get('item_class') in CLASSES and entry.get('release_state') == 'released':
+            # takmak için gereken seviye; gereksinimi yazmayanlarda (ör. takılar) düşme seviyesi
+            level = (entry.get('requirements') or {}).get('level') or entry.get('drop_level') or 0
+            if level > 1:
+                levels.setdefault(entry['name'], level)
     # Alternatif çizimler yalnız asıl çizimi olmayan unique'lerde kullanılır.
     for entry in sorted(uniques.values(), key=lambda u: bool(u.get('is_alternate_art'))):
         path = art_path(entry)
@@ -68,6 +74,7 @@ def main():
     with ThreadPoolExecutor(max_workers=4) as pool:
         ok = dict(zip(paths, pool.map(fetch, paths)))
     names = {kind: {name: path for name, path in group.items() if ok[path]} for kind, group in names.items()}
+    names['levels'] = levels
     OUT.write_text(json.dumps(names, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     size = sum((FOLDER / p).stat().st_size for p in paths if ok[p]) / 1048576
     print(f'Bitti: {sum(ok.values())} resim ({size:.1f} MB), alınamayan {len(paths) - sum(ok.values())}. {time.time() - started:.0f} sn')

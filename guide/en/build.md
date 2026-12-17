@@ -21,12 +21,21 @@ The **code itself** is needed, not a link. Exilepedia does not fetch data from p
 
 ## What is on the page?
 
+- **How this build works:** the kind and damage of the main attack, how the skills feed each other (e.g. one grants Frenzy Charges, another spends them), support skills, defence, keystones, uniques and the author's note if there is one. It is derived from game data by rules; no AI is used and no judgement about strength or DPS is made.
 - **Summary:** ascendancy, level, DPS of the main skill, Life, Energy Shield and passive points.
-- **Skills:** the supports and DPS of each skill. Click a gem to open its card.
+- **Skills:** the supports and DPS of each skill. Hover a gem or support for an info window (at the gem level used in the build); click to open its card.
 - **Gear:** click an item to see its mods and a **Trade search** link. Unique items are searched by name; for the others, items with half of the matched mods are enough. The number of mods that could not be added is shown. The league name is changed on the code screen.
-- **Passive tree:** keystones and notables. **Show on tree** opens the nodes on the [passive tree](/en/guide/tree) page (it asks first, because your current tree changes).
+- **Passive tree:** a small tree map on the left (taken nodes in gold, ascendancy bottom left) and the keystone and notable list on the right. Drag the map, zoom with **+ / −**, use **Whole tree** to see all of it; hovering a row marks the node on the map. **Show on tree** opens the nodes on the [passive tree](/en/guide/tree) page (it asks first, because your current tree changes).
 
-![Gear and passive tree sections](build-ekipman.webp)
+![Gear section](build-ekipman.webp)
+
+![Passive tree map and list](build-pasif.webp)
+
+## Gear by level
+
+The **Level** slider at the top drives both the passive tree and the gear. Items you cannot equip at that level are dimmed and show the required level; in the details, **Search a similar one for Lv …** searches for the same mods among items whose required level is not above it. **Equip order** lists the items by required level.
+
+A PoB code holds only one moment of a character: the items used in between are not in it. Some codes made by guide authors carry several **stages**; then stage buttons appear at the top and the whole page (including DPS) shows the chosen stage. poe.ninja codes have a single stage.
 
 ## How is DPS calculated?
 
@@ -34,6 +43,6 @@ The Path of Building calculation engine runs with the items, tree, jewels and se
 
 ## Limits
 
-> The code has no order for passives: the **By level** slider is only an estimate. Passives specific to the second weapon set are not shown.
+> The code has no order for passives: the node order of the **Level** slider is only an estimate. Passives specific to the second weapon set are not shown.
 
 The last build you opened is saved in your browser. Use **Open another build** to paste a new one.

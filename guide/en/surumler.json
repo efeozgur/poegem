@@ -1,5 +1,32 @@
 [
   {
+    "version": "1.27",
+    "date": "17 December 2026",
+    "title": "Build explanation",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**How this build works:** a card summarising the main attack, skill chain, defence, keystones and uniques of the opened build."}
+    ]
+  },
+  {
+    "version": "1.26",
+    "date": "17 December 2026",
+    "title": "Gear by level and stages",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Skill info window:** hover a skill or support on the Build page to see its description and values."},
+      {"etiket": "yeni", "metin": "**Gear by level:** the level slider now drives the gear too; items you cannot equip yet are locked, with a trade search for a similar one at that level."},
+      {"etiket": "yeni", "metin": "**Equip order:** items listed by required level."},
+      {"etiket": "yeni", "metin": "**Staged guide codes:** codes with several stages let you pick one; tree, skills, gear and DPS follow it."}
+    ]
+  },
+  {
+    "version": "1.25",
+    "date": "17 December 2026",
+    "title": "Small passive tree in the build viewer",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Small passive tree:** the build's nodes on a map, with the keystone and notable list beside it."}
+    ]
+  },
+  {
     "version": "1.24",
     "date": "17 December 2026",
     "title": "Build page rewritten: a build viewer",

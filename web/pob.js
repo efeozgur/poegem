@@ -67,8 +67,24 @@
 
   const ids = text => (text || '').split(',').map(id => id.trim()).filter(Boolean);
 
+  /* Aşamalar (rehber kodlarında birden çok ağaç / eşya / skill seti olur). lists: [ağaç, eşya, skill] başlıkları; active: PoB'un etkin sıraları.
+     En uzun liste aşamaları belirler; diğerlerinde aynı başlık, yoksa aynı sıra seçilir. pobclean.py stage_picks() ile AYNI olmalı. */
+  function stagePicks(lists, active, stage) {
+    const count = Math.max(...lists.map(l => l.length));
+    const primary = lists.findIndex(l => l.length === count);
+    if (count <= 1) return { names: [], current: 0, picks: active };
+    const names = lists[primary].map((title, i) => title || `#${i + 1}`);
+    if (!Number.isInteger(stage) || stage < 0 || stage >= count) return { names, current: active[primary], picks: active };
+    const title = lists[primary][stage].toLowerCase();
+    const picks = lists.map((list, j) => {
+      const same = j === primary ? stage : title ? list.findIndex(t => t.toLowerCase() === title) : -1;
+      return same >= 0 ? same : Math.max(0, Math.min(stage, list.length - 1));
+    });
+    return { names, current: stage, picks };
+  }
+
   // tree: /api/tree verisi, gems: /api/index. Hata iletileri: 'pob' (okunamadı), 'poe1'.
-  function read(xmlText, tree, gems, { maxSkills = 16, maxSupports = 5 } = {}) {
+  function read(xmlText, tree, gems, { maxSkills = 16, maxSupports = 5, stage = null } = {}) {
     const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
     const root = doc.documentElement;
     if (doc.querySelector('parsererror') || !root?.nodeName.startsWith('PathOfBuilding')) throw new Error('pob');
@@ -79,7 +95,15 @@
     const asc = cls.asc.find(a => a.name === build.getAttribute('ascendClassName'))?.id || '';
 
     const specs = [...doc.querySelectorAll('Tree > Spec')];
-    const spec = specs[(+doc.querySelector('Tree')?.getAttribute('activeSpec') || 1) - 1] || specs[0];
+    const sets = [...doc.querySelectorAll('Skills > SkillSet')];
+    const itemSets = [...doc.querySelectorAll('Items > ItemSet')];
+    const titles = list => list.map(n => (n.getAttribute('title') || '').trim().slice(0, 60));
+    const byIdOf = (list, holder, attribute) => Math.max(0, list.findIndex(n => n.getAttribute('id') === (doc.querySelector(holder)?.getAttribute(attribute) || '1')));
+    const activeSpec = Math.max(0, Math.min(specs.length - 1, (+doc.querySelector('Tree')?.getAttribute('activeSpec') || 1) - 1));
+    const stages = stagePicks([titles(specs), titles(itemSets), titles(sets)],
+      [activeSpec, byIdOf(itemSets, 'Items', 'activeItemSet'), byIdOf(sets, 'Skills', 'activeSkillSet')], stage);
+    const [specAt, itemsAt, skillsAt] = stages.picks;
+    const spec = specs[specAt] || specs[0];
     if (!spec) throw new Error('pob');
     const listed = ids(spec.getAttribute('nodes'));
     const exists = id => Object.hasOwn(tree.nodes, id);
@@ -92,9 +116,7 @@
       ids(override?.getAttribute(attribute)).forEach(id => { attrs[id] = key; });
     }
 
-    const sets = [...doc.querySelectorAll('Skills > SkillSet')];
-    const activeSet = doc.querySelector('Skills')?.getAttribute('activeSkillSet') || '1';
-    const container = sets.find(s => s.getAttribute('id') === activeSet) || sets[0] || doc.querySelector('Skills');
+    const container = sets[skillsAt] || sets[0] || doc.querySelector('Skills');
     const find = gemFinder(gems);
     const skills = [];
     const mainGroup = +build.getAttribute('mainSocketGroup') || 1;
@@ -118,18 +140,17 @@
     });
 
     const itemText = new Map([...doc.querySelectorAll('Items > Item')].map(i => [i.getAttribute('id'), i.textContent]));
-    const itemSets = [...doc.querySelectorAll('Items > ItemSet')];
-    const activeItems = doc.querySelector('Items')?.getAttribute('activeItemSet') || '1';
-    const slots = [...(itemSets.find(s => s.getAttribute('id') === activeItems) || itemSets[0])?.querySelectorAll('Slot') || []];
+    const slots = [...(itemSets[itemsAt] || itemSets[0])?.querySelectorAll('Slot') || []];
     const items = [];
     const take = (slot, itemId) => { const item = itemText.has(itemId) && parseItem(itemText.get(itemId)); if (item) items.push({ slot, ...item }); };
     for (const s of slots) take(s.getAttribute('name'), s.getAttribute('itemId'));
     for (const s of spec.querySelectorAll('Sockets > Socket')) if (exists(s.getAttribute('nodeId'))) take('Jewel', s.getAttribute('itemId'));
 
     return { cls, asc, nodes, attrs, skills, skillsDropped: false, level: +build.getAttribute('level') || 0, mainGem, weaponSet2, items,
-      report: { missing: listed.filter(id => !exists(id)).length, unknownGems, cut } };
+      stages: stages.names, stage: stages.current,
+      notes: (doc.querySelector('Notes')?.textContent || '').replace(/\^x[0-9a-fA-F]{6}|\^\d/g, '').trim().slice(0, 3000), report: { missing: listed.filter(id => !exists(id)).length, unknownGems, cut } };
   }
 
-  const api = { isCode, inflate, read, parseItem };
+  const api = { isCode, inflate, read, parseItem, stagePicks };
   if (typeof module !== 'undefined') module.exports = api; else window.Pob = api;
 })();

@@ -3,10 +3,12 @@
    Kayıt yalnız kodun kendisidir (localStorage['poegems.pobcode']). poe.ninja'dan veri çekilmez: yalnız süzülmüş listesine bağlantı verilir. */
 (() => {
   const CODE_KEY = 'poegems.pobcode', LEAGUE_KEY = 'poegems.league', DEFAULT_LEAGUE = 'Conquerors of Wraeclast';
-  let data = null, graph = null, items = null, art = { bases: {}, uniques: {} }, loading = null;
+  let data = null, graph = null, items = null, art = { bases: {}, uniques: {}, levels: {} }, loading = null;
   let weaponSet = 0;                 // silah seti I / II
-  let code = '', view = null, problem = '', entering = false, picked = 0, treeLevel = 0, allNodes = false;
+  let code = '', view = null, problem = '', entering = false, picked = 0, treeLevel = 0;
   let dps = null;                    // { result } | { msg } | null
+  let run = 0;                       // eski DPS yanıtlarını ayırmak için
+  let onLevel = [];                  // seviye kaydırıcısını izleyen bölümler
   let engine = null;                 // Promise<boolean>: DPS motoru var mı
 
   const load = (key, fallback = '') => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
@@ -20,6 +22,7 @@
       fetch('/api/tree').then(r => r.json()),
       fetch('/api/items').then(r => r.json()).catch(() => null),
       fetch('/api/item-art').then(r => r.json()).catch(() => null),
+      Synergy.load().catch(() => null),
     ]).then(([tree, itemData, itemArt]) => { data = tree; graph = Planner.makeGraph(tree); items = itemData; if (itemArt) art = itemArt; })
       .catch(error => { loading = null; throw error; });
     return loading;
@@ -32,13 +35,13 @@
   }
 
   /* ---------- kodu okuma ---------- */
-  async function read(text) {
+  async function read(text, stage = null) {
     const clean = text.replace(/\s+/g, '');
     if (/^https?:/i.test(clean)) throw new Error('link');
     if (!Pob.isCode(clean)) throw new Error('pob');
     const xml = await Pob.inflate(clean);
     await resources();
-    const got = Pob.read(xml, data, index, { maxSkills: 40, maxSupports: 6 });
+    const got = Pob.read(xml, data, index, { maxSkills: 40, maxSupports: 6, stage });
 
     // Aynı skill iki grupta olabilir: en çok support'lu olan kalır; ana skill başa.
     const best = new Map();
@@ -53,7 +56,7 @@
     const main = Planner.orderNodes(data, graph, cls.start, taken.filter(id => !data.nodes[id].a), weight);
     const ascOrder = asc ? Planner.orderNodes(data, graph, asc.start, taken.filter(id => data.nodes[id].a === asc.id), weight) : [];
     return { cls, asc, level: got.level || 90, mainGem: got.mainGem, skills, items: got.items, main, ascOrder,
-      report: { ...got.report, second: got.nodes.length - taken.length } };
+      notes: got.notes, stages: got.stages, stage: got.stage, report: { ...got.report, second: got.nodes.length - taken.length } };
   }
 
   const ERRORS = {
@@ -61,10 +64,10 @@
     link: _('Bu bir bağlantı. Sayfadaki kodu kopyalayıp onu yapıştır (poe.ninja\'da "Import code for Path of Building").'),
     tarayıcı: _('Tarayıcın bu kodu açamıyor, güncel bir tarayıcı dene.'),
   };
-  async function open(text) {
+  async function open(text, stage = null) {
     problem = '';
     try {
-      const next = await read(text);
+      const next = await read(text, stage);
       code = text.replace(/\s+/g, '');
       view = next;
       entering = false;
@@ -74,7 +77,7 @@
       dps = null;
       store(CODE_KEY, code);
       draw();
-      scrollTo(0, 0);
+      if (stage === null) scrollTo(0, 0);
       calculate();
     } catch (error) {
       problem = ERRORS[error.message] || _('Path of Building kodu okunamadı.');
@@ -84,19 +87,19 @@
 
   /* ---------- DPS ---------- */
   async function calculate() {
-    const mine = code;
+    const mine = code, stage = view.stages.length ? view.stage : null, turn = ++run;
     engine ||= fetch('/api/dps').then(r => r.json()).then(d => !!d.ok).catch(() => false);
     if (!(await engine)) { engine = null; return; }
-    if (mine !== code) return;
+    if (turn !== run) return;
     dps = { msg: _('Hesaplanıyor…') };
     draw();
     try {
-      const response = await fetch('/api/dps-code', { method: 'POST', body: JSON.stringify({ code: mine }) });
+      const response = await fetch('/api/dps-code', { method: 'POST', body: JSON.stringify({ code: mine, stage }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || _('hesaplanamadı'));
-      if (mine === code) dps = { result };
-    } catch (error) { if (mine === code) dps = { msg: _('DPS hesaplanamadı.') }; }
-    if (mine === code) draw();
+      if (turn === run) dps = { result };
+    } catch { if (turn === run) dps = { msg: _('DPS hesaplanamadı.') }; }
+    if (turn === run) draw();
   }
   const dpsText = k => k.minion !== null ? `minion DPS ${number(k.minion)}` : k.average ? _('vuruş başına {0}', number(k.dps)) : `DPS ${number(k.dps)}`;
 
@@ -152,19 +155,88 @@
         r?.energyShield ? stat(number(r.energyShield), 'Energy Shield') : null,
         stat(view.ascOrder.length ? `${view.main.length} + ${view.ascOrder.length}` : String(view.main.length), _('pasif puan'))),
       el('button', { type: 'button', className: 'chip bv-new', textContent: _('Başka build aç'), onclick: () => { entering = true; problem = ''; draw(); scrollTo(0, 0); } }),
-      dps?.msg ? el('p', { className: 'sub bv-msg', role: 'status', textContent: dps.msg }) : null);
+      dps?.msg ? el('p', { className: 'sub bv-msg', role: 'status', textContent: dps.msg }) : null, levelBar());
+  }
+
+  // Seviye kaydırıcısı: ekipman ve pasif ağaç birlikte izler (sayfa yeniden çizilmez, sürükleme kopmaz).
+  function levelBar() {
+    const value = el('b', { textContent: _('Sv {0}', treeLevel) });
+    const slider = el('input', { type: 'range', min: 1, max: view.level, value: treeLevel, ariaLabel: _('Seviye') });
+    slider.oninput = () => setLevel(+slider.value);
+    onLevel.push(() => { value.textContent = _('Sv {0}', treeLevel); slider.value = treeLevel; });
+    return el('label', { className: 'bv-level' }, el('span', { className: 'sub', textContent: _('Seviye: ekipman ve pasif ağaç buna göre gösterilir') }), slider, value);
+  }
+  function setLevel(level) {
+    treeLevel = Math.max(1, Math.min(view.level, level));
+    onLevel.forEach(update => update());
+  }
+  const stageTabs = () => view.stages.length ? el('div', { className: 'bv-stages', role: 'group', ariaLabel: _('Aşama') },
+    el('span', { className: 'sub', textContent: _('Aşama') }), ...view.stages.map((name, i) => el('button', { type: 'button', className: 'chip' + (view.stage === i ? ' on' : ''),
+      textContent: name, ariaPressed: String(view.stage === i), onclick: () => open(code, i) }))) : null;
+
+  // Eşyayı takmak için gereken seviye: koddaki LevelReq, yoksa tabanınki.
+  function required(item) {
+    const name = item.base || item.name;
+    const base = art.levels[name] !== undefined ? name : Object.keys(art.levels).filter(b => name.includes(b)).sort((a, b) => b.length - a.length)[0];
+    return Math.max(item.req || 0, art.levels[base] || 0);
+  }
+
+  /* ---------- bu build nasıl çalışıyor (olgular: buildsummary.js) ---------- */
+  const gemLink = id => peek(el('a', { className: 'bv-ref', href: href(id) }, icon(byId.get(id).icon), byId.get(id).name), id, 1);
+  // Çevrilmiş cümlede {0}, {1}… yerine düğüm (gem bağlantısı) koyar; sözcük sırası dile göre değişebilir.
+  function sentence(template, ...parts) {
+    return template.split(/(\{\d\})/).map(piece => (/^\{\d\}$/.test(piece) ? parts[+piece[1]] : piece));
+  }
+  const KINDS = { Attack: _('Saldırı'), Spell: _('Büyü'), Minion: 'Minion', Totem: 'Totem', Trap: _('Tuzak') };
+  const DEFENSE = { es: _('Energy Shield ağırlıklı'), life: _('Life ağırlıklı'), hybrid: _('Life ve Energy Shield karışık') };
+
+  function summary() {
+    const states = Synergy.states();
+    const r = dps?.result;
+    const top = [...r?.skills || []].sort((a, b) => (b.minion ?? b.dps) - (a.minion ?? a.dps))[0];
+    const main = view.mainGem || view.skills.find(k => byId.get(k.gem).name === top?.name)?.gem || '';
+    const f = BuildSummary.facts({ skills: view.skills, main, byId, all: index, pool: r ? { life: r.life, es: r.energyShield } : null });
+    const rows = [];
+    const row = (label, ...content) => rows.push(el('dt', { textContent: label }), el('dd', {}, ...content));
+    const tags = list => list.map(text => el('span', { className: 'bv-tag', textContent: text }));
+
+    if (f.attack) row(_('Ana saldırı'), gemLink(f.attack.id), ...tags([KINDS[f.attack.kind], ...f.attack.elements, ...f.attack.shapes].filter(Boolean)));
+    if (states && f.chains.length) row(_('Nasıl işliyor'), ...f.chains.map(chain => {
+      const targets = el('span', {}, ...chain.to.slice(0, 4).flatMap((id, i) => [i ? ', ' : '', gemLink(id)]));
+      return el('div', { className: 'bv-chain' }, ...sentence(chain.type === 'consume' ? _('{0} {1} → {2} bunu tüketir ya da ister.', '{0}', states[chain.state][1], '{1}')
+        : _('{0} {1} → {2} o durumda güçlenir.', '{0}', states[chain.state][1], '{1}'), gemLink(chain.from), targets));
+    }));
+    if (f.helpers.length) row(_('Yardımcı skill\'ler'), ...f.helpers.map(gemLink));
+    if (f.defense) row(_('Savunma'), el('b', { textContent: DEFENSE[f.defense] }),
+      el('span', { className: 'sub', textContent: ` · Life ${number(r.life)} · Energy Shield ${number(r.energyShield)}` }));
+    const keystones = [...view.main, ...view.ascOrder].filter(id => data.nodes[id].t === 'keystone');
+    if (keystones.length) row('Keystone', ...keystones.map(id => el('div', { className: 'bv-chain' }, el('b', { textContent: data.nodes[id].n }), ': ',
+      ...Planner.statsOf(data, view.cls, view.asc, id).flatMap((text, i) => [i ? ' · ' : '', translated(el('span', { textContent: text }), text)]))));
+    const uniques = [...new Set(view.items.filter(i => i.rarity === 'UNIQUE').map(i => i.name))];
+    if (uniques.length) row(_('Unique eşyalar'), ...uniques.map(name => el('span', { className: 'bv-tag unique', textContent: name })));
+
+    if (!rows.length && !view.notes) return null;
+    return el('section', { className: 'bv-summary' }, el('h3', { textContent: _('Bu build nasıl çalışıyor') }), el('dl', {}, ...rows),
+      view.notes ? el('details', {}, el('summary', { textContent: _('Yazarın notu') }), el('p', { textContent: view.notes })) : null,
+      el('p', { className: 'sub', textContent: _('Oyun verisinden otomatik çıkarılmıştır; eksik ya da yanlış olabilir.') }));
   }
 
   /* ---------- skill'ler ---------- */
+  // Üzerine gelince (ya da klavyeyle odaklanınca) gem bilgi penceresi; tıklayınca gem kartı açılır.
+  const peek = (node, id, level) => {
+    node.onmouseenter = node.onfocus = () => schedulePreview(id, node, level);
+    node.onmouseleave = node.onblur = scheduleClose;
+    return node;
+  };
   function skills() {
     const byName = new Map((dps?.result?.skills || []).map(k => [k.name, k]));
     const card = k => {
       const g = byId.get(k.gem), r = byName.get(g.name);
       return el('article', { className: 'bv-skill' + (k.gem === view.mainGem ? ' main' : '') },
-        el('a', { className: 'bv-gem', href: href(k.gem) }, icon(g.icon), el('span', {}, el('b', { textContent: g.name }),
-          el('small', { className: 'sub', textContent: _('Sv {0}', k.level) + (k.gem === view.mainGem ? _(' · ana skill') : '') }))),
+        peek(el('a', { className: 'bv-gem', href: href(k.gem) }, icon(g.icon), el('span', {}, el('b', { textContent: g.name }),
+          el('small', { className: 'sub', textContent: _('Sv {0}', k.level) + (k.gem === view.mainGem ? _(' · ana skill') : '') }))), k.gem, k.level),
         r && (r.dps > 0 || r.minion !== null) ? el('strong', { className: 'bv-dps', textContent: dpsText(r) }) : null,
-        k.supports.length ? el('ul', {}, ...k.supports.filter(id => byId.has(id)).map(id => el('li', {}, el('a', { href: href(id) }, icon(byId.get(id).icon), byId.get(id).name)))) : null);
+        k.supports.length ? el('ul', {}, ...k.supports.filter(id => byId.has(id)).map(id => el('li', {}, peek(el('a', { href: href(id) }, icon(byId.get(id).icon), byId.get(id).name), id, 1)))) : null);
     };
     return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Skill\'ler') }), el('div', { className: 'bv-skills' }, ...view.skills.map(card)));
   }
@@ -209,12 +281,24 @@
       el('ul', {}, ...item.mods.map(m => line(m, m.tags.join(' ')))),
       item.corrupted ? el('small', { className: 'bv-corrupted', textContent: 'Corrupted' }) : null,
       url ? el('a', { className: 'chip', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener', href: url }) : null,
-      url && unmatched ? el('small', { className: 'sub', textContent: _('{0} mod aramaya eklenemedi.', unmatched) }) : null);
+      url && unmatched ? el('small', { className: 'sub', textContent: _('{0} mod aramaya eklenemedi.', unmatched) }) : null,
+      ...locked(item));
+  }
+
+  // Henüz takılamayan eşya: ne zaman takılacağı ve (unique değilse) bu seviyeye uyan benzerini arama.
+  function locked(item) {
+    const need = required(item);
+    if (need <= treeLevel) return [need > 1 ? el('small', { className: 'sub', textContent: _('Sv {0} ile takılır.', need) }) : null];
+    const rec = item.rarity !== 'UNIQUE' && items ? Items.matchItem(items, item) : null;
+    return [el('p', { className: 'bv-lock', textContent: _('🔒 Sv {0} ile takılır; şu an Sv {1}.', need, treeLevel) }),
+      rec?.prefixes.length && rec.group !== 'jewel' ? el('a', { className: 'chip', textContent: _('Sv {0} için benzerini ara', treeLevel), target: '_blank', rel: 'noopener',
+        href: Items.tradeUrl(rec, load(LEAGUE_KEY, DEFAULT_LEAGUE), Math.max(1, Math.ceil(rec.prefixes.length / 2)), treeLevel) }) : null];
   }
 
   function gear() {
     if (!view.items.length) return null;
-    const panel = el('div', { className: 'bv-panel' }), box = el('div', { className: 'bv-equip' });
+    const panel = el('div', { className: 'bv-panel' }), box = el('div', { className: 'bv-equip' }), order = el('div', { className: 'bv-order' });
+    let choose = () => {};
     const paint = () => {
       const buttons = [];
       const select = (item, button) => {
@@ -226,7 +310,9 @@
         const url = picture(item);
         const button = el('button', { type: 'button', className: 'bv-slot r-' + item.rarity.toLowerCase(), title: item.name, ariaLabel: `${slotName(item)}: ${item.name}` },
           url ? el('img', { src: url, alt: '', loading: 'lazy' }) : el('span', { textContent: item.name }));
-        button.onmouseenter = button.onfocus = () => select(item, button);
+        const need = required(item);
+        if (need > treeLevel) { button.classList.add('locked'); button.append(el('i', { textContent: _('Sv {0}', need) })); }
+        // Seçim yalnız tıklamayla değişir: fare sağdaki bilgiye giderken başka yuvaların üstünden geçse de sabit kalır.
         button.onclick = () => { select(item, button); if (matchMedia('(max-width: 800px)').matches) panel.scrollIntoView({ block: 'nearest' }); };
         buttons.push(button);
         return button;
@@ -249,33 +335,66 @@
       const current = view.items[picked];
       const shown = buttons.find(b => current && b.title === current.name) || buttons[0];
       if (shown) select(view.items.find(i => i.name === shown.title), shown);
+      choose = item => {
+        const button = buttons.find(b => b.title === item.name);
+        if (button) select(item, button);
+      };
+    };
+    // Takma sırası: eşyalar gereken seviyeye göre; tıklayınca kaydırıcı o seviyeye gider.
+    const paintOrder = () => {
+      const list = view.items.filter(i => required(i) > 1).sort((a, b) => required(a) - required(b));
+      put(order, ...(list.length ? [el('h4', { textContent: _('Takma sırası') }),
+        el('p', { className: 'sub', textContent: _('Son build\'in eşyalarının gereken seviyesine göre; ara seviyelerde takılan eşyalar kodda yoktur.') }),
+        el('ol', {}, ...list.map(item => {
+          const need = required(item), url = picture(item);
+          return el('li', {}, el('button', { type: 'button', className: need <= treeLevel ? 'on' : '', onclick: () => {
+            weaponSet = / Swap/.test(item.slot) ? 1 : 0;
+            picked = view.items.indexOf(item);
+            setLevel(need);
+            choose(item);
+          } }, el('b', { textContent: _('Sv {0}', need) }), url ? el('img', { src: url, alt: '', loading: 'lazy' }) : null,
+          el('span', { textContent: `${slotName(item)}: ${item.name}` })));
+        }))] : []));
     };
     paint();
-    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Ekipman') }), el('div', { className: 'bv-gear' }, box, panel));
+    paintOrder();
+    onLevel.push(() => { paint(); paintOrder(); });
+    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Ekipman') }), el('div', { className: 'bv-gear' }, box, panel), order);
   }
 
   /* ---------- pasif ağaç ---------- */
   function passives() {
     const list = el('div', { className: 'bv-nodes' }), count = el('span', { className: 'sub' });
-    const SHOWN = 12;           // uzun listeler sayfayı boğmasın; keystone ve ascendancy önce gelir
-    const more = el('button', { type: 'button', className: 'chip bv-more', onclick: () => { allNodes = !allNodes; paint(); } });
     const upTo = level => level >= view.level ? [view.main, view.ascOrder]
       : [view.main.slice(0, Planner.pointsAt(level)), view.ascOrder.slice(0, Planner.ascPointsAt(level))];
+    const stats = id => Planner.statsOf(data, view.cls, view.asc, id).map(text => translated(el('span', { textContent: text }), text));
+    const rows = new Map();
+    // Listede tıklanan ya da üzerine gelinen node haritada işaretlenir; haritada tıklanan node listede gösterilir.
+    const map = MiniTree.create(data, view.cls, view.asc, {
+      tooltip: id => [el('b', { textContent: data.nodes[id].n }), ...stats(id)],
+      onPick: id => {
+        const row = rows.get(id);
+        if (row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
+        mark(id);
+      },
+    });
+    const mark = id => { map.mark(id); for (const [key, row] of rows) row.classList.toggle('on', key === id); };
     const paint = () => {
       const [main, ascNodes] = upTo(treeLevel);
       count.textContent = _('Sv {0}: {1} pasif, {2} ascendancy puanı', treeLevel, main.length, ascNodes.length);
+      map.set([...main, ...ascNodes]);
       const rank = id => data.nodes[id].t === 'keystone' ? 2 : data.nodes[id].a ? 1 : 0;
       const big = [...ascNodes, ...main].filter(id => ['keystone', 'notable'].includes(data.nodes[id].t)).sort((a, b) => rank(b) - rank(a));
-      more.hidden = big.length <= SHOWN;
-      more.textContent = allNodes ? _('Daha az göster') : _('Tümünü göster ({0})', big.length);
-      put(list, ...big.slice(0, allNodes ? big.length : SHOWN).map(id => {
+      rows.clear();
+      put(list, ...big.map(id => {
         const node = data.nodes[id];
-        return el('div', { className: 'bv-node' + (node.t === 'keystone' ? ' key' : node.a ? ' asc' : '') }, el('b', { textContent: node.n }),
-          ...Planner.statsOf(data, view.cls, view.asc, id).map(text => translated(el('span', { textContent: text }), text)));
+        const row = el('div', { className: 'bv-node' + (node.t === 'keystone' ? ' key' : node.a ? ' asc' : ''), tabIndex: 0 },
+          el('b', { textContent: node.n }), ...stats(id));
+        row.onmouseenter = row.onfocus = row.onclick = () => mark(id);
+        rows.set(id, row);
+        return row;
       }));
     };
-    const slider = el('input', { type: 'range', min: 1, max: view.level, value: treeLevel, ariaLabel: _('Seviye') });
-    slider.oninput = () => { treeLevel = +slider.value; paint(); };
     const show = el('button', { type: 'button', className: 'chip primary', textContent: _('Ağaçta göster'), onclick: () => {
       const [main, ascNodes] = upTo(treeLevel);
       Tree.pending = { cls: view.cls.name, asc: view.asc?.id || '', nodes: [...main, ...ascNodes],
@@ -283,17 +402,19 @@
       navigate('/agac');
     } });
     paint();
+    onLevel.push(paint);
     const notes = [view.report.second ? _('İkinci silah setine özel {0} node gösterilmiyor.', view.report.second) : '',
       view.report.missing ? _('{0} node bu ağaç sürümünde yok, atlandı.', view.report.missing) : ''].filter(Boolean).join(' ');
     return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Pasif ağaç') }),
-      el('div', { className: 'bv-treebar' }, show, el('label', {}, el('span', { className: 'sub', textContent: _('Seviyeye göre (sıra tahmindir)') }), slider), count),
-      list, more, notes ? el('p', { className: 'sub', textContent: notes }) : null);
+      el('div', { className: 'bv-treebar' }, show, count, el('span', { className: 'sub', textContent: _('Seviye üstteki kaydırıcıdan; node sırası tahmindir.') })),
+      el('div', { className: 'bv-tree' }, map.node, list), notes ? el('p', { className: 'sub', textContent: notes }) : null);
   }
 
   function draw() {
     if (!host()) return;
+    onLevel = [];
     if (!view || entering) return put(host(), view ? header() : null, entry());
-    put(host(), header(), skills(), gear(), passives(),
+    put(host(), header(), stageTabs(), summary(), skills(), gear(), passives(),
       view.report.unknownGems ? el('p', { className: 'sub', textContent: _('{0} gem bulunamadı.', view.report.unknownGems) }) : null,
       dps?.result ? el('p', { className: 'sub', textContent: _('DPS, Path of Building motoruyla, koddaki eşyalar, ağaç ve ayarlarla hesaplanır. PoB her etkiyi hesaplamaz.') }) : null);
   }

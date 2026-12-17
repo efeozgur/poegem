@@ -29,6 +29,21 @@ test('eşya metni: başlık, implicit ve mod ayrımı', () => {
   assert.strictEqual(Pob.parseItem('boş'), null);
 });
 
+test('aşama seçimi: aynı başlık, yoksa aynı sıra; tek aşamada seçim yok', () => {
+  const lists = [['Sv 20', 'Sv 60', 'Son'], ['Son', 'Sv 20'], ['']];
+  assert.deepStrictEqual(Pob.stagePicks(lists, [2, 0, 0], null), { names: ['Sv 20', 'Sv 60', 'Son'], current: 2, picks: [2, 0, 0] });
+  assert.deepStrictEqual(Pob.stagePicks(lists, [2, 0, 0], 0).picks, [0, 1, 0]);
+  assert.deepStrictEqual(Pob.stagePicks(lists, [2, 0, 0], 1).picks, [1, 1, 0]);
+  assert.deepStrictEqual(Pob.stagePicks([[''], [''], ['']], [0, 0, 0], 3).names, []);
+});
+
+test('ara seviye araması: gereken seviye sınırı, değer alt sınırı yok', () => {
+  const rec = { cat: 'weapon.bow', group: 'weapon', prefixes: [{ trade: ['explicit.stat_1'], tierMin: 14 }], suffixes: [] };
+  const query = JSON.parse(decodeURIComponent(globalThis.Items.tradeUrl(rec, 'Standard', 1, 30).split('q=')[1])).query;
+  assert.deepStrictEqual(query.filters.req_filters.filters.lvl, { max: 30 });
+  assert.strictEqual(query.stats[0].filters[0].value, undefined);
+});
+
 test('karakterin eşyası ticaret aramasına eşlenir', () => {
   const data = { slots: { w_bow: { cat: 'weapon.bow', group: 'weapon', mods: [{ tiers: [{ text: '(17-19)% increased Attack Speed', trade: ['explicit.stat_1'] }] }] } } };
   const rec = globalThis.Items.matchItem(data, { slot: 'Weapon 1', ...Pob.parseItem(BOW) });

@@ -21,12 +21,21 @@ Bağlantı (link) değil, **kodun kendisi** gerekir. Exilepedia poe.ninja'dan ve
 
 ## Sayfada neler var?
 
+- **Bu build nasıl çalışıyor:** ana saldırının türü ve hasarı, skill'lerin birbirini nasıl beslediği (ör. biri Frenzy Charge kazandırır, diğeri harcar), yardımcı skill'ler, savunma, keystone'lar, unique'ler ve varsa yazarın notu. Oyun verisinden kurallarla çıkarılır; yapay zekâ kullanılmaz, güç ya da DPS yorumu yapılmaz.
 - **Özet:** ascendancy, seviye, ana skill'in DPS'i, Life, Energy Shield ve pasif puan sayısı.
-- **Skill'ler:** her skill'in support'ları ve DPS'i. Bir gem'e tıklayınca kartı açılır.
+- **Skill'ler:** her skill'in support'ları ve DPS'i. Bir gem'in ya da support'un üzerine gelince bilgi penceresi (build'deki gem seviyesiyle) açılır, tıklayınca kartı.
 - **Ekipman:** bir eşyaya tıklayınca modları ve **Ticarette ara** bağlantısı görünür. Unique eşyalar adıyla aranır; diğerlerinde eşleşen modların yarısı tutan eşyalar gelir. Aramaya eklenemeyen mod sayısı yazılır. Lig adı kod ekranından değiştirilir.
-- **Pasif ağaç:** keystone ve notable'lar. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
+- **Pasif ağaç:** solda küçük ağaç haritası (alınan node'lar altın, ascendancy sol altta), sağda keystone ve notable listesi. Haritayı sürükleyip **+ / −** ile yakınlaştır, **Tüm ağaç** ile bütününü gör; listedeki bir satıra gelince node haritada işaretlenir. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
 
-![Ekipman ve pasif ağaç bölümleri](build-ekipman.webp)
+![Ekipman bölümü](build-ekipman.webp)
+
+![Pasif ağaç haritası ve listesi](build-pasif.webp)
+
+## Seviyeye göre eşya
+
+Üstteki **Seviye** kaydırıcısı hem pasif ağacı hem ekipmanı yönetir. O seviyede takılamayan eşyalar soluk görünür ve gereken seviyeyi gösterir; ayrıntıda **Sv … için benzerini ara** bağlantısı aynı modları, gereken seviyesi o seviyeyi geçmeyen eşyalarda arar. **Takma sırası** eşyaları gereken seviyeye göre dizer.
+
+Bir PoB kodu karakterin yalnız bir anını taşır: ara seviyelerde takılan eşyalar kodda yoktur. Rehber yazanların hazırladığı bazı kodlarda birden çok **aşama** bulunur; o zaman üstte aşama düğmeleri çıkar ve sayfanın tamamı (DPS dahil) seçtiğin aşamayı gösterir. poe.ninja kodları tek aşamalıdır.
 
 ## DPS nasıl hesaplanır?
 
@@ -34,6 +43,6 @@ Path of Building'in hesap motoru, kodun içindeki eşyalar, ağaç, mücevherler
 
 ## Sınırlar
 
-> Kodda pasiflerin alınma sırası yoktur: **Seviyeye göre** kaydırıcısı yalnız bir tahmindir. İkinci silah setine özel pasifler gösterilmez.
+> Kodda pasiflerin alınma sırası yoktur: **Seviye** kaydırıcısındaki node sırası yalnız bir tahmindir. İkinci silah setine özel pasifler gösterilmez.
 
 Açtığın son build tarayıcında saklanır. **Başka build aç** ile yenisini yapıştırırsın.

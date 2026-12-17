@@ -32,8 +32,47 @@ def decode(code):
     return data.decode('utf-8')
 
 
-def clean(code):
-    """Kod -> (temizlenmiş XML metni, [{index, name, main}] hesaplanacak skill grupları)."""
+def stage_picks(lists, active, stage):
+    """web/pob.js stagePicks() ile aynı: lists = [ağaç, eşya, skill] başlıkları; döner: her listede seçilecek sıra."""
+    count = max(len(entries) for entries in lists)
+    if count <= 1 or not isinstance(stage, int) or isinstance(stage, bool) or not 0 <= stage < count:
+        return active
+    primary = next(j for j, entries in enumerate(lists) if len(entries) == count)
+    title = lists[primary][stage].lower()
+    picks = []
+    for j, entries in enumerate(lists):
+        same = stage if j == primary else next((i for i, t in enumerate(entries) if t.lower() == title), -1) if title else -1
+        picks.append(same if same >= 0 else max(0, min(stage, len(entries) - 1)))
+    return picks
+
+
+def _select_stage(out, stage):
+    """Seçilen aşamayı XML'in etkin ağaç / eşya / skill seti yapar."""
+    tree, items, skills = out.find('Tree'), out.find('Items'), out.find('Skills')
+    specs = tree.findall('Spec') if tree is not None else []
+    item_sets = items.findall('ItemSet') if items is not None else []
+    skill_sets = skills.findall('SkillSet') if skills is not None else []
+
+    def current(entries, holder, key):
+        wanted = holder.get(key, '1') if holder is not None else '1'
+        return next((i for i, e in enumerate(entries) if e.get('id') == wanted), 0)
+
+    try:
+        spec_now = max(0, min(len(specs) - 1, int(tree.get('activeSpec', '1')) - 1)) if specs else 0
+    except ValueError:
+        spec_now = 0
+    titles = [[(e.get('title') or '').strip()[:60] for e in entries] for entries in (specs, item_sets, skill_sets)]
+    spec_at, items_at, skills_at = stage_picks(titles, [spec_now, current(item_sets, items, 'activeItemSet'), current(skill_sets, skills, 'activeSkillSet')], stage)
+    if specs:
+        tree.set('activeSpec', str(spec_at + 1))
+    if item_sets:
+        items.set('activeItemSet', item_sets[items_at].get('id', '1'))
+    if skill_sets:
+        skills.set('activeSkillSet', skill_sets[skills_at].get('id', '1'))
+
+
+def clean(code, stage=None):
+    """Kod -> (temizlenmiş XML metni, [{index, name, main}] hesaplanacak skill grupları). stage: aşamalı kodda seçilen aşama."""
     source = decode(code)
     if '<!DOCTYPE' in source or '<!ENTITY' in source:
         raise ValueError('xml')
@@ -69,6 +108,7 @@ def clean(code):
             for entry in conf.findall('Input'):
                 if re.fullmatch(r'[\w \'\-]{1,120}', entry.get('name', '')) and entry.get('name') != 'customMods':
                     ET.SubElement(target, 'Input', dict(entry.attrib))
+    _select_stage(out, stage)
     text = ET.tostring(out, encoding='unicode')
     if len(text.encode('utf-8')) > MAX_CLEAN:
         raise ValueError('boyut')

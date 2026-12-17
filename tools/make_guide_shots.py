@@ -32,6 +32,7 @@ SHOTS = {
     'kurulum': (1100, 900),
     'build-ozet': (1100, 900),
     'build-ekipman': (1100, 900),
+    'build-pasif': (1100, 760),
     'sozluk': (1100, 880),
     'sinerji-harita': (1100, 900),
     'sinerji-ag': (1100, 820),

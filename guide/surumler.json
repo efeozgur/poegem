@@ -1,5 +1,32 @@
 [
   {
+    "version": "1.27",
+    "date": "17 Aralık 2026",
+    "title": "Build açıklaması",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Bu build nasıl çalışıyor:** açılan build için ana saldırı, skill zinciri, savunma, keystone ve unique'leri özetleyen kart."}
+    ]
+  },
+  {
+    "version": "1.26",
+    "date": "17 Aralık 2026",
+    "title": "Seviyeye göre eşya ve aşamalar",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Skill bilgi penceresi:** Build sayfasında skill ve support'ların üzerine gelince açıklaması ve değerleri görünür."},
+      {"etiket": "yeni", "metin": "**Seviyeye göre eşya:** seviye kaydırıcısı artık ekipmanı da yönetir; takılamayan eşyalar kilitli görünür ve o seviye için benzeri ticarette aranır."},
+      {"etiket": "yeni", "metin": "**Takma sırası:** eşyalar gereken seviyeye göre listelenir."},
+      {"etiket": "yeni", "metin": "**Aşamalı rehber kodları:** birden çok aşama içeren kodlarda aşama seçilir; ağaç, skill, eşya ve DPS o aşamaya döner."}
+    ]
+  },
+  {
+    "version": "1.25",
+    "date": "17 Aralık 2026",
+    "title": "Build görüntüleyicide küçük pasif ağaç",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Küçük pasif ağaç:** build'in aldığı node'lar haritada; yanında keystone ve notable listesi."}
+    ]
+  },
+  {
     "version": "1.24",
     "date": "17 Aralık 2026",
     "title": "Build sayfası yeniden yazıldı: build görüntüleyici",
