@@ -873,3 +873,7 @@ main:has(#build:not([hidden])){max-width:1240px}
 .bv-summary details{margin-top:10px}.bv-summary summary{cursor:pointer;color:var(--gold2);font-size:14px}.bv-summary details p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;max-height:280px;overflow:auto}
 .bv-summary>p.sub{margin:10px 0 0;font-size:12px}
 @media (max-width:640px){.bv-summary dl{grid-template-columns:minmax(0,1fr);gap:2px}.bv-summary dd{margin-bottom:8px}}
+.bv-skill.locked{opacity:.55;border-style:dashed}.bv-skill.locked img{filter:grayscale(1)}
+.bv-skill .bv-lock{margin:0;font-size:13px}
+.bv-skill li.locked{opacity:.5}.bv-skill li small{margin-left:auto;color:var(--gold2)}
+.bv-final{width:100%;color:var(--mute);font-size:12px}

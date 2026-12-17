@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.28",
+    "date": "17 December 2026",
+    "title": "Skills follow the level too",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Skills follow the level too:** gem levels drop to what that character level allows; skills not yet available are shown locked. Supports follow their tier too, with the lower version shown until then."}
+    ]
+  },
+  {
     "version": "1.27",
     "date": "17 December 2026",
     "title": "Build explanation",

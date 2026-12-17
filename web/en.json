@@ -713,5 +713,11 @@
 "Unique eşyalar": "Unique items",
 "Bu build nasıl çalışıyor": "How this build works",
 "Yazarın notu": "Author's note",
-"Oyun verisinden otomatik çıkarılmıştır; eksik ya da yanlış olabilir.": "Derived automatically from game data; it may be incomplete or wrong."
+"Oyun verisinden otomatik çıkarılmıştır; eksik ya da yanlış olabilir.": "Derived automatically from game data; it may be incomplete or wrong.",
+"Sv {0} (son: {1})": "Lv {0} (final: {1})",
+"🔒 ~Sv {0} ile açılır": "🔒 Unlocks at ~Lv {0}",
+"DPS, Life ve Energy Shield son build (Sv {0}) değerleridir.": "DPS, Life and Energy Shield are the final build's (Lv {0}) values.",
+"Seviye: skill, ekipman ve pasif ağaç buna göre gösterilir": "Level: skills, gear and passive tree are shown for it",
+"{0}: ~Sv {1}": "{0} at ~Lv {1}",
+"~Sv {0}": "~Lv {0}"
 }

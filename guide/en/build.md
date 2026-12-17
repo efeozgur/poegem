@@ -33,7 +33,7 @@ The **code itself** is needed, not a link. Exilepedia does not fetch data from p
 
 ## Gear by level
 
-The **Level** slider at the top drives both the passive tree and the gear. Items you cannot equip at that level are dimmed and show the required level; in the details, **Search a similar one for Lv …** searches for the same mods among items whose required level is not above it. **Equip order** lists the items by required level.
+The **Level** slider at the top drives the skills, the gear and the passive tree together. Skill cards show the highest gem level possible at that level; a skill you cannot get yet is dimmed with its approximate unlock level (estimated from its tier). Supports unlock at the level from which the Uncut Support Gem of their tier drops (I: 1, II: 16, III: 33, IV: 45, V: 55; Lineage ones at their drop level). Where a support is not available yet, its lower version is shown if there is one, with the level of the higher one beside it. Items you cannot equip at that level are dimmed and show the required level; in the details, **Search a similar one for Lv …** searches for the same mods among items whose required level is not above it. **Equip order** lists the items by required level.
 
 A PoB code holds only one moment of a character: the items used in between are not in it. Some codes made by guide authors carry several **stages**; then stage buttons appear at the top and the whole page (including DPS) shows the chosen stage. poe.ninja codes have a single stage.
 

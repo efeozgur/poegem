@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.28",
+    "date": "17 Aralık 2026",
+    "title": "Skill'ler de seviyeye göre",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Skill'ler de seviyeye göre:** kaydırıcıda gem seviyeleri o karakter seviyesine iner; henüz açılmayan skill'ler kilitli görünür. Support'lar da tier'ına göre açılır; açılmayanın yerine alt sürümü gösterilir."}
+    ]
+  },
+  {
     "version": "1.27",
     "date": "17 Aralık 2026",
     "title": "Build açıklaması",

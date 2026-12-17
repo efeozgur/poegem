@@ -416,5 +416,5 @@
   // Yeni eklenen skill'in rolü: listede Ana skill varsa Yan skill (her skill Ana olunca pasif ağaç puanları dağılıyordu).
   function nextRole(list) { return list.some(s => (s.role || 'main') === 'main') ? 'side' : 'main'; }
 
-  window.SkillEditor = { nextRole, create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports, usable };
+  window.SkillEditor = { reqAt, nextRole, create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports, usable };
 })();
