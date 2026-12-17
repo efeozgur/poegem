@@ -12,22 +12,40 @@ const load = url => new Promise(res => { f.onload = () => res(); f.src = url; })
 const byText = (root, sel, text) => qsa(root, sel).find(b => b.textContent.trim() === text);
 const click = async (root, sel, text, wait = 500) => { const b = byText(root, sel, text); if (!b) throw new Error('düğme yok: ' + text); b.click(); await sleep(wait); };
 
-const STEP = (from, to) => ({ from, to, title: '', note: '', skills: [], nodes: [], gear: {} });
-async function seedBuild(screen, withSkills = true) {
-  const gems = await (await fetch('/api/index')).json(); const gid = n => gems.find(g => g.name === n).id;
-  const sk = (n, role) => ({ gem: gid(n), level: 1, supports: [], slots: 5, goals: [], role });
-  localStorage.setItem('poegems.build', JSON.stringify({ v: 1, name: 'Shadow · Fire Trap', cls: 'Shadow', asc: '', ascAuto: true, defense: 0.35, excluded: [], keys: [], sockets: [],
-    skills: withSkills ? [sk('Fire Trap', 'main'), sk('Freezing Trap', 'side')] : [], steps: [STEP(1, 10)] }));
-  localStorage.setItem('poegems.buildscreen', screen);
-  localStorage.setItem('poegems.lang', 'en');
+// Build görüntüleyici için uydurma bir örnek build (gerçek bir oyuncunun kodu kullanılmaz).
+async function demoCode() {
+  const tree = await (await fetch('/api/tree')).json(), gems = await (await fetch('/api/index')).json();
+  const cls = tree.classes.find(c => c.name === 'Ranger');
+  const next = new Map(); for (const [a, b] of tree.edges) { if (!next.has(a)) next.set(a, []); if (!next.has(b)) next.set(b, []); next.get(a).push(b); next.get(b).push(a); }
+  const seen = new Set([cls.start]), queue = [cls.start], nodes = [];
+  while (queue.length && nodes.length < 70) for (const id of next.get(queue.shift()) || []) {
+    const n = tree.nodes[id]; if (seen.has(id) || !n || n.a || ['keystone', 'mastery', 'classStart'].includes(n.t)) continue;
+    seen.add(id); queue.push(id); nodes.push(id);
+  }
+  const gem = (name, level) => { const g = gems.find(x => x.name === name), [id, variant = ''] = g.id.split(':'); return `<Gem nameSpec="${name}" gemId="${id}" variantId="${variant}" level="${level}" quality="0" enabled="true"/>`; };
+  const group = (...list) => `<Skill enabled="true">${list.join('')}</Skill>`;
+  const items = [
+    ['Weapon 1', 'RARE', 'Storm Reach', 'Warmonger Bow', ['Adds 6 to 180 Lightning Damage', '18% increased Attack Speed', '+2 to Level of all Attack Skills']],
+    ['Weapon 2', 'RARE', 'Gale Cache', 'Primed Quiver', ['16% increased Attack Speed', '33% increased Projectile Speed']],
+    ['Helmet', 'RARE', 'Grim Veil', 'Freebooter Cap', ['+136 to maximum Mana', '+41% to Fire Resistance']],
+    ['Body Armour', 'RARE', 'Sleet Shroud', 'Sleek Jacket', ['+60 to maximum Life', '+35% to Cold Resistance']],
+    ['Gloves', 'RARE', 'Ember Grip', 'Grand Manchettes', ['+80 to maximum Life']], ['Boots', 'RARE', 'Rift Track', 'Silk Slippers', ['30% increased Movement Speed']],
+    ['Belt', 'RARE', 'Iron Coil', 'Utility Belt', ['+90 to maximum Life']], ['Amulet', 'RARE', 'Sky Charm', 'Gold Amulet', ['+1 to Level of all Projectile Skills']],
+    ['Ring 1', 'RARE', 'Vortex Loop', 'Gold Ring', ['+40% to Lightning Resistance']], ['Ring 2', 'RARE', 'Dread Band', 'Topaz Ring', ['+25 to Dexterity']]];
+  const itemXml = items.map(([, rarity, name, base, mods], i) => `<Item id="${i + 1}">\nRarity: ${rarity}\n${name}\n${base}\nItem Level: 80\nImplicits: 0\n${mods.join('\n')}\n</Item>`).join('');
+  const slots = items.map(([slot], i) => `<Slot name="${slot}" itemId="${i + 1}"/>`).join('');
+  const xml = `<PathOfBuilding2><Build level="80" targetVersion="0_1" className="Ranger" ascendClassName="Deadeye" mainSocketGroup="1"/>`
+    + `<Tree activeSpec="1"><Spec treeVersion="1_0" classId="2" classInternalId="2" ascendClassId="1" ascendancyInternalId="Ranger1" nodes="${nodes.join(',')}"/></Tree><Skills activeSkillSet="1"><SkillSet id="1">`
+    + group(gem('Lightning Arrow', 18), gem('Rapid Attacks II', 1), gem('Elemental Armament II', 1)) + group(gem('Lightning Rod', 18), gem('Magnified Area II', 1))
+    + group(gem('Herald of Thunder', 18)) + `</SkillSet></Skills><Items activeItemSet="1">${itemXml}<ItemSet id="1">${slots}</ItemSet></Items></PathOfBuilding2>`;
+  const zipped = new Blob([xml]).stream().pipeThrough(new CompressionStream('deflate'));
+  return btoa(String.fromCharCode(...new Uint8Array(await new Response(zipped).arrayBuffer()))).replace(/\+/g, '-').replace(/\//g, '_');
 }
-const goStep = async label => { await click(D(), '.wz-step', label); };   // başlık yerine title ile ara
-async function stepTo(label) { qsa(D(), '.wz-step').find(b => b.title === label).click(); await sleep(600); }
-async function drawPath() {
-  byText(D(), '#wz-screen .chip', 'Yol çiz').click();
-  await until(() => /Yol çizildi/.test(D().getElementById('build-msg').textContent)); await sleep(900);
+async function openViewer() {
+  localStorage.setItem('poegems.pobcode', await demoCode());
+  await load('/build'); await until(() => D().querySelector('.bv-dps'), 20000); await sleep(1500);
 }
-async function openBuild(screen, withSkills = true) { await seedBuild(screen, withSkills); await load('/build'); await until(() => D().querySelector('.wz-step')); await sleep(900); }
+
 async function treeWith(n = 40) {
   await load('/agac'); await until(() => Win().eval("typeof Tree !== 'undefined' && !!Tree.data && Tree.data.classes.length > 0")); await sleep(700);
   Win().eval(`(() => { const data = Tree.data, cls = data.classes.find(c => c.name === 'Shadow'); const graph = Planner.makeGraph(data);
@@ -61,30 +79,8 @@ const SHOTS = {
     for (const b of qsa(D(), '#setup-list .chip').filter(b => /En iyileri ekle/.test(b.textContent))) { b.click(); await sleep(1500); }
     await sleep(800);
   },
-  'build-karakter': async () => { await openBuild('karakter'); },
-  'build-skill': async () => {
-    await openBuild('skill');
-    for (const b of qsa(D(), '#wz-screen .chip').filter(b => /En iyileri ekle/.test(b.textContent))) { b.click(); await sleep(1800); }
-  },
-  'build-agac': async () => { await openBuild('agac'); await drawPath(); },
-  'build-keystone': async () => { await openBuild('agac'); await drawPath(); await stepTo('Keystone'); await until(() => D().querySelector('.keystones .ksrow')); await sleep(1500); },
-  'build-ekipman': async () => { await openBuild('ekipman'); },
-  'build-plan': async () => {
-    await openBuild('agac'); await drawPath(); await stepTo('Plan');
-    qsa(D(), '.wz-t:not(.add)')[3].click(); await sleep(900);
-  },
-  'build-esya': async () => {
-    await openBuild('agac'); await drawPath(); await stepTo('Plan');
-    qsa(D(), '.wz-t:not(.add)')[3].click(); await sleep(600); byText(D(), '.wz-tab', 'Eşyalar').click(); await sleep(500);
-    byText(D(), '.wz-stepcard .chip', 'Eşya öner').click(); await until(() => qsa(D(), '.wz-stepcard .itemcard').length >= 9); await sleep(3500);
-  },
-  'build-mucevher': async () => {
-    await openBuild('agac'); await drawPath(); await stepTo('Plan');
-    byText(D(), '.wz-tab', 'Mücevher').click(); await sleep(900);
-    qsa(D(), '.socketsug .ksrow .chip').find(b => b.textContent === 'Yola ekle').click();
-    await until(() => JSON.parse(localStorage.getItem('poegems.build')).sockets.length === 1); await sleep(1500);
-    await stepTo('Plan'); byText(D(), '.wz-tab', 'Mücevher').click(); await sleep(900);
-  },
+  'build-ozet': async () => { await openViewer(); },
+  'build-ekipman': async () => { await openViewer(); qsa(D(), '.bv-block')[1].scrollIntoView(); Win().scrollBy(0, -70); await sleep(600); },
   'sozluk': async () => { await load('/sozluk'); await until(() => qsa(D(), '#termgrid > *').length > 5); await sleep(1200); },
 };
 (async () => {

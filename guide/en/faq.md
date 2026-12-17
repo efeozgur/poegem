@@ -29,7 +29,7 @@ Gem, skill and item data comes from the [Path of Building (PoE2)](https://github
 
 ## What happens if I clear my browser data?
 
-Your saved tree builds, setups, the Build Planner, favourites and preferences are stored in your browser, so they are deleted. We recommend saving the code of your important builds somewhere ([Sharing and Importing](/en/guide/sharing)).
+Your saved tree builds, setups, the last build you opened, favourites and preferences are stored in your browser, so they are deleted. We recommend saving the code of your important builds somewhere ([Sharing and Importing](/en/guide/sharing)).
 
 ## Why does a skill have a "%" figure but no ⭐?
 

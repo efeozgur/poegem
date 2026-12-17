@@ -123,7 +123,7 @@
     const slots = [...(itemSets.find(s => s.getAttribute('id') === activeItems) || itemSets[0])?.querySelectorAll('Slot') || []];
     const items = [];
     const take = (slot, itemId) => { const item = itemText.has(itemId) && parseItem(itemText.get(itemId)); if (item) items.push({ slot, ...item }); };
-    for (const s of slots) if (!/Swap/.test(s.getAttribute('name'))) take(s.getAttribute('name'), s.getAttribute('itemId'));
+    for (const s of slots) take(s.getAttribute('name'), s.getAttribute('itemId'));
     for (const s of spec.querySelectorAll('Sockets > Socket')) if (exists(s.getAttribute('nodeId'))) take('Jewel', s.getAttribute('itemId'));
 
     return { cls, asc, nodes, attrs, skills, skillsDropped: false, level: +build.getAttribute('level') || 0, mainGem, weaponSet2, items,

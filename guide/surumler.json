@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.24",
+    "date": "17 Aralık 2026",
+    "title": "Build sayfası yeniden yazıldı: build görüntüleyici",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Ekipman görünümü:** eşyalar oyundaki gibi resimleriyle yerleşik; iki silah seti (I / II) arasında geçilir."},
+      {"etiket": "yeni", "metin": "**Build görüntüleyici:** Path of Building 2 kodunu yapıştır; skill'ler, eşyalar, pasif ağaç ve DPS tek sayfada."},
+      {"etiket": "yeni", "metin": "**Gerçek DPS:** build'in kendi eşyaları, ağacı ve mücevherleriyle Path of Building hesabı."},
+      {"etiket": "iyilestirme", "metin": "Ticaret araması gevşetildi: eşleşen modların yarısı tutan eşyalar da gelir."},
+      {"etiket": "iyilestirme", "metin": "Sıfırdan build kurma sihirbazı ve build yayınlama kaldırıldı; daha önce yayınlanan linkler açılmaya devam eder."}
+    ]
+  },
+  {
     "version": "1.23",
     "date": "17 Aralık 2026",
     "title": "Hazır bir karakterden başla (Path of Building kodu)",

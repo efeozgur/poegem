@@ -63,6 +63,6 @@ Build'ine **skill** (en çok 16) ve her skill'e **seviye** ve **support** (en ç
 
 Ağaçta yaptığın her değişiklik, sayfayı kapatsan bile **otomatik** olarak tarayıcında saklanır.
 
-## Build Planı ile bağlantı
+## Build görüntüleyici ile bağlantı
 
-[Build Planı](/rehber/build)'nda "Yol çiz" ya da "Ağaçta göster" dediğinde önerilen yol bu sayfada açılır; mevcut ağacının değişeceğini haber veren bir onay sorulur. Açılan yolu düzenleyip kendi build'in gibi kaydedebilirsin.
+[Build](/rehber/build) sayfasında **Ağaçta göster** dediğinde build'in node'ları bu sayfada açılır; mevcut ağacının değişeceğini haber veren bir onay sorulur. Açılan yolu düzenleyip kendi build'in gibi kaydedebilirsin.

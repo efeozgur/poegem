@@ -351,10 +351,7 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .slotbox:hover{border-color:var(--gold);color:var(--gold2)}
 .slotbox.closed{border-style:dotted;opacity:.45}
 .slotbox.closed:hover{opacity:.9}
-#build{max-width:820px;margin:0 auto;padding:18px 16px 40px}
-#build-head{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
-#build-head .row{display:flex;gap:8px;flex-wrap:wrap}
-#build-steps{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+#build{padding:6px 0 40px}
 .buildstep{width:100%;box-sizing:border-box;padding:12px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line)}
 .stephead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .stephead .box{flex:1;min-width:160px;padding:6px 10px;font-size:14px}
@@ -362,9 +359,6 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .build-skills{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .build-skills>.skillslot{width:100%;box-sizing:border-box}
 /* build: ağaç yolu */
-.planbox{margin:6px 0 16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;width:100%}
-.planbox>.build-skills{width:100%}
-.planbox h2{margin:0;font-size:15px}
 .rolesel{padding:3px 6px;font-size:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
 .chip.primary{background:var(--accent,#c8a45c);color:#1a1408;font-weight:700}
 .treeblock{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin-top:8px}
@@ -389,7 +383,6 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 .gearbox{margin-top:10px;padding:10px 12px;border:1px solid var(--line2)}
 .gearhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .gearbox .itemgrid{margin-top:8px}
-.planbox .goalbar select{max-width:100%}
 
 /* dar ekran: 6 sekmeli üst menü sığsın; skill başlık satırı (ad, seviye, slot, rol, ↑↓✕) alta sarılsın */
 @media (max-width:480px){
@@ -427,81 +420,21 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 
 /* ===== /build sihirbazı: 6 ekran (Karakter · Skill'ler · Pasif ağaç · Keystone · Ekipman · Plan) ===== */
 /* adım göstergesi */
-.wz-steps{display:flex;margin:6px 0 10px;padding:0;list-style:none}
-.wz-steps li{flex:1;min-width:0}
-.wz-step{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 2px 2px;background:none;border:0;color:var(--mute);cursor:pointer}
-.wz-step::before{content:"";position:absolute;top:19px;left:-50%;width:100%;height:2px;background:var(--line2)}
-.wz-steps li:first-child .wz-step::before{display:none}
-.wz-step.past::before,.wz-step.on::before{background:var(--gold)}
-.wz-dot{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--panel);font-size:13px;line-height:1}
-.wz-step:hover .wz-dot{border-color:var(--gold)}
-.wz-step.done .wz-dot{border-color:var(--gold);color:var(--gold2)}
-.wz-step.on .wz-dot{border-color:var(--gold2);background:var(--gold);color:#140f06;font-weight:700;box-shadow:0 0 0 4px #c8a45c33}
-.wz-lbl{font-size:12px;letter-spacing:.5px;text-align:center}
-.wz-step.on .wz-lbl{color:var(--gold2)}
-.wz-step:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* özet çipleri + Temizle */
-.wz-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;min-height:30px}
 .wz-chips{display:flex;flex-wrap:wrap;gap:6px}
 .wz-chip{padding:2px 10px;border:1px solid var(--line2);border-radius:10px;font-size:12px;color:var(--mute);background:var(--panel)}
-.wz-summary #build-reset{flex:none;margin-left:auto}
-.wz-msg{min-height:20px;margin:0 0 6px}
 /* ekran kartı */
-.wz-screen{padding:20px 22px 24px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);box-shadow:inset 0 1px 0 #ffffff08}
 .wz-h{margin:0 0 4px;font-size:23px;color:var(--gold2);letter-spacing:.5px;text-align:left}
-.wz-lead{margin:0 0 16px;color:var(--mute);max-width:72ch}
-.wz-field{display:flex;flex-direction:column;gap:5px}
-.wz-field .box,.wz-field select{width:100%;max-width:100%}
-.wz-hint{color:var(--mute);font-size:12px}
-.wz-namefield{margin-top:18px;max-width:520px}
 /* 1. sınıf kartları */
-.wz-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
-.wz-class{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 6px 8px;background:var(--panel);border:1px solid var(--line2);color:var(--text);cursor:pointer;transition:border-color .15s,transform .15s}
-.wz-class img{width:100%;aspect-ratio:1;object-fit:cover;opacity:.85}
-.wz-class span{font-family:var(--serif);letter-spacing:1px;font-size:14px}
-.wz-class:hover{border-color:var(--gold);transform:translateY(-2px)}
-.wz-class.on{border-color:var(--gold2);box-shadow:0 0 0 2px #c8a45c55,0 6px 18px #0008}
-.wz-class.on img{opacity:1}
-.wz-class.on span{color:var(--gold2)}
-.wz-asc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:16px}
 /* 3. öncelik kartları + Yol çiz */
-.wz-pris{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.wz-pri{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:12px 14px;background:var(--panel);border:1px solid var(--line2);text-align:left;color:var(--text);cursor:pointer}
-.wz-pri b{font-family:var(--serif);font-size:16px;font-weight:400}
-.wz-pri small{color:var(--mute);font-size:12.5px;line-height:1.4}
-.wz-pri:hover{border-color:var(--gold)}
-.wz-pri.on{border-color:var(--gold2);background:#2b2317;box-shadow:0 0 0 2px #c8a45c44}
-.wz-pri.on b{color:var(--gold2)}
-.wz-cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:4px 0 12px}
-.wz-cta{padding:12px 30px;font-size:17px;letter-spacing:1px}
-.wz-cta:disabled{opacity:.45;cursor:not-allowed}
-.wz-result{margin:8px 0;padding:8px 12px;border-left:3px solid var(--gold);background:#2b231766}
 /* 4. keystone */
 .ksnote{margin:0 0 10px}
 .ksnote summary{cursor:pointer;color:var(--gold2);font-size:13px}
 /* 5. ekipman */
-.wz-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;max-width:760px;margin:0}
-.wz-form .wz-field:last-of-type{grid-column:1/-1}
 /* 6. plan: zaman çizelgesi, adım kartı, alt sekmeler */
-.wz-time{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-.wz-t{padding:6px 14px;background:var(--panel);border:1px solid var(--line2);color:var(--mute);font-size:13px;cursor:pointer}
-.wz-t.has{color:var(--text)}
-.wz-t:hover:not(:disabled){border-color:var(--gold)}
-.wz-t.on{background:var(--gold);border-color:var(--gold2);color:#140f06;font-weight:700}
-.wz-t.add{border-style:dashed}
-.wz-t:disabled{opacity:.4;cursor:default}
 .wz-stepcard{margin-top:12px;border-color:var(--line2)}
-.wz-tabs{display:flex;flex-wrap:wrap;gap:2px;margin:8px 0 12px;border-bottom:1px solid var(--line2)}
-.wz-tab{padding:8px 16px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);font-size:14px;cursor:pointer;margin-bottom:-1px}
-.wz-tab:hover{color:var(--gold)}
-.wz-tab.on{color:var(--gold2);border-bottom-color:var(--gold)}
 .wz-empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 0}
 /* alt gezinme */
-.wz-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 0 6px;position:sticky;bottom:0;background:linear-gradient(180deg,#0a090800,var(--bg) 35%)}
-.wz-nav .chip{padding:9px 22px;font-size:14px}
-.wz-nav .wz-next{margin-left:auto}
-.wz-nav .wz-next:disabled{opacity:.4;cursor:not-allowed}
-.wz-gate{flex:1;text-align:center}
 @media (max-width:700px){
   .wz-screen{padding:14px 12px 18px}
   .wz-h{font-size:20px}
@@ -518,7 +451,6 @@ body.treeview main{max-width:none;padding:12px 16px 16px}
 }
 .itemcard a.chip{color:var(--gold2);text-decoration:none}
 .itemcard a.chip:hover{color:#fff}
-.wz-class{min-width:0}
 @media (max-width:700px){.wz-classes{grid-template-columns:repeat(3,minmax(0,1fr))}.wz-class span{font-size:13px;letter-spacing:.5px}}
 
 /* ağaç paneli: Özet/Genel/Keystone satırları için EN/TR anahtarı */
@@ -858,11 +790,55 @@ main:has(#synergy:not([hidden])){max-width:1320px}
   .syn-tab{padding:8px 10px;font-size:14px}
 }
 
-/* /build: hazır karakterden içe aktarma ve karakterin eşyaları */
-.wz-import{margin:16px 0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#0f0c09}
-.wz-import h3{margin:0 0 4px;color:var(--gold2)}.wz-import a.chip{text-decoration:none;color:var(--text)}
-.wz-import textarea{width:100%;resize:vertical;font-size:13px;margin-top:6px}
-.itemcard.own{display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0}
-.itemcard.own b{color:var(--gold2);overflow-wrap:anywhere}.itemcard.own.r-unique b{color:#d9822b}.itemcard.own.r-magic b{color:#8fa8ff}.itemcard.own.r-rare b{color:#f0e27a}
-.itemcard.own ul{list-style:none;margin:4px 0;padding:0;font-size:13px}.itemcard.own li{color:var(--stat);padding:1px 0}
-.itemcard.own li.implicit,.itemcard.own li.enchant{color:var(--mute)}.itemcard.own a.chip{text-decoration:none}
+/* /build: build görüntüleyici */
+main:has(#build:not([hidden])){max-width:1240px}
+.bv-entry{max-width:760px;margin:16px auto;padding:18px;border:1px solid var(--line);border-radius:10px;background:#0f0c09}
+.bv-entry textarea{width:100%;resize:vertical;font-size:13px}
+.bv-entry h3{margin:22px 0 6px;color:var(--gold2)}
+.bv-open{padding:8px 28px}
+.bv-ninja{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bv-ninja .box{width:auto;flex:1;min-width:160px;padding:6px 10px;font-size:13px}.bv-ninja a,.bv-detail a.chip{text-decoration:none;color:var(--text)}
+.bv-head{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-top:14px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(100deg,#1d1710,#0d0b08)}
+.bv-head>img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid var(--gold)}
+.bv-who h2{margin:0;color:var(--gold2);font-size:26px}
+.bv-stats{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+.bv-stat{min-width:104px;padding:8px 14px;border:1px solid var(--line2);border-radius:10px;background:#0b0907;text-align:center}
+.bv-stat strong{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--gold2);line-height:1.2}
+.bv-stat span{font-size:12px;color:var(--mute)}
+.bv-msg{width:100%;margin:0}
+.bv-block{margin-top:22px}.bv-block>h3{margin:0 0 10px;color:var(--gold2);font-size:19px}
+.bv-skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:10px}
+.bv-skill{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#0f0c09}
+.bv-skill.main{border-color:var(--gold);background:#1b1610}
+.bv-gem{display:flex;gap:10px;align-items:center;color:var(--text);text-decoration:none}
+.bv-gem img,.bv-gem .noicon{width:40px;height:40px;flex:none}.bv-gem span{display:flex;flex-direction:column;min-width:0}
+.bv-dps{font-family:var(--serif);font-weight:400;font-size:18px;color:#e8a33d}
+.bv-skill ul{list-style:none;margin:0;padding:6px 0 0;border-top:1px solid var(--line2);font-size:13px}
+.bv-skill li a{display:flex;gap:6px;align-items:center;padding:2px 0;color:var(--text);text-decoration:none}.bv-skill li a:hover{color:var(--gold2)}
+.bv-skill li img,.bv-skill li .noicon{width:20px;height:20px;flex:none}
+.bv-gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.bv-equip{padding:18px;border:1px solid var(--line2);border-radius:12px;background:radial-gradient(ellipse at center,#1d1812 0,#0b0907 75%)}
+.bv-doll{position:relative;width:100%;max-width:479px;aspect-ratio:1;margin:0 auto}
+.bv-doll .bv-slot{position:absolute}
+.bv-slot{display:flex;align-items:center;justify-content:center;padding:2px;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:#17130e;font:inherit;color:var(--text)}
+.bv-slot img{width:100%;height:100%;object-fit:contain}
+.bv-slot span{font-size:11px;line-height:1.25;overflow-wrap:anywhere;text-align:center}
+.bv-slot.r-unique{border-color:#8a5426;background:#24170d}.bv-slot.r-rare{border-color:#7c6c2c;background:#201c0f}.bv-slot.r-magic{border-color:#3d4a7a;background:#12141f}
+.bv-slot.empty{border-style:dashed;border-color:var(--line2);background:#0e0b08;opacity:.6}
+.bv-slot:not(.empty):hover,.bv-slot.on{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),0 0 14px #c8a45c55}
+.bv-extra{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.bv-extra .bv-slot{width:54px;height:54px}
+.bv-equip h4{margin:14px 0 8px;text-align:center;font-size:13px;color:var(--mute)}
+.bv-sets{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+.r-unique>span,.r-unique>b{color:#e08a3a}.r-rare>span,.r-rare>b{color:#f0e27a}.r-magic>span,.r-magic>b{color:#8fa8ff}
+.bv-detail>img{max-width:96px;max-height:160px}
+.bv-panel{position:sticky;top:70px}
+.bv-detail{display:flex;flex-direction:column;gap:4px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:10px;background:#0b0907;text-align:center}
+.bv-detail>b{font-size:18px}.bv-detail ul{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line2);width:100%;color:var(--stat);font-size:14px}
+.bv-detail ul.implicit{color:var(--mute)}.bv-corrupted{color:#e0553f}.bv-detail a.chip{margin-top:8px}
+.bv-treebar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.bv-treebar label{display:flex;flex-direction:column;flex:1;min-width:200px;max-width:360px}.bv-treebar input{accent-color:var(--gold)}
+.bv-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:8px}
+.bv-node{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:#0f0c09;font-size:13px}
+.bv-node.asc{border-color:var(--line)}.bv-node.key{border-color:var(--gold);background:#1b1610}
+.bv-more{margin-top:8px}
+.bv-node b{color:var(--gold2)}.bv-node span{color:var(--stat)}
+@media (max-width:800px){.bv-gear{grid-template-columns:minmax(0,1fr)}.bv-panel{position:static}.bv-stats{margin-left:0;width:100%}.bv-stat{flex:1;min-width:0}}

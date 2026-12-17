@@ -17,7 +17,7 @@ The home page has the search box at the top, the Gems, Passive Tree and Glossary
 - **Gems**: all skill and support gems.
 - **Tree**: the passive tree.
 - **Setup**: skill and support planning without a tree.
-- **Build**: a level-by-level build plan.
+- **Build**: look through a ready-made build with a Path of Building code.
 - **Synergy**: which skills and supports work well together.
 - **Instilling**: the amulet instilling calculator.
 - **Glossary**: game terms.
@@ -40,8 +40,8 @@ If you see an **underlined** game term in a text, hover over it (tap it on a pho
 
 ## Use on a phone
 
-The site is phone-friendly. On the passive tree you zoom with two fingers and pan with one; tapping a node opens its info and shows a **Take / Remove** button. The Build Planner works as a six-screen wizard on a phone too.
+The site is phone-friendly. On the passive tree you zoom with two fingers and pan with one; tapping a node opens its info and shows a **Take / Remove** button.
 
 ## Where your data is kept
 
-Your saved tree builds, setups, the Build Planner, favourites and preferences (language, distance choice and so on) are stored **in your own browser**; they are not sent to the server. If you clear your browser data or move to another device they will not come along: to move them, use [sharing by link and code](/en/guide/sharing). The only exception is a build you choose to **publish**: that one is stored on the server so that others can open it.
+Your saved tree builds, setups, the last build you opened, favourites and preferences (language, distance choice and so on) are stored **in your own browser**; they are not sent to the server. If you clear your browser data or move to another device they will not come along: to move them, use [sharing by link and code](/en/guide/sharing). The only exception: to calculate DPS, the Path of Building code in the Build viewer is sent to the server (it is not stored).

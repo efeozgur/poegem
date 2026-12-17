@@ -48,11 +48,11 @@ States in rows, tags in columns (Fire, Cold, Minion…). The number in a cell is
 
 ## With your own skills
 
-In the [Build Planner](/en/guide/build) and [Gem Setup](/en/guide/setup) pages, a **How your skills work together** box appears under the skill list:
+On the [Gem Setup](/en/guide/setup) page, a **How your skills work together** box appears under the skill list:
 
 - The links between the skills you chose, with the game's own line.
 - A warning if none of them creates a state that one of your skills wants.
-- **Skills that could complete it**; add them with **+**. In the Build Planner the suggestions are filtered by your weapon and class.
+- **Skills that could complete it**; add them with **+**.
 
 The **Works well together** section on a gem card shows the same information for a single gem; it appears on both skill and support cards.
 

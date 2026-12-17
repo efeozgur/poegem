@@ -24,6 +24,7 @@ import fit  # noqa: E402
 import glossary  # noqa: E402
 import guide  # noqa: E402
 import goals  # noqa: E402
+import pobclean  # noqa: E402
 import synergy  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
@@ -56,7 +57,6 @@ STATIC = {
     '/synergy-page.js': ('web/synergy-page.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
-    '/keystones.js': ('web/keystones.js', 'text/javascript'),
     '/antisyn.js': ('web/antisyn.js', 'text/javascript'),
     '/items.js': ('web/items.js', 'text/javascript'),
     '/guide.js': ('web/guide.js', 'text/javascript'),
@@ -116,6 +116,14 @@ for gem in gems.values():
 # Instilling duygu simgeleri (tools/build_anoints.py).
 for _icon in sorted((ROOT / 'data' / 'icons' / 'emotions').glob('*.webp')) if (ROOT / 'data' / 'icons' / 'emotions').is_dir() else []:
     STATIC[f'/icons/emotions/{_icon.name}'] = (f'data/icons/emotions/{_icon.name}', 'image/webp')
+# Ekipman resimleri (tools/build_item_art.py): yalnız eşlemede olup diskte bulunan dosyalar sunulur.
+ITEM_ART = {'bases': {}, 'uniques': {}}
+for _kind, _names in read_json(ROOT / 'data' / 'item_art.json', {}).items():
+    for _name, _path in _names.items():
+        if _kind in ITEM_ART and (ROOT / 'data' / 'icons' / 'items' / _path).is_file():
+            _url = '/icons/items/' + urllib.parse.quote(_path)
+            STATIC[_url] = (f'data/icons/items/{_path}', 'image/webp')
+            ITEM_ART[_kind][_name] = _url
 # Lineage gem'ler düşerek bulunur: kimden ve hangi seviyede (tools/build_lineage.py).
 drops = read_json(ROOT / 'data' / 'lineage.json', {})
 for gem in gems.values():
@@ -347,10 +355,6 @@ FIT = fit.Fit(gems)
 TREE = read_json(ROOT / 'data' / 'tree.json', {})
 GEM_IDS = sorted(gems)  # build kodundaki skill/support sırası; imzası kodda taşınır
 GEM_NAMES = {i: g['name'] for i, g in gems.items()}
-# Yayınlanan build'lerin doğrulaması için (buildstore.py).
-GEM_ID_SET = set(gems)
-NODE_ID_SET = set(TREE.get('nodes', {}))
-CLASS_NAME_SET = {c['name'] for c in TREE.get('classes', [])}
 ASC_NAMES = {a['id']: a['name'] for c in TREE.get('classes', []) for a in c.get('asc', [])}
 
 # Sözlük: oyun terimleri + temel kavramlar + hangi gem'lerde geçtikleri (glossary.py).
@@ -375,17 +379,17 @@ for _lang in ('tr', 'en'):
 HOME_TITLE = 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'
 PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlükteki terim sayısı
     '/': (HOME_TITLE, "Path of Exile 2 için Türkçe rehber: gem ve support'lar, skill videoları, pasif ağaç, "
-                      "skiller ve Path of Building içe aktarmalı build planlama, {0} terimlik sözlük."),
+                      "skiller, Path of Building build görüntüleyici, {0} terimlik sözlük."),
     '/gemler': ('Gemler · Exilepedia', "Path of Exile 2 skill ve support gem'lerin tamamı: filtrele, ara, seviye değerlerine bak."),
     '/agac': ('Pasif Ağaç · Exilepedia', 'Path of Exile 2 pasif ağacı: build planla, stat toplamını gör, kaydet ve paylaş.'),
     '/sinerji': ('Skill Sinerjisi · Exilepedia', "Path of Exile 2 skill sinerjisi: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır. Birbirini tamamlayan skill'ler."),
     '/kurulum': ('Gem Kurulumu · Exilepedia', "Path of Exile 2 gem kurulumu planlayıcı: skill ve support seç, Spirit toplamını ve boşa giden support uyarılarını gör, bağlantıyla paylaş."),
-    '/build': ('Build Planı · Exilepedia', "Path of Exile 2 build planlayıcı: sınıfını seç, seviye aralıklarına böl, her adımda skill ve support'larını planla."),
+    '/build': ('Build Görüntüleyici · Exilepedia', "Path of Exile 2 build görüntüleyici: Path of Building kodunu yapıştır; skill'leri, eşyaları, pasif ağacı ve DPS'i tek sayfada gör."),
     '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
                                                       "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
-NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Gem kurulumu'), ('/build', 'Build planı'),
+NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Gem kurulumu'), ('/build', 'Build görüntüleyici'),
        ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
@@ -560,7 +564,6 @@ def gzipped(body, etag):
 
 # ---- DPS tahmini: ayrı süreçteki Path of Building motoru (tools/dps_engine.py). Motor yoksa özellik sitede görünmez.
 DPS_ADDRESS = os.environ.get('POEGEMS_DPS') or '127.0.0.1:8766'
-DPS_MAX_REQUEST = 32 * 1024
 DPS_SLOTS = threading.BoundedSemaphore(3)      # motor istekleri sırayla işler; bekleyen sayısı sınırlı
 DPS_CACHE = {}                                 # istek metni -> sonuç (en çok 200)
 DPS_SEEN = [False]                             # motor en az bir kez yanıt verdi mi (hesap sürerken ping bekler)
@@ -595,8 +598,10 @@ def dps_ready():
 
 
 def dps(line):
-    if line in DPS_CACHE:
-        return 200, DPS_CACHE[line]
+    # Önbellek anahtarı özettir: oyuncudan gelen XML bellekte tutulmaz.
+    key = hashlib.sha256(line.encode('utf-8') if isinstance(line, str) else line).hexdigest()
+    if key in DPS_CACHE:
+        return 200, DPS_CACHE[key]
     if not DPS_SLOTS.acquire(blocking=False):
         return 503, {'error': 'meşgul, birazdan yeniden dene'}
     try:
@@ -609,7 +614,7 @@ def dps(line):
         return 400, {'error': reply.get('error', 'hesaplanamadı')}
     if len(DPS_CACHE) >= 200:
         DPS_CACHE.pop(next(iter(DPS_CACHE)), None)
-    DPS_CACHE[line] = reply['result']
+    DPS_CACHE[key] = reply['result']
     return 200, reply['result']
 
 
@@ -824,6 +829,8 @@ class Handler(BaseHTTPRequestHandler):
             if not shared:
                 return self.send(404, {'error': 'build yok'})
             return self.send(200, shared)
+        if url.path == '/api/item-art':
+            return self.send(200, ITEM_ART)
         if url.path == '/api/classes':
             return self.send(200, [{'name': c['name'], 'asc': [{'id': a['id'], 'name': a['name']} for a in c.get('asc', [])]}
                                    for c in TREE.get('classes', [])])
@@ -861,45 +868,40 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Host') not in ALLOWED_HOSTS:
             return self.send(403, {'error': 'host'})
         post_path = urllib.parse.urlparse(self.path).path
-        if post_path in ('/api/build', '/api/build/delete'):
-            return self.build_post(post_path)
-        if post_path != '/api/dps':
+        if post_path == '/api/build/delete':
+            return self.build_delete()
+        if post_path != '/api/dps-code':
             return self.send(404, {'error': 'yok'})
+        return self.dps_code()
+
+    def dps_code(self):
+        """İçe aktarılan karakterin kendi DPS'i: {code}. Kod temizlenip motora verilir, saklanmaz."""
         try:
             length = int(self.headers.get('Content-Length', 0))
-            if not 0 < length <= DPS_MAX_REQUEST:
+            if not 0 < length <= pobclean.MAX_CODE + 1024:
                 raise ValueError
             request = json.loads(self.rfile.read(length))
-            if not isinstance(request, dict) or 'ping' in request:
+            if not isinstance(request, dict):
                 raise ValueError
-        except ValueError:
-            return self.send(400, {'error': 'geçersiz istek'})
-        status, reply = dps(json.dumps(request, sort_keys=True, separators=(',', ':')))
+            xml, groups = pobclean.clean(request.get('code'))
+        except (ValueError, RecursionError):
+            return self.send(400, {'error': 'geçersiz kod'})
+        status, reply = dps(json.dumps({'xml': xml, 'groups': groups}, separators=(',', ':')))
         return self.send(status, reply)
 
-    def build_post(self, path):
-        """Build yayınlama (/api/build) ve silme anahtarıyla silme (/api/build/delete)."""
+    def build_delete(self):
+        """Eskiden yayınlanmış bir build'i silme anahtarıyla siler (yeni yayın yoktur)."""
         try:
             length = int(self.headers.get('Content-Length', 0))
-            if not 0 < length <= buildstore.MAX_BODY:
+            if not 0 < length <= 1024:
                 raise ValueError
             request = json.loads(self.rfile.read(length))
-            if path == '/api/build':
-                build = buildstore.validate(request, GEM_ID_SET, NODE_ID_SET, CLASS_NAME_SET)
-            elif not isinstance(request, dict):
+            if not isinstance(request, dict):
                 raise ValueError
         except (ValueError, RecursionError):
-            return self.send(400, {'error': 'geçersiz build'})
-        if path == '/api/build/delete':
-            ok = buildstore.delete(request.get('id'), request.get('secret'))
-            return self.send(200, {'ok': True}) if ok else self.send(403, {'error': 'silme anahtarı yanlış ya da build yok'})
-        try:
-            build_id, secret = buildstore.publish(build)
-        except OverflowError as e:
-            return self.send(429, {'error': str(e)})
-        except Exception:
-            return self.send(500, {'error': 'kaydedilemedi'})
-        return self.send(200, {'id': build_id, 'secret': secret})
+            return self.send(400, {'error': 'geçersiz istek'})
+        ok = buildstore.delete(request.get('id'), request.get('secret'))
+        return self.send(200, {'ok': True}) if ok else self.send(403, {'error': 'silme anahtarı yanlış ya da build yok'})
 
     do_HEAD = do_GET
 

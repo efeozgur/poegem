@@ -48,11 +48,11 @@ Satırlarda durumlar, sütunlarda etiketler (Fire, Cold, Minion…). Hücredeki 
 
 ## Kendi skill'lerinle
 
-[Build Planı](/rehber/build) ve [Gem Kurulumu](/rehber/kurulum) sayfalarında skill listesinin altında **Skill'lerin birlikte nasıl çalışıyor** kutusu çıkar:
+[Gem Kurulumu](/rehber/kurulum) sayfasında skill listesinin altında **Skill'lerin birlikte nasıl çalışıyor** kutusu çıkar:
 
 - Seçtiğin skill'ler arasındaki bağlar, oyunun kendi satırıyla.
 - Bir skill'in istediği durumu hiçbiri yaratmıyorsa uyarı.
-- **Tamamlayabilecek skill'ler**; **+** ile ekle. Build Planı'nda öneriler silahına ve sınıfına göre süzülür.
+- **Tamamlayabilecek skill'ler**; **+** ile ekle.
 
 Gem kartındaki **Birlikte iyi çalışır** bölümü aynı bilgiyi tek gem için gösterir; hem skill hem support kartlarında vardır.
 

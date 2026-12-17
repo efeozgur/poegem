@@ -1107,12 +1107,12 @@ function showPending() {
   Tree.pending = null;
   const cls = Tree.data.classes.find(c => c.name === plan.cls);
   if (!cls) return say(_('Plandaki sınıf bu ağaçta yok.'));
-  if (Tree.nodes.size && !confirm(_('Planlayıcının önerisi açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır.)'))) return;
+  if (Tree.nodes.size && !confirm(_('Build\'in ağacı açılıyor. Şu anki ağacın değişsin mi?\n(İptal edersen kendi ağacın kalır.)'))) return;
   applyData({ cls, asc: cls.asc.some(a => a.id === plan.asc) ? plan.asc : '', nodes: plan.nodes, attrs: {}, skills: plan.skills || [], skillsDropped: false });
   $('tree-class').value = Tree.cls;
   changed();
   goTo(cls.start, 0.07);
-  say(_('Planlayıcının önerisi açıldı ({0} node). Düzenleyebilir, kendi build\'in gibi kaydedebilirsin.', Tree.nodes.size));
+  say(_('Build\'in ağacı açıldı ({0} node). Düzenleyebilir, kendi build\'in gibi kaydedebilirsin.', Tree.nodes.size));
 }
 
 /* app.js "#agac" rotasında çağırır; veri yalnızca ilk açılışta yüklenir. */

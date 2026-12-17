@@ -61,6 +61,6 @@ The buttons in the second row at the top:
 
 Every change you make on the tree is **automatically** kept in your browser, even if you close the page.
 
-## Connection to the Build Planner
+## Connection to the Build viewer
 
-When you press "Draw path" or "Show on tree" in the [Build Planner](/en/guide/build), the suggested path opens on this page; you are asked for confirmation that warns your current tree will change. You can edit the opened path and save it like your own build.
+When you press **Show on tree** on the [Build](/en/guide/build) page, the build's nodes open on this page; you are asked for confirmation that warns your current tree will change. You can edit the opened path and save it like your own build.

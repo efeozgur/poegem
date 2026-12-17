@@ -29,7 +29,7 @@ Gem, skill ve eşya verisi [Path of Building (PoE2)](https://github.com/PathOfBu
 
 ## Tarayıcı verilerimi silersem ne olur?
 
-Kayıtlı ağaç build'lerin, kurulumların, Build Planı, favoriler ve tercihlerin tarayıcında saklandığı için silinirler. Önemli build'lerin kodunu bir yere kaydetmeni öneririz ([Paylaşma ve içe aktarma](/rehber/paylasma)).
+Kayıtlı ağaç build'lerin, kurulumların, son açtığın build, favoriler ve tercihlerin tarayıcında saklandığı için silinirler. Önemli build'lerin kodunu bir yere kaydetmeni öneririz ([Paylaşma ve içe aktarma](/rehber/paylasma)).
 
 ## Bir skill'in neden "%" yüzdesi var ama ⭐'ı yok?
 

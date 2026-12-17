@@ -17,7 +17,7 @@ Ana sayfada üstte arama kutusu, altında Gemler, Pasif Ağaç ve Sözlük kartl
 - **Gemler**: tüm skill ve support gem'leri.
 - **Ağaç**: pasif ağaç.
 - **Kurulum**: ağaç olmadan skill ve support planı.
-- **Build**: seviye seviye build planı.
+- **Build**: Path of Building koduyla hazır build inceleme.
 - **Sinerji**: hangi skill ve support'lar birlikte iyi çalışır.
 - **Instilling**: amulet instilling hesaplayıcı.
 - **Sözlük**: oyun terimleri.
@@ -40,8 +40,8 @@ Metinde **altı çizili** bir oyun terimi görürsen üzerine gelince (telefonda
 
 ## Telefonda kullanım
 
-Site telefona uyumludur. Pasif ağaçta iki parmakla yakınlaştırır, tek parmakla kaydırırsın; bir node'a dokununca bilgisi açılır ve **Al / Bırak** düğmesi çıkar. Build Planı telefonda da altı ekranlı sihirbaz olarak çalışır.
+Site telefona uyumludur. Pasif ağaçta iki parmakla yakınlaştırır, tek parmakla kaydırırsın; bir node'a dokununca bilgisi açılır ve **Al / Bırak** düğmesi çıkar.
 
 ## Verilerin tutulduğu yer
 
-Kaydettiğin ağaç build'leri, kurulumlar, Build Planı, favoriler ve tercihlerin (dil, mesafe seçimi gibi) **kendi tarayıcında** saklanır; sunucuya gönderilmez. Tarayıcı verisini temizlersen ya da başka bir cihaza geçersen bunlar gelmez: taşımak için [bağlantı ve kod ile paylaşma](/rehber/paylasma) yöntemini kullan.
+Kaydettiğin ağaç build'leri, kurulumlar, son açtığın build, favoriler ve tercihlerin (dil, mesafe seçimi gibi) **kendi tarayıcında** saklanır; sunucuya gönderilmez. Tarayıcı verisini temizlersen ya da başka bir cihaza geçersen bunlar gelmez: taşımak için [bağlantı ve kod ile paylaşma](/rehber/paylasma) yöntemini kullan.

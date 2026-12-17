@@ -30,15 +30,9 @@ These are **not taken**: weapon sets, jewels, items, notes and mastery choices. 
 
 > **Warning:** Path of Building codes made for **Path of Exile 1** are rejected; only Path of Exile 2 builds are loaded. **Links** such as pobb.in cannot be fetched (because of browser security); you have to copy the code on that site and paste it here.
 
-## Publishing your Build Planner
+## Old published build links
 
-The **Publish and get a link** button at the bottom of the **Build Planner > Plan** screen saves your build on the server and gives you a short link in the form `exilepedia.com/en/b/…` (on a phone the share menu opens, on a computer the link is copied to the clipboard).
-
-- The publication contains your **class, ascendancy, skills, steps, passive tree path and step notes**. Item suggestions and "why" lines are not included.
-- The person who opens the link sees the build **read-only**. **Copy to my build** takes it into their own Build Planner (it replaces their current build, after asking), and **Show on tree** opens each step's passive path on the tree page.
-- Publications are open **only to people who know the link**: they do not appear in search engines and are not shown in any list. Do not write personal information in your notes.
-- **Unpublish**: delete it from the "Your publications" list on the Plan screen and the link stops working. The delete key is stored **in this browser**; if you clear browser data or move to another device you cannot remove that publication.
-- If the game is updated, skills in a published build that were removed are not shown, and a message says so.
+The Build page is now a viewer only; no new builds are published. `exilepedia.com/en/b/…` links made earlier still open read-only. If you published one from this browser, you can delete it with **Unpublish** on the page of that link.
 
 ## Sharing a gem setup
 
@@ -53,4 +47,4 @@ If the passive tree or the gem list changes with a game patch, an old link may s
 
 ## Moving your data to another device
 
-Your saved builds, setups and Build Planner are stored **in your browser**; only a build you **Publish** goes to the server. When changing devices you can take your tree builds and setups with **Copy code** and load them on the new device with **Load code**. To move your Build Planner, you can **publish** it, open its link on the new device and choose **Copy to my build**.
+Your saved tree builds and setups are stored **in your browser**. When changing devices, take them with **Copy code** and load them on the new device with **Load code**. For the Build viewer, just paste the Path of Building code again.

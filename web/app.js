@@ -813,7 +813,7 @@ const TITLES = {
   gems: _('Gemler · Exilepedia'),
   tree: _('Pasif Ağaç · Exilepedia'),
   setup: _('Gem Kurulumu · Exilepedia'),
-  build: _('Build Planı · Exilepedia'),
+  build: _('Build Görüntüleyici · Exilepedia'),
   synergy: _('Skill Sinerjisi · Exilepedia'),
   instill: _('Instilling Hesaplayıcı · Exilepedia'),
   terms: _('Sözlük · Exilepedia'),

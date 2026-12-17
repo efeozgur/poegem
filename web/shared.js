@@ -1,6 +1,6 @@
-/* Yayınlanan build'ler (/b/<kod>): sunucudaki kaydı salt-okunur gösterir (/api/build?id=). Metinler (build adı, adım adı, not) kullanıcı içeriğidir:
-   yalnızca textContent ile eklenir. "Kendi build'ime kopyala" kaydı BuildPlan.importShared ile /build'e taşır (build.js).
-   shareLink(): dokunmatik cihazda paylaş menüsü, yoksa panoya kopyalama (build.js de kullanır). */
+/* Yayınlanan build'ler (/b/<kod>): sunucudaki kaydı salt-okunur gösterir (/api/build?id=). Yeni yayın yoktur, eski linkler okunur. Metinler (build adı, adım adı, not) kullanıcı içeriğidir:
+   yalnızca textContent ile eklenir.
+   shareLink(): dokunmatik cihazda paylaş menüsü, yoksa panoya kopyalama. */
 async function shareLink(url, title, say) {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title, url }); return; } catch (error) { if (error.name === 'AbortError') return; }
@@ -17,6 +17,19 @@ async function shareLink(url, title, say) {
   let token = 0;
   const ROLE = { main: _('Ana'), side: _('Yan'), utility: _('Yardımcı') };
   const gemName = id => byId.get(id)?.name;
+
+  // Bu tarayıcıda yayınlanmış build'lerin silme anahtarı (eski yayın kaydı).
+  const published = () => { try { const v = JSON.parse(localStorage.getItem('poegems.published') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const secret = id => published().find(p => p.id === id)?.secret;
+  async function remove(id, say) {
+    if (!confirm(_('Bu build yayından kaldırılsın mı? Link artık açılmaz.'))) return;
+    try {
+      const r = await fetch('/api/build/delete', { method: 'POST', body: JSON.stringify({ id, secret: secret(id) }) });
+      if (!r.ok) throw new Error(r.status);
+      localStorage.setItem('poegems.published', JSON.stringify(published().filter(p => p.id !== id)));
+      say(_('Build yayından kaldırıldı.'));
+    } catch { say(_('Kaldırılamadı, biraz sonra tekrar dene.')); }
+  }
 
   function skillLine(k) {
     const supports = k.supports.map(gemName).filter(Boolean);
@@ -49,7 +62,7 @@ async function shareLink(url, title, say) {
     if (mine !== token) return;
     if (!build) {
       put(host, el('p', { className: 'sub', textContent: status === 404 ? _('Bu adreste yayınlanmış bir build yok. Silinmiş olabilir.') : _('Build yüklenemedi, biraz sonra tekrar dene.') }),
-        el('p', {}, el('a', { href: L('/build'), className: 'chip', textContent: _('Kendi build\'ini kur') })));
+        el('p', {}, el('a', { href: L('/build'), className: 'chip', textContent: _('Build görüntüleyiciyi aç') })));
       return;
     }
     const skills = build.skills.filter(k => byId.has(k.gem));
@@ -62,15 +75,9 @@ async function shareLink(url, title, say) {
       el('div', { className: 'wz-chips' }, ...[build.cls, skills.length ? `${skills.length} skill` : '', _('{0} adım', build.steps.length)].filter(Boolean).map(t => el('span', { className: 'wz-chip', textContent: t }))),
       el('p', { className: 'sub', textContent: _('Bu build bir ziyaretçi tarafından yayınlandı; içeriği Exilepedia ekibi denetlemez. Pasif puanlar ve skill seviyeleri bir tahmindir, DPS hesabı değildir.') }),
       el('div', { className: 'stepactions' },
-        el('button', { className: 'chip primary', textContent: _('Kendi build\'ime kopyala'),
-          title: _('/build sayfasına bu build\'i yükler (mevcut build\'in yerine geçer)'),
-          onclick: () => {
-            if (!confirm(_('Bu build /build sayfasındaki build\'inin yerine geçsin mi? Mevcut build\'in silinir.'))) return;
-            BuildPlan.importShared(build);
-            navigate('/build');
-          } }),
         el('button', { className: 'chip', textContent: _('Linki kopyala'), onclick: () => shareLink(location.origin + L('/b/' + id), build.name || _('Exilepedia build'), say) }),
-        el('a', { className: 'chip', href: L('/build'), textContent: _('Kendi build\'ini kur') })),
+        secret(id) ? el('button', { className: 'chip', textContent: _('Yayından kaldır'), onclick: () => remove(id, say) }) : null,
+        el('a', { className: 'chip', href: L('/build'), textContent: _('Build görüntüleyiciyi aç') })),
       el('div', { id: 'shared-msg', className: 'sub', role: 'status' }),
       missing ? el('p', { className: 'sub warn', textContent: _('⚠ {0} skill bu build\'i yayınlayandan sonra oyun verisinden kalktığı için gösterilmiyor.', missing) }) : null,
       skills.length ? el('section', { className: 'wz-stepcard' }, el('h3', { className: 'wz-h', textContent: _('Skill\'ler') }), el('ul', { className: 'shared-skills' }, ...skills.map(skillLine))) : null,

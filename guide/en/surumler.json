@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.24",
+    "date": "17 December 2026",
+    "title": "Build page rewritten: a build viewer",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Gear view:** items are laid out with their art like in the game; switch between the two weapon sets (I / II)."},
+      {"etiket": "yeni", "metin": "**Build viewer:** paste a Path of Building 2 code to see skills, items, passive tree and DPS on one page."},
+      {"etiket": "yeni", "metin": "**Real DPS:** a Path of Building calculation with the build's own items, tree and jewels."},
+      {"etiket": "iyilestirme", "metin": "Trade search is looser: items with half of the matched mods are found too."},
+      {"etiket": "iyilestirme", "metin": "The build-from-scratch wizard and build publishing were removed; previously published links still open."}
+    ]
+  },
+  {
     "version": "1.23",
     "date": "17 December 2026",
     "title": "Start from an existing character (Path of Building code)",
