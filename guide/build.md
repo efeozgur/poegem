@@ -20,6 +20,22 @@ esdeger: build
 
 > **Not:** Build'in tarayıcında otomatik saklanır ve sayfaya geri döndüğünde kaldığın ekranda açılır. Build Planı henüz bağlantıyla paylaşılamaz; pasif ağaç ve gem kurulumu paylaşılabilir ([Paylaşma ve içe aktarma](/rehber/paylasma)).
 
+## Hazır bir karakterden başla
+
+Sıfırdan kurmak yerine gerçek bir oyuncunun karakterini alıp üzerinde çalışabilirsin. Karakter ekranındaki kutu:
+
+1. **poe.ninja'da ara** bağlantısı, seçtiğin sınıf, ascendancy ve ana skill ile süzülmüş listeyi yeni sekmede açar.
+2. Beğendiğin karakterin sayfasında **Import code for Path of Building** kodunu kopyala.
+3. Kodu kutuya yapıştır, **İçe aktar**'a bas. Kendi Path of Building 2 kodun da olur.
+
+Sınıf, ascendancy, seviye, skill ve support'lar, pasif ağaç ve eşyalar gelir; eşyalar Plan > **Eşyalar** sekmesinde "Ticarette ara" bağlantılarıyla görünür. Bilmen gerekenler:
+
+- Exilepedia poe.ninja'dan kendisi veri çekmez; kodu sen kopyalarsın. Kod tarayıcında açılır.
+- Kodda pasifleri alma sırası yoktur: seviye adımlarındaki sıra **tahmindir**, son adım karakterin kendisidir.
+- İkinci silah setine özel pasifler alınmaz.
+- Eşya aramasına eşlenemeyen modlar kartta sayıyla belirtilir.
+- İçe aktarmak mevcut build'in yerine geçer (önce sorulur). Eşyalar yayınlanan build'e eklenmez.
+
 ## 1. Karakter
 
 ![Karakter ekranı: sınıf kartları ve ascendancy seçenekleri](build-karakter.webp)

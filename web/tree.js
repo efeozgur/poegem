@@ -224,85 +224,8 @@ function apply(code) {
   applyData(text.startsWith('eyJ') ? decodeLegacy(text) : decodeCode(fromBase64Url(text)));
 }
 
-/* ---- Path of Building 2 içe aktarma ---- */
-// PoB2'nin "Generate" kodu: zlib ile sıkıştırılmış XML'in base64'ü (+ ve / yerine - ve _). İçinden bizim kullandıklarımız:
-//   <Build className ascendClassName>, <Tree activeSpec><Spec nodes="id,id,…"><Overrides><AttributeOverride str/dex/intNodes>,
-//   <Skills activeSkillSet><SkillSet id><Skill enabled source><Gem nameSpec gemId variantId level enabled>.
-// Bir <Skill> grubu bir aktif gem ve support'larıdır; ilk aktif gem support'ları alır.
-const isPobCode = text => {
-  try { return atob(text.slice(0, 4).replace(/-/g, '+').replace(/_/g, '/')).charCodeAt(0) === 0x78; } catch { return false; }
-};
-
-async function inflateBase64(text) {
-  if (typeof DecompressionStream === 'undefined') throw new Error('tarayıcı');
-  const stream = new Blob([fromBase64Url(text)]).stream().pipeThrough(new DecompressionStream('deflate'));
-  return new Response(stream).text();
-}
-
-// PoB'un gem'i bizim gem'imize eşlemesi: önce gemId (+ variantId), olmazsa ada göre.
-function gemFinder() {
-  const byBase = new Map(), byName = new Map();
-  const add = (map, key, gem) => { if (!map.has(key)) map.set(key, []); map.get(key).push(gem); };
-  for (const g of index) { add(byBase, g.id.split(':')[0], g); add(byName, g.name.toLowerCase(), g); }
-  return element => {
-    const base = (element.getAttribute('gemId') || '').split('/').pop();
-    const variant = element.getAttribute('variantId') || '';
-    let list = byBase.get(base);
-    if (list && list.length > 1) {
-      const exact = list.filter(g => g.id.endsWith(':' + variant));
-      if (exact.length) list = exact;
-    }
-    if (!list?.length) list = byName.get((element.getAttribute('nameSpec') || '').trim().toLowerCase());
-    return list?.[0] || null;
-  };
-}
-
-function decodePob(xmlText) {
-  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
-  const root = doc.documentElement;
-  if (doc.querySelector('parsererror') || !root?.nodeName.startsWith('PathOfBuilding')) throw new Error('pob');
-  if (root.nodeName !== 'PathOfBuilding2') throw new Error('poe1');
-  const build = doc.querySelector('Build');
-  const cls = Tree.data.classes.find(c => c.name === build?.getAttribute('className'));
-  if (!cls) throw new Error('pob');
-  const asc = cls.asc.find(a => a.name === build.getAttribute('ascendClassName'))?.id || '';
-
-  const specs = [...doc.querySelectorAll('Tree > Spec')];
-  const spec = specs[(+doc.querySelector('Tree')?.getAttribute('activeSpec') || 1) - 1] || specs[0];
-  if (!spec) throw new Error('pob');
-  const listed = (spec.getAttribute('nodes') || '').split(',').map(id => id.trim()).filter(Boolean);
-  const exists = id => Object.hasOwn(Tree.data.nodes, id);
-  // Başlangıç node'larını bu ağaç ayrıca sayar; PoB'da listede olabilir.
-  const nodes = listed.filter(id => exists(id) && !['classStart', 'ascStart'].includes(Tree.data.nodes[id].t));
-  const attrs = {};
-  const override = spec.querySelector('AttributeOverride');
-  for (const [attribute, key] of [['strNodes', 's'], ['dexNodes', 'd'], ['intNodes', 'i']]) {
-    (override?.getAttribute(attribute) || '').split(',').filter(Boolean).forEach(id => { attrs[id] = key; });
-  }
-
-  const sets = [...doc.querySelectorAll('Skills > SkillSet')];
-  const activeSet = doc.querySelector('Skills')?.getAttribute('activeSkillSet') || '1';
-  const container = sets.find(s => s.getAttribute('id') === activeSet) || sets[0] || doc.querySelector('Skills');
-  const find = gemFinder();
-  const skills = [];
-  let unknownGems = 0, cut = 0;
-  for (const group of container ? [...container.children].filter(c => c.nodeName === 'Skill') : []) {
-    // Kapalı gruplar ve eşyadan gelen skill'ler (source) build'e alınmaz.
-    if (group.getAttribute('enabled') === 'false' || group.getAttribute('source')) continue;
-    const found = [...group.children].filter(c => c.nodeName === 'Gem' && c.getAttribute('enabled') !== 'false')
-      .map(element => ({ element, gem: find(element) }));
-    unknownGems += found.filter(f => !f.gem).length;
-    const supports = [...new Set(found.filter(f => f.gem?.support).map(f => f.gem.id))];
-    found.filter(f => f.gem && !f.gem.support).forEach((f, i) => {
-      if (skills.length >= MAX_SKILLS) { cut++; return; }
-      skills.push({
-        gem: f.gem.id, level: Math.min(40, Math.max(1, +f.element.getAttribute('level') || 20)),
-        supports: i === 0 ? supports.slice(0, MAX_SUPPORTS) : [],
-      });
-    });
-  }
-  return { cls, asc, nodes, attrs, skills, skillsDropped: false, report: { missing: listed.filter(id => !exists(id)).length, unknownGems, cut } };
-}
+/* ---- Path of Building 2 içe aktarma (okuma: web/pob.js) ---- */
+const decodePob = xml => Pob.read(xml, Tree.data, index, { maxSkills: MAX_SKILLS, maxSupports: MAX_SUPPORTS });
 
 function pobMessage(report) {
   const parts = [_('Path of Building build\'i yüklendi: {0}{1}, {2} node, {3} skill.', theClass().name, Tree.asc ? ' · ' + theAsc().name : '', Tree.nodes.size, Tree.skills.length)];
@@ -322,8 +245,8 @@ async function importCode(code) {
     text = shared;
   }
   text = text.replace(/\s+/g, '');
-  if (isPobCode(text)) {
-    const data = decodePob(await inflateBase64(text));
+  if (Pob.isCode(text)) {
+    const data = decodePob(await Pob.inflate(text));
     applyData(data);
     return pobMessage(data.report);
   }

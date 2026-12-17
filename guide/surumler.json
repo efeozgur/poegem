@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.23",
+    "date": "17 Aralık 2026",
+    "title": "Hazır bir karakterden başla (Path of Building kodu)",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Karakter aktarma:** Build Planı'nda poe.ninja ya da Path of Building 2 kodunu yapıştır; sınıf, seviye, skill'ler, pasif ağaç ve eşyalar gelir."},
+      {"etiket": "yeni", "metin": "**poe.ninja'da ara** bağlantısı: seçtiğin sınıf, ascendancy ve ana skill ile süzülmüş listeyi açar."},
+      {"etiket": "yeni", "metin": "**Karakterin eşyaları:** Plan > Eşyalar sekmesinde modlarıyla ve ticaret sitesi aramasıyla."}
+    ]
+  },
+  {
+    "version": "1.22",
+    "date": "17 Aralık 2026",
+    "title": "Yeni sinerji sayfası: harita, gem ağı, kombo kurucu, ısı haritası",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Açıklamasında \"Fire an arrow\" (ok fırlat) geçen skill'ler (Lightning Arrow, Ice Shot, Frostbolt…) yanlışlıkla ateş hasarlı sayılıyor, sinerjide \"yakar\" görünüyordu."},
+      {"etiket": "yeni", "metin": "**Sinerji haritası:** her durumu kaç gem'in yarattığını ve kullandığını gösteren çubuk grafik; satıra tıklayınca gem'ler açılır."},
+      {"etiket": "yeni", "metin": "**Gem ağı:** seçili gem'i hazırlayanlar ve ondan yararlananlar durum renkli akış grafiğinde; üzerine gelince oyundaki satır görünür."},
+      {"etiket": "yeni", "metin": "**Kombo kurucu:** en çok 6 skill ve support'larını seç; karşılanan ihtiyaç göstergesi, bağ grafiği, engel uyarıları, tamamlayıcı öneriler ve paylaşılabilir link."},
+      {"etiket": "yeni", "metin": "**Isı haritası:** durum × etiket tablosu; hangi alanda seçenek var, nerede boşluk."},
+      {"etiket": "iyilestirme", "metin": "Sinerji sayfası sekmeli ve geniş yerleşime geçti; telefonda grafik yukarıdan aşağıya dizilir."}
+    ]
+  },
+  {
     "version": "1.21",
     "date": "17 Aralık 2026",
     "title": "Ters sinerji uyarıları, Spirit havuzu, sinerji grafiği",

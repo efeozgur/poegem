@@ -110,6 +110,33 @@
     return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || 'Standard')}?q=${encodeURIComponent(q)}`;
   }
 
-  globalThis.Items = { recommend, tradeUrl, uniqueUrl, modScore, weaponFor, offhandFor };
+  /* İçe aktarılan karakterin eşyası (pob.js parseItem) -> tradeUrl() için { cat, group, prefixes, suffixes, unmatched }.
+     Mod satırı, sayıları '#' yapılmış haliyle items.json'daki mod metinleriyle eşlenir; eşleşmeyenler sayılır. */
+  const SLOT_IDS = { Helmet: 'helmet', 'Body Armour': 'body', Gloves: 'gloves', Boots: 'boots', Belt: 'belt', 'Ring 1': 'ring', 'Ring 2': 'ring', Amulet: 'amulet' };
+  const HAND_WORDS = [[/quiver/i, 'o_quiver'], [/focus/i, 'o_focus'], [/shield|buckler|targe/i, 'o_shield'], [/crossbow/i, 'w_crossbow'], [/bow\b/i, 'w_bow'],
+    [/quarterstaff/i, 'w_warstaff'], [/spear/i, 'w_spear'], [/wand/i, 'w_wand'], [/sceptre/i, 'w_sceptre'], [/staff/i, 'w_staff'], [/talisman/i, 'w_talisman']];
+  const template = text => text.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)|\d+(?:\.\d+)?/g, '#').toLowerCase();
+  function matchItem(data, item) {
+    let id = SLOT_IDS[item.slot];
+    if (!id && /^Weapon/.test(item.slot)) id = HAND_WORDS.find(([re]) => re.test(item.base))?.[1];
+    if (item.slot === 'Jewel') id = 'j_' + (/time-lost/i.test(item.base) ? 'tl_' : '') + item.base.split(' ').pop().toLowerCase();
+    const info = data.slots[id];
+    const known = new Map();
+    for (const group of info?.mods || []) for (const tier of group.tiers) {
+      const key = template(tier.st || tier.text);
+      if (tier.trade?.length && !known.has(key)) known.set(key, tier.trade);
+    }
+    const matched = [];
+    let unmatched = 0;
+    for (const mod of item.mods) {
+      const trade = known.get(template(mod.text));
+      if (!trade) { unmatched++; continue; }
+      const numbers = mod.text.match(/\d+(?:\.\d+)?/g) || [];
+      matched.push({ trade, tierMin: numbers.length === 1 ? Math.floor(+numbers[0] * 0.8) : null });
+    }
+    return { cat: info?.cat, group: info?.group, type: info?.group === 'jewel' ? info.type : undefined, prefixes: matched, suffixes: [], unmatched };
+  }
+
+  globalThis.Items = { matchItem, recommend, tradeUrl, uniqueUrl, modScore, weaponFor, offhandFor };
   if (typeof module !== 'undefined') module.exports = globalThis.Items;
 })();

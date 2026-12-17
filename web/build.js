@@ -26,7 +26,7 @@
   const CHECKPOINTS = [10, 20, 30, 50, 70, 90];          // "Yol çiz" bu seviyelerde adım keser
   const DEFENSE = [[_('Hasar ağırlıklı'), 0.1], [_('Dengeli'), 0.35], [_('Dayanıklı'), 0.8]];
   let plan = null;                                        // { data, graph }: ağaç verisi, ilk "Yol çiz"de yüklenir
-  const fresh = () => ({ v: 1, name: '', cls: '', weapon: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], sockets: [], steps: [step(1, 10, _('Başlangıç'))] });
+  const fresh = () => ({ v: 1, name: '', cls: '', weapon: '', asc: '', ascAuto: false, skills: [], defense: 0.35, excluded: [], keys: [], sockets: [], imported: null, steps: [step(1, 10, _('Başlangıç'))] });
   // auto: true = adımın skill'leri plandan türetildi ("Yol çiz" yeniden çizince plana uyar); false = kullanıcı elle düzenledi (yeniden çizilince korunur).
   const step = (from, to, title) => ({ from, to, title, note: '', skills: [], nodes: [], gear: {}, auto: true });
   const say = text => { $('build-msg').textContent = text; };
@@ -55,6 +55,14 @@
     for (const skill of build.skills) { try { details.set(skill.gem, await getGem(skill.gem)); } catch { /* seviye olduğu gibi kalır */ } }
     return details;
   }
+  // İçe aktarılan karakterin seviyesi ve eşyaları (yalnız bu tarayıcıda; yayınlanan build'e gitmez).
+  function cleanImported(data) {
+    if (!data || !Array.isArray(data.items)) return null;
+    const str = v => String(v || '').slice(0, 200);
+    const mods = list => (Array.isArray(list) ? list : []).slice(0, 20).map(m => ({ text: str(m.text), tags: (Array.isArray(m.tags) ? m.tags : []).slice(0, 4).map(str) }));
+    return { level: clamp(+data.level || 1), items: data.items.slice(0, 30).map(i => ({ slot: str(i.slot), rarity: str(i.rarity), name: str(i.name), base: str(i.base),
+      req: +i.req || 0, corrupted: !!i.corrupted, runes: (Array.isArray(i.runes) ? i.runes : []).slice(0, 6).map(str), implicits: mods(i.implicits), mods: mods(i.mods) })) };
+  }
   function normalize(data) {
     const b = fresh();
     if (!data || data.v !== 1 || !Array.isArray(data.steps)) return b;
@@ -70,6 +78,7 @@
     b.excluded = (Array.isArray(data.excluded) ? data.excluded : []).map(String).slice(0, 200);
     b.keys = (Array.isArray(data.keys) ? data.keys : []).map(String).slice(0, 6);   // yola eklenmesi istenen keystone'lar
     b.sockets = (Array.isArray(data.sockets) ? data.sockets : []).map(String).slice(0, 8);   // yola eklenmesi istenen mücevher soketleri
+    b.imported = cleanImported(data.imported);
     b.steps = data.steps.slice(0, MAX_STEPS).map(s => ({
       from: clamp(+s.from || 1), to: clamp(+s.to || 1), title: String(s.title || '').slice(0, 80), note: String(s.note || '').slice(0, 2000),
       skills: cleanSkills(s.skills),
@@ -189,7 +198,7 @@
         title: _('Bu adıma kadar alınan node\'ları pasif ağaç sayfasında açar'),
         onclick: () => { Tree.pending = { cls: build.cls, asc: build.asc, nodes: s.nodes, skills: s.skills.map(k => ({ gem: k.gem, level: k.level, supports: [...k.supports] })) }; navigate('/agac'); } })) : null);
     } else if (subtab === 'esya') {
-      body = el('div', {}, el('p', { className: 'sub', textContent: _('Sv {0}-{1} için silah, yan el, zırh ve takılarda aranacak modları ve "Ticarette ara" bağlantılarını gösterir. Zırh türü, silah ve lig seçimleri Ekipman ekranında.', s.from, s.to) }),
+      body = el('div', {}, importedBlock(), el('p', { className: 'sub', textContent: _('Sv {0}-{1} için silah, yan el, zırh ve takılarda aranacak modları ve "Ticarette ara" bağlantılarını gösterir. Zırh türü, silah ve lig seçimleri Ekipman ekranında.', s.from, s.to) }),
         el('div', { className: 'stepactions' }, el('button', { className: 'chip primary', textContent: _('Eşya öner'), onclick: () => suggestItems(s),
           title: _('Sv {0}-{1} için eşya önerisi', s.from, s.to) }), el('button', { className: 'chip', textContent: _('Ekipman ayarları'), onclick: () => goTo('ekipman') })),
         gearBlock(s));
@@ -281,7 +290,7 @@
           button.disabled = true;
           say(_('Yayınlanıyor…'));
           try {
-            const body = JSON.stringify({ ...build, reasons: undefined, steps: build.steps.map(s => ({ ...s, gear: {} })) });
+            const body = JSON.stringify({ ...build, reasons: undefined, imported: undefined, steps: build.steps.map(s => ({ ...s, gear: {} })) });
             const r = await fetch('/api/build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
             const reply = await r.json().catch(() => ({}));
             if (r.status === 429) throw new Error(_('Şu an çok fazla yayın var, biraz sonra tekrar dene.'));
@@ -353,10 +362,129 @@
   }
   async function profileOf(skills) { return Planner.profile(await skillList(skills)); }
 
+  /* ---- Hazır bir karakterden başla: kullanıcı poe.ninja'da (ya da PoB'da) kodu kendisi kopyalar; site oradan veri çekmez ---- */
+  const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  function ninjaUrl() {
+    const cls = classes.find(c => c.name === build.cls);
+    const who = cls?.asc.find(a => a.id === build.asc)?.name || build.cls;
+    const main = byId.get((build.skills.find(k => k.role === 'main') || {}).gem)?.name;
+    const query = new URLSearchParams();
+    if (who) query.set('class', who);
+    if (main) query.set('skills', main);
+    const text = query.toString();
+    return `https://poe.ninja/poe2/builds/${slug(prefs.league) || 'standard'}` + (text ? '?' + text : '');
+  }
+
+  async function importCharacter(code) {
+    const text = code.replace(/\s+/g, '');
+    if (/^https?:/i.test(text)) throw new Error('link');
+    if (!Pob.isCode(text)) throw new Error('pob');
+    const xml = await Pob.inflate(text);
+    const { data, graph } = await ensurePlan();
+    const got = Pob.read(xml, data, index, { maxSkills: SkillEditor.MAX_SKILLS, maxSupports: SkillEditor.MAX_SUPPORTS });
+    if ((build.skills.length || hasPath()) && !confirm(_('Mevcut build\'in yerine içe aktarılan karakter gelsin mi?'))) return null;
+
+    // Aynı skill iki grupta olabilir: en çok support'lu olan kalır. Ana grup "Ana", diğer vuran skill'ler "Yan", kalanı "Hasarsız".
+    const best = new Map();
+    for (const k of got.skills) if (!best.has(k.gem) || best.get(k.gem).supports.length < k.supports.length) best.set(k.gem, k);
+    const role = id => id === got.mainGem ? 'main' : ['Attack', 'Spell'].includes(byId.get(id)?.type) ? 'side' : 'utility';
+    const skills = cleanSkills([...best.values()].map(k => ({ ...k, slots: SkillEditor.MAX_SUPPORTS, goals: [], role: role(k.gem) })))
+      .sort((a, b) => (b.role === 'main') - (a.role === 'main'));
+
+    const made = fresh();
+    const cls = got.cls, asc = cls.asc.find(a => a.id === got.asc) || null;
+    made.cls = cls.name;
+    made.asc = got.asc;
+    made.skills = skills;
+    made.defense = build.defense;
+    made.name = [asc?.name || cls.name, byId.get(got.mainGem)?.name].filter(Boolean).join(' · ');
+    made.imported = cleanImported({ level: got.level || 90, items: got.items });
+
+    // Ağaç: ikinci silah setine özel node'lar ayrılır, kalanı bağlantılı bir sıraya konup seviye adımlarına bölünür.
+    const second = new Set(got.weaponSet2);
+    const taken = got.nodes.filter(id => !second.has(id));
+    build = made;
+    const profile = await profileOf(skills);
+    const score = id => Planner.statsOf(data, cls, asc, id).reduce((sum, line) => sum + Planner.lineScore(line, profile, build.defense)[0], 0);
+    const main = Planner.orderNodes(data, graph, cls.start, taken.filter(id => !data.nodes[id].a), score);
+    const ascOrder = asc ? Planner.orderNodes(data, graph, asc.start, taken.filter(id => data.nodes[id].a === asc.id), score) : [];
+    const level = made.imported.level;
+    const levels = [...CHECKPOINTS.filter(l => l < level), level];
+    const details = await gemDetails();
+    let from = 1;
+    made.steps = levels.map(to => {
+      const s = step(from, to, _('Sv {0}-{1}', from, to));
+      s.nodes = to === level ? [...main, ...ascOrder] : [...main.slice(0, Planner.pointsAt(to)), ...ascOrder.slice(0, Planner.ascPointsAt(to))];
+      s.skills = planSkills(to, details);
+      from = to + 1;
+      return s;
+    });
+    jewels.clear(); gear.clear(); seen.clear(); dpsState.clear();
+    stepIdx = made.steps.length - 1;
+    subtab = 'agac';
+    save();
+
+    const notes = [_('Karakter aktarıldı: {0}, Sv {1}, {2} skill, {3} node, {4} eşya.', asc?.name || cls.name, level, skills.length, main.length + ascOrder.length, made.imported.items.length),
+      _('Seviye adımlarındaki node sırası tahmindir; son adım karakterin kendisidir.')];
+    if (second.size) notes.push(_('İkinci silah setine özel {0} node alınmadı.', got.nodes.length - taken.length));
+    if (got.report.missing) notes.push(_('{0} node bu ağaç sürümünde yok, atlandı.', got.report.missing));
+    if (got.report.unknownGems) notes.push(_('{0} gem bulunamadı.', got.report.unknownGems));
+    return notes.join(' ');
+  }
+
+  const IMPORT_ERRORS = { poe1: _('Bu bir Path of Exile 1 build\'i. Yalnız Path of Exile 2 (Path of Building 2) build\'leri yüklenebilir.'),
+    link: _('Bu bir bağlantı. Karakter sayfasındaki "Import code for Path of Building" kodunu yapıştır.'), tarayıcı: _('Tarayıcın bu kodu açamıyor, güncel bir tarayıcı dene.') };
+  function importCard() {
+    const box = el('textarea', { className: 'box', rows: 2, placeholder: _('Kopyaladığın Path of Building kodunu buraya yapıştır'), ariaLabel: _('Path of Building kodu') });
+    const message = el('p', { className: 'sub', ariaLive: 'polite' });
+    const run = el('button', { type: 'button', className: 'chip primary', textContent: _('İçe aktar') });
+    run.onclick = async () => {
+      if (!box.value.trim()) return;
+      run.disabled = true;
+      message.textContent = _('Okunuyor…');
+      try {
+        const note = await importCharacter(box.value);
+        if (note === null) message.textContent = '';
+        else { goTo('plan'); say(note); }
+      } catch (error) { message.textContent = IMPORT_ERRORS[error.message] || _('Path of Building kodu okunamadı.'); }
+      run.disabled = false;
+    };
+    const link = el('a', { className: 'chip', textContent: _('poe.ninja\'da ara ↗'), target: '_blank', rel: 'noopener', href: ninjaUrl() });
+    return el('section', { className: 'wz-import' }, el('h3', { textContent: _('Hazır bir karakterden başla') }),
+      el('p', { className: 'sub', textContent: _('1) poe.ninja\'da bir karakter seç. 2) Karakter sayfasındaki "Import code for Path of Building" kodunu kopyala. 3) Aşağıya yapıştır: sınıf, seviye, skill\'ler, pasif ağaç ve eşyalar gelir. Arama, seçtiğin sınıf, ascendancy ve ana skill ile açılır.') }),
+      el('div', { className: 'stepactions' }, link), box, el('div', { className: 'stepactions' }, run), message);
+  }
+
+  // Karakterin taktığı eşyalar (Plan > Eşyalar).
+  const SLOT_NAMES = { 'Weapon 1': _('Silah'), 'Weapon 2': _('Yan el'), Helmet: _('Kask'), 'Body Armour': _('Gövde zırhı'), Gloves: _('Eldiven'), Boots: _('Bot'),
+    Amulet: _('Kolye'), 'Ring 1': _('Yüzük'), 'Ring 2': _('Yüzük'), Belt: _('Kemer'), Jewel: _('Mücevher') };
+  function importedBlock() {
+    if (!build.imported?.items.length) return null;
+    const line = (mod, cls) => {
+      const span = el('li', { className: cls, textContent: mod.text });
+      if (SITE_LANG === 'tr') translate(mod.text).then(r => { if (r.tr) span.textContent = r.tr; }, () => {});
+      return span;
+    };
+    const card = item => {
+      const rec = itemData ? Items.matchItem(itemData, item) : null;
+      const url = item.rarity === 'UNIQUE' ? Items.uniqueUrl(item.name, item.base, prefs.league)
+        : rec && rec.prefixes.length ? Items.tradeUrl(rec, prefs.league, Math.max(1, rec.prefixes.length - 1)) : '';
+      return el('div', { className: 'itemcard own r-' + item.rarity.toLowerCase() },
+        el('small', { className: 'sub', textContent: SLOT_NAMES[item.slot] || (/^Charm/.test(item.slot) ? 'Charm' : /^Flask/.test(item.slot) ? 'Flask' : item.slot) }),
+        el('b', { textContent: item.name }), item.base ? el('small', { textContent: item.base }) : null,
+        el('ul', {}, ...item.implicits.map(m => line(m, 'implicit')), ...item.mods.map(m => line(m, m.tags.join(' ')))),
+        url ? el('a', { className: 'chip', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener', href: url }) : null,
+        url && item.rarity !== 'UNIQUE' && rec.unmatched ? el('small', { className: 'sub', textContent: _('{0} mod aramaya eklenemedi.', rec.unmatched) }) : null);
+    };
+    return el('div', {}, el('h4', { textContent: _('Karakterin eşyaları (Sv {0})', build.imported.level) }),
+      el('div', { className: 'itemgrid' }, ...build.imported.items.map(card)));
+  }
+
   async function drawPath() {
     if (!build.cls) return say(_('Önce sınıf seç.'));
     const skills = build.skills.filter(k => k.role !== 'utility');
     if (!skills.length) return say(_('En az bir hasar veren skill ekle (rolü "Hasarsız" olmasın).'));
+    if (build.imported && hasPath() && !confirm(_('Bu yol içe aktarılan karakterin yolu. Üzerine yeni bir öneri yolu çizilsin mi?'))) return;
     say(_('Yol hesaplanıyor…'));
     let tree;
     try { tree = await ensurePlan(); } catch (error) { return say(error.message); }
@@ -869,8 +997,8 @@
     const weapon = el('select', { title: _('Skill listesi bu silaha göre süzülür') },
       ...BUILD_WEAPONS.map(([id, text]) => el('option', { value: id, textContent: text, selected: id === build.weapon })));
     weapon.onchange = () => { build.weapon = weapon.value; gear.clear(); save(); draw(); };
-    return el('div', {}, ...heading('Karakterin', _('Oynayacağın sınıfı seç. Ascendancy\'yi şimdi seçmek zorunda değilsin; skill\'lerine göre önerilir.')),
-      grid, asc, el('label', { className: 'wz-field wz-namefield' }, el('span', { className: 'sub', textContent: _('Silah (isteğe bağlı)') }), weapon,
+    return el('div', {}, ...heading(_('Karakterin'), _('Oynayacağın sınıfı seç. Ascendancy\'yi şimdi seçmek zorunda değilsin; skill\'lerine göre önerilir.')),
+      grid, asc, importCard(), el('label', { className: 'wz-field wz-namefield' }, el('span', { className: 'sub', textContent: _('Silah (isteğe bağlı)') }), weapon,
         el('small', { className: 'wz-hint', textContent: _('Seçersen skill listesi bu silahla kullanılabilenleri ve silah istemeyenleri gösterir.') })),
       el('label', { className: 'wz-field wz-namefield' }, el('span', { className: 'sub', textContent: _('Build adı') }), name));
   }

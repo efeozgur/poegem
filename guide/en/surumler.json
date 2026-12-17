@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.23",
+    "date": "17 December 2026",
+    "title": "Start from an existing character (Path of Building code)",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Character import:** paste a poe.ninja or Path of Building 2 code into the Build Planner; class, level, skills, passive tree and items come in."},
+      {"etiket": "yeni", "metin": "**Search on poe.ninja** link: opens the list filtered by your class, ascendancy and main skill."},
+      {"etiket": "yeni", "metin": "**The character's items:** on the Plan > Items tab, with their mods and a trade search."}
+    ]
+  },
+  {
+    "version": "1.22",
+    "date": "17 December 2026",
+    "title": "New synergy page: map, gem web, combo builder, heatmap",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Skills whose description says \"Fire an arrow\" (Lightning Arrow, Ice Shot, Frostbolt…) were wrongly counted as fire damage and listed as igniting in synergies."},
+      {"etiket": "yeni", "metin": "**Synergy map:** a bar chart of how many gems create and use each state; click a row to see the gems."},
+      {"etiket": "yeni", "metin": "**Gem web:** what sets up the selected gem and what benefits from it, as a flow graph coloured by state; hover to see the line from the game."},
+      {"etiket": "yeni", "metin": "**Combo builder:** pick up to 6 skills and their supports; a needs-met gauge, a link graph, block warnings, suggestions and a shareable link."},
+      {"etiket": "yeni", "metin": "**Heatmap:** a state × tag table showing where you have options and where the gaps are."},
+      {"etiket": "iyilestirme", "metin": "The synergy page now uses tabs and a wider layout; on phones the graph is stacked from top to bottom."}
+    ]
+  },
+  {
     "version": "1.21",
     "date": "17 December 2026",
     "title": "Anti-synergy warnings, Spirit pool, synergy graph",

@@ -37,7 +37,11 @@ async function treeWith(n = 40) {
   await sleep(2500);
 }
 
+// Görüntüler Türkçe arayüzlüdür; kayıt yoksa site İngilizceye yönlendirir.
+localStorage.setItem('poegems.site', 'tr');
 const SHOTS = {
+  'sinerji-harita': async () => { await load('/sinerji'); await until(() => D().querySelector('.syn-crow')); await sleep(900); },
+  'sinerji-ag': async () => { await load('/sinerji?v=ag&gem=glacial-lance'); await until(() => D().querySelector('.syn-graph')); await sleep(900); D().querySelector('.syn-canvas').scrollIntoView(); await sleep(900); },
   'ana-sayfa': async () => { await load('/'); await until(() => D().querySelector('#classes button')); await sleep(1200); },
   'gemler-liste': async () => {
     await load('/gemler'); await until(() => qsa(D(), '#gallery > *').length > 5); await sleep(800);

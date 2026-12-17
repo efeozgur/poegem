@@ -20,6 +20,22 @@ The numbered **step indicator** at the top shows which screen you are on; comple
 
 > **Note:** Your build is kept in your browser automatically, and when you come back to the page it opens on the screen where you left off. You can share the Build Planner by [publishing it](/en/guide/sharing); the passive tree and the gem setup can also be shared by link and code ([Sharing and Importing](/en/guide/sharing)).
 
+## Start from an existing character
+
+Instead of building from scratch you can take a real player's character and work on it. The box on the Character screen:
+
+1. **Search on poe.ninja** opens the list filtered by your class, ascendancy and main skill in a new tab.
+2. On the page of a character you like, copy the **Import code for Path of Building**.
+3. Paste the code into the box and press **Import**. Your own Path of Building 2 code works too.
+
+Class, ascendancy, level, skills and supports, the passive tree and the items come in; items are shown on the Plan > **Items** tab with trade search links. Good to know:
+
+- Exilepedia does not fetch anything from poe.ninja; you copy the code yourself. The code is opened in your browser.
+- The code has no order for passives: the order across level steps is an **estimate**, the last step is the character itself.
+- Passives specific to the second weapon set are left out.
+- Mods that cannot be matched to the item search are counted on the card.
+- Importing replaces your current build (you are asked first). Items are not included in published builds.
+
 ## 1. Character
 
 ![Character screen: class cards and ascendancy options](build-karakter.webp)

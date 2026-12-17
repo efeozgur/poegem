@@ -39,6 +39,8 @@ SHOTS = {
     'build-esya': (1100, 1060),
     'build-mucevher': (1100, 1100),
     'sozluk': (1100, 880),
+    'sinerji-harita': (1100, 900),
+    'sinerji-ag': (1100, 820),
 }
 
 

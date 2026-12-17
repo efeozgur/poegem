@@ -323,6 +323,22 @@
     return null;
   }
 
+  /* İçe aktarılan (sırasız) node kümesini başlangıçtan bağlantılı bir sıraya koyar: önce en değerli yollar (grow), sonra değersiz
+     ama bağlı olanlar, en sonda başlangıca bağlanamayanlar (ör. mücevherle açılanlar). Sıra bir tahmindir. */
+  function orderNodes(data, graph, start, ids, score) {
+    const set = new Set(ids), order = grow(graph, data, [start], id => set.has(id), score, set.size);
+    const have = new Set([start, ...order]);
+    const queue = [...have];
+    for (let i = 0; i < queue.length; i++) {
+      for (const next of graph.get(queue[i]) || []) {
+        if (!set.has(next) || have.has(next)) continue;
+        have.add(next); queue.push(next); order.push(next);
+      }
+    }
+    for (const id of set) if (!have.has(id)) order.push(id);
+    return order;
+  }
+
   /* Zorunlu keystone'un yolunu sıraya bir kontrol noktasında biteceği yere ekler: m = o kontrol noktasındaki toplam puan - yol uzunluğu.
      Önek bağlantılı kalır (yol sınıf başlangıcına ya da önceki node'lara bağlıdır; sonrakiler yalnızca daha geç gelir). */
   function insertKeystone(order, key, ctx) {
@@ -435,6 +451,6 @@
     return p;
   }
 
-  globalThis.Planner = { profile, plan, makeGraph, lineScore, rankAscendancies, pointsAt, ascPointsAt, statsOf, shortestPath };
+  globalThis.Planner = { profile, plan, makeGraph, lineScore, rankAscendancies, pointsAt, ascPointsAt, statsOf, shortestPath, orderNodes };
   if (typeof module !== 'undefined') module.exports = globalThis.Planner;
 })();

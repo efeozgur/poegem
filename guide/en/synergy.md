@@ -11,17 +11,40 @@ Some skills **create** a state (freeze, ignite, shock, grant charges) and some *
 
 ## The Synergy page
 
-The **Synergy** page ([open](/en/synergy)) in the top menu has two columns:
+The **Synergy** page ([open](/en/synergy)) has four tabs. Your selection is kept in the address bar; use **Copy link** to send it to someone.
 
-- **The gem list on the left:** all the **skill and support gems** that have synergy come in alphabetical order. Type a gem name, effect or tag in the box at the top (e.g. *Fire Trap*, *freeze*, *corpse*); the **Skill / Support** buttons and the state list (Freeze, Ignite, Frenzy Charge…) narrow the list down.
-- **Partners on the right:** when you pick a gem on the left, the gems that work with it open as a list:
-  - **These help first:** the skills and supports that prepare the state the selected gem needs or benefits from (each row says what it does, e.g. *freezes*).
-  - **These get stronger together with it:** the skills and supports that benefit from the state the selected gem prepares.
-  - Clicking a gem on the right does not change the page; that gem's partners open. For the gem's own page, use the **Gem card** link in the heading.
-  - **Line in the game** under each state shows the game text the link is based on.
-  - Between a skill and a support, only those that are **compatible with each other** are listed; how many gems were hidden because they are incompatible is shown.
+### Map
 
-On a phone the list and the result come one under the other; when you pick a gem the page scrolls to the result.
+For every state, bars show how many gems **create** it (gold; the faded part is by damage type only) and how many **use** it (blue). Gaps are visible here too (e.g. no gem text uses Poison). Click a row to see the gems.
+
+![Synergy map](sinerji-harita.webp)
+
+### Gem web
+
+Pick a skill or support on the left (search by name, effect or tag; the **Skill / Support** buttons and the state list narrow it). The graph shows **what sets it up on the left**, your gem in the middle and **what benefits from it on the right**; the round nodes are states.
+
+- Hover a gem to highlight its path; **click** it to read why the two are linked, in one sentence with the lines from the game.
+- **Put … in the centre** in that box opens that gem's web; **← Back** at the top returns. **+N more** jumps to the full list underneath.
+- A red dashed line is a state the support **blocks**, a faint line comes from damage type only.
+- Between a skill and a support only **compatible** ones are listed.
+- On a phone the graph is stacked from top to bottom.
+
+![Gem web](sinerji-ag.webp)
+
+### Combo
+
+Add up to 6 skills from the left; supports are socketed into a compatible skill (5 slots each). On the right you get:
+
+- A **needs met** gauge: how many of the states your gems want are created explicitly by the combo.
+- A graph of the links and a list of needs (✓ met, ◐ by damage type only, ✗ nothing creates it, ○ does not come from gems).
+- Warnings for things your supports block.
+- **Gems that could complete the combo**; click one to add it.
+
+The combo is saved in your browser.
+
+### Heatmap
+
+States in rows, tags in columns (Fire, Cold, Minion…). The number in a cell is how many gems with that tag create or use the state; click it to list them.
 
 ## With your own skills
 
@@ -30,8 +53,6 @@ In the [Build Planner](/en/guide/build) and [Gem Setup](/en/guide/setup) pages, 
 - The links between the skills you chose, with the game's own line.
 - A warning if none of them creates a state that one of your skills wants.
 - **Skills that could complete it**; add them with **+**. In the Build Planner the suggestions are filtered by your weapon and class.
-
-The **Graph** button draws the selected gem in the middle, the gems that prepare it on the left and the ones that use it on the right; states a support blocks are red dashed lines. Click a node to select that gem.
 
 The **Works well together** section on a gem card shows the same information for a single gem; it appears on both skill and support cards.
 

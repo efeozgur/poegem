@@ -57,6 +57,10 @@ def requirements(support):
     return needs
 
 
+# Açıklamalardaki "Fire a charged arrow" / "fires ... at" fiili ateş hasarı değildir.
+FIRE_VERB = re.compile(r'\b[Ff]ire(?= (?:a|an|the|your|this|out|one|two|three|multiple|several|at|into)\b)')
+
+
 def damage_types(skill):
     """Skill'in kendi verdiği hasar türleri; bilinemiyorsa boş küme."""
     tags = set(skill['tags'])
@@ -69,6 +73,7 @@ def damage_types(skill):
     for line in text:
         if re.search(r'Resistance|\bcannot\b', line, re.I):
             continue
+        line = FIRE_VERB.sub('shoot', line)
         conversion = re.search(rf'Converts (\d+)% of Physical damage to ({TYPE})', line)
         if conversion:
             found.add(conversion.group(2))
