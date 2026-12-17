@@ -35,6 +35,42 @@
     return { attack, chains, helpers, defense };
   }
 
-  const api = { facts };
+  /* ---- seviyeye göre support ---- */
+  // Uncut Support Gem'in Tier 1-5 için düşmeye başladığı bölge seviyesi (repoe base_items.json drop_level).
+  const SUPPORT_TIER_LEVEL = [0, 1, 16, 33, 45, 55];
+  // Support'un alınabildiği seviye: Lineage düşme seviyesiyle, diğerleri tier'ıyla. Bilinmiyorsa 1.
+  const supportAt = s => s.drop?.level || SUPPORT_TIER_LEVEL[s.tier] || 1;
+  const family = s => s.name.replace(/ (?:I{1,3}|IV|V)$/, '');
+  const lineage = s => Boolean(s.drop) || s.tags?.includes('Lineage');
+
+  /* Bir skill'in support'ları karakter seviyesi L'de:
+     shown: şimdi takılabilenler [{ id, from? (son build'deki üst sürüm), instead? (yerine önerildiği support) }]; later: henüz alınamayan son build support'ları.
+     Yedek öneri: oyunun o skill için önerdikleri (recommended, sırasıyla), sonra sitenin uyum yüzdesi (fit); güç hesabı değildir.
+     used: başka skill'lerde kullanılan support aileleri (mümkünse tekrar önerilmez), çağrıda büyür. */
+  function supportsAt({ ids, level, byId, all, compatible = [], recommended = [], fit = {}, used = new Set() }) {
+    const list = ids.map(id => byId.get(id)).filter(Boolean), families = new Set(list.map(family));
+    const shown = [], later = [], missing = [];
+    for (const want of list) {
+      if (supportAt(want) <= level) { shown.push({ id: want.id }); continue; }
+      later.push(want.id);
+      const lower = all.filter(o => o.support && o.tier > 0 && o.tier < want.tier && family(o) === family(want) && supportAt(o) <= level)
+        .sort((a, b) => b.tier - a.tier)[0];
+      if (lower) shown.push({ id: lower.id, from: want.id });
+      else missing.push(want);
+    }
+    for (const want of missing) {
+      const fits = o => o && o.support && o.tier > 0 && !lineage(o) && supportAt(o) <= level && !families.has(family(o));
+      const ranked = [...recommended, ...Object.keys(fit).filter(id => fit[id] > 0 && !recommended.includes(id)).sort((a, b) => fit[b] - fit[a])]
+        .filter(id => compatible.includes(id)).map(id => byId.get(id)).filter(fits);
+      const pick = ranked.find(o => !used.has(family(o))) || ranked[0];
+      if (!pick) continue;
+      families.add(family(pick));
+      used.add(family(pick));
+      shown.push({ id: pick.id, instead: want.id });
+    }
+    return { shown, later };
+  }
+
+  const api = { facts, supportsAt, supportAt, family };
   if (typeof module !== 'undefined') module.exports = api; else window.BuildSummary = api;
 })();

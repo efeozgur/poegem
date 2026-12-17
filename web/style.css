@@ -875,5 +875,7 @@ main:has(#build:not([hidden])){max-width:1240px}
 @media (max-width:640px){.bv-summary dl{grid-template-columns:minmax(0,1fr);gap:2px}.bv-summary dd{margin-bottom:8px}}
 .bv-skill.locked{opacity:.55;border-style:dashed}.bv-skill.locked img{filter:grayscale(1)}
 .bv-skill .bv-lock{margin:0;font-size:13px}
-.bv-skill li.locked{opacity:.5}.bv-skill li small{margin-left:auto;color:var(--gold2)}
+.bv-skill li small{margin-left:auto;color:var(--gold2)}
+.bv-skill li small.idea{padding:0 6px;border:1px solid var(--line);border-radius:8px;font-size:11px}
+.bv-skill .bv-later{margin:0;font-size:12px;color:var(--mute)}
 .bv-final{width:100%;color:var(--mute);font-size:12px}

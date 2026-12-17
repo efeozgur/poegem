@@ -719,5 +719,10 @@
 "DPS, Life ve Energy Shield son build (Sv {0}) değerleridir.": "DPS, Life and Energy Shield are the final build's (Lv {0}) values.",
 "Seviye: skill, ekipman ve pasif ağaç buna göre gösterilir": "Level: skills, gear and passive tree are shown for it",
 "{0}: ~Sv {1}": "{0} at ~Lv {1}",
-"~Sv {0}": "~Lv {0}"
+"~Sv {0}": "~Lv {0}",
+"Son build'de {0} (~Sv {1})": "{0} in the final build (~Lv {1})",
+"öneri": "suggested",
+"{0} yerine (~Sv {1})": "Instead of {0} (~Lv {1})",
+"Son build'de: {0}": "Final build: {0}",
+"↓ alt sürüm; \"öneri\" o seviyede takılabilen uyumlu bir yedektir, güç hesabı değildir. Support seviyeleri yaklaşıktır.": "↓ lower version; \"suggested\" is a compatible stand-in available at that level, not a power calculation. Support levels are approximate."
 }

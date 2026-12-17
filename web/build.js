@@ -234,46 +234,50 @@
   };
   // Skill'in ilk alınabildiği karakter seviyesi: Tier T skill için Uncut Skill Gem seviye T gerekir (veride doğrudan yazmaz, "~" ile gösterilir).
   const unlockAt = id => Math.max(1, byId.get(id).tier > 0 ? SkillEditor.reqAt(view.details.get(id), byId.get(id).tier) : 0);
-  // Uncut Support Gem'in Tier 1-5 için düşmeye başladığı bölge seviyesi (repoe base_items.json drop_level).
-  const SUPPORT_TIER_LEVEL = [0, 1, 16, 33, 45, 55];
-  // Support'un alınabildiği seviye: Lineage düşme seviyesiyle, diğerleri tier'ıyla. Bilinmiyorsa 1.
-  const supportAt = s => s.drop?.level || SUPPORT_TIER_LEVEL[s.tier] || 1;
-  const family = s => s.name.replace(/ (?:I{1,3}|IV|V)$/, '');
-  // Henüz alınamayan support yerine aynı ailenin o seviyede alınabilen en yüksek sürümü (II yerine I); yoksa null.
-  const earlier = (s, level) => index.filter(o => o.support && o.tier > 0 && o.tier < s.tier && family(o) === family(s) && supportAt(o) <= level)
-    .sort((a, b) => b.tier - a.tier)[0] || null;
   // O karakter seviyesinde gem'in seviyesi: kaldırabildiği en yüksek, build'dekini aşmaz.
   const gemLevel = k => treeLevel >= view.level || !view.details.get(k.gem) ? k.level : Math.min(k.level, SkillEditor.bestLevel(view.details.get(k.gem), treeLevel));
 
   function skills() {
     const byName = new Map((dps?.result?.skills || []).map(k => [k.name, k]));
     const box = el('div', { className: 'bv-skills' });
-    const card = k => {
+    const card = (k, used) => {
       const g = byId.get(k.gem), final = treeLevel >= view.level, level = gemLevel(k);
       const unlock = final ? 1 : unlockAt(k.gem), locked = unlock > treeLevel;
       const r = final ? byName.get(g.name) : null;   // DPS yalnız son build için hesaplanır
-      const support = id => {
-        const want = byId.get(id), at = final ? 1 : supportAt(want);
-        const stand = at > treeLevel ? earlier(want, treeLevel) : null, s = stand || want;
-        const note = at <= treeLevel ? '' : stand ? _('{0}: ~Sv {1}', want.name.slice(family(want).length).trim() || want.name, at) : _('~Sv {0}', at);
-        return el('li', { className: at > treeLevel && !stand ? 'locked' : '' },
-          peek(el('a', { href: href(s.id) }, icon(s.icon), s.name, note ? el('small', { textContent: note }) : null), s.id, 1));
+      const detail = view.details.get(k.gem) || {};
+      const at = id => BuildSummary.supportAt(byId.get(id));
+      // Son seviyede build'in kendi support'ları; altında yalnız o seviyede takılabilenler ve yedek öneriler.
+      const sup = final ? { shown: k.supports.filter(id => byId.has(id)).map(id => ({ id })), later: [] }
+        : BuildSummary.supportsAt({ ids: k.supports, level: treeLevel, byId, all: index, compatible: detail.supports?.filter(id => !detail.warn?.[id]), recommended: detail.recommended, fit: detail.fit, used });
+      const support = entry => {
+        const s = byId.get(entry.id), other = byId.get(entry.from || entry.instead);
+        const link = el('a', { href: href(s.id) }, icon(s.icon), s.name,
+          entry.from ? el('small', { textContent: '↓', title: _('Son build\'de {0} (~Sv {1})', other.name, at(other.id)) }) : null,
+          entry.instead ? el('small', { className: 'idea', textContent: _('öneri'), title: _('{0} yerine (~Sv {1})', other.name, at(other.id)) }) : null);
+        return el('li', {}, peek(link, s.id, 1));
       };
       return el('article', { className: 'bv-skill' + (k.gem === view.mainGem ? ' main' : '') + (locked ? ' locked' : '') },
         peek(el('a', { className: 'bv-gem', href: href(k.gem) }, icon(g.icon), el('span', {}, el('b', { textContent: g.name }),
           el('small', { className: 'sub', textContent: (level < k.level ? _('Sv {0} (son: {1})', level, k.level) : _('Sv {0}', level)) + (k.gem === view.mainGem ? _(' · ana skill') : '') }))), k.gem, level),
         locked ? el('span', { className: 'bv-lock', textContent: _('🔒 ~Sv {0} ile açılır', unlock) }) : null,
         r && (r.dps > 0 || r.minion !== null) ? el('strong', { className: 'bv-dps', textContent: dpsText(r) }) : null,
-        k.supports.length ? el('ul', {}, ...k.supports.filter(id => byId.has(id)).map(support)) : null);
+        sup.shown.length ? el('ul', {}, ...sup.shown.map(support)) : null,
+        sup.later.length ? el('p', { className: 'bv-later', textContent: _('Son build\'de: {0}', sup.later.map(id => `${byId.get(id).name} (~Sv ${at(id)})`).join(', ')) }) : null);
     };
     // Açık skill'ler build'deki sırayla önde; kilitliler açılma sırasıyla sonda.
     const paint = () => {
       const late = k => (treeLevel < view.level && unlockAt(k.gem) > treeLevel ? unlockAt(k.gem) : 0);
-      put(box, ...[...view.skills].sort((a, b) => late(a) - late(b)).map(card));
+      // Öneriler başka skill'lerde zaten kullanılan support'lardan kaçınır.
+      const used = new Set(view.skills.flatMap(k => k.supports.filter(id => byId.has(id)).map(id => BuildSummary.family(byId.get(id)))));
+      put(box, ...[...view.skills].sort((a, b) => late(a) - late(b)).map(k => card(k, used)));
     };
     paint();
     onLevel.push(paint);
-    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Skill\'ler') }), box);
+    const hint = el('p', { className: 'sub', textContent: _('↓ alt sürüm; "öneri" o seviyede takılabilen uyumlu bir yedektir, güç hesabı değildir. Support seviyeleri yaklaşıktır.') });
+    const showHint = () => { hint.hidden = treeLevel >= view.level; };
+    showHint();
+    onLevel.push(showHint);
+    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Skill\'ler') }), box, hint);
   }
 
   /* ---------- ekipman ---------- */

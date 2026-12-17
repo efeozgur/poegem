@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { facts } = require('../web/buildsummary.js');
+const { facts, supportsAt } = require('../web/buildsummary.js');
 
 const gem = (id, extra) => ({ id, name: id, support: false, type: 'Attack', tags: [], gives: {}, uses: {}, blocks: [], ...extra });
 const all = [
@@ -25,4 +25,17 @@ test('engellenen bağ yazılmaz; veri yoksa bölüm boş', () => {
   assert.deepStrictEqual(f.chains, []);
   assert.strictEqual(f.attack, null);
   assert.strictEqual(f.defense, '');
+});
+
+test('seviyeye göre support: alt sürüm, uygun yedek, aday yoksa boş', () => {
+  const sup = (id, tier, extra) => ({ id, name: id, support: true, tier, tags: [], ...extra });
+  const list = [sup('Rapid I', 1), sup('Rapid IV', 4), sup('Radiance', 5), sup('Lineage', 1, { drop: { level: 1 } }), sup('Late', 4), sup('Used', 1), sup('Free', 1), sup('Foreign', 1)];
+  const map = new Map(list.map(g => [g.id, g]));
+  const args = { ids: ['Rapid IV', 'Radiance'], level: 38, byId: map, all: list, compatible: ['Rapid I', 'Lineage', 'Late', 'Used', 'Free'],
+    recommended: ['Foreign', 'Lineage', 'Rapid I', 'Late', 'Used'], fit: { Free: 40 } };
+  let r = supportsAt({ ...args, used: new Set(['Used']) });
+  assert.deepStrictEqual(r.shown, [{ id: 'Rapid I', from: 'Rapid IV' }, { id: 'Free', instead: 'Radiance' }]);   // uyumsuz, Lineage, geç ve kullanılmış olanlar atlanır
+  assert.deepStrictEqual(r.later, ['Rapid IV', 'Radiance']);
+  assert.deepStrictEqual(supportsAt({ ...args, compatible: ['Rapid I'] }).shown, [{ id: 'Rapid I', from: 'Rapid IV' }]);
+  assert.deepStrictEqual(supportsAt({ ...args, level: 60 }).shown, [{ id: 'Rapid IV' }, { id: 'Radiance' }]);
 });

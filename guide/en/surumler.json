@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.29",
+    "date": "17 December 2026",
+    "title": "Supports suited to your level",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Supports by level:** cards show only what you can use; a lower version or a compatible suggestion stands in, with the final build's supports listed below."}
+    ]
+  },
+  {
     "version": "1.28.2",
     "date": "17 December 2026",
     "title": "Trade searches use Instant Buyout",

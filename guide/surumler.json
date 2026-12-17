@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.29",
+    "date": "17 Aralık 2026",
+    "title": "Seviyene uygun support önerisi",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Support'lar seviyene göre:** kartlarda yalnız takılabilenler görünür; alınamayanın yerine alt sürüm ya da uyumlu bir öneri konur, son build'dekiler altta yazar."}
+    ]
+  },
+  {
     "version": "1.28.2",
     "date": "17 Aralık 2026",
     "title": "Ticaret aramaları Instant Buyout",
