@@ -935,11 +935,14 @@ async function translate(text) {
 // Önbellekte hazır çeviri (yoksa undefined): ağaç paneli TR modunda yeniden çizilirken beklemeden gösterir.
 const cachedTr = text => cache.get(text)?.tr;
 
+// Terim balonu: Türkçe sitede Türkçe anlatım (varsa), İngilizce sitede oyunun özgün İngilizce metni.
+const termText = k => SITE_LANG === 'en' ? (k.text || k.tr) : (k.tr || k.text);
 document.addEventListener('mouseover', e => {
   const target = e.target.closest?.('.kw, .t');
   if (target === current) return;
   hideTip();
   if (!target) return;
+  if (SITE_LANG === 'en' && !target.classList.contains('kw')) return;   // İngilizce sitede metin zaten özgün İngilizce: çeviri balonu yok
   current = target;
   // Modal açıkken balon modalın içinde, değilken sayfada durmalı.
   (target.closest('dialog') || document.body).append(tip);
@@ -950,9 +953,9 @@ document.addEventListener('mouseover', e => {
       // Tek terimde açıklamanın tamamı, birleşik ifadede her terimin ilk paragrafı.
       tip.classList.add('term');
       tip.replaceChildren(...(parts.length === 1
-        ? [el('b', { textContent: parts[0].term }), parts[0].tr || parts[0].text]
+        ? [el('b', { textContent: parts[0].term }), termText(parts[0])]
         : [el('b', { textContent: target.textContent }), ...parts.flatMap((k, i) =>
-          [i ? '\n\n' : '', el('i', { textContent: k.term + ': ' }), (k.tr || k.text).split('\n')[0]])]));
+          [i ? '\n\n' : '', el('i', { textContent: k.term + ': ' }), termText(k).split('\n')[0]])]));
       tip.style.display = 'block';
       place(x, y);
       return;
