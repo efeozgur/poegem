@@ -423,6 +423,52 @@
   addEventListener('scroll', paintDock, { passive: true });
   addEventListener('resize', paintDock);
 
+  // Kenardaki bölüm rayı: Özet, Skill'ler, Ekipman, Pasif ağaç arasında hızlı geçiş (telefonda alt çubuk).
+  // Üst menünün `nav` stili uygulanmasın diye <div>.
+  const RAIL_ICONS = {
+    top: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    skill: '<path d="M12 3l7 9-7 9-7-9z"/><path d="M5 12h14"/>',
+    gear: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    tree: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><circle cx="12" cy="13" r="2"/><path d="M12 7.5V11M10.5 14.5L7 16.5M13.5 14.5l3.5 2"/>' };
+  let railParts = [], railPeek = 0;
+
+  function rail(parts) {
+    railParts = parts;
+    const fill = el('b');
+    return el('div', { className: 'bv-rail', role: 'navigation', ariaLabel: _('Bölümler') }, el('i', {}, fill),
+      ...parts.map(([key, name, node], i) => {
+        const b = el('button', { type: 'button', onclick: () => {
+          const above = (document.querySelector('nav')?.offsetHeight || 0) + (document.querySelector('.bv-dock')?.offsetHeight || 0) + 12;
+          scrollTo({ top: i ? node.getBoundingClientRect().top + scrollY - above : 0, behavior: 'smooth' });
+        } });
+        b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${RAIL_ICONS[key]}</svg>`;
+        b.append(el('span', { textContent: name }));
+        return b;
+      }));
+  }
+
+  // Bulunulan durak parlar, çizgi oraya kadar dolar; kaydırırken adı kısa süre görünür.
+  function paintRail(scrolling) {
+    const box = document.querySelector('.bv-rail');
+    if (!box || host().hidden) return;
+    const mark = innerHeight * .4;
+    let on = 0;
+    railParts.forEach(([, , node], i) => { if (i && node.getBoundingClientRect().top < mark) on = i; });
+    if (scrollY && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) on = railParts.length - 1;
+    box.querySelectorAll('button').forEach((b, i) => {
+      b.classList.toggle('on', i === on);
+      b.classList.toggle('done', i < on);
+      b.ariaCurrent = i === on ? 'true' : null;
+    });
+    box.querySelector('i b').style.height = `${on / (railParts.length - 1) * 100}%`;
+    if (!scrolling) return;
+    box.classList.add('peek');
+    clearTimeout(railPeek);
+    railPeek = setTimeout(() => box.classList.remove('peek'), 1100);
+  }
+  addEventListener('scroll', () => paintRail(true), { passive: true });
+  addEventListener('resize', () => paintRail());
+
   // Seviye kaydırıcısı: ekipman ve pasif ağaç birlikte izler (sayfa yeniden çizilmez, sürükleme kopmaz).
   function levelBar() {
     const c = levelControls();
@@ -785,10 +831,13 @@
     onLevel = [];
     if (!view || entering) return put(host(), view ? header() : null, entry());
     const mine = showSaves ? savedList() : null;
-    put(host(), ...header(), mine ? el('section', { className: 'bv-mine' }, mine) : null, stageTabs(), summary(), skills(), gear(), passives(),
+    const top = header(), skillPart = skills(), gearPart = gear(), treePart = passives();
+    put(host(), ...top, mine ? el('section', { className: 'bv-mine' }, mine) : null, stageTabs(), summary(), skillPart, gearPart, treePart,
+      rail([['top', _('Özet'), top[0]], ['skill', _('Skill\'ler'), skillPart], ['gear', _('Ekipman'), gearPart], ['tree', _('Pasif ağaç'), treePart]]),
       view.report.unknownGems ? el('p', { className: 'sub', textContent: _('{0} gem bulunamadı.', view.report.unknownGems) }) : null,
       dps?.result ? el('p', { className: 'sub', textContent: _('DPS, Path of Building motoruyla, koddaki eşyalar, ağaç ve ayarlarla hesaplanır. PoB her etkiyi hesaplamaz.') }) : null);
     paintDock();
+    paintRail();
   }
 
   /* app.js "/build" rotasında çağırır. */
