@@ -9,7 +9,7 @@ esdeger: baslarken
 
 ![Exilepedia home page: search box, section cards and class selection](ana-sayfa.webp)
 
-The home page has the search box at the top, the Gems, Passive Tree and Glossary cards below it, and then the **Choose your class** section. If you click a class, the passive tree opens with that class. As you look at gem cards and star gems, **Favourites** and **Recently viewed** lists appear on the home page.
+The home page has the search box at the top, the Gems, Passive Tree and Glossary cards below it, and then the **Choose your class** section. If you click a class, the poe.ninja search section of the [Build](/en/guide/build) page opens with that class already selected. As you look at gem cards and star gems, **Favourites** and **Recently viewed** lists appear on the home page.
 
 ## Top menu
 

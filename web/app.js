@@ -766,7 +766,7 @@ async function openGlossary(slug) {
 const CLASSES = ['Witch', 'Ranger', 'Duelist', 'Shadow', 'Warrior', 'Sorceress', 'Huntress', 'Mercenary', 'Monk', 'Druid'];
 $('classes').replaceChildren(...CLASSES.map(name => el('button', {
   className: 'frame class',
-  onclick: () => { chooseClass(name); navigate('/agac'); },
+  onclick: () => { window.ninjaClass = name; navigate('/build'); },   // /build'in poe.ninja arama bölümünde sınıf seçili açılır
 }, el('img', { src: `/art/${name.toLowerCase()}.webp`, alt: '' }), name)));
 
 /* ---- gezinme ---- */

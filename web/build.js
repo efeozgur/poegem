@@ -519,6 +519,10 @@
     const found = Object.keys(art.bases).filter(base => name.includes(base)).sort((a, b) => b.length - a.length)[0];
     return found ? art.bases[found] : '';
   }
+  // Temple (Incursion) uzuvları: oyun verisinde kendi resimleri yok (hepsi aynı yedek harita resmi), bu yüzden emoji ile gösterilir.
+  const LIMB = /(?:Arm|Leg)$|^Maligaro's Perfection$/;
+  const limbIcon = item => LIMB.test(item.base || item.name) ? (/Leg$/.test(item.base || item.name) ? '🦵' : '💪') : '';
+  const noPicture = item => el('span', { className: 'bv-fallback' }, el('em', { textContent: limbIcon(item) || '💎' }), el('small', { textContent: item.name }));
   const slotName = item => { const slot = item.slot.replace(' Swap', ''); return SLOT_NAMES[slot] || slot.replace(/ \d+$/, ''); };
 
   // Eşyanın ticaret araması: unique ad ile; diğerlerinde eşleşen modların yarısı tutsa yeter.
@@ -534,7 +538,7 @@
     const line = (mod, cls) => translated(el('li', { className: cls, textContent: mod.text }), mod.text);
     const { url, unmatched } = trade(item);
     return el('div', { className: 'bv-detail r-' + item.rarity.toLowerCase() },
-      picture(item) ? el('img', { src: picture(item), alt: '' }) : null,
+      picture(item) ? el('img', { src: picture(item), alt: '' }) : limbIcon(item) ? el('span', { className: 'bv-emoji big', textContent: limbIcon(item) }) : null,
       el('small', { className: 'sub', textContent: slotName(item) }), el('b', { textContent: item.name }), item.base ? el('span', { textContent: item.base }) : null,
       item.runes.length ? el('small', { className: 'sub', textContent: item.runes.join(' · ') }) : null,
       item.implicits.length ? el('ul', { className: 'implicit' }, ...item.implicits.map(m => line(m, ''))) : null,
@@ -569,7 +573,7 @@
       const slot = item => {
         const url = picture(item);
         const button = el('button', { type: 'button', className: 'bv-slot r-' + item.rarity.toLowerCase(), title: item.name, ariaLabel: `${slotName(item)}: ${item.name}` },
-          url ? el('img', { src: url, alt: '', loading: 'lazy' }) : el('span', { textContent: item.name }));
+          url ? el('img', { src: url, alt: '', loading: 'lazy' }) : noPicture(item));
         const need = required(item);
         if (need > treeLevel) { button.classList.add('locked'); button.append(el('i', { textContent: _('Sv {0}', need) })); }
         // Seçim yalnız tıklamayla değişir: fare sağdaki bilgiye giderken başka yuvaların üstünden geçse de sabit kalır.
@@ -579,7 +583,7 @@
       };
       // Seçili silah setinin eşyaları "Weapon N" yuvasında gösterilir.
       const suffix = weaponSet ? ' Swap' : '';
-      const doll = el('div', { className: 'bv-doll' }), extra = el('div', { className: 'bv-extra' });
+      const doll = el('div', { className: 'bv-doll' }), extra = el('div', { className: 'bv-extra' }), limbsBox = el('div', { className: 'bv-extra' });
       for (const [place, [x, y, w, h]] of Object.entries(PLACES)) {
         const item = view.items.find(i => i.slot === (/^Weapon/.test(place) ? place + suffix : place));
         const node = item ? slot(item) : el('div', { className: 'bv-slot empty', title: slotName({ slot: place }) });
@@ -587,11 +591,14 @@
         doll.append(node);
       }
       const rest = view.items.filter(i => !PLACES[i.slot.replace(' Swap', '')]);
-      for (const item of rest) extra.append(slot(item));
+      const limbs = rest.filter(limbIcon), jewels = rest.filter(i => !limbIcon(i));
+      for (const item of jewels) extra.append(slot(item));
+      for (const item of limbs) limbsBox.append(slot(item));
       const sets = view.items.some(i => / Swap/.test(i.slot)) ? el('div', { className: 'bv-sets' }, ...['I', 'II'].map((text, n) =>
         el('button', { type: 'button', className: 'chip' + (weaponSet === n ? ' on' : ''), textContent: text, ariaPressed: String(weaponSet === n),
           title: _('{0}. silah seti', n + 1), onclick: () => { weaponSet = n; paint(); } }))) : null;
-      put(box, sets, doll, rest.length ? el('h4', { textContent: _('Mücevherler') }) : null, rest.length ? extra : null);
+      put(box, sets, doll, jewels.length ? el('h4', { textContent: _('Mücevherler') }) : null, jewels.length ? extra : null,
+        limbs.length ? el('h4', { textContent: _('Uzuvlar (Temple)') }) : null, limbs.length ? limbsBox : null);
       const current = view.items[picked];
       const shown = buttons.find(b => current && b.title === current.name) || buttons[0];
       if (shown) select(view.items.find(i => i.name === shown.title), shown);
@@ -612,7 +619,7 @@
             picked = view.items.indexOf(item);
             setLevel(need);
             choose(item);
-          } }, el('b', { textContent: _('Sv {0}', need) }), url ? el('img', { src: url, alt: '', loading: 'lazy' }) : null,
+          } }, el('b', { textContent: _('Sv {0}', need) }), url ? el('img', { src: url, alt: '', loading: 'lazy' }) : limbIcon(item) ? el('span', { className: 'bv-emoji', textContent: limbIcon(item) }) : null,
           el('span', { textContent: `${slotName(item)}: ${item.name}` })));
         }))] : []));
     };
@@ -683,10 +690,17 @@
   /* app.js "/build" rotasında çağırır. */
   window.openBuild = async () => {
     try { await resources(); } catch { return put(host(), el('p', { className: 'hint', textContent: _('Veri yüklenemedi, sayfayı yenile.') })); }
-    if (!view) {
+    // Ana sayfadan sınıf kartıyla gelindiyse: kod ekranını aç, poe.ninja aramasında o sınıfı seç ve oraya kaydır.
+    const pick = window.ninjaClass || '';
+    window.ninjaClass = '';
+    if (pick) {
+      try { const f = JSON.parse(load(NINJA_KEY, '{}')) || {}; f.cls = pick; store(NINJA_KEY, JSON.stringify(f)); } catch { /* yok say */ }
+      entering = true; problem = '';
+    } else if (!view) {
       const saved = load(CODE_KEY);
       if (saved) return open(saved);
     }
     draw();
+    if (pick) setTimeout(() => document.querySelector('.nj-box')?.scrollIntoView({ block: 'start' }), 60);
   };
 })();

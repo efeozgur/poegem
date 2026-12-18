@@ -9,7 +9,7 @@ esdeger: getting-started
 
 ![Exilepedia ana sayfası: arama kutusu, bölüm kartları ve sınıf seçimi](ana-sayfa.webp)
 
-Ana sayfada üstte arama kutusu, altında Gemler, Pasif Ağaç ve Sözlük kartları, ardından **Sınıfını seç** bölümü bulunur. Bir sınıfa tıklarsan o sınıfla pasif ağaç açılır. Gem kartına baktıkça ve gem'leri yıldızladıkça ana sayfada **Favoriler** ve **Son bakılanlar** listeleri belirir.
+Ana sayfada üstte arama kutusu, altında Gemler, Pasif Ağaç ve Sözlük kartları, ardından **Sınıfını seç** bölümü bulunur. Bir sınıfa tıklarsan [Build](/rehber/build) sayfasının poe.ninja arama bölümü o sınıf seçili olarak açılır. Gem kartına baktıkça ve gem'leri yıldızladıkça ana sayfada **Favoriler** ve **Son bakılanlar** listeleri belirir.
 
 ## Üst menü
 

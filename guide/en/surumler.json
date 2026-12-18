@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.31.2",
+    "date": "18 December 2026",
+    "title": "Class card opens the poe.ninja search, Temple limbs",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Clicking a class on the home page now opens the poe.ninja search section on the Build page with that class already selected, instead of the passive tree."},
+      {"etiket": "duzeltme", "metin": "Items without a picture in the Build gear (the Temple's Arm/Leg limbs) looked like empty boxes: they now show in an icon box under their own **Limbs (Temple)** heading, apart from Jewels. The game data has no picture for these items."}
+    ]
+  },
+  {
     "version": "1.31.1",
     "date": "18 December 2026",
     "title": "Passive tree map: icons, full screen",

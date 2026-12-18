@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.31.2",
+    "date": "18 Aralık 2026",
+    "title": "Sınıf kartı poe.ninja aramasına gider, Temple uzuvları",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Ana sayfada bir sınıfa tıklayınca artık pasif ağaç yerine Build sayfasındaki poe.ninja arama bölümü açılıyor ve o sınıf otomatik seçili geliyor."},
+      {"etiket": "duzeltme", "metin": "Build ekipmanında resmi olmayan eşyalar (Temple'ın Arm/Leg uzuvları) boş kutu gibi görünüyordu: artık simgeli kutuda ve Mücevherler'den ayrı **Uzuvlar (Temple)** başlığı altında gösteriliyor. Bu eşyaların oyun verisinde kendi resmi yok."}
+    ]
+  },
+  {
     "version": "1.31.1",
     "date": "18 Aralık 2026",
     "title": "Pasif ağaç haritası: simgeler, büyük ekran",
