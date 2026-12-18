@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.31.1",
+    "date": "18 December 2026",
+    "title": "Passive tree map: icons, full screen",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The passive tree map on the Build screen now draws nodes with their real icons; the mouse wheel zooms toward the pointer without Ctrl, and the **⛶** button opens the map full screen."},
+      {"etiket": "iyilestirme", "metin": "The Ascendancy window can be shown or hidden with the button carrying its name (the choice is remembered)."},
+      {"etiket": "iyilestirme", "metin": "The poe.ninja search gained Trap, Quarterstaff, Talisman and Mace weapons and the off-hands (Quiver, Focus, Shield, Buckler); names were verified on poe.ninja."}
+    ]
+  },
+  {
     "version": "1.31",
     "date": "18 December 2026",
     "title": "Detailed search on poe.ninja",

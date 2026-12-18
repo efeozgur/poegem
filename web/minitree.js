@@ -1,16 +1,32 @@
 /* Build görüntüleyicideki küçük pasif ağaç haritası (salt okunur): alınan node'lar altın, gerisi soluk. Ascendancy sol altta ayrı pencerede.
-   Sürükle: kaydır; + / − (ya da Ctrl + tekerlek): yakınlaştır; node'un üzerine gel: adı. Veri /api/tree'den (build.js verir). */
+   Sürükle: kaydır; tekerlek ya da + / −: yakınlaştır; node'un üzerine gel: adı. Veri /api/tree'den (build.js verir). */
 (() => {
   const SIZE = { small: 34, notable: 62, keystone: 84, jewel: 62, classStart: 90, ascStart: 50 };   // ağaç birimiyle yarıçap
 
   const ART_RADIUS = 1900;   // ağacın ortasındaki sınıf resmi (tree.js ile aynı)
 
+  const FRAME = { notable: 'NotableFrame', keystone: 'KeystoneFrame', jewel: 'JewelFrame', small: 'PSSkillFrame' };
+  const ASC_KEY = 'poegems.mtasc';   // ascendancy penceresi açık mı (kapalıysa 'off')
+
   function create(data, cls, asc, { onPick, tooltip }) {
     const art = cls.art ? Object.assign(new Image(), { src: `/tree/${cls.art.file}` }) : null;
+    // Ağaçtaki gibi gerçek simgeler: ağacın sprite sayfaları (alınan: renkli, alınmayan: soluk) ve çerçeveler.
+    const sheets = {};
+    for (const name of ['skills', 'skills-disabled', 'frame']) sheets[name] = Object.assign(new Image(), { onload: () => draw(), src: `/tree/${name}.webp` });
+    const sprite = (ctx, sheet, key, x, y, size, circle) => {
+      const image = sheets[sheet], rect = data.sprites?.[sheet]?.[key];
+      if (!rect || !image.complete || !image.naturalWidth) return false;
+      if (circle) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, size / 2, 0, 7); ctx.clip(); }
+      ctx.drawImage(image, ...rect, x - size / 2, y - size / 2, size, size);
+      if (circle) ctx.restore();
+      return true;
+    };
     const canvas = el('canvas', { className: 'mt-canvas', ariaLabel: _('Pasif ağaç haritası'), role: 'img' });
     const inset = asc ? el('canvas', { className: 'mt-inset', ariaLabel: asc.name, role: 'img', title: asc.name }) : null;
     const tip = el('div', { className: 'mt-tip', hidden: true });
     let taken = new Set(), focus = '', cam = null, whole = false, frame = 0;
+    let ascOpen = true;
+    try { ascOpen = localStorage.getItem(ASC_KEY) !== 'off'; } catch { /* kayıt olmasa da çalışır */ }
 
     const inMain = n => !n.a && n.t !== 'mastery';
     const inAsc = n => asc && n.a === asc.id && n.t !== 'mastery';
@@ -31,7 +47,7 @@
       cam = { x: (left + right) / 2, y: (top + bottom) / 2, z: Math.min(canvas.clientWidth / (right - left + pad), canvas.clientHeight / (bottom - top + pad)) };
     };
 
-    function paintOn(node, view, keep, dot, centre = false) {
+    function paintOn(node, view, keep, dot, centre = false, icons = 'big') {
       const ratio = devicePixelRatio || 1, w = node.clientWidth, h = node.clientHeight;
       if (!w || !h) return;
       node.width = Math.round(w * ratio);
@@ -73,7 +89,18 @@
         const [x, y] = at(n.x, n.y);
         if (x < -9 || y < -9 || x > w + 9 || y > h + 9) continue;
         const on = has(id), big = n.t === 'keystone' || n.t === 'notable';
-        const r = Math.max(on ? dot : dot * .55, (SIZE[n.t] || SIZE.small) * view.z);
+        let r = Math.max(on ? dot : dot * .55, (SIZE[n.t] || SIZE.small) * view.z);
+        // Simge: alınan büyük node'lar (notable/keystone) her zoom'da okunur boyda; ascendancy penceresinde bütün node'lar.
+        const wantIcon = (big || n.t === 'jewel' || icons === 'all') && n.t !== 'ascStart' && n.t !== 'classStart' && n.t !== 'mastery';
+        if (wantIcon && (on || r >= 7)) {
+          r = Math.max(r, on ? (icons === 'all' ? 11 : big ? 9 : 5) : 0);
+          const group = n.t === 'keystone' ? 'keystone' : n.t === 'notable' ? 'notable' : 'normal';
+          if (r >= 5 && sprite(ctx, on ? 'skills' : 'skills-disabled', `${group}${on ? 'Active' : 'Inactive'}:${n.i}`, x, y, r * 1.75, true)) {
+            sprite(ctx, 'frame', `frame:${FRAME[n.t] || FRAME.small}${on ? 'Allocated' : 'Unallocated'}`, x, y, r * 2.1);
+            if (id === focus) { ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+            continue;
+          }
+        }
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 7);
         ctx.fillStyle = on ? (n.t === 'keystone' ? '#fff0c0' : '#f0d490') : big ? '#4a3c25' : '#2b2317';
@@ -102,10 +129,10 @@
       if (!canvas.isConnected || !canvas.clientWidth) return;
       if (!cam) fit();
       paintOn(canvas, cam, inMain, 2, true);
-      if (inset) {
+      if (inset && ascOpen) {
         place();
         const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id]));
-        if (ids.length) paintOn(inset, fitTo(inset, ids, 500), inAsc, 2.5);
+        if (ids.length) paintOn(inset, fitTo(inset, ids, 500), inAsc, 2.5, false, 'all');
       }
     }
     const draw = () => { frame ||= requestAnimationFrame(paint); };
@@ -115,7 +142,7 @@
     function nodeAt(node, view, keep, event) {
       const box = node.getBoundingClientRect();
       const x = (event.clientX - box.left - box.width / 2) / view.z + view.x, y = (event.clientY - box.top - box.height / 2) / view.z + view.y;
-      let best = '', dist = Math.max(90, 9 / view.z);
+      let best = '', dist = Math.max(90, 12 / view.z);
       for (const [id, n] of Object.entries(data.nodes)) {
         const d = keep(n) ? Math.hypot(n.x - x, n.y - y) : Infinity;
         if (d < dist) { best = id; dist = d; }
@@ -151,7 +178,17 @@
     };
     canvas.onpointercancel = () => { drag = null; };
     canvas.onpointerleave = () => { tip.hidden = true; };
-    canvas.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); } }, { passive: false });
+    // Tekerlek (Ctrl gerekmez): imlecin altındaki nokta sabit kalacak biçimde yakınlaştır/uzaklaştır.
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (!cam) return;
+      const box = canvas.getBoundingClientRect(), px = e.clientX - box.left - box.width / 2, py = e.clientY - box.top - box.height / 2;
+      const wx = cam.x + px / cam.z, wy = cam.y + py / cam.z;
+      cam.z = Math.min(1.5, Math.max(0.008, cam.z * (e.deltaY < 0 ? 1.18 : 1 / 1.18)));
+      cam.x = wx - px / cam.z; cam.y = wy - py / cam.z;
+      tip.hidden = true;
+      draw();
+    }, { passive: false });
     if (inset) {
       inset.onpointermove = e => {
         const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id]));
@@ -164,8 +201,28 @@
     const button = (text, title, onclick) => el('button', { type: 'button', className: 'mini', textContent: text, title, ariaLabel: title, onclick });
     const toggle = el('button', { type: 'button', className: 'mini', textContent: _('Tüm ağaç'), ariaPressed: 'false', onclick: () => {
       whole = !whole; toggle.ariaPressed = String(whole); toggle.classList.toggle('on', whole); cam = null; draw(); } });
+    // Ascendancy penceresini aç/kapat (seçim bu tarayıcıda hatırlanır).
+    const ascBtn = inset ? el('button', { type: 'button', className: 'mini' + (ascOpen ? ' on' : ''), textContent: asc.name, ariaPressed: String(ascOpen),
+      title: _('Ascendancy penceresini aç/kapat'), onclick: () => {
+        ascOpen = !ascOpen; inset.hidden = !ascOpen; ascBtn.ariaPressed = String(ascOpen); ascBtn.classList.toggle('on', ascOpen);
+        try { localStorage.setItem(ASC_KEY, ascOpen ? 'on' : 'off'); } catch { /* yok say */ }
+        tip.hidden = true; draw();
+      } }) : null;
+    if (inset) inset.hidden = !ascOpen;
+    // Büyük ekran: tarayıcının tam ekranı; desteklemeyen cihazlarda (ör. iPhone) sayfayı kaplayan pencere. Esc kapatır.
+    const fullBtn = el('button', { type: 'button', className: 'mini', textContent: '⛶', title: _('Büyük ekran'), ariaLabel: _('Büyük ekran'), ariaPressed: 'false' });
+    const isBig = () => document.fullscreenElement === node || node.classList.contains('big');
+    const sync = () => { const big = isBig(); fullBtn.ariaPressed = String(big); fullBtn.classList.toggle('on', big); fullBtn.title = fullBtn.ariaLabel = big ? _('Büyük ekrandan çık') : _('Büyük ekran'); cam = null; draw(); };
+    const leave = () => { if (document.fullscreenElement === node) document.exitFullscreen?.(); node.classList.remove('big'); document.body.classList.remove('mt-lock'); sync(); };
+    fullBtn.onclick = () => {
+      if (isBig()) return leave();
+      const fallback = () => { node.classList.add('big'); document.body.classList.add('mt-lock'); sync(); };
+      if (node.requestFullscreen) node.requestFullscreen().then(sync, fallback); else fallback();
+    };
+    document.addEventListener('fullscreenchange', () => { if (node.isConnected) sync(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && node.classList.contains('big')) leave(); });
     const node = el('div', { className: 'mt' }, canvas, inset,
-      el('div', { className: 'mt-tools' }, button('+', _('Yakınlaştır'), () => zoom(1.3)), button('−', _('Uzaklaştır'), () => zoom(1 / 1.3)), toggle), tip);
+      el('div', { className: 'mt-tools' }, ...(ascBtn ? [ascBtn] : []), fullBtn, button('+', _('Yakınlaştır'), () => zoom(1.3)), button('−', _('Uzaklaştır'), () => zoom(1 / 1.3)), toggle), tip);
 
     return {
       node,

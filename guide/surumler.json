@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.31.1",
+    "date": "18 Aralık 2026",
+    "title": "Pasif ağaç haritası: simgeler, büyük ekran",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Build ekranındaki pasif ağaç haritasında node'lar artık gerçek simgeleriyle çiziliyor; fare tekerleği Ctrl'siz imlecin altındaki noktaya yakınlaştırıyor ve **⛶** düğmesiyle harita büyük ekranda açılıyor."},
+      {"etiket": "iyilestirme", "metin": "Ascendancy penceresi, adının yazdığı düğmeyle açılıp kapatılabiliyor (seçim hatırlanır)."},
+      {"etiket": "iyilestirme", "metin": "poe.ninja aramasına Trap, Quarterstaff, Talisman, Mace silahları ve yan el (Quiver, Focus, Shield, Buckler) eklendi; adlar poe.ninja'dan doğrulandı."}
+    ]
+  },
+  {
     "version": "1.31",
     "date": "18 Aralık 2026",
     "title": "poe.ninja'da ayrıntılı arama",

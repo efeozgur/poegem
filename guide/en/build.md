@@ -25,7 +25,7 @@ The **code itself** is needed, not a link. Exilepedia does not fetch data from p
 - **Summary:** ascendancy, level, DPS of the main skill, Life, Energy Shield and passive points.
 - **Skills:** the supports and DPS of each skill. Hover a gem or support for an info window (at the gem level used in the build); click to open its card.
 - **Gear:** click an item to see its mods and a **Trade search** link. Unique items are searched by name; for the others, items with half of the matched mods are enough. The number of mods that could not be added is shown. The league name is changed on the code screen.
-- **Passive tree:** a small tree map on the left (taken nodes in gold, ascendancy bottom left) and the keystone and notable list on the right. Drag the map, zoom with **+ / −**, use **Whole tree** to see all of it; hovering a row marks the node on the map. **Show on tree** opens the nodes on the [passive tree](/en/guide/tree) page (it asks first, because your current tree changes).
+- **Passive tree:** a small tree map on the left (taken nodes in gold, ascendancy bottom left) and the keystone and notable list on the right. Nodes are drawn with their real icons. Drag the map, zoom with the **mouse wheel** (or **+ / −**), use **Whole tree** to see all of it, **⛶** for a full-screen view (Esc to leave), and the button with the ascendancy's name to show or hide the ascendancy window; hovering a row marks the node on the map. **Show on tree** opens the nodes on the [passive tree](/en/guide/tree) page (it asks first, because your current tree changes).
 
 ![Gear section](build-ekipman.webp)
 

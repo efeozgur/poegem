@@ -855,6 +855,10 @@ main:has(#build:not([hidden])){max-width:1240px}
 .mt-tip[hidden]{display:none}.mt-tip b{color:var(--gold2)}.mt-tip span{color:var(--stat)}
 .bv-nodes{display:flex;flex-direction:column;gap:6px;height:560px;overflow:auto;padding-right:4px}
 .bv-nodes>.bv-node{flex:none;cursor:pointer}.bv-node:hover,.bv-node.on{border-color:var(--gold2);background:#241c10}
+/* büyük ekran: tarayıcı tam ekranı ya da yedek olarak sayfayı kaplayan pencere */
+.mt:fullscreen{height:100vh;width:100vw;border:0;border-radius:0}
+.mt.big{position:fixed;inset:0;z-index:300;height:auto;border:0;border-radius:0}.mt-lock{overflow:hidden}
+.mt:fullscreen .mt-inset,.mt.big .mt-inset{width:220px;height:220px}
 @media (max-width:800px){.bv-tree{grid-template-columns:minmax(0,1fr)}.mt{height:360px}.mt-inset{width:110px;height:110px}.bv-nodes{height:auto;max-height:420px}}
 .bv-node{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:#0f0c09;font-size:13px}
 .bv-node.asc{border-color:var(--line)}.bv-node.key{border-color:var(--gold);background:#1b1610}
