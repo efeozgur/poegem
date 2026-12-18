@@ -9,21 +9,28 @@ esdeger: gemler
 
 ![Gems page: filters, by-effect buttons and gem tiles](gemler-liste.webp)
 
-The **Gems** page lists every skill and support gem in the game as tiles. Use the filters at the top to narrow the list:
+The **Gems** page lists every skill and support gem in the game as tiles. Each tile shows the gem's type (**Skill** or **Support**) and its tier (like **T3**); the bottom line colour shows the attribute it requires (red Strength, green Dexterity, blue Intelligence). If you know the name, type it in the box at the very top. If not, pick a skill from the **Start here** strip that shows while no filter is on, or press **Random gem**. The **ℹ** button in the header opens the **How to read this page?** panel at the bottom (it always starts closed).
 
-- **All / Skill / Support**: the gem type.
-- **Str / Dex / Int**: the attribute the gem requires (you can pick several at once).
+The filters are gathered in three numbered cards:
+
+1. **What are you looking for?**: All / Skill / Support.
+2. **By effect**: a search box over descriptions and stat lines, plus ready-made buttons such as freeze, poison and critical (described below).
+3. **Attribute**: Strength, Dexterity, Intelligence (you can pick several at once).
+
+The **More filters** section (it starts closed, and opens by itself if one of its filters is on):
+
 - **Weapon**: skills that can only be used with a certain weapon.
-- **Tier**: the gem's tier. The **Sort** menu sorts by name or by tier.
+- **Tier** and **Sort**: filter by tier, sort by name or by tier.
 - **★ Favourites**: the gems you have starred.
 - **▶ With video**: skills with an in-game preview video (tiles also show a ▶ mark).
 - **◆ Lineage gems**: show or hide Lineage gems. They cannot be crafted; they drop from specific places, and their cards say where.
 - **Tags**: skill tags such as AoE, Fire, Projectile; only gems carrying the tags you picked remain.
-- **Clear**: resets all filters.
+
+Active filters appear above the list in a **Filters:** bar; remove each with its **✕** or reset all with **Clear**. On a phone the filters are behind the **⚙ Filters (n)** button.
 
 ## Search by effect
 
-The box above the filters searches the **name, tags, description and level 1 stat lines** of gems. You can type an English term or a Turkish stem ("freeze", "critical", "poison"); Turkish terms are expanded automatically to the matching game terms. Results start with the most relevant one.
+The box in the **By effect** card searches the **name, tags, description and level 1 stat lines** of gems. You can type an English term or a Turkish stem ("freeze", "critical", "poison"); Turkish terms are expanded automatically to the matching game terms. Results start with the most relevant one.
 
 If you would rather not type, use the **By effect** buttons below the box: 19 ready-made searches such as freeze, poison, critical and minion.
 

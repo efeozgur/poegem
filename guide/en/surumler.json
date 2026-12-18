@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.34",
+    "date": "18 December 2026",
+    "title": "Easier-to-read Gems page",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The **Gems** page was reorganised: a showcase header with gem icons, a **How to read this page?** panel that starts closed, and the filters in three numbered cards (**What are you looking for?**, **By effect**, **Attribute**); weapon, tier, sorting, favourites, video, Lineage and tags sit under **More filters**."},
+      {"etiket": "yeni", "metin": "Active filters show in a bar above the list and are removed one by one with **✕**. With no filter on, a **Start here** strip and a **Random gem** button appear. On a phone the filters are behind the **Filters (n)** button."},
+      {"etiket": "iyilestirme", "metin": "Tiles show the gem's type (**Skill** / **Support**) and tier (**T3**)."}
+    ]
+  },
+  {
     "version": "1.33",
     "date": "18 December 2026",
     "title": "Easier-to-read Synergy page",

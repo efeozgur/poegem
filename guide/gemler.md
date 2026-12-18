@@ -9,21 +9,28 @@ esdeger: gems
 
 ![Gemler sayfası: filtreler, etkiye göre düğmeleri ve gem kutucukları](gemler-liste.webp)
 
-**Gemler** sayfasında oyundaki tüm skill ve support gem'ler kutucuk olarak listelenir. Üstteki filtrelerle listeyi daraltırsın:
+**Gemler** sayfasında oyundaki tüm skill ve support gem'ler kutucuk olarak listelenir. Her kutucukta gem'in türü (**Skill** ya da **Support**) ve tier'ı (**T3** gibi) yazar; alt çizgi rengi gerektirdiği niteliği gösterir (kırmızı Strength, yeşil Dexterity, mavi Intelligence). Adını biliyorsan en üstteki kutuya yaz. Bilmiyorsan hiç filtre yokken çıkan **Buradan başla** şeridinden bir skill seç ya da **Rastgele bir gem** düğmesine bas. Başlıktaki **ℹ** düğmesi sayfanın altındaki **Bu sayfa nasıl okunur?** panelini açar (her açılışta kapalı gelir).
 
-- **Hepsi / Skill / Support**: gem türü.
-- **Str / Dex / Int**: gem'in gerektirdiği nitelik (birkaçını birden seçebilirsin).
+Filtreler üç numaralı kartta toplanır:
+
+1. **Ne arıyorsun?**: Hepsi / Skill / Support.
+2. **Etkiye göre**: açıklama ve stat satırlarında arama kutusu ve dondurma, zehir, kritik gibi hazır düğmeler (aşağıda anlatılır).
+3. **Nitelik**: Strength, Dexterity, Intelligence (birkaçını birden seçebilirsin).
+
+**Daha fazla filtre** bölümü (kapalı gelir; içinden bir filtre açıksa kendiliğinden açılır):
+
 - **Silah**: yalnız belli silahla kullanılabilen skill'ler.
-- **Tier**: gem'in tier'ı. **Sırala** menüsüyle ada ya da tier'a göre sıralarsın.
+- **Tier** ve **Sırala**: tier'a göre süz, ada ya da tier'a göre sırala.
 - **★ Favoriler**: yıldızladığın gem'ler.
 - **▶ Videolu**: oyun içi önizleme videosu olan skill'ler (kutucuklarda da ▶ işareti vardır).
 - **◆ Lineage gem'ler**: Lineage gem'leri listede göster ya da gizle. Bunlar işlenmez, belli yerlerden düşer; kartlarında nereden düştüğü yazar.
 - **Etiketler**: AoE, Fire, Projectile gibi skill etiketleri; seçtiklerini taşıyan gem'ler kalır.
-- **Temizle**: tüm filtreleri sıfırlar.
+
+Açık filtreler listenin üstünde **Filtreler:** çubuğunda görünür; her birini **✕** ile tek tek kaldırır ya da **Temizle** ile hepsini sıfırlarsın. Telefonda filtreler **⚙ Filtreler (n)** düğmesinin arkasındadır.
 
 ## Etkiye göre arama
 
-Filtrelerin üstündeki kutu gem'lerin **adında, etiketinde, açıklamasında ve seviye 1 stat satırlarında** arar. Türkçe kök ("donma", "kritik", "zehir") ya da İngilizce terim yazabilirsin; Türkçe terimler otomatik olarak karşılık gelen oyun terimlerine genişletilir. Sonuçlar en alakalı olandan başlar.
+**Etkiye göre** kartındaki kutu gem'lerin **adında, etiketinde, açıklamasında ve seviye 1 stat satırlarında** arar. Türkçe kök ("donma", "kritik", "zehir") ya da İngilizce terim yazabilirsin; Türkçe terimler otomatik olarak karşılık gelen oyun terimlerine genişletilir. Sonuçlar en alakalı olandan başlar.
 
 Yazmak istemezsen kutunun altındaki **Etkiye göre** düğmelerini kullan: dondurma, zehir, kritik, minyon gibi 19 hazır arama.
 

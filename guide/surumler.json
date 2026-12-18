@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.34",
+    "date": "18 Aralık 2026",
+    "title": "Gemler sayfası daha anlaşılır",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "**Gemler** sayfası yeniden düzenlendi: gem simgeli vitrin başlık, kapalı gelen **Bu sayfa nasıl okunur?** paneli ve filtreler üç numaralı kartta (**Ne arıyorsun?**, **Etkiye göre**, **Nitelik**); silah, tier, sıralama, favori, video, Lineage ve etiketler **Daha fazla filtre** altında."},
+      {"etiket": "yeni", "metin": "Açık filtreler listenin üstünde çubukta görünür ve **✕** ile tek tek kaldırılır. Filtre yokken **Buradan başla** şeridi ve **Rastgele bir gem** düğmesi çıkar. Telefonda filtreler **Filtreler (n)** düğmesinin arkasındadır."},
+      {"etiket": "iyilestirme", "metin": "Kutucuklarda gem'in türü (**Skill** / **Support**) ve tier'ı (**T3**) yazar."}
+    ]
+  },
+  {
     "version": "1.33",
     "date": "18 Aralık 2026",
     "title": "Sinerji sayfası daha anlaşılır",
