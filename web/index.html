@@ -17,28 +17,55 @@
 
 <div id="hero">
   <h1>EXILEPEDIA</h1>
-  <p>Path of Exile 2 · gem, pasif ağaç, build ve sözlük rehberi, Türkçe</p>
+  <p>Path of Exile 2'yi daha kolay öğren: gem'leri bul, build'ini planla, hazır bir build'i anla.</p>
+  <div class="hm-gems" id="hm-gems" aria-hidden="true"></div>
   <div id="searchbox">
     <input id="search" placeholder="Gem adı yaz…" autocomplete="off">
     <ul id="suggest"></ul>
+  </div>
+  <p class="hm-hint" id="hm-hint">Adını bilmiyorsan Gemler sayfasında etkiye göre ara (dondurma, zehir, kritik…).</p>
+  <div class="hm-quick">
+    <a class="hm-q primary" href="/gemler">💎 Gem'leri gez</a>
+    <a class="hm-q" href="/build">📋 Build kodu yükle</a>
+    <a class="hm-q" href="/kurulum">🧩 Skill planla</a>
   </div>
 </div>
 
 <main>
 <!--seo-->
   <div id="home">
-    <a class="guide-banner" href="/rehber"><b>Nasıl kullanılır?</b> Sitenin her bölümünü adım adım anlatan rehberi oku <span>Rehbere git →</span></a>
-    <div class="features">
-      <a class="frame feature" href="/gemler"><span class="diamond red"></span><h3>Gemler</h3><p>Skill ve support gem'ler, seviye değerleri, uyumlu support'lar</p><span class="num" id="gem-total">Gemlere bak →</span></a>
-      <a class="frame feature" href="/agac"><span class="diamond green"></span><h3>Pasif Ağaç</h3><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><span class="num">10 sınıf →</span></a>
-      <a class="frame feature" href="/sinerji"><span class="diamond red"></span><h3>Sinerji</h3><p>Hangi skill hangisini tamamlıyor: donduran, yakan, kullanan</p><span class="num">Kombolara bak →</span></a>
-      <a class="frame feature" href="/sozluk"><span class="diamond blue"></span><h3>Sözlük</h3><p>Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri</p><span class="num">Terimlere bak →</span></a>
+    <div class="hm-new" id="hm-new">
+      <button type="button" class="x" id="hm-new-x" title="Kapat" aria-label="Kapat">✕</button>
+      <h2>Yeni misin?</h2>
+      <button type="button" class="hm-stp" id="hm-step-class"><span class="n">1</span><span><b>Sınıfını seç</b><small>Aşağıdan; o sınıfın build'leri aranır</small></span></button>
+      <a class="hm-stp" href="/gemler"><span class="n">2</span><span><b>Gem'ini bul</b><small>Ada ya da etkiye göre</small></span></a>
+      <a class="hm-stp" href="/kurulum"><span class="n">3</span><span><b>Planını kur</b><small>Skill ve support'larını dene</small></span></a>
     </div>
-    <h2 class="title">SINIFINI SEÇ</h2>
+    <h2 class="hm-sec">Keşfet</h2>
+    <div class="hm-tools">
+      <a class="hm-tool" href="/gemler"><span class="ic">🔎</span><div><b>Gemler</b><p>Skill ve support gem'ler: ara, süz, kartını aç</p><em id="gem-total">Gemlere bak →</em></div></a>
+      <a class="hm-tool" href="/sinerji"><span class="ic">🔗</span><div><b>Sinerji</b><p>Hangi skill hangisini tamamlıyor: donduran, yakan, kullanan</p><em>Kombolara bak →</em></div></a>
+      <a class="hm-tool" href="/sozluk"><span class="ic">📖</span><div><b>Sözlük</b><p>Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri</p><em>Terimlere bak →</em></div></a>
+      <a class="hm-tool" href="/rehber"><span class="ic">🧭</span><div><b>Rehber</b><p>Sitenin her bölümü adım adım anlatılır</p><em>Rehbere git →</em></div></a>
+    </div>
+    <h2 class="hm-sec">Build'ini kur</h2>
+    <div class="hm-tools">
+      <a class="hm-tool" href="/build"><span class="ic">📋</span><div><b>Build görüntüleyici</b><p>Path of Building kodunu yapıştır: özet, DPS, ekipman, pasif ağaç</p><em>Kodu yükle →</em></div></a>
+      <a class="hm-tool" href="/kurulum"><span class="ic">🧩</span><div><b>Skill planlayıcı</b><p>Skill ve support'larını dene; Spirit'ini ve uyarıları gör</p><em>Planı kur →</em></div></a>
+      <a class="hm-tool" href="/agac"><span class="ic">🌳</span><div><b>Pasif ağaç</b><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><em>10 sınıf →</em></div></a>
+      <a class="hm-tool" href="/instill"><span class="ic">💎</span><div><b>Instilling</b><p>Amulet anoint tariflerini ve maliyetini hesapla</p><em>Hesapla →</em></div></a>
+    </div>
+    <h2 class="hm-sec">Sınıfını seç</h2>
+    <p class="hm-hint2">Bir sınıfa tıkla: poe.ninja'da o sınıfın build'lerini ara. Alt çizgi rengi sınıfın ana niteliğidir (Str kırmızı, Dex yeşil, Int mavi).</p>
     <div id="classes"></div>
+    <h2 class="hm-sec">Öne çıkanlar</h2>
+    <div class="hm-two">
+      <div class="hm-box" id="hm-news"></div>
+      <div class="hm-box" id="hm-pop"></div>
+    </div>
     <div id="favs"></div>
     <div id="recents"></div>
-    <footer>Oyun verisi ve görseller Grinding Gear Games'e aittir. Resmi bir proje değildir; Grinding Gear Games ile bağlantısı yoktur. Lineage bilgileri ve bazı ikonlar <a href="https://poe2db.tw/" target="_blank" rel="noopener">poe2db</a> kaynaklıdır.</footer>
+    <footer>Oyun verisi ve görseller Grinding Gear Games'e aittir. Resmi bir proje değildir; Grinding Gear Games ile bağlantısı yoktur. Lineage bilgileri ve bazı ikonlar <a class="gold" href="https://poe2db.tw/" target="_blank" rel="noopener">poe2db</a> kaynaklıdır.</footer>
   </div>
 
   <div id="gems" hidden>

@@ -795,7 +795,8 @@ class Handler(BaseHTTPRequestHandler):
             glang = 'en' if query.get('lang', [''])[0] == 'en' else 'tr'
             slug = query.get('slug', [None])[0]
             if slug is None:
-                return self.send(200, {'version': GUIDE_BY_LANG[glang].version, 'nav': GUIDE_BY_LANG[glang].nav(), 'notes': GUIDE_BY_LANG[glang].notes_slug})
+                recent = [{'version': v['version'], 'date': v['date'], 'title': v['title']} for v in GUIDE_BY_LANG[glang].versions[:3]]
+                return self.send(200, {'version': GUIDE_BY_LANG[glang].version, 'nav': GUIDE_BY_LANG[glang].nav(), 'notes': GUIDE_BY_LANG[glang].notes_slug, 'recent': recent})
             data = GUIDE_BY_LANG[glang].page(slug)
             return self.send(200, data) if data else self.send(404, {'error': 'sayfa yok'})
         if path == '/api/terms':

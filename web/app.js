@@ -857,10 +857,43 @@ async function openGlossary(slug) {
 
 /* ---- ana sayfa: sınıf kartları ---- */
 const CLASSES = ['Witch', 'Ranger', 'Duelist', 'Shadow', 'Warrior', 'Sorceress', 'Huntress', 'Mercenary', 'Monk', 'Druid'];
-$('classes').replaceChildren(...CLASSES.map(name => el('button', {
-  className: 'frame class',
-  onclick: () => { window.ninjaClass = name; navigate('/build'); },   // /build'in poe.ninja arama bölümünde sınıf seçili açılır
-}, el('img', { src: `/art/${name.toLowerCase()}.webp`, alt: '' }), name)));
+// Sınıfın başlangıç nitelikleri (GGG pasif ağaç dışa aktarımındaki base_str/dex/int; en yüksek olan/olanlar ana nitelik).
+const CLASS_ATTR = { Witch: ['Int'], Ranger: ['Dex'], Duelist: ['Str', 'Dex'], Shadow: ['Dex', 'Int'], Warrior: ['Str'], Sorceress: ['Int'],
+  Huntress: ['Dex'], Mercenary: ['Str', 'Dex'], Monk: ['Dex', 'Int'], Druid: ['Str', 'Int'] };
+const ATTR_COLOR = { Str: '#a8443a', Dex: '#3f8f4a', Int: '#3f6fb5' };
+$('classes').replaceChildren(...CLASSES.map(name => {
+  const attrs = CLASS_ATTR[name];
+  const card = el('button', {
+    className: 'frame class',
+    onclick: () => { window.ninjaClass = name; navigate('/build'); },   // /build'in poe.ninja arama bölümünde sınıf seçili açılır
+  }, el('img', { src: `/art/${name.toLowerCase()}.webp`, alt: '' }), name,
+  el('small', { textContent: attrs.join(' · ') + ' · ' + _('Build\'leri ara →') }));
+  card.style.setProperty('--c1', ATTR_COLOR[attrs[0]]);
+  card.style.setProperty('--c2', ATTR_COLOR[attrs[attrs.length - 1]]);
+  return card;
+}));
+
+// Ana sayfa: başlıktaki gem madalyonları, "Yeni misin?" şeridi, yenilikler ve popüler skill'ler.
+const HOME_POPULAR = ['Fireball', 'Arc', 'Spark', 'Ice Nova', 'Freezing Trap', 'Boneshatter', 'Lightning Arrow', 'Contagion'];
+function paintHome() {
+  const pick = names => names.map(n => index.find(g => g.name === n)).filter(g => g?.icon);
+  const sizes = [44, 56, 72, 56, 44];
+  put($('hm-gems'), ...pick(['Ice Nova', 'Arc', 'Fireball', 'Boneshatter', 'Freezing Trap']).map((g, i) =>
+    el('span', { className: 'pl-hmedal', style: `--s:${sizes[i]}px` }, el('img', { src: g.icon, alt: '' }))));
+  const closed = () => { try { return localStorage.getItem('poegems.newhere') === 'closed'; } catch { return false; } };
+  $('hm-new').hidden = closed();
+  $('hm-new-x').onclick = () => { $('hm-new').hidden = true; try { localStorage.setItem('poegems.newhere', 'closed'); } catch { /* kayıt kapalı olabilir */ } };
+  $('hm-step-class').onclick = () => $('classes').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const pop = HOME_POPULAR.map(n => index.find(g => g.name === n && !g.support && g.tier !== 0)).filter(Boolean);
+  put($('hm-pop'), el('h3', { textContent: _('Popüler skill\'ler') }),
+    el('div', { className: 'hm-popgrid' }, ...pop.map(g => el('a', { href: href(g.id) }, icon(g.icon), g.name))));
+  fetch('/api/rehber?lang=' + SITE_LANG).then(r => r.json()).then(info => {
+    const list = info.recent || [];
+    put($('hm-news'), el('h3', { textContent: _('Yenilikler') }),
+      ...list.map(v => el('div', { className: 'it' }, el('span', { className: 'v', textContent: v.version }), v.title, el('span', { className: 'd', textContent: v.date }))),
+      el('div', { className: 'more' }, el('a', { href: L('/rehber/' + info.notes), textContent: _('Tüm sürüm notları →') })));
+  }).catch(() => put($('hm-news')));
+}
 
 /* ---- gezinme ---- */
 // depth: modal açıldığından beri tarayıcı geçmişine eklenen adım sayısı.
@@ -924,7 +957,7 @@ function showView(name) {
   }
   // Ana sayfada büyük başlık, gem listesinde yalnızca arama.
   $('hero').hidden = view !== 'home';
-  (view === 'gems' ? $('gm-search') : $('hero')).append($('searchbox'));   // gem adı kutusu: Gemler'de başlığın altında
+  if (view === 'gems') $('gm-search').append($('searchbox')); else $('hero').insertBefore($('searchbox'), $('hm-hint'));   // gem adı kutusu: Gemler'de başlığın altında
   document.body.classList.toggle('treeview', view === 'tree');
 }
 
@@ -1076,6 +1109,7 @@ Promise.all([...['/api/index', '/api/keywords'].map(url => fetch(url).then(r => 
   bySlug = new Map(gems.map(g => [g.slug, g]));
   $('gem-total').textContent = _p(gems.length, '{0} gem →');
   paintGemsIntro();
+  paintHome();
   drawFilters();
   applyFilters();
   // Eski "#..." bağlantıları (önceki sürümde paylaşılanlar) yeni adrese çevrilir.

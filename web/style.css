@@ -1235,3 +1235,50 @@ main:has(#build:not([hidden])){max-width:1240px}
   .gm-fbtn{display:flex}
   #filters:not(.open){display:none}
 }
+
+/* ───────── Ana sayfa v2: hedef cümleli başlık, "Yeni misin?" şeridi, araç kartları, nitelik çizgili sınıf kartları ───────── */
+#hero{padding:56px 16px 44px}
+#hero .hm-hint{margin:8px 0 14px;color:#b9ae99;font-size:13px;letter-spacing:0}
+#hero>p:first-of-type{max-width:660px;margin:8px auto 16px;color:#d8cdb6;font:italic 18px var(--serif);letter-spacing:0}
+.hm-gems{display:flex;justify-content:center;align-items:center;gap:12px;margin:0 0 18px}
+.hm-quick{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.hm-q{padding:8px 18px;background:linear-gradient(#2b2317,#17120d);border:1px solid #6b5a36;color:var(--gold2);font:400 15px var(--serif);text-decoration:none}
+.hm-q:hover{border-color:var(--gold)}
+.hm-q.primary{background:linear-gradient(#e6c373,#b8913c);color:#1a1408;border-color:#f0d490;font-weight:700;box-shadow:0 0 14px #c8a45c66}
+.hm-new{position:relative;display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;margin:0 0 6px;padding:12px 14px;background:linear-gradient(160deg,#c8a45c14,#0000 60%),#100d09;border:1px solid var(--line)}
+.hm-new[hidden]{display:none}
+.hm-new h2{margin:0;align-self:center;padding-right:6px;font:400 17px var(--serif);color:var(--gold)}
+.hm-new .x{position:absolute;right:8px;top:4px;background:none;border:0;color:var(--mute);font-size:13px;cursor:pointer;z-index:1}
+.hm-stp{display:flex;gap:10px;align-items:center;padding:9px 12px;background:#0e0b08;border:1px solid var(--line2);color:inherit;text-decoration:none;text-align:left;font:inherit;cursor:pointer}
+.hm-stp:hover{border-color:var(--gold)}
+.hm-stp .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#140f06;font:700 14px "Segoe UI";display:flex;align-items:center;justify-content:center}
+.hm-stp b{display:block;font:400 15px var(--serif);color:var(--gold2)}.hm-stp small{color:var(--mute);font-size:12px}
+.hm-sec{display:flex;align-items:center;gap:14px;margin:30px 0 12px;font:400 19px var(--serif);letter-spacing:.18em;color:var(--gold2);text-transform:uppercase}
+.hm-sec::before,.hm-sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line))}.hm-sec::after{background:linear-gradient(90deg,var(--line),transparent)}
+.hm-hint2{margin:-4px 0 14px;text-align:center;color:var(--mute);font-size:13px}
+.hm-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hm-tool{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;background:linear-gradient(160deg,#ffffff0a,#0000 45%),#100d09;border:1px solid var(--line);color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.hm-tool::before,.hm-tool::after{content:"";position:absolute;width:9px;height:9px;border:2px solid var(--gold)}
+.hm-tool::before{left:-1px;top:-1px;border-right:0;border-bottom:0}.hm-tool::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.hm-tool:hover{border-color:var(--gold);box-shadow:0 0 20px #c8a45c33}
+.hm-tool .ic{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;background:radial-gradient(circle,#2a2012,#0a0806);border:1px solid #6b5a36}
+.hm-tool b{display:block;font:400 17px var(--serif);color:var(--gold2)}
+.hm-tool p{margin:2px 0 6px;font-size:13px;color:var(--mute);line-height:1.35}
+.hm-tool em{font-style:normal;font-size:13px;color:var(--gold)}
+.class{position:relative}
+.class::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--c1,var(--gold)),var(--c2,var(--gold)))}
+.class small{display:block;margin-top:2px;font:12px "Segoe UI",sans-serif;letter-spacing:0;color:var(--mute)}
+.hm-two{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.hm-box{padding:12px 14px;background:#100d09;border:1px solid var(--line2)}
+.hm-box h3{margin:0 0 8px;font:400 16px var(--serif);color:var(--gold)}
+.hm-box .it{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.hm-box .v{flex:none;padding:0 8px;border:1px solid #6b5a36;border-radius:10px;color:var(--gold2);font-size:12px}
+.hm-box .d{margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.hm-box .more{margin-top:8px;font-size:13px}.hm-box .more a{color:var(--gold)}
+.hm-popgrid{display:flex;flex-wrap:wrap;gap:8px}
+.hm-popgrid a{display:flex;flex-direction:column;align-items:center;gap:3px;width:72px;padding:6px 2px;border:1px solid var(--line2);background:#0e0b08;font-size:11px;text-align:center;color:inherit;text-decoration:none}
+.hm-popgrid a:hover{border-color:var(--gold)}
+.hm-popgrid img,.hm-popgrid .noicon{width:40px;height:40px;border-radius:50%;border:2px solid #6b5a36}
+footer a.gold{color:var(--gold)}
+@media (max-width:860px){.hm-new{grid-template-columns:minmax(0,1fr)}.hm-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.hm-tools{grid-template-columns:minmax(0,1fr)}#hero{padding:34px 12px 26px}.hm-gems{display:none}}
