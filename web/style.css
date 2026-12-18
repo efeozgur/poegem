@@ -1282,3 +1282,18 @@ main:has(#build:not([hidden])){max-width:1240px}
 footer a.gold{color:var(--gold)}
 @media (max-width:860px){.hm-new{grid-template-columns:minmax(0,1fr)}.hm-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.hm-tools{grid-template-columns:minmax(0,1fr)}#hero{padding:34px 12px 26px}.hm-gems{display:none}}
+
+/* sınıf uyumu (gem kartı ve Gemler süzgeci) */
+.classfit h3{margin:0 0 8px;font:400 16px var(--serif);color:var(--gold2)}
+.cf-say{margin:0 0 10px;padding:10px 12px;background:#0b0907;border-left:3px solid var(--gold);font:15px var(--serif);color:var(--gold2)}
+.cf-say small{display:block;margin-top:4px;font:12px "Segoe UI";color:var(--mute)}
+.cf-cls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.cf-c{--fit:#8b8376;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:9px 2px 7px;background:#0b0907;border:1px solid var(--line2)}
+.cf-c:hover{border-color:var(--gold)}.cf-c.on{border-color:var(--gold);background:#1b1610;box-shadow:0 0 14px #c8a45c44}
+.cf-c.l3{--fit:#4fa862}.cf-c.l2{--fit:#d99a1b}.cf-c.l1{--fit:#b8524a}
+.cf-ring{display:flex;width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid var(--fit);box-shadow:0 0 14px color-mix(in srgb,var(--fit) 55%,transparent),0 0 0 2px #000}
+.cf-ring img{width:100%;height:100%;object-fit:cover}.cf-c.l1 .cf-ring img{filter:grayscale(.8) brightness(.65)}
+.cf-c b{font:400 13px var(--serif);color:var(--gold2);max-width:100%;overflow-wrap:anywhere}.cf-c small{font-size:11px;line-height:1.2;color:var(--fit);text-align:center}
+.cf-ninja{display:inline-block;text-decoration:none;color:var(--gold2)}
+.cf-chips .chip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px}.cf-chips .chip img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+@media(max-width:520px){.cf-cls{grid-template-columns:repeat(2,minmax(0,1fr))}}

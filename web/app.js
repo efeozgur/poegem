@@ -147,7 +147,7 @@ $('search').onkeydown = e => {
 };
 
 /* ---- galeri ve filtreler ---- */
-const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null };
+const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null, cls: '', fit: 'easy' };
 const PAGE_SIZE = 60;
 let filtered = [], page = 1;
 
@@ -195,6 +195,7 @@ function applyFilters() {
     (!filter.textRank || filter.textRank.has(g.id)) &&
     (!filter.favs || favs.has(g.id)) &&
     (!filter.video || g.video) &&
+    (!filter.cls || ClassFit.matches(g, filter.cls, filter.fit)) &&
     // "Lineage" etiketi seçiliyse gizleme uygulanmaz.
     (!hidden(g) || filter.tags.has('Lineage')) &&
     (!filter.kind || (filter.kind === 'support') === g.support) &&
@@ -253,7 +254,7 @@ const EFFECT_ICON = { freeze: '🧊', ignite: '🔥', shock: '⚡', poison: '☠
 
 // Tüm filtreleri sıfırlar (Temizle düğmesi, boş sonuç mesajı ve etkin filtre çubuğu kullanır).
 function clearFilters() {
-  Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null });
+  Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null, cls: '', fit: 'easy' });
   findCall++;
   filter.attrs.clear();
   filter.tags.clear();
@@ -266,6 +267,7 @@ function activeFilters() {
   const out = [];
   const drop = fn => () => { fn(); drawFilters(); applyFilters(); };
   if (filter.kind) out.push([filter.kind === 'support' ? 'Support' : 'Skill', drop(() => { filter.kind = ''; })]);
+  if (filter.cls) out.push([_('Sınıf: {0}', filter.cls), drop(() => { filter.cls = ''; })]);
   for (const a of filter.attrs) out.push([a, drop(() => filter.attrs.delete(a))]);
   if (filter.text.trim()) out.push([_('Etki / arama: {0}', filter.text.trim()), () => { findText(''); drawFilters(); }]);
   if (filter.weapon) out.push([_('Silah: {0}', filter.weapon), drop(() => { filter.weapon = ''; })]);
@@ -341,6 +343,14 @@ function drawFilters() {
       }))),
     card(3, _('Nitelik'), _('gem\'in gerektirdiği özellik'), el('div', { className: 'row' },
       attrChip('Strength', _('Strength · Güç')), attrChip('Dexterity', _('Dexterity · Çeviklik')), attrChip('Intelligence', _('Intelligence · Zeka')))),
+    card(4, _('Sınıfıma uygun'), _('nitelik şartı kolay karşılanan gem\'ler'),
+      el('div', { className: 'row cf-chips' }, ...ClassFit.CLASSES.map(c => {
+        const button = chip(c + ' · ' + ClassFit.ATTRS[c].join('·'), () => filter.cls === c, () => { filter.cls = filter.cls === c ? '' : c; if (filter.cls) saveClass(c); });
+        button.prepend(el('img', { src: `/art/${c.toLowerCase()}.webp`, alt: '' }));
+        return button;
+      })),
+      filter.cls ? el('div', { className: 'row' }, ...[['easy', _('Kolay karşılananlar')], ['part', _('Kısmen olanlar da')], ['made', _('★ Sınıfa özgü ipucu')]]
+        .map(([mode, label]) => chip(label, () => filter.fit === mode, () => { filter.fit = mode; }))) : null),
     el('details', { className: 'gm-more', open: moreOpen },
       el('summary', {}, _('Daha fazla filtre'), el('small', { textContent: _('silah, tier, sıralama, favori, video, etiketler') })),
       el('div', { className: 'row' },
@@ -607,6 +617,40 @@ function setupAdd(g) {
   return el('section', { className: 'setupadd' }, button, note);
 }
 
+// Gem kartındaki "Sınıflara uyum": on sınıf portresi (halka rengi nitelik uyumu), seçili sınıfla poe.ninja araması.
+const CLASS_KEY = 'poegems.class';
+const savedClass = () => { try { const c = localStorage.getItem(CLASS_KEY); return ClassFit.CLASSES.includes(c) ? c : ''; } catch { return ''; } };
+const saveClass = c => { try { localStorage.setItem(CLASS_KEY, c); } catch { /* kalıcı olmasa da çalışır */ } };
+function classSection(g) {
+  if (g.support) return null;
+  const made = ClassFit.designed(g.icon);
+  const list = [...ClassFit.CLASSES].sort((a, b) => (made === b) - (made === a) || ClassFit.fit(g.req, b) - ClassFit.fit(g.req, a));
+  const easy = list.filter(c => ClassFit.fit(g.req, c) === 3);
+  const say = list.every(c => !ClassFit.fit(g.req, c)) ? _('Bu gem nitelik istemiyor: her sınıf kullanabilir.')
+    : easy.length ? _('{0} en kolay şu sınıflara oturur: {1}.', g.name, easy.join(', '))
+      : _('Hiçbir sınıf tek başına tam karşılamıyor; iki niteliğe de yatırım gerekir.');
+  const text = [_('Nitelik istemez'), _('Zor karşılanır'), _('Kısmen karşılanır'), _('Kolay karşılanır')];
+  const host = el('div');
+  let cls = savedClass() || made || list[0];
+  const paint = () => {
+    let league = '';
+    try { league = localStorage.getItem('poegems.league') || ''; } catch { /* kayıt kapalı olabilir */ }
+    put(host,
+      el('div', { className: 'cf-cls' }, ...list.map(c => el('button', { type: 'button', className: `cf-c l${ClassFit.fit(g.req, c)}${c === cls ? ' on' : ''}`,
+        ariaPressed: String(c === cls), onclick: () => { cls = c; saveClass(c); paint(); } },
+      el('span', { className: 'cf-ring' }, el('img', { src: `/art/${c.toLowerCase()}.webp`, alt: '' })),
+      el('b', { textContent: c + (made === c ? ' ★' : '') }), el('small', { textContent: text[ClassFit.fit(g.req, c)] })))),
+      el('a', { className: 'chip cf-ninja', target: '_blank', rel: 'noopener', textContent: _('{0} + {1}: gerçek build\'leri poe.ninja\'da gör →', cls, g.name),
+        href: Ninja.url({ league: league || 'Conquerors of Wraeclast', cls, skills: [g.name] }) }));
+  };
+  paint();
+  return el('section', { className: 'classfit' }, el('h3', { textContent: _('Sınıflara uyum') }),
+    el('div', { className: 'cf-say' }, say, el('small', { textContent: made
+      ? _('★ {0} için tasarlanmış olabilir (oyunun ikon adından ipucu, resmi bilgi değil).', made)
+      : _('Halka rengi nitelik şartının ne kadar kolay karşılandığını söyler; gem\'ler sınıfa kilitli değildir.') })),
+    host);
+}
+
 function drawCard(g) {
   const req = Object.entries(g.req).filter(([, v]) => v > 0).map(([k]) => k);
   const extra = [
@@ -626,6 +670,7 @@ function drawCard(g) {
     extra.length ? el('section', { className: 'grid' }, ...extra) : null,
     levelSlider(g, state, paint),
     body,
+    classSection(g),
     Synergy.card(g),
   ].filter(Boolean));
   const related = ((g.support ? g.skills : g.supports) || []).map(id => byId.get(id)).filter(Boolean);
@@ -856,10 +901,7 @@ async function openGlossary(slug) {
 }
 
 /* ---- ana sayfa: sınıf kartları ---- */
-const CLASSES = ['Witch', 'Ranger', 'Duelist', 'Shadow', 'Warrior', 'Sorceress', 'Huntress', 'Mercenary', 'Monk', 'Druid'];
-// Sınıfın başlangıç nitelikleri (GGG pasif ağaç dışa aktarımındaki base_str/dex/int; en yüksek olan/olanlar ana nitelik).
-const CLASS_ATTR = { Witch: ['Int'], Ranger: ['Dex'], Duelist: ['Str', 'Dex'], Shadow: ['Dex', 'Int'], Warrior: ['Str'], Sorceress: ['Int'],
-  Huntress: ['Dex'], Mercenary: ['Str', 'Dex'], Monk: ['Dex', 'Int'], Druid: ['Str', 'Int'] };
+const { CLASSES, ATTRS: CLASS_ATTR } = ClassFit;
 const ATTR_COLOR = { Str: '#a8443a', Dex: '#3f8f4a', Int: '#3f6fb5' };
 $('classes').replaceChildren(...CLASSES.map(name => {
   const attrs = CLASS_ATTR[name];

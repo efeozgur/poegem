@@ -11,11 +11,12 @@ esdeger: gems
 
 **Gemler** sayfasında oyundaki tüm skill ve support gem'ler kutucuk olarak listelenir. Her kutucukta gem'in türü (**Skill** ya da **Support**) ve tier'ı (**T3** gibi) yazar; alt çizgi rengi gerektirdiği niteliği gösterir (kırmızı Strength, yeşil Dexterity, mavi Intelligence). Adını biliyorsan en üstteki kutuya yaz. Bilmiyorsan hiç filtre yokken çıkan **Buradan başla** şeridinden bir skill seç ya da **Rastgele bir gem** düğmesine bas. Başlıktaki **ℹ** düğmesi sayfanın altındaki **Bu sayfa nasıl okunur?** panelini açar (her açılışta kapalı gelir).
 
-Filtreler üç numaralı kartta toplanır:
+Filtreler dört numaralı kartta toplanır:
 
 1. **Ne arıyorsun?**: Hepsi / Skill / Support.
 2. **Etkiye göre**: açıklama ve stat satırlarında arama kutusu ve dondurma, zehir, kritik gibi hazır düğmeler (aşağıda anlatılır).
 3. **Nitelik**: Strength, Dexterity, Intelligence (birkaçını birden seçebilirsin).
+4. **Sınıfıma uygun**: bir sınıf seç; o sınıfın ana niteliğiyle şartı kolay karşılanan (ya da nitelik istemeyen) gem'ler kalır. **Kısmen olanlar da** iki nitelikten birini karşılayanları ekler, **★ Sınıfa özgü ipucu** yalnız o sınıf için tasarlanmış görünen skill'leri gösterir.
 
 **Daha fazla filtre** bölümü (kapalı gelir; içinden bir filtre açıksa kendiliğinden açılır):
 
@@ -48,6 +49,7 @@ Bir kutucuğa tıklayınca gem kartı açılır. Kartta şunlar bulunur:
 - **Gem seviyesi kaydırıcısı**: seviyeyi değiştirdikçe maliyet, hasar, süre gibi değerler o seviyeye göre güncellenir.
 - **Açıklama ve stat satırları**: üstteki **TR | EN** seçiminin dilinde gelir (Türkçe sitede çeviri, İngilizce sitede oyunun özgün metni). Altı çizili terimlerin üzerine gelince tanımı çıkar.
 - **Lineage bilgisi** (Lineage gem'lerde): nereden ve hangi seviyede düştüğü.
+- **Sınıflara uyum** (skill gem'lerde): on sınıf, halka rengiyle gösterilir: yeşil kolay, sarı kısmen, kırmızı zor karşılanır. **★** oyunun ikon adından çıkarılan bir tasarım ipucudur, resmi bilgi değildir. Seçtiğin sınıfla poe.ninja'daki gerçek build'leri arayan bir bağlantı vardır. Gem'ler sınıfa kilitli değildir; bu bölüm oynanma oranını değil yalnız nitelik uyumunu söyler.
 - **Birlikte iyi çalışır**: bu gem'i tamamlayan skill ve support'lar; ayrıntı [Skill Sinerjisi](/rehber/sinerji) sayfasında.
 
 ## Uyumlu support'lar (skill kartında)

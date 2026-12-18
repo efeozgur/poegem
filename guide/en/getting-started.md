@@ -9,7 +9,7 @@ esdeger: baslarken
 
 ![Exilepedia home page: search box, section cards and class selection](ana-sayfa.webp)
 
-The home page has the search box at the top, the Gems, Passive Tree and Glossary cards below it, and then the **Choose your class** section. If you click a class, the poe.ninja search section of the [Build](/en/guide/build) page opens with that class already selected. As you look at gem cards and star gems, **Favourites** and **Recently viewed** lists appear on the home page.
+The home page opens with a goal line and gem medallions, followed by three quick buttons and, for first-time visitors, a **New here?** strip you can close. The tools are eight cards in two groups: **Explore** and **Build your own**. Under **Choose your class** the bottom line of each card shows the class's main attribute; click a class and the poe.ninja search section of the [Build](/en/guide/build) page opens with that class selected. At the bottom are a **What's new** box and popular skills. As you look at gem cards and star gems, **Favourites** and **Recently viewed** lists also appear on the home page.
 
 ## Top menu
 

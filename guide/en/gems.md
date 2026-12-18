@@ -11,11 +11,12 @@ esdeger: gemler
 
 The **Gems** page lists every skill and support gem in the game as tiles. Each tile shows the gem's type (**Skill** or **Support**) and its tier (like **T3**); the bottom line colour shows the attribute it requires (red Strength, green Dexterity, blue Intelligence). If you know the name, type it in the box at the very top. If not, pick a skill from the **Start here** strip that shows while no filter is on, or press **Random gem**. The **ℹ** button in the header opens the **How to read this page?** panel at the bottom (it always starts closed).
 
-The filters are gathered in three numbered cards:
+The filters are gathered in four numbered cards:
 
 1. **What are you looking for?**: All / Skill / Support.
 2. **By effect**: a search box over descriptions and stat lines, plus ready-made buttons such as freeze, poison and critical (described below).
 3. **Attribute**: Strength, Dexterity, Intelligence (you can pick several at once).
+4. **Fits my class**: pick a class; only gems whose requirement is easy to meet with its main attribute (or that need none) remain. **Partly, too** adds gems where one of two attributes is met, and **★ Class hint** shows only skills that seem designed for that class.
 
 The **More filters** section (it starts closed, and opens by itself if one of its filters is on):
 
@@ -48,6 +49,7 @@ Click a tile and the gem card opens. The card contains:
 - **Gem level slider**: as you change the level, values such as cost, damage and duration update for that level.
 - **Description and stat lines**: shown in the language chosen with **TR | EN** at the top (a Turkish translation on the Turkish site, the game's original text on the English site). Hover over underlined terms to see their definition.
 - **Lineage info** (on Lineage gems): where and at which level it drops.
+- **Class fit** (on skill gems): the ten classes with a ring colour: green is easy to meet, yellow partly, red hard. **★** is a design hint taken from the game's icon name, not official information. There is a link that searches real builds on poe.ninja with the class you pick. Gems are not locked to classes; this section tells you about attribute fit only, not how often a gem is played.
 - **Works well together**: skills and supports that complement this gem; see [Skill Synergy](/en/synergy).
 
 ## Compatible supports (on a skill card)

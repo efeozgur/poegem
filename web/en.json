@@ -929,5 +929,22 @@
 "Skill ve support'larını dene; Spirit'ini ve uyarıları gör": "Try your skills and supports; see your Spirit and the warnings",
 "Sınıfını seç": "Pick your class",
 "Öne çıkanlar": "Highlights",
-"📋 Build kodu yükle": "📋 Load a build code"
+"📋 Build kodu yükle": "📋 Load a build code",
+"Sınıf: {0}": "Class: {0}",
+"Sınıfıma uygun": "Fits my class",
+"nitelik şartı kolay karşılanan gem'ler": "gems whose attribute requirement is easy to meet",
+"Kolay karşılananlar": "Easy to meet",
+"Kısmen olanlar da": "Partly, too",
+"★ Sınıfa özgü ipucu": "★ Class hint",
+"Bu gem nitelik istemiyor: her sınıf kullanabilir.": "This gem needs no attributes: any class can use it.",
+"{0} en kolay şu sınıflara oturur: {1}.": "{0} fits these classes most easily: {1}.",
+"Hiçbir sınıf tek başına tam karşılamıyor; iki niteliğe de yatırım gerekir.": "No class covers it fully on its own; you need to invest in both attributes.",
+"Nitelik istemez": "No attribute needed",
+"Zor karşılanır": "Hard to meet",
+"Kısmen karşılanır": "Partly met",
+"Kolay karşılanır": "Easy to meet",
+"{0} + {1}: gerçek build'leri poe.ninja'da gör →": "{0} + {1}: see real builds on poe.ninja →",
+"Sınıflara uyum": "Class fit",
+"★ {0} için tasarlanmış olabilir (oyunun ikon adından ipucu, resmi bilgi değil).": "★ May be designed for {0} (a hint from the game's icon name, not official).",
+"Halka rengi nitelik şartının ne kadar kolay karşılandığını söyler; gem'ler sınıfa kilitli değildir.": "The ring colour shows how easily the attribute requirement is met; gems are not locked to classes."
 }

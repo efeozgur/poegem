@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.35",
+    "date": "18 December 2026",
+    "title": "Class fit and a new home page",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Class fit** on skill gem cards: attribute fit of the ten classes shown with coloured rings, a ★ design hint and a link that searches real builds on poe.ninja with the chosen class."},
+      {"etiket": "yeni", "metin": "A fourth filter card, **Fits my class**, on the **Gems** page."},
+      {"etiket": "iyilestirme", "metin": "The **home page** was redone: a goal line header, quick buttons, eight tool cards, a main-attribute line on class cards, a **What's new** box and popular skills."}
+    ]
+  },
+  {
     "version": "1.34",
     "date": "18 December 2026",
     "title": "Easier-to-read Gems page",
