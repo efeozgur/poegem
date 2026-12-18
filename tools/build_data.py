@@ -148,7 +148,13 @@ def main():
         defs[gem_id] = [skills[i] for i in ids if i in skills]
         game_of[gem_id] = gem.get('gameId') or key
         id_of[game_of[gem_id]] = gem_id
+        is_support = gem.get('gemType') == 'Support' or bool(skills[ids[0]].get('support'))
+        # Oyunun support kategorisi (bir skill'e her kategoriden tek support; bazıları iki kategoride) ve rengi
+        # (1 Str, 2 Dex, 3 Int: her support o nitelikten 5 puan ister).
+        extra = {'family': [f.strip() for f in gem['gemFamily'].split(',')] if gem.get('gemFamily') else [],
+                 'color': skills[ids[0]].get('color')} if is_support else {}
         out.append({
+            **extra,
             'id': gem_id,
             'name': name,
             'type': gem.get('gemType', ''),

@@ -963,5 +963,9 @@
   "⚠ {0} üzerinde takılı": "⚠ socketed in {0}",
   "⛔ {0}: karakterde yalnız bir skill'e takılabilir, burada {1} üzerinde.": "⛔ {0}: only one skill per character can use it, here it is in {1}.",
   "Karakterde tek skill'e takılır": "One skill per character",
-  "Karakterde yalnız bir skill'e takılabilir.": "Can only be socketed into one skill per character."
+  "Karakterde yalnız bir skill'e takılabilir.": "Can only be socketed into one skill per character.",
+  "Aynı skill gem karakterde iki kez takılamaz.": "The same skill gem cannot be socketed twice on one character.",
+  "Support'ların istediği nitelik: {0} (her support rengindeki nitelikten 5 ister).": "Attributes required by supports: {0} (each support needs 5 of its colour).",
+  "Bu skill'de zaten aynı kategoriden bir support var; oyun ikincisine izin vermez.": "This skill already has a support of that category; the game does not allow a second one.",
+  "Bu seviyedeki support'lar için en az {0} gerekir (her support rengindeki nitelikten 5 ister).": "Supports at this level need at least {0} (each support needs 5 of its colour)."
 }

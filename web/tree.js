@@ -99,7 +99,7 @@ function allocate(path) {
      support sayısı (1 bayt), support sıraları (uint16). "Sıra" sıralı gem kimlikleri listesindeki yerdir;
      gem listesi değişince imza tutmaz ve skiller yüklenmez (ağaç yine yüklenir).
    Eski kodlar (v1, base64 JSON, "eyJ" ile başlar) yüklenmeye devam eder. */
-const MAX_SKILLS = 16, MAX_SUPPORTS = 5;
+const MAX_SKILLS = 16, MAX_SUPPORTS = 5, SKILL_LIMIT = 9;
 const signature = () => (Object.keys(Tree.data.nodes).length * 31 + Tree.data.edges.length) & 0xFFFF;
 const toBase64Url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromBase64Url = text => {
@@ -996,11 +996,13 @@ const holderOf = (slot, id) => byId.get(id)?.once ? Tree.skills.find((s, i) => i
 
 function addGem(id, slot) {
   if (slot < 0) {
-    if (Tree.skills.length >= MAX_SKILLS) return say(_('En fazla {0} skill eklenebilir.', MAX_SKILLS));
+    if (Tree.skills.length >= SKILL_LIMIT) return say(_('En fazla {0} skill eklenebilir.', SKILL_LIMIT));
+    if (!/^(Spectre|Companion):/.test(byId.get(id)?.name || '') && Tree.skills.some(s => s.gem === id)) return say(_('Aynı skill gem karakterde iki kez takılamaz.'));
     Tree.skills.push({ gem: id, level: 20, supports: [] });
   } else {
     const skill = Tree.skills[slot];
     if (skill.supports.length >= MAX_SUPPORTS) return say(_('Bir skill\'e en fazla {0} support eklenebilir.', MAX_SUPPORTS));
+    if (skill.supports.some(other => BuildSummary.clash(byId.get(other), byId.get(id)))) return say(_('Bu skill\'de zaten aynı kategoriden bir support var; oyun ikincisine izin vermez.'));
     const holder = holderOf(slot, id);
     if (holder) return say(_('Bu support karakterde yalnız bir skill\'e takılabilir; şu anda {0} üzerinde.', byId.get(holder.gem)?.name || holder.gem));
     skill.supports.push(id);
@@ -1026,7 +1028,7 @@ function pickerBox(slot) {
     else {
       const have = new Set(Tree.skills[slot].supports);
       // Önerilenler üstte (rankSupports, app.js); 40 satırlık kesim sıralamadan sonra yapılır, en uygunlar görünür.
-      pool = rankSupports(skillGem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id)), skillGem);
+      pool = rankSupports(skillGem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id) && ![...have].some(other => BuildSummary.clash(byId.get(other), g))), skillGem);
     }
     const rows = pool.filter(g => !q || foldTr(g.name).includes(q)).slice(0, 40);
     list.replaceChildren(...(rows.length ? rows.map(g => {
@@ -1088,7 +1090,13 @@ function drawSkills() {
     adding ? pickerBox(-1) : null,
     total ? el('div', { className: 'spirit total', textContent: _('Toplam Spirit: {0}', total) }) : null,
     total ? el('div', { className: 'sub', textContent: _('Taban değerler; support çarpanları ve ekipman dahil değildir.') }) : null,
+    supportNeedLine(),
     warned ? el('div', { className: 'sub warn', textContent: _('⚠ {0} support bu skill\'de boşa gidebilir (kırmızı çerçeveli).', warned) }) : null);
+}
+
+function supportNeedLine() {
+  const text = BuildSummary.needText(BuildSummary.supportNeed(Tree.skills.flatMap(s => s.supports.map(id => byId.get(id)))));
+  return text ? el('div', { className: 'sub', textContent: _('Support\'ların istediği nitelik: {0} (her support rengindeki nitelikten 5 ister).', text) }) : null;
 }
 
 let sideTab = 'sum';

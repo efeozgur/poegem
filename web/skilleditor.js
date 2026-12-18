@@ -6,6 +6,8 @@
    roles (isteğe bağlı, true): skill'e rol seçici eklenir (skill.role: main | side | utility); /build'in ağaç planlayıcısı kullanır. */
 (() => {
   const MAX_SKILLS = 16, MAX_SUPPORTS = 5, DEFAULT_SLOTS = 5;
+  // Oyunda elle en fazla 9 skill gem takılır (rehber bilgisi); eski kayıtlar ve PoB kodları için okuma sınırı MAX_SKILLS kalır.
+  const SKILL_LIMIT = 9;
   // Hedefler; sıra paylaşım kodundaki bit sırasıdır ve goals.py'deki GOALS ile aynı anahtarları kullanır.
   const GOALS = [['ignite', _('Yakma (Ignite)')], ['freeze', _('Dondurma / Shatter')], ['shock', _('Şok')],
     ['bleed', _('Kanama')], ['poison', _('Zehir')], ['crit', _('Kritik')]];
@@ -64,8 +66,10 @@
     const name = byId.get(id)?.name || id;
     return name.replace(/ (?:I{1,3}|IV|V)$/, '');
   };
-  const familiesOf = skill => new Set(skill.supports.map(family));
-  const sameFamily = (skill, id) => skill.supports.find(other => other !== id && family(other) === family(id));
+  // Kategori: oyunun verdiği (bazı support'lar iki kategoride); family yalnız aynı gem'in sürümlerini birleştirir.
+  const cats = id => byId.get(id)?.family?.length ? byId.get(id).family : [family(id)];
+  const familiesOf = skill => new Set(skill.supports.flatMap(cats));
+  const sameFamily = (skill, id) => skill.supports.find(other => other !== id && cats(other).some(c => cats(id).includes(c)));
 
   /* ---- hedefler ---- */
   // Support'un seçili hedeflerle eşleşen anahtarları (goals.py'nin etiketi, /api/index ile gelir).
@@ -97,8 +101,8 @@
     const picks = [], counts = { goal: 0, rec: 0, guess: 0 };
     for (const { g } of ranked) {
       if (picks.length >= room) break;
-      if (taken.has(family(g.id))) continue;
-      taken.add(family(g.id));
+      if (cats(g.id).some(c => taken.has(c))) continue;
+      cats(g.id).forEach(c => taken.add(c));
       picks.push(g.id);
       counts[hitsOf(skill, g.id).length ? 'goal' : rec.has(g.id) ? 'rec' : 'guess']++;
     }
@@ -138,13 +142,16 @@
     const say = text => opts.say?.(text);
   /* ---- değişiklikler ---- */
   function changed() { ui.sets = null; opts.onChange?.(); draw(); }
+  // Spectre ve Companion'dan (farklı yaratıklarla) birden çok olabilir.
+  const repeated = id => !/^(Spectre|Companion):/.test(byId.get(id)?.name || '') && skills().some(s => s.gem === id);
   const othersOf = skill => skills().filter(s => s !== skill);
   // Karakterde tek olan support'u (Lineage, Spirit rezerve eden) taşıyan başka skill; yoksa undefined.
   const holderOf = (skill, id) => byId.get(id)?.once ? othersOf(skill).find(s => s.supports.includes(id)) : undefined;
   const takenText = holder => _('Bu support karakterde yalnız bir skill\'e takılabilir; şu anda {0} üzerinde.', byId.get(holder.gem)?.name || holder.gem);
   function addGem(id, slot) {
     if (slot < 0) {
-      if (skills().length >= MAX_SKILLS) return say(_('En fazla {0} skill eklenebilir.', MAX_SKILLS));
+      if (skills().length >= SKILL_LIMIT) return say(_('En fazla {0} skill eklenebilir.', SKILL_LIMIT));
+      if (repeated(id)) return say(_('Aynı skill gem karakterde iki kez takılamaz.'));
       const fresh = { gem: id, level: 20, supports: [], slots: DEFAULT_SLOTS, goals: [], role: opts.roles ? nextRole(skills()) : 'main' };
       skills().push(fresh);
       // Karakter seviyesi biliniyorsa (build adımı) gem, o seviyede alınabilen en yüksek seviyeyle eklenir.
@@ -247,7 +254,7 @@
       else if (!skillGem) { list.replaceChildren(el('p', { className: 'hint', textContent: _('Yükleniyor…') })); return; }
       else {
         const taken = familiesOf(skills()[slot]);  // aynı kategoriden takılı olanın diğer sürümleri gösterilmez
-        pool = rankFor(skills()[slot], skillGem.supports.map(id => byId.get(id)).filter(g => g && !taken.has(family(g.id))), skillGem);
+        pool = rankFor(skills()[slot], skillGem.supports.map(id => byId.get(id)).filter(g => g && !cats(g.id).some(c => taken.has(c))), skillGem);
       }
       const found = pool.filter(g => !q || foldTr(g.name).includes(q)), rows = found.slice(0, 40);
       list.replaceChildren(...(rows.length ? rows.map(g => {
@@ -415,6 +422,12 @@
         el('div', { className: 'sub', textContent: _('Taban değerler ve support ekleri; ekipman ve pasif çarpanları dahil değildir, verimlilik tahmindir.') })));
   }
 
+  // Takılı support'ların istediği nitelik toplamı.
+  function needLine() {
+    const text = BuildSummary.needText(BuildSummary.supportNeed(skills().flatMap(s => s.supports.map(id => byId.get(id)))));
+    return text ? el('div', { className: 'sub', textContent: _('Support\'ların istediği nitelik: {0} (her support rengindeki nitelikten 5 ister).', text) }) : null;
+  }
+
   function draw() {
     const total = skills().reduce((sum, s) => sum + skillSpirit(s), 0);
     skills().forEach(s => s.supports.forEach(detail));   // support Spirit eki için ayrıntıları yükle
@@ -430,6 +443,7 @@
         onclick: () => { ui.slot = adding ? null : -1; ui.query = ''; draw(); } }),
       adding ? pickerBox(-1) : null,
       total ? spiritBox(total) : null,
+      needLine(),
       clashes ? el('div', { className: 'sub warn', textContent: _('⚠ {0} support aynı kategoriden başka bir support\'la birlikte takılı; oyun bir skill\'e kategori başına tek support kabul eder.', clashes) }) : null,
       warned ? el('div', { className: 'sub warn', textContent: _('⚠ {0} support bu skill\'de boşa gidebilir (kırmızı çerçeveli).', warned) }) : null,
       ...Anti.build(skills(), byId).map(p => el('div', { className: 'sub warn anti-' + p.level, textContent: p.text })));

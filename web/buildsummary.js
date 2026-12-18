@@ -41,6 +41,14 @@
   // Support'un alınabildiği seviye: Lineage düşme seviyesiyle, diğerleri tier'ıyla. Bilinmiyorsa 1.
   const supportAt = s => s.drop?.level || SUPPORT_TIER_LEVEL[s.tier] || 1;
   const family = s => s.name.replace(/ (?:I{1,3}|IV|V)$/, '');
+  // Oyunun support kategorileri (server.py `family`); bir skill'e her kategoriden tek support girer.
+  const categories = s => s.family?.length ? s.family : [family(s)];
+  const clash = (a, b) => categories(a).some(c => categories(b).includes(c));
+  // Takılı support'ların istediği nitelik: her biri rengindeki nitelikten 5 puan (tüm skill'lerin toplamı; PoB CalcSetup).
+  const COLOURS = { 1: 'Strength', 2: 'Dexterity', 3: 'Intelligence' };
+  const supportNeed = list => list.reduce((need, s) => { if (COLOURS[s?.color]) need[COLOURS[s.color]] += 5; return need; },
+    { Strength: 0, Dexterity: 0, Intelligence: 0 });
+  const needText = need => Object.entries(need).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(' · ');
   const lineage = s => Boolean(s.drop) || s.tags?.includes('Lineage');
 
   // Karakterde tek skill'e takılan support (Lineage ya da Spirit rezerve eden; server.py `once`).
@@ -53,7 +61,7 @@
      used: başka skill'lerde kullanılan support aileleri (mümkünse tekrar önerilmez; `once` olanlar hiç), çağrıda büyür.
      claimed: başka skill'lerin kullandığı `once` support kimlikleri (alt sürüm olarak da ikinci kez gösterilmez), çağrıda büyür. */
   function supportsAt({ ids, level, byId, all, compatible = [], recommended = [], fit = {}, used = new Set(), claimed = new Set(), suits = () => true }) {
-    const list = ids.map(id => byId.get(id)).filter(Boolean), families = new Set(list.map(family));
+    const list = ids.map(id => byId.get(id)).filter(Boolean), taken = new Set(list.flatMap(categories));
     const shown = [], later = [], missing = [];
     for (const want of list) {
       if (supportAt(want) <= level) { shown.push({ id: want.id }); continue; }
@@ -64,12 +72,12 @@
       else missing.push(want);
     }
     const standIn = () => {
-      const fits = o => o && o.support && o.tier > 0 && !lineage(o) && supportAt(o) <= level && !families.has(family(o)) && suits(o) && !(once(o) && used.has(family(o)));
+      const fits = o => o && o.support && o.tier > 0 && !lineage(o) && supportAt(o) <= level && !categories(o).some(c => taken.has(c)) && suits(o) && !(once(o) && used.has(family(o)));
       const ranked = [...recommended, ...Object.keys(fit).filter(id => fit[id] > 0 && !recommended.includes(id)).sort((a, b) => fit[b] - fit[a])]
         .filter(id => compatible.includes(id)).map(id => byId.get(id)).filter(fits);
       const pick = ranked.find(o => !used.has(family(o))) || ranked[0];
       if (!pick) return null;
-      families.add(family(pick));
+      categories(pick).forEach(c => taken.add(c));
       used.add(family(pick));
       return pick.id;
     };
@@ -99,6 +107,6 @@
   const SOCKET_ORBS = { 3: ['Lesser Jeweller\'s Orb', 25], 4: ['Greater Jeweller\'s Orb', 45], 5: ['Perfect Jeweller\'s Orb', 65] };
   const socketsAt = level => 2 + Object.values(SOCKET_ORBS).filter(([, at]) => level >= at).length;
 
-  const api = { SOCKET_ORBS, socketsAt, unlockLevel, spiritGem, facts, supportsAt, supportAt, family, once };
+  const api = { SOCKET_ORBS, socketsAt, unlockLevel, spiritGem, facts, supportsAt, supportAt, family, once, categories, clash, supportNeed, needText };
   if (typeof module !== 'undefined') module.exports = api; else window.BuildSummary = api;
 })();

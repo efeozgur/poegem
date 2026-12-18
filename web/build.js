@@ -576,7 +576,7 @@
   function skills() {
     const byName = new Map((dps?.result?.skills || []).map(k => [k.name, k]));
     const box = el('div', { className: 'bv-skills' });
-    const card = (k, used, claimed, copies) => {
+    const card = (k, used, claimed, copies, worn) => {
       const g = byId.get(k.gem), final = treeLevel >= view.level, level = gemLevel(k);
       const unlock = final ? 1 : unlockAt(k.gem), locked = unlock > treeLevel;
       const r = final ? byName.get(g.name) : null;   // DPS yalnız son build için hesaplanır
@@ -594,6 +594,8 @@
           copies.get(s.id) > 1 ? el('small', { className: 'idea warn', textContent: '⚠', title: _('Karakterde yalnız bir skill\'e takılabilir; bu build\'de birden çok skill\'de görünüyor.') }) : null);
         return el('li', {}, peek(link, s.id, 1));
       };
+      // Nitelik hesabı için: açık skill'in o seviyede sokete sığan support'ları.
+      if (!locked) worn.push(...(final ? sup.shown : [...sup.shown].sort((a, b) => Boolean(a.instead) - Boolean(b.instead)).slice(0, BuildSummary.socketsAt(treeLevel))).map(e => byId.get(e.id)));
       return el('article', { className: 'bv-skill' + (k.gem === view.mainGem ? ' main' : '') + (locked ? ' locked' : '') },
         peek(el('a', { className: 'bv-gem', href: href(k.gem) }, icon(g.icon), el('span', {}, el('b', { textContent: g.name }),
           el('small', { className: 'sub', textContent: (level < k.level ? _('Sv {0} (son: {1})', level, k.level) : _('Sv {0}', level)) + (k.gem === view.mainGem ? _(' · ana skill') : '') }))), k.gem, level),
@@ -605,6 +607,7 @@
         sup.later.length ? el('p', { className: 'bv-later', textContent: _('Son build\'de: {0}', sup.later.map(id => `${byId.get(id).name} (~Sv ${at(id)})`).join(', ')) }) : null);
     };
     // Açık skill'ler build'deki sırayla önde; kilitliler açılma sırasıyla sonda.
+    const need = el('p', { className: 'sub bv-need' });
     const paint = () => {
       const late = k => (treeLevel < view.level && unlockAt(k.gem) > treeLevel ? unlockAt(k.gem) : 0);
       // Öneriler başka skill'lerde zaten kullanılan support'lardan kaçınır.
@@ -612,7 +615,11 @@
       const copies = new Map();
       for (const k of view.skills) for (const id of k.supports) if (byId.get(id) && BuildSummary.once(byId.get(id))) copies.set(id, (copies.get(id) || 0) + 1);
       const claimed = new Set(copies.keys());
-      put(box, ...[...view.skills].sort((a, b) => late(a) - late(b)).map(k => card(k, used, claimed, copies)));
+      const worn = [];
+      put(box, ...[...view.skills].sort((a, b) => late(a) - late(b)).map(k => card(k, used, claimed, copies, worn)));
+      const text = BuildSummary.needText(BuildSummary.supportNeed(worn));
+      need.textContent = text ? _('Bu seviyedeki support\'lar için en az {0} gerekir (her support rengindeki nitelikten 5 ister).', text) : '';
+      need.hidden = !text;
     };
     paint();
     onLevel.push(paint);
@@ -620,7 +627,7 @@
     const showHint = () => { hint.hidden = treeLevel >= view.level; };
     showHint();
     onLevel.push(showHint);
-    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Skill\'ler') }), box, hint);
+    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Skill\'ler') }), need, box, hint);
   }
 
   /* ---------- ekipman ---------- */

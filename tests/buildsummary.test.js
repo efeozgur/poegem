@@ -72,3 +72,17 @@ test('karakterde tek olan support ikinci skill\'e önerilmez, alt sürüm olarak
   const free = supportsAt({ ...base, ids: ['c2'] });
   assert.deepEqual(free.shown, [{ id: 'c1', from: 'c2' }]);
 });
+
+test('oyun kategorisi: adı farklı ama aynı kategorideki support birlikte önerilmez', () => {
+  const g = (id, name, family) => ({ id, name, family, tier: 1, support: true, tags: [] });
+  const all = [g('b', 'Brutality I', ['Brutality']), g('p', 'Pure Brutality', ['Brutality']), g('x', 'Other I', ['Other']), g('h', 'Hidden', ['Z'])];
+  const r = supportsAt({ ids: ['b', 'h'], level: 5, byId: new Map(all.map(s => [s.id, s])), all, compatible: ['p', 'x'], recommended: ['p', 'x'], suits: s => s.id !== 'h' });
+  assert.deepEqual(r.shown, [{ id: 'b' }, { id: 'x', instead: 'h' }]);
+});
+
+test('nitelik: her support rengindeki nitelikten 5 ister', () => {
+  const { supportNeed, needText } = require('../web/buildsummary.js');
+  const need = supportNeed([{ color: 3 }, { color: 3 }, { color: 1 }, {}]);
+  assert.deepEqual(need, { Strength: 5, Dexterity: 0, Intelligence: 10 });
+  assert.equal(needText(need), '5 Strength · 10 Intelligence');
+});

@@ -283,8 +283,7 @@
   }
 
   // Oyun bir skill'e aynı kategoriden (I / II / III) yalnız bir support takmaya izin verir.
-  const family = id => meta(id).name.replace(/ (?:I{1,3}|IV|V)$/, '');
-  const hasFamily = (skill, id) => skill.supports.some(x => family(x) === family(id));
+  const hasFamily = (skill, id) => skill.supports.some(x => BuildSummary.clash(meta(x), meta(id)));
 
   function addToCombo(g) {
     if (g.support) {

@@ -143,6 +143,9 @@ for gem in gems.values():
     if gem['support'] and ('Lineage' in gem['tags'] or any(
             info.get('spiritReservationFlat') for effect in gem['effects'] for info in effect['info'].values())):
         gem['once'] = True
+    # Eski veri ya da kategorisi olmayan support: addaki sürüm numarası atılınca kalan ad.
+    if gem['support'] and not gem.get('family'):
+        gem['family'] = [re.sub(r' (?:I{1,3}|IV|V)$', '', gem['name'])]
 # Takılabildiği halde işe yaramayabilecek eşleşmeler, iki yönde de gösterilir.
 for gem in gems.values():
     gem['warn'] = {}
@@ -170,7 +173,7 @@ for gem in gems.values():
         gem['kinds'] = goals.kinds(gem)
 # Skill sinerjisi (synergy.py): kim hangi durumu yaratır, kim kullanır. Kanıt satırları /api/gem ile, özeti /api/index ile gider.
 synergy.attach(gems)
-index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop', 'once')},
+index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop', 'once', 'family', 'color')},
           'video': 'video' in g,  # listede ▶ işareti ve "Videolu" süzgeci için
           **({'goals': g['goals']} if g.get('goals') else {}),
           **({'kinds': g['kinds']} if g.get('kinds') else {}),
