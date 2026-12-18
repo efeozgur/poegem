@@ -1,9 +1,17 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 18 Aralık 2026)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 18 Aralık 2026, akşam)
 
 ## Nerede kaldık
-Sürüm **1.31.1**, CANLIDA (commit `c5bdc2e`). Çalışma ağacı temiz. Devam ortamı: işyeri bilgisayarı (18 Aralık oturumu).
+Canlıdaki sürüm **1.34**. 18 Aralık 2026 oturumunda sırayla (hepsi canlıda, sunucu `root@45.94.169.47`): **1.32** Skill planlayıcı, **1.33** Sinerji sayfası daha anlaşılır, **1.34** Gemler sayfası daha anlaşılır; ardından **Ana sayfa yenilemesi** (sürüm notu YAZILMADI, kullanıcıya sorulacak: yazılırsa 1.35, `guide/index.md` + `guide/en/getting-started.md`).
 
-**1.33 (yerelde, commit/push/deploy onay bekliyor):** `/sinerji` daha anlaşılır: vitrin başlık, "ne yapmak istiyorsun?" kartları, sade sekme adları (varsayılan sekme Gem'in eşleri), her sekmede "Ne görüyorum?", kapalı gelen bilgi paneli (ℹ), kombo adım şeridi ve sonuç cümlesi. Veri katmanı ve adres anahtarları değişmedi. Önizleme: `Desktop\POE\sinerji-onizleme.html` (silinebilir). Test: CDP betiği 36/36, node testleri 37/37, check_i18n/check_guide temiz.
+**Çalışma kuralları (kullanıcıdan):** her UI değişikliği için önce HTML önizleme (`Desktop\POE\*-onizleme.html`, silinebilir), onay, sonra uygulama; commit/push/deploy ayrı onayla; **sürüm notu yalnız büyük değişikliklerde ve önce sorarak** (küçük işlerde sürüm/rehber güncellenmez, hafızada kayıtlı); poe.ninja'dan veri ÇEKİLMEZ, yalnız link.
+
+**Bu oturumda yapılanlar**
+- **/sinerji (1.33):** vitrin başlık, "ne yapmak istiyorsun?" kartları, sade sekmeler (varsayılan Gem'in eşleri; adreste `v` yalnız `ag` dışında yazılır), "Ne görüyorum?" satırları, kapalı gelen bilgi paneli, kombo adım şeridi + sonuç cümlesi. Veri katmanı ve adres anahtarları aynı. CSS `.sy-*`.
+- **/gemler (1.34):** vitrin başlık, `#searchbox` Gemler'de `#gm-search` içine taşınır (`showView`), üç numaralı filtre kartı + "Daha fazla filtre", etkin filtre pill çubuğu (`activeFilters/paintActive/clearFilters`), "Buradan başla" şeridi (`paintStart`), kutucukta Skill/Support + tier rozeti, telefonda "Filtreler (n)" düğmesi. CSS `.gm-*`.
+- **Ana sayfa (commit d33ebb4):** hedef cümleli başlık + gem madalyonları + 3 hızlı düğme, "Yeni misin?" şeridi (`poegems.newhere`), 8 araç kartı (Keşfet / Build'ini kur), sınıf kartlarında ana nitelik çizgisi (`CLASS_ATTR`, değerler GGG ağaç dışa aktarımındaki `base_str/dex/int`'ten) ve "Build'leri ara →", Yenilikler kutusu (`/api/rehber` artık `recent` döner) ve popüler skill'ler. CSS `.hm-*`, JS `paintHome()`. Geri dönüş etiketi: `onceki-anasayfa` (yerel).
+- Test betikleri (scratchpad, repoda değil): sinerji 36/36, gemler 37/37, ana sayfa 27/27; node testleri 37/37; `check_i18n` 0 hata.
+
+**Sıradaki (kullanıcı istedi, henüz yapılmadı): Gem'in sınıfa uygunluğu.** Karar: gerçek oynanma oranı oyun verisinde yok, uydurma yüzde verilmeyecek. Plan: gem kartında "Sınıflara uyum" (nitelik uyumu + silah + tasarlandığı sınıf ipucu: 290 skill'in 210'unda ikon adı sınıf öneki taşıyor, Brute=Warrior), Gemler'de "Sınıfıma uygun" süzgeci, gerçek kullanım için gem+sınıf seçili poe.ninja arama linki. Önce ayrı önizleme. Kullanıcı "oyun verisinden ne kadar doğru olur" diye sordu: nitelik kuralı kesin ama "kullanılır mı"yı değil "kolay karşılanır mı"yı söyler.
 
 Ev oturumunda yapılanlar (hepsi canlıda):
 - **1.22** `/sinerji` yeniden: Harita, Gem ağı, Kombo, Isı haritası.
