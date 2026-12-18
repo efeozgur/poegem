@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.31.5",
+    "date": "18 December 2026",
+    "title": "Class plate in the gear panel",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "A framed plate showing the character's class with its picture and name was added to the bottom left of the gear area in the Build viewer; jewels and Temple limbs stay in the middle."}
+    ]
+  },
+  {
     "version": "1.31.4",
     "date": "18 December 2026",
     "title": "Silhouette gear panel",

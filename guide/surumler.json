@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.31.5",
+    "date": "18 Aralık 2026",
+    "title": "Ekipman alanında sınıf plaketi",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Build'deki ekipman alanının sol altına, karakterin sınıfını resmi ve adıyla gösteren köşeli bir plaket eklendi; mücevherler ve Temple uzuvları ortada kalır."}
+    ]
+  },
+  {
     "version": "1.31.4",
     "date": "18 Aralık 2026",
     "title": "Siluetli ekipman alanı",

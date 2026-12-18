@@ -612,8 +612,12 @@
       const sets = view.items.some(i => / Swap/.test(i.slot)) ? el('div', { className: 'bv-sets' }, ...['I', 'II'].map((text, n) =>
         el('button', { type: 'button', className: 'chip' + (weaponSet === n ? ' on' : ''), textContent: text, ariaPressed: String(weaponSet === n),
           title: _('{0}. silah seti', n + 1), onclick: () => { weaponSet = n; paint(); } }))) : null;
-      put(box, sets, doll, jewels.length ? el('h4', { textContent: _('Mücevherler') }) : null, jewels.length ? extra : null,
-        limbs.length ? el('h4', { textContent: _('Uzuvlar (Temple)') }) : null, limbs.length ? limbsBox : null);
+      // Alt şerit: solda sınıf plaketi, ortada mücevherler ve Temple uzuvları.
+      const plate = el('div', { className: 'bv-plate', title: view.cls.name }, el('div', { className: 'th' }, el('img', { src: `/art/${view.cls.name.toLowerCase()}.webp`, alt: '' })),
+        el('div', { className: 'tx' }, el('small', { textContent: _('Sınıf') }), el('b', { textContent: view.cls.name })));
+      put(box, sets, doll, el('div', { className: 'bv-foot' }, plate,
+        el('div', { className: 'bv-mid' }, jewels.length ? el('h4', { textContent: _('Mücevherler') }) : null, jewels.length ? extra : null,
+          limbs.length ? el('h4', { textContent: _('Uzuvlar (Temple)') }) : null, limbs.length ? limbsBox : null), el('span')));
       const current = view.items[picked];
       const shown = buttons.find(b => current && b.title === current.name) || buttons[0];
       if (shown) select(view.items.find(i => i.name === shown.title), shown);
