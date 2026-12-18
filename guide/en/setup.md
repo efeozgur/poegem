@@ -1,5 +1,5 @@
 ---
-baslik: Gem Setup
+baslik: Skill Planner
 ozet: Planning skills, levels and supports without the passive tree; the Spirit total and warnings.
 sira: 5
 esdeger: kurulum
@@ -7,9 +7,19 @@ esdeger: kurulum
 
 ## What is it for?
 
-![Gem Setup page: skill boxes, support slots and goal buttons](kurulum.webp)
+![Skill Planner page: skill boxes, support slots and goal buttons](kurulum.webp)
 
-The **Setup** page is for planning just your **skill and support gems** without bothering with the passive tree. You choose your skills and their levels, socket supports into each skill, see the total **Spirit** requirement and share the result by link.
+The **Skill planner** page is for planning just your **skill and support gems** without bothering with the passive tree. You choose your skills and their levels, socket supports into each skill, see the total **Spirit** requirement and share the result by link.
+
+## Quick start and adding from a gem card
+
+While the plan is empty, a **Quick start** section appears at the top: pressing one of the popular skills adds it to the plan with the supports the game recommends. [Gem cards](/en/guide/gems) also have an **➕ Add to skill plan** button for skills; it adds them the same way.
+
+## Getting to know the page
+
+At the very top is the **What is this page for?** panel: it briefly explains what the page does, the three steps (add a skill, link supports, read the result) and what you can do here (Spirit calculation, warnings, synergy, save and share). You can close the panel; your choice is remembered in this browser.
+
+Each skill comes as a card. The skill is a large medallion on the left, and the supports sit next to it in **sockets**, linked to it with connection lines like in the game. The ring colour of a socket shows the gem's attribute: red Strength, green Dexterity, blue Intelligence. An empty socket shows "+", a closed one 🔒. The **×** in a socket's corner removes the support.
 
 ## Step by step
 
@@ -29,10 +39,14 @@ Under a skill there are **Your goal** buttons: Ignite, Freeze / Shatter, Shock, 
 
 ## Warnings and Spirit
 
-- **Spirit total:** the base Spirit values of the skills plus the flat Spirit that socketed supports add (Precision, Clarity and so on) are added up. You can enter your **Spirit pool** and **efficiency %** yourself; you get a warning when the pool is exceeded. Gear and passive multipliers are not included and efficiency is an estimate.
+- **Spirit total (orb):** the base Spirit values of the skills plus the flat Spirit that socketed supports add (Precision, Clarity and so on) are added up and shown in a **Spirit orb**. Once you enter your pool, the orb fills by the share you use and turns red when you go over. You can enter your **Spirit pool** and **efficiency %** yourself; you get a warning when the pool is exceeded. Gear and passive multipliers are not included and efficiency is an estimate.
 - **⛔ / ⚠ Anti-synergy:** when a skill or another support uses something a support blocks (for example Controlled Destruction turns off Critical Hits, Innocence's Ambition turns off Ignite), you get a red warning; a meta gem such as Cast on Critical is also flagged when every damaging skill has a support that blocks its Energy event. Warnings are derived from the game text and not verified in game.
 - **⚠ Warnings:** a support that boosts a damage type the skill does not deal on its own (it may be wasted), and two supports from the same category (the game does not accept this), get a warning.
 - The **Description** button shows what the skill does and what the socketed supports add, in the game's own texts (with the Turkish translation on the Turkish site).
+
+## Saved plans and copying as text
+
+The **Save** button stores your plan under a name (up to 30, in this browser only). From the **Saved plans** list below you can **Open**, **Rename** and **Delete**. **Copy as text** puts your skills, supports and the Spirit total on the clipboard as plain text you can paste into Discord or a forum.
 
 ## Sharing
 

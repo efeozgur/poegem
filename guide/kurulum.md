@@ -1,5 +1,5 @@
 ---
-baslik: Gem Kurulumu
+baslik: Skill Planlayıcı
 ozet: Pasif ağaç olmadan skill, seviye ve support planı; Spirit toplamı ve uyarılar.
 sira: 5
 esdeger: setup
@@ -7,9 +7,19 @@ esdeger: setup
 
 ## Ne işe yarar?
 
-![Gem Kurulumu sayfası: skill kutuları, support slotları ve hedef düğmeleri](kurulum.webp)
+![Skill Planlayıcı sayfası: skill kutuları, support slotları ve hedef düğmeleri](kurulum.webp)
 
-**Kurulum** sayfası, pasif ağaçla uğraşmadan yalnızca **skill ve support gem'lerini** planlamak içindir. Skill'lerini ve seviyelerini seçer, her skill'e support takar, toplam **Spirit** ihtiyacını görür ve sonucu bağlantıyla paylaşırsın.
+**Skill planı** sayfası, pasif ağaçla uğraşmadan yalnızca **skill ve support gem'lerini** planlamak içindir. Skill'lerini ve seviyelerini seçer, her skill'e support takar, toplam **Spirit** ihtiyacını görür ve sonucu bağlantıyla paylaşırsın.
+
+## Hızlı başla ve gem kartından ekleme
+
+Plan boşken sayfanın üstünde **Hızlı başla** bölümü çıkar: sık kullanılan skill'lerden birine basınca o skill, oyunun önerdiği support'larla birlikte plana eklenir. [Gem kartlarında](/rehber/gemler) da skill için **➕ Skill planına ekle** düğmesi vardır; aynı şekilde önerilen support'larla eklenir.
+
+## Sayfayı tanımak
+
+Sayfanın en üstünde **Bu sayfa ne işe yarar?** paneli vardır: ne yaptığını, üç adımı (skill ekle, support tak, sonucu oku) ve neler yapabileceğini (Spirit hesabı, uyarılar, sinerji, kaydet ve paylaş) kısaca anlatır. Paneli kapatabilirsin; seçimin bu tarayıcıda hatırlanır.
+
+Her skill bir kart olarak gelir. Skill solda büyük bir madalyondadır, support'lar yanında **soketlerde** oyundaki gibi bağlantı çizgileriyle ona bağlıdır. Soketin halka rengi gem'in niteliğini gösterir: kırmızı Strength, yeşil Dexterity, mavi Intelligence. Boş soket "+" ile, kapalı soket 🔒 ile görünür. Soketin köşesindeki **×** support'u kaldırır.
 
 ## Adım adım
 
@@ -29,10 +39,14 @@ Skill'in altında **Hedefin** düğmeleri bulunur: Yakma (Ignite), Dondurma / Sh
 
 ## Uyarılar ve Spirit
 
-- **Spirit toplamı:** skill'lerin taban Spirit değerleri ve takılı support'ların sabit Spirit ekleri (Precision, Clarity gibi) toplanır. İstersen **Spirit havuzunu** ve **verimlilik %** değerini kendin girersin; havuz aşılırsa uyarı çıkar. Ekipman ve pasif çarpanları dahil değildir, verimlilik tahmindir.
+- **Spirit toplamı (küre):** skill'lerin taban Spirit değerleri ve takılı support'ların sabit Spirit ekleri (Precision, Clarity gibi) toplanır ve bir **Spirit küresinde** gösterilir. Havuzunu girince küre kullandığın oranda dolar, havuzu aşarsan kırmızıya döner. İstersen **Spirit havuzunu** ve **verimlilik %** değerini kendin girersin; havuz aşılırsa uyarı çıkar. Ekipman ve pasif çarpanları dahil değildir, verimlilik tahmindir.
 - **⛔ / ⚠ Ters sinerji:** bir support'un engellediği şeyi (ör. Controlled Destruction kritik vuruşu, Innocence's Ambition Ignite'ı kapatır) skill ya da başka bir support kullanıyorsa kırmızı uyarı çıkar; hasar veren bütün skill'lerde enerji olayını engelleyen support varsa Cast on Critical gibi meta gem için de uyarılır. Uyarılar oyun metninden çıkarılır, oyunda doğrulanmadı.
 - **⚠ Uyarılar:** skill'in kendi başına vermediği bir hasar türünü artıran support (boşa gidebilir) ve aynı kategoriden iki support (oyun kabul etmez) uyarı alır.
 - **Açıklama** düğmesi skill'in ne yaptığını ve takılan support'ların katkısını oyunun kendi metinleriyle (Türkçe çevirisiyle, **EN / TR** düğmesi) gösterir.
+
+## Kayıtlı planlar ve metin olarak kopyalama
+
+**Kaydet** düğmesi planına bir ad verip kaydeder (en çok 30, yalnız bu tarayıcıda). Altta **Kayıtlı planlar** listesinden **Aç**, **Adını değiştir** ve **Sil** yapabilirsin. **Metin olarak kopyala** skill'lerini, support'larını ve toplam Spirit'i Discord ya da foruma yapıştırılabilir düz metin olarak panoya alır.
 
 ## Paylaşma
 

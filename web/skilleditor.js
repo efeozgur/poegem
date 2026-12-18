@@ -31,6 +31,9 @@
     return effect.info[lv]?.spiritReservationFlat || 0;
   }
 
+  // Gem'in baskın niteliği (soket rengi: Strength kırmızı, Dexterity yeşil, Intelligence mavi); yoksa boş.
+  const ATTR = { Strength: 'str', Dexterity: 'dex', Intelligence: 'int' };
+  const attrOf = g => { const top = Object.entries(g?.req || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0]; return top ? ATTR[top[0]] || '' : ''; };
   // Support'un sabit Spirit eki (Precision, Clarity, Vitality ... oyun verisinde spiritReservationFlat); çoğu support 0.
   function supportSpirit(gem) {
     const effect = gem?.effects?.[0];
@@ -306,23 +309,23 @@
     level.onchange = () => { skill.level = Math.min(+level.max, Math.max(1, Math.round(+level.value) || 1)); changed(); };
     const mini = (text, title, onclick, disabled = false) => el('button', { className: 'mini', textContent: text, title, onclick, disabled });
     const swap = delta => () => { [skills()[i], skills()[i + delta]] = [skills()[i + delta], skills()[i]]; changed(); };
-    const chips = skill.supports.map((id, j) => {
+    // Support soketleri (oyundaki gibi): dolu soket gem simgesiyle, boş soket "+" ile, kapalı soket 🔒 ile.
+    const filled = skill.supports.map((id, j) => {
       const support = byId.get(id), warn = gem?.warn?.[id], clash = sameFamily(skill, id);
       const hits = hitsOf(skill, id);
-      return el('span', { className: 'supchip' + (warn || clash ? ' weak' : ''),
-        title: clash ? _('⚠ Aynı kategoriden iki support ({0}); oyun bunu kabul etmez.', byId.get(clash).name) : warn ? _('⚠ {0} hasarı gerekir', warn) : hits.length ? goalTitle(hits) : '' },
-        hits.length ? el('span', { className: 'goalmark', textContent: '🎯' }) : null,
-        el('a', { href: href(id), textContent: support?.name || id }),
-        el('button', { textContent: '×', title: _('Kaldır'), onclick: () => { skill.supports.splice(j, 1); changed(); } }));
+      return el('div', { className: 'pl-socket filled attr-' + attrOf(support) + (warn || clash ? ' weak' : ''),
+        title: clash ? _('⚠ Aynı kategoriden iki support ({0}); oyun bunu kabul etmez.', byId.get(clash).name) : warn ? _('⚠ {0} hasarı gerekir', warn) : hits.length ? goalTitle(hits) : (support?.name || id) },
+        el('a', { className: 'pl-gem', href: href(id), title: support?.name || id }, icon(support?.icon), hits.length ? el('span', { className: 'goalmark', textContent: '🎯' }) : null),
+        el('span', { className: 'pl-name', textContent: support?.name || id }),
+        el('button', { type: 'button', className: 'pl-x', textContent: '×', title: _('Kaldır'), ariaLabel: _('Kaldır'), onclick: () => { skill.supports.splice(j, 1); changed(); } }));
     });
-    // Takılı olmayan slotlar: açıksa boş kutu (tıklayınca seçici açılır), kapalıysa soluk kutu (tıklayınca slot açılır).
-    const boxes = Array.from({ length: MAX_SUPPORTS - skill.supports.length }, (_unused, k) => {
+    const sockets = Array.from({ length: MAX_SUPPORTS - skill.supports.length }, (_unused, k) => {
       const at = skill.supports.length + k;
       return at < skill.slots
-        ? el('button', { className: 'slotbox', textContent: _('boş slot'), title: _('Support eklemek için tıkla'),
-          onclick: () => { ui.slot = i; ui.query = ''; draw(); } })
-        : el('button', { className: 'slotbox closed', textContent: _('🔒 kapalı'), title: _('Tıkla: slot sayısını {0} yap', at + 1),
-          onclick: () => setSlots(skill, at + 1) });
+        ? el('button', { type: 'button', className: 'pl-socket empty', title: _('Support eklemek için tıkla'),
+          onclick: () => { ui.slot = i; ui.query = ''; draw(); } }, el('span', { className: 'pl-gem', textContent: '+' }), el('span', { className: 'pl-name', textContent: _('boş slot') }))
+        : el('button', { type: 'button', className: 'pl-socket closed', title: _('Tıkla: slot sayısını {0} yap', at + 1),
+          onclick: () => setSlots(skill, at + 1) }, el('span', { className: 'pl-gem', textContent: '🔒' }), el('span', { className: 'pl-name', textContent: _('kapalı') }));
     });
     const adding = ui.slot === i;
     function roleSelect(skill) {
@@ -337,33 +340,44 @@
       return need > limit ? el('div', { className: 'sub warn' }, _('⚠ Gem sv {0} için karakter sv {1} gerekir (bu adım sv {2}\'e kadar). ', skill.level, need, limit),
         el('button', { className: 'chip', textContent: _('Sv {0}\'e indir', bestLevel(gem, limit)), onclick: () => { skill.level = bestLevel(gem, limit); changed(); } })) : null;
     };
-    return el('div', { className: 'skillslot' },
-      el('div', { className: 'skillhead' }, icon(meta?.icon), el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }),
-        el('label', { className: 'sub' }, _('Sv '), level), el('label', { className: 'sub' }, _('Slot '), slots),
-        opts.roles ? roleSelect(skill) : null,
-        mini('↑', _('Yukarı'), swap(-1), i === 0), mini('↓', _('Aşağı'), swap(1), i === skills().length - 1),
-        mini('✕', _('Skill\'i kaldır'), () => { skills().splice(i, 1); ui.slot = null; changed(); })),
+    const tagLine = (meta?.tags || []).slice(0, 4).join(' · ');
+    const main = el('div', { className: 'pl-main attr-' + attrOf(meta) },
+      el('a', { className: 'pl-gem big', href: href(skill.gem), title: meta?.name || skill.gem }, icon(meta?.icon)), el('span', { className: 'pl-name', textContent: 'Skill' }));
+    const labelled = (text, title, input) => el('label', { className: 'pl-field', title }, el('span', { textContent: text }), input);
+    return el('div', { className: 'skillslot pl-card' },
+      meta?.icon ? el('div', { className: 'pl-bg', style: `background-image:url("${meta.icon}")` }) : null, el('div', { className: 'pl-shade' }),
+      el('i', { className: 'pl-corner tl' }), el('i', { className: 'pl-corner tr' }), el('i', { className: 'pl-corner bl' }), el('i', { className: 'pl-corner br' }),
+      el('div', { className: 'pl-head' },
+        el('div', { className: 'pl-title' }, el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }), el('small', { className: 'sub', textContent: tagLine })),
+        el('div', { className: 'pl-ctrls' },
+          labelled(_('Gem seviyesi'), _('Gem seviyesi'), level), labelled(_('Açık slot'), _('Bu skill\'de açık support slotu sayısı (ekipman ve pasiflerle değişir)'), slots),
+          opts.roles ? roleSelect(skill) : null,
+          mini('↑', _('Yukarı'), swap(-1), i === 0), mini('↓', _('Aşağı'), swap(1), i === skills().length - 1),
+          mini('✕', _('Skill\'i kaldır'), () => { skills().splice(i, 1); ui.slot = null; changed(); }))),
+      el('div', { className: 'pl-block' },
+        el('div', { className: 'pl-label' }, el('b', { textContent: _('Support soketleri') }), el('span', { className: 'sub slotcount', textContent: `${skill.supports.length}/${skill.slots}` })),
+        el('div', { className: 'pl-chain' }, main, ...filled, ...sockets),
+        el('div', { className: 'pl-actions' },
+          el('button', { type: 'button', className: 'chip pl-btn', textContent: adding ? _('Kapat') : _('➕ Support ekle'),
+            onclick: () => { ui.slot = adding ? null : i; ui.query = ''; draw(); } }),
+          gem?.supports?.length ? el('button', { type: 'button', className: 'chip pl-btn', textContent: _('⭐ En iyileri ekle'),
+            title: _('Boş slotları doldurur: önce seçtiğin hedefle eşleşenler, sonra oyunun önerdikleri, sonra benzer skill\'lerde en sık önerilenler. DPS sıralaması değildir.'),
+            onclick: () => autoFill(i) }) : null,
+          gem?.supports?.length ? el('button', { type: 'button', className: 'chip pl-btn', textContent: ui.combo === skill ? _('Kombinasyonları kapat') : _('🎲 Kombinasyonlar'),
+            title: _('Bu skill için birkaç farklı support seti gösterir'),
+            onclick: () => { ui.combo = ui.combo === skill ? null : skill; ui.sets = null; draw(); } }) : null,
+          el('button', { type: 'button', className: 'chip pl-btn explain-toggle', textContent: opened.has(skill) ? _('Açıklamayı gizle') : _('📖 Açıklama'),
+            title: _('Skill ne yapar, support\'lar kuruluma ne katar'),
+            onclick: () => { opened.has(skill) ? opened.delete(skill) : opened.add(skill); draw(); } }))),
+      ui.combo === skill ? comboBox(i) : null,
       spirit ? el('div', { className: 'spirit', textContent: skillSpirit(skill) > spirit ? _('Spirit: {0} (taban {1} + support {2})', skillSpirit(skill), spirit, skillSpirit(skill) - spirit) : _('Spirit: {0} (taban)', spirit) }) : null,
       ...Anti.check(meta, skill.supports, byId).map(p => el('div', { className: 'sub warn anti-' + p.level, textContent: p.text,
         title: _('Oyun metninden çıkarıldı; oyunda doğrulanmadı.') })),
       levelWarning(skill, gem),
-      el('div', { className: 'goalbar' }, el('span', { className: 'sub', textContent: _('Hedefin:') }),
-        ...GOALS.map(([key, label]) => el('button', { className: 'chip' + (skill.goals.includes(key) ? ' on' : ''), textContent: label,
+      el('div', { className: 'goalbar pl-goal' }, el('span', { className: 'sub', textContent: _('Ne istiyorsun?') }),
+        ...GOALS.map(([key, label]) => el('button', { type: 'button', className: 'chip' + (skill.goals.includes(key) ? ' on' : ''), textContent: label,
           title: _('Seçince bu hedefle eşleşen support\'lar öne alınır (oyun metnindeki sözcüklere göre)'),
           onclick: () => { skill.goals = skill.goals.includes(key) ? skill.goals.filter(k => k !== key) : [...skill.goals, key]; changed(); } }))),
-      el('div', { className: 'supchips' }, ...chips, ...boxes, el('span', { className: 'sub slotcount', textContent: `${skill.supports.length}/${skill.slots}` }),
-        el('button', { className: 'chip', textContent: adding ? _('Kapat') : '+ Support',
-          onclick: () => { ui.slot = adding ? null : i; ui.query = ''; draw(); } }),
-        gem?.supports?.length ? el('button', { className: 'chip', textContent: _('⭐ En iyileri ekle'),
-          title: _('Boş slotları doldurur: önce seçtiğin hedefle eşleşenler, sonra oyunun önerdikleri, sonra benzer skill\'lerde en sık önerilenler. DPS sıralaması değildir.'),
-          onclick: () => autoFill(i) }) : null,
-        gem?.supports?.length ? el('button', { className: 'chip', textContent: ui.combo === skill ? _('Kombinasyonları kapat') : _('🎲 Kombinasyonlar'),
-          title: _('Bu skill için birkaç farklı support seti gösterir'),
-          onclick: () => { ui.combo = ui.combo === skill ? null : skill; ui.sets = null; draw(); } }) : null),
-      ui.combo === skill ? comboBox(i) : null,
-      el('button', { className: 'chip explain-toggle', textContent: opened.has(skill) ? _('Açıklamayı gizle') : _('Açıklama'),
-        title: _('Skill ne yapar, support\'lar kuruluma ne katar'),
-        onclick: () => { opened.has(skill) ? opened.delete(skill) : opened.add(skill); draw(); } }),
       opened.has(skill) ? explainPanel(skill, gem) : null,
       adding ? pickerBox(i) : null);
   }
@@ -378,15 +392,20 @@
       return i;
     };
     const over = pool && used > pool;
-    return el('div', { className: 'spirit-box' },
-      el('div', { className: 'spirit total', textContent: eff ? _('Toplam Spirit: {0} (verimlilikle ≈{1})', total, used) : _('Toplam Spirit: {0}', total) }),
-      el('div', { className: 'sub' },
-        el('label', {}, _('Spirit havuzun '), input('pool', _('Toplam Spirit miktarın (kampanya, ekipman, pasifler)'), 2000)),
-        ' ', el('label', {}, _('Spirit verimliliği % '), input('eff', _('Toplam "increased reservation efficiency" yüzden (ekipman ve pasiflerden)'), 500))),
-      pool ? el('div', { className: 'spirit-bar', title: _('{0} / {1} Spirit', used, pool) },
-        el('span', { className: over ? 'over' : '', style: `width:${Math.min(100, Math.round(used / pool * 100))}%` })) : null,
-      over ? el('div', { className: 'sub warn', textContent: _('⛔ Spirit havuzunu {0} aşıyor; bu kurulum oyunda çalışmaz.', used - pool) }) : null,
-      el('div', { className: 'sub', textContent: _('Taban değerler ve support ekleri; ekipman ve pasif çarpanları dahil değildir, verimlilik tahmindir.') }));
+    // Spirit küresi: dolu kısım kullanılan / havuz; havuz girilmediyse tam dolu ve toplam yazılı.
+    const ratio = pool ? Math.min(1, used / pool) : total ? 1 : 0;
+    const orb = el('div', { className: 'pl-orb' + (over ? ' over' : '') + (pool ? '' : ' nopool'), title: pool ? _('{0} / {1} Spirit', used, pool) : _('Spirit havuzunu gir') },
+      el('div', { className: 'fill', style: `height:${Math.round(ratio * 100)}%` }),
+      el('div', { className: 'num' }, el('b', { textContent: String(used) }), el('small', { textContent: pool ? `/ ${pool}` : 'Spirit' })));
+    return el('div', { className: 'spirit-box pl-spirit' },
+      orb,
+      el('div', { className: 'pl-spiritinfo' },
+        el('div', { className: 'spirit total', textContent: eff ? _('Toplam Spirit: {0} (verimlilikle ≈{1})', total, used) : _('Toplam Spirit: {0}', total) }),
+        el('div', { className: 'pl-inputs' },
+          el('label', {}, _('Spirit havuzun '), input('pool', _('Toplam Spirit miktarın (kampanya, ekipman, pasifler)'), 2000)),
+          el('label', {}, _('Spirit verimliliği % '), input('eff', _('Toplam "increased reservation efficiency" yüzden (ekipman ve pasiflerden)'), 500))),
+        over ? el('div', { className: 'sub warn', textContent: _('⛔ Spirit havuzunu {0} aşıyor; bu kurulum oyunda çalışmaz.', used - pool) }) : null,
+        el('div', { className: 'sub', textContent: _('Taban değerler ve support ekleri; ekipman ve pasif çarpanları dahil değildir, verimlilik tahmindir.') })));
   }
 
   function draw() {
@@ -416,5 +435,7 @@
   // Yeni eklenen skill'in rolü: listede Ana skill varsa Yan skill (her skill Ana olunca pasif ağaç puanları dağılıyordu).
   function nextRole(list) { return list.some(s => (s.role || 'main') === 'main') ? 'side' : 'main'; }
 
-  window.SkillEditor = { reqAt, nextRole, create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports, usable };
+  // Planın toplam Spirit'i (taban + support ekleri); gem ayrıntıları yüklendikçe doğrulaşır.
+  const totalSpirit = list => list.reduce((sum, s) => sum + skillSpirit(s), 0);
+  window.SkillEditor = { totalSpirit, reqAt, nextRole, create, GOALS, MAX_SKILLS, MAX_SUPPORTS, DEFAULT_SLOTS, bestLevel, pickSupports, usable };
 })();

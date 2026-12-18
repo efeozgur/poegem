@@ -515,6 +515,21 @@ function starButton(g) {
   return button;
 }
 
+// Gem kartında: skill'i Skill planına (/kurulum) ekler; oyunun önerdiği support'larla gelir.
+function setupAdd(g) {
+  if (g.support || g.tier === 0 || typeof Setup === 'undefined') return null;
+  const note = el('span', { className: 'sub' });
+  const button = el('button', { type: 'button', className: 'chip', textContent: _('➕ Skill planına ekle'), title: _('Skill planlayıcıya ekler; oyunun önerdiği support\'larla dolar') });
+  button.onclick = async () => {
+    button.disabled = true;
+    const result = await Setup.add(g.id);
+    button.disabled = false;
+    put(note, result === 'ok' ? _('Eklendi. ') : result === 'have' ? _('Zaten planında. ') : _('Plan dolu ({0} skill). ', 16),
+      el('a', { href: L('/kurulum'), textContent: _('Planı aç') }));
+  };
+  return el('section', { className: 'setupadd' }, button, note);
+}
+
 function drawCard(g) {
   const req = Object.entries(g.req).filter(([, v]) => v > 0).map(([k]) => k);
   const extra = [
@@ -529,6 +544,7 @@ function drawCard(g) {
     gemHeader(g, starButton(g)),
     videoSection(g),
     tagSection(g),
+    setupAdd(g),
     dropSection(g),
     extra.length ? el('section', { className: 'grid' }, ...extra) : null,
     levelSlider(g, state, paint),
@@ -813,7 +829,7 @@ const TITLES = {
   home: _('Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'),
   gems: _('Gemler · Exilepedia'),
   tree: _('Pasif Ağaç · Exilepedia'),
-  setup: _('Gem Kurulumu · Exilepedia'),
+  setup: _('Skill Planlayıcı · Exilepedia'),
   build: _('Build Görüntüleyici · Exilepedia'),
   synergy: _('Skill Sinerjisi · Exilepedia'),
   instill: _('Instilling Hesaplayıcı · Exilepedia'),

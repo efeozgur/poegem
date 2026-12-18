@@ -17,7 +17,7 @@ The site is not an official project; the game's data and images belong to Grindi
 
 1. Type a gem name in the search box at the top (for example `Arc`), click a result or press Enter, and the gem card opens. To search by an effect (for example `freeze`) use the Gems page. See [Gems](/en/guide/gems) for details.
 2. For the passive tree, open **Tree** in the top menu, choose your class and click nodes. See [Passive Tree](/en/guide/tree) for details.
-3. To choose skills and supports without a tree, open **Setup**. See [Gem Setup](/en/guide/setup) for details.
+3. To choose skills and supports without a tree, open **Skill planner**. See [Skill Planner](/en/guide/setup) for details.
 4. To look through a ready-made build, open **Build** and paste a Path of Building code. See [Build Viewer](/en/guide/build) for details.
 5. If you meet a game term you don't know, check the **Glossary**: [Glossary](/en/guide/glossary).
 
@@ -26,7 +26,7 @@ The site is not an official project; the game's data and images belong to Grindi
 - [Getting Started](/en/guide/getting-started): home page, menu, search, language and use on a phone.
 - [Gems](/en/guide/gems): the gem list, filters, the gem card, recommended supports.
 - [Passive Tree](/en/guide/tree): moving around the tree, taking nodes, summary panels, saving.
-- [Gem Setup](/en/guide/setup): skill and support planning without a tree, Spirit total.
+- [Skill Planner](/en/guide/setup): skill and support planning without a tree, Spirit total.
 - [Build Viewer](/en/guide/build): skills, items, passive tree and DPS from a Path of Building code.
 - [Instilling Calculator](/en/guide/instill): Liquid Emotion recipes for amulets, bench steps, cost.
 - [Glossary](/en/guide/glossary): game terms.

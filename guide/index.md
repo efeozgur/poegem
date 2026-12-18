@@ -17,7 +17,7 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 
 1. Üstteki arama kutusuna bir gem adı yaz (örneğin `Arc`), sonuca tıkla ya da Enter'a bas, gem kartı açılır. Bir etkiyi (örneğin `dondurma`) aramak için Gemler sayfasını kullan. Ayrıntılar için [Gemler](/rehber/gemler).
 2. Pasif ağaç için üst menüden **Ağaç**'a gir, sınıfını seç ve node'lara tıkla. Ayrıntılar için [Pasif Ağaç](/rehber/agac).
-3. Skill ve support'larını ağaç olmadan seçmek istersen **Kurulum**'a gir. Ayrıntılar için [Gem Kurulumu](/rehber/kurulum).
+3. Skill ve support'larını ağaç olmadan seçmek istersen **Skill planı**na gir. Ayrıntılar için [Skill Planlayıcı](/rehber/kurulum).
 4. Hazır bir build'i incelemek için **Build**'e gir ve Path of Building kodunu yapıştır. Ayrıntılar için [Build Görüntüleyici](/rehber/build).
 5. Bilmediğin bir oyun terimi çıkarsa **Sözlük**'e bak: [Sözlük](/rehber/sozluk).
 
@@ -26,7 +26,7 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 - [Başlarken](/rehber/baslarken): ana sayfa, menü, arama, dil ve telefonda kullanım.
 - [Gemler](/rehber/gemler): gem listesi, filtreler, gem kartı, önerilen support'lar.
 - [Pasif Ağaç](/rehber/agac): ağaçta gezinme, node alma, özet panelleri, kaydetme.
-- [Gem Kurulumu](/rehber/kurulum): ağaçsız skill ve support planı, Spirit toplamı.
+- [Skill Planlayıcı](/rehber/kurulum): ağaçsız skill ve support planı, Spirit toplamı.
 - [Build Görüntüleyici](/rehber/build): Path of Building koduyla skill, eşya, pasif ağaç ve DPS.
 - [Instilling Hesaplayıcı](/rehber/instill): amulet için Liquid Emotion tarifleri, bench adımları, maliyet.
 - [Sözlük](/rehber/sozluk): oyun terimleri.

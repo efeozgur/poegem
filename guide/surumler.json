@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.32",
+    "date": "18 Aralık 2026",
+    "title": "Skill planlayıcı",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "**Gem Kurulumu** sayfası **Skill Planlayıcı** adını aldı (menüde **Skill planı**; adres aynı kaldı) ve baştan tasarlandı: vitrin başlık, \"Bu sayfa ne işe yarar?\" paneli, oyundaki gibi bağlantı zincirli support soketleri (halka rengi gem niteliğine göre), bulanık skill resimli kartlar ve Spirit küresi."},
+      {"etiket": "yeni", "metin": "Gem kartlarında skill'ler için **➕ Skill planına ekle** düğmesi: skill, oyunun önerdiği support'larla plana eklenir."},
+      {"etiket": "yeni", "metin": "Plan boşken **Hızlı başla**: sık kullanılan skill'lerden biriyle tek tıkla başla."},
+      {"etiket": "yeni", "metin": "**Kayıtlı planlar:** adlandırılmış en çok 30 plan kaydet, aç, yeniden adlandır, sil (yalnız bu tarayıcıda). **Metin olarak kopyala** ile planını Discord'a ya da foruma yapıştırılabilir özet olarak al."}
+    ]
+  },
+  {
     "version": "1.31.5",
     "date": "18 Aralık 2026",
     "title": "Ekipman alanında sınıf plaketi",

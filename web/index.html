@@ -11,7 +11,7 @@
 <body>
 <nav>
   <a class="brand" href="/">EXILE<b>◆</b>PEDIA</a>
-  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-guide" href="/rehber">Rehber</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Kurulum</a><a id="nav-build" href="/build">Build</a><a id="nav-synergy" href="/sinerji">Sinerji</a><a id="nav-instill" href="/instill">Instilling</a><a id="nav-terms" href="/sozluk">Sözlük</a>
+  <a id="nav-home" href="/">Ana Sayfa</a><a id="nav-guide" href="/rehber">Rehber</a><a id="nav-gems" href="/gemler">Gemler</a><a id="nav-tree" href="/agac">Ağaç</a><a id="nav-setup" href="/kurulum">Skill planı</a><a id="nav-build" href="/build">Build</a><a id="nav-synergy" href="/sinerji">Sinerji</a><a id="nav-instill" href="/instill">Instilling</a><a id="nav-terms" href="/sozluk">Sözlük</a>
   <span class="langnav" aria-label="Language"><!--langnav--></span>
 </nav>
 
@@ -49,18 +49,30 @@
   </div>
 
   <div id="setup" hidden>
-    <h1 class="title">GEM KURULUMU</h1>
-    <p class="sub setup-intro">Skill'lerini, seviyelerini ve support'larını seç. Spirit toplamını ve boşa gidebilecek support uyarılarını gör, bağlantıyla paylaş. Pasif ağaç gerekmez; ağaç sayfasındaki Skiller sekmesiyle aynı kurallar geçerlidir.</p>
-    <div class="setup-bar">
-      <span id="setup-count" class="sub"></span>
-      <button class="chip" id="setup-link" title="Bu kuruluma giden bağlantıyı kopyalar">Link kopyala</button>
-      <button class="chip" id="setup-copy">Kodu kopyala</button>
-      <button class="chip" id="setup-paste">Kod yükle</button>
-      <button class="chip" id="setup-reset">Sıfırla</button>
-      <span id="setup-msg" class="sub"></span>
+    <header class="pl-hero">
+      <div class="pl-gems l" id="setup-gems-l" aria-hidden="true"></div>
+      <div class="pl-herotext"><h1 class="title">SKILL PLANLAYICI</h1><p class="pl-tag">Skill'lerini seç, support'larını tak, sonucu gör.</p></div>
+      <div class="pl-gems r" id="setup-gems-r" aria-hidden="true"></div>
+    </header>
+    <div id="setup-guide"></div>
+    <div class="setup-bar pl-bar" role="toolbar">
+      <div class="pl-bartitle"><b>Planın</b><span id="setup-count" class="sub"></span></div>
+      <div class="pl-barbtns">
+        <button class="chip primary" id="setup-save" title="Planı bir adla bu tarayıcıda saklar">💾 Kaydet</button>
+        <button class="chip" id="setup-link" title="Bu kuruluma giden bağlantıyı kopyalar">🔗 Link kopyala</button>
+        <button class="chip" id="setup-copy" title="Plan kodunu kopyalar; başka cihazda Kod yükle ile açılır">📋 Kodu kopyala</button>
+        <button class="chip" id="setup-text" title="Discord ya da foruma yapıştırılabilir düz metin">📝 Metin olarak kopyala</button>
+        <button class="chip" id="setup-paste" title="Başkasının linkini ya da kodunu yapıştır">📥 Kod yükle</button>
+        <button class="chip" id="setup-reset" title="Bütün skill'leri siler">↺ Sıfırla</button>
+      </div>
+      <span id="setup-msg" class="sub pl-msg" role="status"></span>
     </div>
+    <div id="setup-starters"></div>
+    <h2 class="pl-h"><span>Skill'lerin</span></h2>
     <div id="setup-list"></div>
+    <h2 class="pl-h"><span>Plan sonucu</span></h2>
     <div id="setup-synergy"></div>
+    <div id="setup-saves"></div>
   </div>
   <div id="synergy" hidden>
     <h1 class="title">SKILL SİNERJİSİ</h1>

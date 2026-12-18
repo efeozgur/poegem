@@ -69,7 +69,7 @@ const SHOTS = {
   'agac': async () => { await treeWith(40); },
   'agac-ozet-tr': async () => { localStorage.setItem('poegems.lang', 'tr'); await treeWith(40); await sleep(3500); },
   'kurulum': async () => {
-    localStorage.removeItem('poegems.setup'); localStorage.setItem('poegems.lang', 'en');
+    localStorage.removeItem('poegems.setup'); localStorage.setItem('poegems.lang', 'en'); localStorage.setItem('poegems.plguide', 'closed');
     await load('/kurulum'); await until(() => D().querySelector('#setup-list')); await sleep(900);
     for (const skill of ['Arc', 'Ice Nova']) {
       byText(D(), '#setup-list .chip', '+ Skill ekle').click(); await sleep(400);
@@ -77,7 +77,8 @@ const SHOTS = {
       qsa(D(), '#setup-list .pickrow').find(r => r.textContent.trim().startsWith(skill)).click(); await sleep(900);
     }
     for (const b of qsa(D(), '#setup-list .chip').filter(b => /En iyileri ekle/.test(b.textContent))) { b.click(); await sleep(1500); }
-    await sleep(800);
+    for (const b of qsa(D(), '#setup-list .explain-toggle').filter(b => /gizle/.test(b.textContent))) { b.click(); await sleep(300); }   // açılan açıklamaları kapat
+    Win().scrollTo(0, 0); await sleep(800);
   },
   'build-ozet': async () => { await openViewer(); },
   'build-pasif': async () => { await openViewer(); qsa(D(), '.bv-block')[2].scrollIntoView(); Win().scrollBy(0, -70); await sleep(1200); },

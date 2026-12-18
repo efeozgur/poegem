@@ -48,7 +48,7 @@ States in rows, tags in columns (Fire, Cold, Minion…). The number in a cell is
 
 ## With your own skills
 
-On the [Gem Setup](/en/guide/setup) page, a **How your skills work together** box appears under the skill list:
+On the [Skill Planner](/en/guide/setup) page, a **How your skills work together** box appears under the skill list:
 
 - The links between the skills you chose, with the game's own line.
 - A warning if none of them creates a state that one of your skills wants.

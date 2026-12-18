@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.32",
+    "date": "18 December 2026",
+    "title": "Skill planner",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The **Gem Setup** page was renamed **Skill Planner** (**Skill planner** in the menu; the address is unchanged) and redesigned: a showcase header, a \"What is this page for?\" panel, support sockets joined by a connection chain like in the game (ring colour by gem attribute), cards with a blurred skill picture and a Spirit orb."},
+      {"etiket": "yeni", "metin": "Gem cards have an **➕ Add to skill plan** button for skills: the skill is added to the plan with the supports the game recommends."},
+      {"etiket": "yeni", "metin": "**Quick start** while the plan is empty: begin with one click from a list of popular skills."},
+      {"etiket": "yeni", "metin": "**Saved plans:** save up to 30 named plans, open, rename and delete them (this browser only). **Copy as text** gives you a summary you can paste into Discord or a forum."}
+    ]
+  },
+  {
     "version": "1.31.5",
     "date": "18 December 2026",
     "title": "Class plate in the gear panel",

@@ -48,7 +48,7 @@ Satırlarda durumlar, sütunlarda etiketler (Fire, Cold, Minion…). Hücredeki 
 
 ## Kendi skill'lerinle
 
-[Gem Kurulumu](/rehber/kurulum) sayfasında skill listesinin altında **Skill'lerin birlikte nasıl çalışıyor** kutusu çıkar:
+[Skill Planlayıcı](/rehber/kurulum) sayfasında skill listesinin altında **Skill'lerin birlikte nasıl çalışıyor** kutusu çıkar:
 
 - Seçtiğin skill'ler arasındaki bağlar, oyunun kendi satırıyla.
 - Bir skill'in istediği durumu hiçbiri yaratmıyorsa uyarı.
