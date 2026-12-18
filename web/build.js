@@ -534,25 +534,37 @@
     return { url: Items.tradeUrl(rec, league, Math.max(1, Math.ceil(rec.prefixes.length / 2))), unmatched: rec.unmatched };
   }
 
+  // Eşya kartı ("vitrin"): eşyanın kendi resminden bulanık arka plan, rarity renginde çerçeve ve köşeler, modlar cam panellerde.
+  const RARITY_NAME = { UNIQUE: 'Unique', RARE: 'Rare', MAGIC: 'Magic', NORMAL: 'Normal' };
   function detail(item) {
     const line = (mod, cls) => translated(el('li', { className: cls, textContent: mod.text }), mod.text);
     const { url, unmatched } = trade(item);
+    const pic = picture(item), need = required(item);
+    const panel = (list, cls = '') => list.length ? el('div', { className: 'bvd-panel' }, el('ul', { className: cls }, ...list)) : null;
     return el('div', { className: 'bv-detail r-' + item.rarity.toLowerCase() },
-      picture(item) ? el('img', { src: picture(item), alt: '' }) : limbIcon(item) ? el('span', { className: 'bv-emoji big', textContent: limbIcon(item) }) : null,
-      el('small', { className: 'sub', textContent: slotName(item) }), el('b', { textContent: item.name }), item.base ? el('span', { textContent: item.base }) : null,
-      item.runes.length ? el('small', { className: 'sub', textContent: item.runes.join(' · ') }) : null,
-      item.implicits.length ? el('ul', { className: 'implicit' }, ...item.implicits.map(m => line(m, ''))) : null,
-      el('ul', {}, ...item.mods.map(m => line(m, m.tags.join(' ')))),
-      item.corrupted ? el('small', { className: 'bv-corrupted', textContent: 'Corrupted' }) : null,
-      url ? el('a', { className: 'chip', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener', href: url }) : null,
-      url && unmatched ? el('small', { className: 'sub', textContent: _('{0} mod aramaya eklenemedi.', unmatched) }) : null,
-      ...locked(item));
+      pic ? el('div', { className: 'bvd-bg', style: `background-image:url("${pic}")` }) : null, el('div', { className: 'bvd-shade' }),
+      el('i', { className: 'bvd-corner tl' }), el('i', { className: 'bvd-corner tr' }), el('i', { className: 'bvd-corner bl' }), el('i', { className: 'bvd-corner br' }),
+      el('div', { className: 'bvd-in' },
+        el('div', { className: 'bvd-ribbon', textContent: limbIcon(item) ? _('Uzuvlar (Temple)') : `${RARITY_NAME[item.rarity] || item.rarity} · ${slotName(item)}` }),
+        el('div', { className: 'bvd-art' }, pic ? el('img', { src: pic, alt: '' }) : limbIcon(item) ? el('span', { className: 'bv-emoji big', textContent: limbIcon(item) }) : null),
+        el('div', { className: 'bvd-name', textContent: item.name }),
+        item.base && item.base !== item.name ? el('div', { className: 'bvd-base', textContent: item.base }) : null,
+        item.runes.length ? el('div', { className: 'bvd-runes' }, ...item.runes.map(r => el('span', { textContent: r }))) : null,
+        panel(item.implicits.map(m => line(m, '')), 'implicit'),
+        panel(item.mods.map(m => line(m, m.tags.join(' ')))),
+        el('div', { className: 'bvd-row' },
+          el('span', { className: 'bvd-badges' },
+            item.corrupted ? el('span', { className: 'bvd-badge bad', textContent: 'Corrupted' }) : null,
+            need > 1 ? el('span', { className: 'bvd-badge req', textContent: _('Sv {0}', need) }) : null),
+          url ? el('a', { className: 'chip', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener', href: url }) : null),
+        url && unmatched ? el('small', { className: 'sub', textContent: _('{0} mod aramaya eklenemedi.', unmatched) }) : null,
+        ...locked(item)));
   }
 
   // Henüz takılamayan eşya: ne zaman takılacağı ve (unique değilse) bu seviyeye uyan benzerini arama.
   function locked(item) {
     const need = required(item);
-    if (need <= treeLevel) return [need > 1 ? el('small', { className: 'sub', textContent: _('Sv {0} ile takılır.', need) }) : null];
+    if (need <= treeLevel) return [];   // seviye rozeti kartta zaten var
     const rec = item.rarity !== 'UNIQUE' && items ? match(item) : null;
     return [el('p', { className: 'bv-lock', textContent: _('🔒 Sv {0} ile takılır; şu an Sv {1}.', need, treeLevel) }),
       rec?.cat && rec.group !== 'jewel' ? el('a', { className: 'chip', textContent: _('Sv {0} için benzerini ara', treeLevel), target: '_blank', rel: 'noopener',

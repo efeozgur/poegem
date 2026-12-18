@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.31.3",
+    "date": "18 Aralık 2026",
+    "title": "Yeni eşya kartı",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Build ekipmanında bir eşyaya tıklayınca açılan kart yenilendi: eşyanın kendi resminden atmosferik bir arka plan, büyük resim, rarity renginde (unique turuncu, rare sarı, magic mavi) çerçeve ve köşe süslemeleri, modlar cam panellerde, Corrupted ve seviye rozetleri."}
+    ]
+  },
+  {
     "version": "1.31.2",
     "date": "18 Aralık 2026",
     "title": "Sınıf kartı poe.ninja aramasına gider, Temple uzuvları",

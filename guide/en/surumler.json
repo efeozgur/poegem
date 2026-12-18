@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.31.3",
+    "date": "18 December 2026",
+    "title": "New item card",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The card that opens when you click an item in the Build gear has been redesigned: an atmospheric background made from the item's own picture, a large picture, a frame and corner ornaments in the rarity colour (unique orange, rare yellow, magic blue), mods in glass panels, and Corrupted and level badges."}
+    ]
+  },
+  {
     "version": "1.31.2",
     "date": "18 December 2026",
     "title": "Class card opens the poe.ninja search, Temple limbs",
