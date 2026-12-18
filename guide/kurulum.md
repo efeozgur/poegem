@@ -17,7 +17,7 @@ Plan boşken sayfanın üstünde **Hızlı başla** bölümü çıkar: sık kull
 
 ## Sayfayı tanımak
 
-Sayfanın en üstünde **Bu sayfa ne işe yarar?** paneli vardır: ne yaptığını, üç adımı (skill ekle, support tak, sonucu oku) ve neler yapabileceğini (Spirit hesabı, uyarılar, sinerji, kaydet ve paylaş) kısaca anlatır. Paneli kapatabilirsin; seçimin bu tarayıcıda hatırlanır.
+Sayfa üstte başlıkla açılır, hemen altında **Skill'lerin** bölümü gelir; ardından **Plan sonucu** (Spirit küresi, uyarılar, sinerji) ve en altta **Kaydet ve paylaş** düğmeleri vardır. Planını bitirince kaydedersin. Sayfanın ne işe yaradığını merak edersen başlıktaki **ℹ Bu sayfa ne işe yarar?** düğmesine bas ya da sayfanın en altındaki paneli aç: ne yaptığını, üç adımı (skill ekle, support tak, sonucu oku) ve neler yapabileceğini kısaca anlatır. Panel her zaman kapalı gelir.
 
 Her skill bir kart olarak gelir. Skill solda büyük bir madalyondadır, support'lar yanında **soketlerde** oyundaki gibi bağlantı çizgileriyle ona bağlıdır. Soketin halka rengi gem'in niteliğini gösterir: kırmızı Strength, yeşil Dexterity, mavi Intelligence. Boş soket "+" ile, kapalı soket 🔒 ile görünür. Soketin köşesindeki **×** support'u kaldırır.
 

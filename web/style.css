@@ -1136,3 +1136,8 @@ main:has(#build:not([hidden])){max-width:1240px}
 .pl-hero .title{white-space:nowrap}
 @media (min-width:821px){.pl-hero .title{font-size:29px;letter-spacing:.12em}}
 .pl-spirit{width:100%}
+/* bilgi bağlantısı (başlıkta) ve durum satırı */
+.pl-info{margin-top:10px;padding:4px 14px;background:#0b0907aa;border:1px solid #6b5a36;color:var(--gold2);font:13px "Segoe UI",sans-serif;letter-spacing:.04em;cursor:pointer}
+.pl-info:hover{border-color:var(--gold);background:#17120d}
+.pl-status{margin:-4px 0 0;text-align:center}
+.pl-guide{margin-top:30px}

@@ -17,7 +17,7 @@ While the plan is empty, a **Quick start** section appears at the top: pressing 
 
 ## Getting to know the page
 
-At the very top is the **What is this page for?** panel: it briefly explains what the page does, the three steps (add a skill, link supports, read the result) and what you can do here (Spirit calculation, warnings, synergy, save and share). You can close the panel; your choice is remembered in this browser.
+The page opens with a header, right below it comes the **Your skills** section, then the **Plan result** (Spirit orb, warnings, synergy) and, at the very bottom, the **Save and share** buttons. You save your plan when you are done. If you wonder what the page is for, press **ℹ What is this page for?** in the header or open the panel at the very bottom: it briefly explains what the page does, the three steps (add a skill, link supports, read the result) and what you can do here. The panel always starts closed.
 
 Each skill comes as a card. The skill is a large medallion on the left, and the supports sit next to it in **sockets**, linked to it with connection lines like in the game. The ring colour of a socket shows the gem's attribute: red Strength, green Dexterity, blue Intelligence. An empty socket shows "+", a closed one 🔒. The **×** in a socket's corner removes the support.
 

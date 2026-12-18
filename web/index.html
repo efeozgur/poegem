@@ -51,10 +51,20 @@
   <div id="setup" hidden>
     <header class="pl-hero">
       <div class="pl-gems l" id="setup-gems-l" aria-hidden="true"></div>
-      <div class="pl-herotext"><h1 class="title">SKILL PLANLAYICI</h1><p class="pl-tag">Skill'lerini seç, support'larını tak, sonucu gör.</p></div>
+      <div class="pl-herotext">
+        <h1 class="title">SKILL PLANLAYICI</h1>
+        <p class="pl-tag">Skill'lerini seç, support'larını tak, sonucu gör.</p>
+        <button type="button" class="pl-info" id="setup-info">ℹ Bu sayfa ne işe yarar?</button>
+      </div>
       <div class="pl-gems r" id="setup-gems-r" aria-hidden="true"></div>
     </header>
-    <div id="setup-guide"></div>
+    <p id="setup-msg" class="sub pl-msg pl-status" role="status"></p>
+    <h2 class="pl-h"><span>Skill'lerin</span></h2>
+    <div id="setup-starters"></div>
+    <div id="setup-list"></div>
+    <h2 class="pl-h" id="setup-result-h"><span>Plan sonucu</span></h2>
+    <div id="setup-synergy"></div>
+    <h2 class="pl-h"><span>Kaydet ve paylaş</span></h2>
     <div class="setup-bar pl-bar" role="toolbar">
       <div class="pl-bartitle"><b>Planın</b><span id="setup-count" class="sub"></span></div>
       <div class="pl-barbtns">
@@ -65,14 +75,10 @@
         <button class="chip" id="setup-paste" title="Başkasının linkini ya da kodunu yapıştır">📥 Kod yükle</button>
         <button class="chip" id="setup-reset" title="Bütün skill'leri siler">↺ Sıfırla</button>
       </div>
-      <span id="setup-msg" class="sub pl-msg" role="status"></span>
+      <span id="setup-barmsg" class="sub pl-msg" role="status"></span>
     </div>
-    <div id="setup-starters"></div>
-    <h2 class="pl-h"><span>Skill'lerin</span></h2>
-    <div id="setup-list"></div>
-    <h2 class="pl-h"><span>Plan sonucu</span></h2>
-    <div id="setup-synergy"></div>
     <div id="setup-saves"></div>
+    <div id="setup-guide"></div>
   </div>
   <div id="synergy" hidden>
     <h1 class="title">SKILL SİNERJİSİ</h1>

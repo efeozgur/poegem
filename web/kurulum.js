@@ -76,15 +76,16 @@
   }
 
   const save = () => localStorage.setItem(KEY, encode());
-  const say = text => { $('setup-msg').textContent = text; };
+  const say = text => { $('setup-msg').textContent = text; };               // skill listesi ile ilgili durum satırı (üstte)
+  const barSay = text => { $('setup-barmsg').textContent = text; };        // kaydet / paylaş düğmelerinin mesajı (altta)
   const editor = SkillEditor.create($('setup-list'), {
-    skills: () => state.skills, onChange: () => { save(); paintSynergy(); paintStarters(); }, say,
+    skills: () => state.skills, onChange: () => { save(); paintSynergy(); paintStarters(); $('setup-result-h').hidden = !state.skills.length; }, say,
     onDraw: ({ skills, supports }) => { $('setup-count').textContent = skills ? _('{0} skill, {1} support', skills, supports) : ''; },
   });
   const paintSynergy = () => Synergy.panel($('setup-synergy'), () => state.skills, {
     add: id => { state.skills.push({ gem: id, level: 20, supports: [], slots: SkillEditor.DEFAULT_SLOTS, goals: [] }); save(); draw(); },
   });
-  const draw = () => { editor.draw(); paintSynergy(); paintStarters(); paintSaves(); };
+  const draw = () => { editor.draw(); paintSynergy(); paintStarters(); paintSaves(); $('setup-result-h').hidden = !state.skills.length; };
 
   /* ---- ortak: kayıtlı plan yükleme (openSetup ve skill ekleme kullanır) ---- */
   function ensureLoaded() {
@@ -111,8 +112,7 @@
   }
   window.Setup = { add: addSkill };
 
-  /* ---- "Bu sayfa ne işe yarar?" paneli (açılıp kapanır; seçim hatırlanır) ---- */
-  const GUIDE_KEY = 'poegems.plguide';
+  /* ---- "Bu sayfa ne işe yarar?" paneli: her açılışta kapalı gelir, istenince açılır ---- */
   // Başlığın iki yanında gerçek skill simgeleri (süs): dışa doğru küçülür ve solar.
   const gemIcon = name => index.find(g => g.name === name)?.icon;
   const medal = (name, size) => { const url = gemIcon(name); return url ? el('span', { className: 'pl-hmedal', style: `--s:${size}px` }, el('img', { src: url, alt: '' })) : null; };
@@ -126,15 +126,13 @@
     if (box.dataset.ready) return;
     box.dataset.ready = '1';
     paintHero();
-    let closed = false;
-    try { closed = localStorage.getItem(GUIDE_KEY) === 'closed'; } catch { /* yok say */ }
     // Adım kartı: gerçek gem simgesi madalyonda (3. adımda Spirit küresi).
     const step = (n, gem, title, text) => el('div', { className: 'pl-step' }, el('span', { className: 'pl-num', textContent: n }),
       gem ? el('span', { className: 'pl-medal' }, el('img', { src: gemIcon(gem) || '', alt: '' })) : el('span', { className: 'pl-medal orbmini' }),
       el('b', { textContent: title }), el('p', { textContent: text }));
     const feat = (emoji, title, text) => el('div', { className: 'pl-feat' }, el('span', { className: 'pl-emoji', textContent: emoji }),
       el('div', {}, el('b', { textContent: title }), el('p', { textContent: text })));
-    const details = el('details', { className: 'pl-guide', open: !closed },
+    const details = el('details', { className: 'pl-guide' },
       el('summary', { textContent: _('Bu sayfa ne işe yarar?') }),
       el('p', { className: 'pl-lead', textContent: _('Skill planlayıcı, oyuna girmeden skill ve support kurulumunu denemen içindir: hangi skill\'e hangi support\'u takacağını seç; Spirit\'inin yetip yetmediğini, boşa giden support\'ları ve skill\'lerinin birbirini nasıl tamamladığını gör. Pasif ağaç ya da Path of Building kodu gerekmez.') }),
       el('div', { className: 'pl-steps' },
@@ -148,8 +146,8 @@
         feat('🔗', _('Sinerji'), _('Skill\'lerin birbirini tamamlayıp tamamlamadığını ve eksik parçaları söyler.')),
         feat('💾', _('Kaydet ve paylaş'), _('Planı adlandırıp sakla; link, kod ya da metin olarak paylaş.'))),
       el('p', { className: 'sub pl-note', textContent: _('Bu araç hasar (DPS) hesaplamaz. Hazır bir build\'i incelemek için Path of Building kodunu Build sayfasında aç.') }));
-    details.ontoggle = () => { try { localStorage.setItem(GUIDE_KEY, details.open ? 'open' : 'closed'); } catch { /* yok say */ } };
     box.append(details);
+    $('setup-info').onclick = () => { details.open = true; details.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   }
 
   /* ---- Hızlı başla: plan boşken sık kullanılan skill'ler ---- */
@@ -192,9 +190,9 @@
       state.skills = decode(e.code);
       editor.ui.slot = null;
       save(); draw();
-      say(_('"{0}" açıldı.', e.name));
+      barSay(_('"{0}" açıldı.', e.name));
     } catch (error) {
-      say(error.message === 'sürüm' ? _('Bu kayıt başka bir gem sürümüne ait, yüklenemedi.') : _('Geçersiz kurulum kodu.'));
+      barSay(error.message === 'sürüm' ? _('Bu kayıt başka bir gem sürümüne ait, yüklenemedi.') : _('Geçersiz kurulum kodu.'));
     }
   }
 
@@ -202,13 +200,13 @@
   async function copy(text, done) {
     try {
       await navigator.clipboard.writeText(text);
-      say(done);
+      barSay(done);
     } catch {
-      say(_('Panoya kopyalanamadı; adres çubuğundaki bağlantıyı elle kopyala.'));
+      barSay(_('Panoya kopyalanamadı; adres çubuğundaki bağlantıyı elle kopyala.'));
     }
   }
   async function shareLink() {
-    if (!state.skills.length) return say(_('Paylaşmak için önce skill ekle.'));
+    if (!state.skills.length) return barSay(_('Paylaşmak için önce skill ekle.'));
     const url = `${location.origin}${L('/kurulum')}?k=${encode()}`;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try { return await navigator.share({ title: _('Exilepedia gem kurulumu'), url }); } catch { /* vazgeçildi */ }
@@ -217,7 +215,7 @@
   }
   $('setup-link').onclick = shareLink;
   $('setup-copy').onclick = () => {
-    if (!state.skills.length) return say(_('Kopyalanacak skill yok.'));
+    if (!state.skills.length) return barSay(_('Kopyalanacak skill yok.'));
     copy(encode(), _('Kod kopyalandı.'));
   };
   $('setup-paste').onclick = () => {
@@ -228,24 +226,24 @@
       state.skills = decode(code);
       editor.ui.slot = null;
       save(); draw();
-      say(_('{0} skill yüklendi.', state.skills.length));
+      barSay(_('{0} skill yüklendi.', state.skills.length));
     } catch (e) {
-      say(e.message === 'sürüm' ? _('Bu kod başka bir gem sürümüne ait, yüklenemedi.') : _('Geçersiz kurulum kodu.'));
+      barSay(e.message === 'sürüm' ? _('Bu kod başka bir gem sürümüne ait, yüklenemedi.') : _('Geçersiz kurulum kodu.'));
     }
   };
   $('setup-save').onclick = () => {
-    if (!state.skills.length) return say(_('Kaydetmek için önce skill ekle.'));
+    if (!state.skills.length) return barSay(_('Kaydetmek için önce skill ekle.'));
     const list = readSaves();
-    if (list.length >= MAX_SAVES) return say(_('En fazla {0} plan kaydedilebilir; birini sil.', MAX_SAVES));
+    if (list.length >= MAX_SAVES) return barSay(_('En fazla {0} plan kaydedilebilir; birini sil.', MAX_SAVES));
     const name = (prompt(_('Plan adı:'), _('Plan {0}', list.length + 1)) || '').trim().slice(0, 40);
     if (!name) return;
     writeSaves([{ id: Date.now().toString(36), name, code: encode(), date: Date.now(), count: state.skills.length }, ...list]);
     paintSaves();
-    say(_('"{0}" kaydedildi.', name));
+    barSay(_('"{0}" kaydedildi.', name));
   };
   // Discord ya da foruma yapıştırılabilir özet.
   $('setup-text').onclick = () => {
-    if (!state.skills.length) return say(_('Kopyalanacak skill yok.'));
+    if (!state.skills.length) return barSay(_('Kopyalanacak skill yok.'));
     const name = id => byId.get(id)?.name || id;
     const lines = state.skills.map(s => `${name(s.gem)} (${_('Sv')} ${s.level}): ${s.supports.map(name).join(', ') || '—'}`);
     const spirit = SkillEditor.totalSpirit(state.skills);
@@ -258,7 +256,7 @@
     state.skills = [];
     editor.ui.slot = null;
     save(); draw();
-    say('');
+    barSay(''); say('');
   };
 
   /* app.js "/kurulum" rotasında çağırır; kayıtlı kurulum ya da ?k= bağlantısı ilk açılışta yüklenir. */

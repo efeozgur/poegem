@@ -69,7 +69,7 @@ const SHOTS = {
   'agac': async () => { await treeWith(40); },
   'agac-ozet-tr': async () => { localStorage.setItem('poegems.lang', 'tr'); await treeWith(40); await sleep(3500); },
   'kurulum': async () => {
-    localStorage.removeItem('poegems.setup'); localStorage.setItem('poegems.lang', 'en'); localStorage.setItem('poegems.plguide', 'closed');
+    localStorage.removeItem('poegems.setup'); localStorage.setItem('poegems.lang', 'en');
     await load('/kurulum'); await until(() => D().querySelector('#setup-list')); await sleep(900);
     for (const skill of ['Arc', 'Ice Nova']) {
       byText(D(), '#setup-list .chip', '+ Skill ekle').click(); await sleep(400);
