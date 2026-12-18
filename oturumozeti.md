@@ -3,6 +3,8 @@
 ## Nerede kaldık
 Sürüm **1.31.1**, CANLIDA (commit `c5bdc2e`). Çalışma ağacı temiz. Devam ortamı: işyeri bilgisayarı (18 Aralık oturumu).
 
+**1.33 (yerelde, commit/push/deploy onay bekliyor):** `/sinerji` daha anlaşılır: vitrin başlık, "ne yapmak istiyorsun?" kartları, sade sekme adları (varsayılan sekme Gem'in eşleri), her sekmede "Ne görüyorum?", kapalı gelen bilgi paneli (ℹ), kombo adım şeridi ve sonuç cümlesi. Veri katmanı ve adres anahtarları değişmedi. Önizleme: `Desktop\POE\sinerji-onizleme.html` (silinebilir). Test: CDP betiği 36/36, node testleri 37/37, check_i18n/check_guide temiz.
+
 Ev oturumunda yapılanlar (hepsi canlıda):
 - **1.22** `/sinerji` yeniden: Harita, Gem ağı, Kombo, Isı haritası.
 - **1.23-1.24** `/build` baştan: yalnız PoB2 kodu yapıştırıp hazır build inceleme (build kurma ve paylaşma kalktı; eski `/b/<id>` okunur ve silinir). DPS PoB motorundan, gerçek bir PoB dışa aktarımıyla aynı değerler. poe.ninja tarzı ekipman paneli.

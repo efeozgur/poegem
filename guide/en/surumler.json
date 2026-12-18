@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.33",
+    "date": "18 December 2026",
+    "title": "Easier-to-read Synergy page",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The **Synergy** page was reorganised: a showcase header with gem icons, \"what do you want to do?\" cards and plainer tab names (**Gem partners**, **Combo check**, **Overview**, **Tag table**). The page now opens on the Gem partners tab; every tab has a one-line \"What am I looking at?\" note."},
+      {"etiket": "yeni", "metin": "The **ℹ** button in the header opens a **How to read this page?** panel with a real-gem example and the colour key (it always starts closed)."},
+      {"etiket": "iyilestirme", "metin": "**Gem partners:** big example cards and a **Random gem** button when nothing is picked; a \"32 gems prepare this · 5 gems benefit from this\" summary for the picked gem; the long list moved under **Show the full list**."},
+      {"etiket": "iyilestirme", "metin": "**Overview:** \"14 create · 9 use\" instead of bare numbers and a **no creator / no user** badge for gaps. **Combo check:** a 1-2-3 step strip, a one-sentence result (\"2 of 3 needs are met\") and a **Quick start** for an empty combo."}
+    ]
+  },
+  {
     "version": "1.32",
     "date": "18 December 2026",
     "title": "Skill planner",

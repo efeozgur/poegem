@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.33",
+    "date": "18 Aralık 2026",
+    "title": "Sinerji sayfası daha anlaşılır",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "**Sinerji** sayfası yeniden düzenlendi: gem simgeli vitrin başlık, \"ne yapmak istiyorsun?\" kartları ve sade sekme adları (**Gem'in eşleri**, **Kombo kontrolü**, **Genel bakış**, **Etiket tablosu**). Sayfa artık Gem'in eşleri sekmesiyle açılır; her sekmede tek cümlelik \"Ne görüyorum?\" yazısı var."},
+      {"etiket": "yeni", "metin": "Başlıktaki **ℹ** düğmesi, gerçek gem'lerle örnek ve renk açıklaması içeren **Bu sayfa nasıl okunur?** panelini açar (her açılışta kapalı gelir)."},
+      {"etiket": "iyilestirme", "metin": "**Gem'in eşleri:** boş durumda büyük örnek kartlar ve **Rastgele bir gem**; seçilen gem için \"32 gem bunu hazırlar · 5 gem bununla güçlenir\" özeti; uzun liste **Tam listeyi göster** altına alındı."},
+      {"etiket": "iyilestirme", "metin": "**Genel bakış:** çıplak sayılar yerine \"14 yaratır · 9 kullanır\" ve boşluklar için **yaratan yok / kullanan yok** rozeti. **Kombo kontrolü:** 1-2-3 adım şeridi, tek cümlelik sonuç (\"3 ihtiyaçtan 2 tanesi karşılanıyor\") ve boş kombo için **Hızlı başla**."}
+    ]
+  },
+  {
     "version": "1.32",
     "date": "18 Aralık 2026",
     "title": "Skill planlayıcı",

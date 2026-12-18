@@ -5,7 +5,7 @@
   const VIEWS = ['harita', 'ag', 'kombo', 'isi'];
   const COMBO_KEY = 'poegems.syncombo';
   const emptyCombo = () => ({ skills: [], loose: [] });
-  let states = null, view = 'harita', picked = '', openState = '', heatMode = 'gives', heatCell = null;
+  let states = null, view = 'ag', picked = '', openState = '', heatMode = 'gives', heatCell = null;
   let kind = 'all', stateFilter = '', query = '', sel = null, note = '', token = 0;
   let body = null, tabBar = null;
   let trail = [];   // Gem ağında "bunu merkeze al" ile geçilen gem'ler (geri dönüş için)
@@ -27,7 +27,7 @@
   }
   function syncUrl() {
     const q = new URLSearchParams();
-    if (view !== 'harita') q.set('v', view);
+    if (view !== 'ag') q.set('v', view);
     if (view === 'ag' && picked) q.set('gem', slugOf(picked));
     if (view === 'kombo') { const c = D.encode(sel, slugOf); if (c) q.set('c', c); }
     const text = q.toString().replace(/%2C/g, ',').replace(/%7E/g, '~');
@@ -63,6 +63,17 @@
     g.support ? el('small', { className: 'syn-kind', textContent: 'Support' }) : null, why ? el('small', { className: 'syn-why', textContent: why }) : null);
   const grid = (list, why = () => '', onclick = g => go('ag', g.id), title) => el('div', { className: 'syn-grid' },
     ...list.map(g => item(g, why(g), () => onclick(g), title?.(g))));
+
+  // Büyük gem kartı (boş durumlar ve öneriler): ikon, ad, bağlı olduğu iki durum.
+  const stateHint = g => Object.keys({ ...g.gives, ...g.uses }).filter(k => states[k]).slice(0, 2).map(stateName).join(', ');
+  const bigItem = (g, sub, onclick) => el('button', { type: 'button', className: 'sy-big', title: g.name, onclick },
+    icon(g.icon), el('b', { textContent: g.name }), el('small', { textContent: sub ?? stateHint(g) }));
+  // Örnek gem'ler: hem hazırlayan hem yararlanan skill'ler (boş durumlarda başlangıç noktası).
+  const examples = () => S.gemsAll().filter(o => !o.support && Object.keys(o.uses || {}).length && Object.keys(o.gives || {}).length).sort(S.byName);
+  const legend = () => el('div', { className: 'sy-legend' },
+    ...[['w', _('Yalnız hasar türünden (zayıf)')], ['b', _('Support engelliyor')]]
+      .map(([cls, text]) => el('span', {}, el('i', { className: cls }), el('span', { textContent: text }))));
+  const how = text => el('p', { className: 'sy-how' }, el('b', { textContent: text[0] + ' ' }), el('span', { textContent: text[1] }));
 
   // Arama metni: ad, tür, etiketler ve bağlı olduğu durumların adları; büyük/küçük harf ve Türkçe karakter farkı yok.
   const haystack = new Map();
@@ -136,16 +147,16 @@
       const row = el('button', { type: 'button', className: 'syn-crow ' + fam(r.key) + (openState === r.key ? ' on' : ''), ariaExpanded: String(openState === r.key),
         title: _('{0}: {1} gem açıkça yaratır, {2} gem yalnız hasar türünden, {3} gem kullanır', stateName(r.key), r.givers.length, r.weak.length, r.users.length),
         onclick: () => { openState = openState === r.key ? '' : r.key; paint(); } },
-      el('span', { className: 'syn-side gives' }, el('b', { textContent: made ? String(made) : _('yok') }), bar('weak', r.weak.length), bar('give', r.givers.length)),
+      el('span', { className: 'syn-side gives' }, made ? el('b', { className: 't', textContent: _('{0} yaratır', made) }) : el('span', { className: 'sy-gap', textContent: _('yaratan yok') }), bar('weak', r.weak.length), bar('give', r.givers.length)),
       el('span', { className: 'syn-label' }, el('i', { className: 'syn-dot' }), el('span', { textContent: stateName(r.key) })),
-      el('span', { className: 'syn-side uses' }, bar('use', r.users.length), el('b', { textContent: r.users.length ? String(r.users.length) : _('yok') })));
+      el('span', { className: 'syn-side uses' }, bar('use', r.users.length), r.users.length ? el('b', { className: 't', textContent: _('{0} kullanır', r.users.length) }) : el('span', { className: 'sy-gap', textContent: _('kullanan yok') })));
       return openState === r.key ? [row, detail(r)] : [row];
     }));
     paint();
     put(box, el('div', { className: 'syn-tiles' }, tile(S.gemsAll().length, _('sinerjisi olan gem')), tile(D.linkCount(rows), _('açık bağ (yaratan → kullanan)')),
       tile(rows.length, _('durum'))),
     el('div', { className: 'syn-legend' }, key('give', _('Açıkça yaratan')), key('weak', _('Yalnız hasar türünden')), key('use', _('Kullanan'))),
-    el('p', { className: 'sub', textContent: _('Bir satıra tıkla: o durumu yaratan ve kullanan gem\'ler açılır.') }), list);
+    how([_('Ne görüyorum?'), _('Her satır bir durum (Donma, Şok…). Solda onu yaratan, sağda onu kullanan gem sayısı var. Bir satıra tıkla: gem\'ler açılır, bir gem\'e tıklarsan ağını görürsün.')]), list);
   }
 
   /* ---------- 2) Gem ağı ---------- */
@@ -303,15 +314,20 @@
 
   function netPanel(right, mark) {
     const g = meta(picked), mine = ++token;
-    if (!g) return put(right, hint(_('Soldan bir gem seç; birlikte çalıştığı skill ve support\'lar grafik olarak burada görünür.')),
-      el('div', { className: 'syn-grid' }, ...S.gemsAll().filter(o => !o.support && Object.keys(o.uses || {}).length && Object.keys(o.gives || {}).length)
-        .sort(S.byName).slice(0, 9).map(o => item(o, '', () => go('ag', o.id)))));
+    if (!g) {
+      const list = examples();
+      return put(right, el('h3', { className: 'sy-h', textContent: _('Bir gem seçerek başla') }),
+        hint(_('Soldan bir gem seç ya da aşağıdaki örneklerden birine bas: birlikte çalıştığı skill ve support\'lar grafik olarak burada görünür.')),
+        el('div', { className: 'sy-bigs' }, ...list.slice(0, 8).map(o => bigItem(o, undefined, () => go('ag', o.id)))),
+        el('div', { className: 'syn-chips' }, chip(_('🎲 Rastgele bir gem'), false, () => go('ag', list[Math.floor(Math.random() * list.length)].id))));
+    }
     const content = el('div'), said = el('small', { className: 'sub', ariaLive: 'polite' });
+    const summary = el('p', { className: 'sy-sum', hidden: true });
     const move = id => { picked = id; mark(); netPanel(right, mark); syncUrl(); right.scrollIntoView({ block: 'nearest' }); };
     const back = trail.length ? el('button', { type: 'button', className: 'chip syn-back', textContent: _('← Geri: {0}', meta(trail.at(-1)).name),
       onclick: () => move(trail.pop()) }) : null;
     put(right, el('div', {}, back), el('div', { className: 'syn-main' }, icon(g.icon),
-      el('div', {}, el('strong', { className: 'syn-title', textContent: g.name }), el('small', { className: 'sub', textContent: ` · ${g.support ? 'Support' : 'Skill'} gem` }), about(g.id),
+      el('div', {}, el('strong', { className: 'syn-title', textContent: g.name }), el('small', { className: 'sub', textContent: ` · ${g.support ? 'Support' : 'Skill'} gem` }), summary, about(g.id),
         el('div', { className: 'syn-chips' }, chip(_('+ Komboya ekle'), false, () => addToCombo(g).then(text => { said.textContent = text; })),
           el('a', { className: 'chip', href: href(g.id), textContent: _('Gem kartı ↗') }), copyLink(), said))), content);
     getGem(g.id).then(full => {
@@ -336,16 +352,21 @@
         skipped ? el('p', { className: 'sub', textContent: _('{0} gem, bu gem ile uyumlu olmadığı için listelenmedi.', skipped) }) : null);
       const blocks = (g.blocks || []).filter(k => states[k]);
       if (!needs.length && !feeds.length && !blocks.length) return put(content, hint(_('Bu gem için metinlerden okunabilen bir bağ yok.')));
+      const count = list => new Set(list.flatMap(x => x.list.map(o => o.id))).size;
+      const nPrep = count(needs), nFeed = count(feeds);
+      summary.replaceChildren(el('span', { className: 'gv', textContent: _p(nPrep, '{0} gem bunu hazırlar') }), ' · ',
+        el('span', { className: 'us', textContent: _p(nFeed, '{0} gem bununla güçlenir') }));
+      summary.hidden = false;
       const flow = D.flow(needs, feeds, blocks);
       explain = explainBox(g, id => { trail.push(g.id); move(id); }, () => svgFlow.unpin());
-      const more = (group, isLeft) => sections.get((isLeft ? 'L:' : 'R:') + group.state)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const fold = el('details', { className: 'sy-fold' }, el('summary', { textContent: _('Tam listeyi göster') }), lists);
+      const more = (group, isLeft) => { fold.open = true; sections.get((isLeft ? 'L:' : 'R:') + group.state)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
       const show = (id, group, isLeft) => explain.show(meta(id), group.state, isLeft);
       svgFlow = flowSvg(g, flow, show, more);
       put(content, el('div', { className: 'syn-canvas' },
-        el('div', { className: 'syn-heads' }, el('span', { textContent: _('Hazırlayanlar') }), el('span', { textContent: _('Seçili gem') }), el('span', { textContent: _('Yararlananlar') })),
+        el('div', { className: 'syn-heads' }, el('span', { textContent: '◀ ' + _('Hazırlayanlar') }), el('span', { textContent: _('Seçili gem') }), el('span', { textContent: _('Yararlananlar') + ' ▶' })),
         svgFlow, flowStack(g, flow, show, more)),
-      el('p', { className: 'sub', textContent: _('Bir gem\'e tıkla: neden bağlı olduğunu gör. Soldakiler bunu hazırlar, sağdakiler bunun hazırladığını kullanır. Kırmızı kesikli çizgi support\'un engellediği, soluk çizgi yalnız hasar türünden gelen durumdur.') }),
-      lists, explain.box);
+      legend(), fold, explain.box);
     }, () => { if (mine === token) put(content, hint(_('Gem bilgisi yüklenemedi.'))); });
   }
 
@@ -419,7 +440,14 @@
         if (mine !== token) return;
         const result = D.combo(sel, byId, S.gemsAll());
         const all = sel.skills.map(s => s.id).concat(sel.skills.flatMap(s => s.supports), sel.loose);
-        if (!all.length) return put(right, said, hint(_('Soldan skill ve support ekle: aralarındaki bağlar, eksik halkalar ve tamamlayıcı öneriler burada görünür.')));
+        const supportCount = sel.skills.reduce((n, s) => n + s.supports.length, 0) + sel.loose.length;
+        const step = (n, done, title, text) => el('div', { className: 'sy-step' + (done ? ' done' : '') }, el('span', { className: 'n', textContent: done ? '✓' : String(n) }),
+          el('div', {}, el('b', { textContent: title }), el('small', { textContent: text })));
+        const steps = el('div', { className: 'sy-steps' }, step(1, sel.skills.length > 0, _('Skill ekle'), sel.skills.length ? _p(sel.skills.length, '{0} skill eklendi (en çok 6)') : _('Soldan bir skill seç (en çok 6)')),
+          step(2, supportCount > 0, _('Support tak'), supportCount ? _p(supportCount, '{0} support takıldı (skill başına 5)') : _('Skill\'in altındaki listeden support seç')),
+          step(3, false, _('Sonucu oku'), _('Eksik halka ve öneriler aşağıda')));
+        if (!all.length) return put(right, said, steps, hint(_('Soldan skill ve support ekle: aralarındaki bağlar, eksik halkalar ve tamamlayıcı öneriler burada görünür.')),
+          el('h3', { className: 'sy-h', textContent: _('Hızlı başla') }), el('div', { className: 'sy-bigs' }, ...examples().slice(0, 8).map(o => bigItem(o, undefined, () => add(o.id)))));
         const remove = id => { sel.skills = sel.skills.filter(s => s.id !== id); for (const s of sel.skills) s.supports = s.supports.filter(x => x !== id); sel.loose = sel.loose.filter(x => x !== id); changed(); };
         const x = id => el('button', { type: 'button', className: 'mini', textContent: '✕', title: _('{0} çıkar', meta(id).name), onclick: () => remove(id) });
         const supportChip = id => el('span', { className: 'syn-chip' }, icon(meta(id).icon), el('a', { href: href(id), textContent: meta(id).name }), x(id));
@@ -438,8 +466,6 @@
           el('div', { className: 'syn-chips' }, ...sel.loose.map(supportChip)))] : []));
         const meter = el('i');
         meter.style.width = (result.total ? result.met / result.total * 100 : 0) + '%';
-        const gauge = el('div', { className: 'syn-gauge' }, el('strong', { textContent: `${result.met} / ${result.total}` }),
-          el('div', {}, el('span', { textContent: _('karşılanan ihtiyaç') }), el('div', { className: 'syn-meter' }, meter)));
         const MARK = { ok: ['✓', _('komboda açıkça yaratılıyor')], weak: ['◐', _('yalnız hasar türünden yaratılıyor')],
           open: ['✗', _('komboda yaratan yok')], external: ['○', _('gem\'lerden gelmez (pasif, eşya ya da öldürme)')] };
         const needRows = result.needs.map(n => el('li', { className: 'need-' + n.status },
@@ -448,7 +474,12 @@
           ...Anti.build(sel.skills.map(s => ({ gem: s.id, supports: s.supports })), byId)];
         const compatible = new Set(fulls.flatMap(f => f.supports || []));
         const ideas = D.suggest(result, S.gemsAll(), o => !o.support || compatible.has(o.id));
-        put(right, said, el('div', { className: 'syn-top' }, gauge, el('div', { className: 'syn-chips' }, copyLink(),
+        const openStates = [...new Set(result.needs.filter(n => n.status === 'open').map(n => stateName(n.state).replace(/ \(.*\)$/, '')))];
+        const verdict = el('div', { className: 'sy-verdict' }, el('strong', { textContent: result.total ? `${result.met} / ${result.total}` : '—' }),
+          el('div', {}, el('b', { textContent: !result.total ? _('Seçtiğin skill\'lerin yaratılmasını istediği bir durum yok.')
+            : result.met === result.total ? _('İhtiyaçların hepsi karşılanıyor.') : _('{1} ihtiyaçtan {0} tanesi karşılanıyor.', result.met, result.total) }),
+          el('div', { className: 'syn-meter' }, meter), openStates.length ? el('small', { textContent: _('Eksik: {0}', openStates.join(', ')) }) : null));
+        put(right, said, steps, verdict, el('div', { className: 'syn-top' }, el('div', { className: 'syn-chips' }, copyLink(),
           chip(_('Komboyu temizle'), false, () => { sel = emptyCombo(); note = ''; said.textContent = ''; changed(); }))),
         slots,
         result.links.length ? el('div', { className: 'syn-canvas' }, comboSvg(result)) : hint(_('Seçtiğin gem\'ler arasında metinlerden okunabilen bir bağ yok.')),
@@ -498,15 +529,26 @@
       el('div', { className: 'syn-heatwrap' }, table), detail);
       showCell();
     };
-    put(box, el('p', { className: 'sub', textContent: _('Her hücre, o etikete sahip kaç gem\'in durumu yarattığını ya da kullandığını gösterir; koyu boş hücreler seçenek olmayan yerlerdir. Sayıya tıklayınca gem\'ler listelenir.') }), out);
+    put(box, how([_('Nasıl okunur?'), _('Satırlar durumlar, sütunlar etiketler. Örnek: "Donma" satırı ile "Cold" sütununun kesiştiği sayı, Cold etiketli kaç gem\'in donma yarattığını (ya da kullandığını) gösterir. Sayıya tıkla: gem\'ler listelenir.')]), out);
     paint();
   }
 
   /* ---------- sayfa ---------- */
-  const TABS = [['harita', _('Harita')], ['ag', _('Gem ağı')], ['kombo', _('Kombo')], ['isi', _('Isı haritası')]];
+  const TABS = [['ag', _('Gem\'in eşleri')], ['kombo', _('Kombo kontrolü')], ['harita', _('Genel bakış')], ['isi', _('Etiket tablosu · gelişmiş')]];
+  const ASKS = [['ag', '🔎', _('Bir gem\'in eşlerini bul'), _('Bir skill seç, onunla çalışanları gör')],
+    ['kombo', '🧩', _('Kombonu kontrol et'), _('Skill\'lerini ekle, eksik halkayı bul')],
+    ['harita', '🗺️', _('Genel durumu gör'), _('Hangi durumu kim yaratıyor, kim kullanıyor')]];
+  const HOW = {
+    ag: [_('Ne görüyorum?'), _('Seçtiğin gem\'in solunda onu hazırlayanlar, sağında ondan yararlananlar var. Bir gem\'e tıklarsan neden bağlı olduklarını okursun.')],
+    kombo: [_('Ne yapabilirim?'), _('Soldan skill\'lerini ekle, uyumlu support\'ları tak. Sağda kombonun eksiklerini ve önerileri görürsün. Kombon bu tarayıcıda saklanır.')],
+    harita: null, isi: null };
+  let askBox = null, howBox = null;
   function paintTabs() {
+    if (askBox) put(askBox, ...ASKS.map(([id, emoji, title, text]) => el('button', { type: 'button', className: 'sy-ask' + (view === id ? ' on' : ''), onclick: () => go(id) },
+      el('span', { className: 'ic', textContent: emoji }), el('span', {}, el('b', { textContent: title }), el('small', { textContent: text })))));
+    if (howBox) put(howBox, ...(HOW[view] ? [how(HOW[view])] : []));
     put(tabBar, ...TABS.map(([id, text]) => {
-      const tab = el('button', { type: 'button', className: 'syn-tab' + (view === id ? ' on' : ''), textContent: id === 'kombo' && sel.skills.length + sel.loose.length
+      const tab = el('button', { type: 'button', className: 'syn-tab' + (view === id ? ' on' : '') + (id === 'isi' ? ' adv' : ''), textContent: id === 'kombo' && sel.skills.length + sel.loose.length
         ? `${text} (${sel.skills.length + sel.loose.length + sel.skills.reduce((n, s) => n + s.supports.length, 0)})` : text, onclick: () => go(id) });
       tab.setAttribute('aria-current', view === id ? 'page' : 'false');
       return tab;
@@ -519,13 +561,39 @@
     syncUrl();
   }
 
+  // Başlığın iki yanında gerçek gem simgeleri (süs).
+  function paintHero() {
+    const pick = names => names.map(n => S.gemsAll().find(g => g.name === n)).filter(g => g?.icon);
+    const medal = ([g, size]) => el('span', { className: 'pl-hmedal', style: `--s:${size}px` }, el('img', { src: g.icon, alt: '' }));
+    const side = (id, names, sizes) => put(document.getElementById(id), ...pick(names).map((g, i) => medal([g, sizes[i]])));
+    side('syn-gems-l', ['Freezing Trap', 'Frost Bomb', 'Arc'], [44, 56, 70]);
+    side('syn-gems-r', ['Concussive Trap', 'Fireball', 'Spark'], [70, 56, 44]);
+  }
+  // "Bu sayfa nasıl okunur?": her açılışta kapalı gelir, açık durumu saklanmaz. Örnek gerçek gem'lerle.
+  function paintGuide() {
+    const gem = n => S.gemsAll().find(g => g.name === n);
+    const chipOf = g => g ? el('span', { className: 'syn-item' }, icon(g.icon), el('span', { className: 'syn-name', textContent: g.name })) : null;
+    const key = (cls, text) => el('div', {}, el('i', { className: cls }), el('span', { textContent: text }));
+    return el('details', { className: 'pl-guide sy-guide' }, el('summary', { textContent: _('Bu sayfa nasıl okunur?') }),
+      el('p', { className: 'pl-lead', textContent: _('Bazı skill\'ler bir durum yaratır (dondurur, yakar, şoklar). Başkaları o durumu kullanır ya da o durumda güçlenir. Birbirini tamamlayan gem\'leri bulursan build\'in daha rahat çalışır.') }),
+      el('div', { className: 'sy-example' }, chipOf(gem('Freezing Trap')), el('b', { textContent: '→' }), el('span', { className: 'sy-pill', textContent: stateName('freeze').replace(/ \(.*\)$/, '') }), el('b', { textContent: '→' }), chipOf(gem('Concussive Trap'))),
+      el('h3', { textContent: _('Renkler ve çizgiler') }),
+      el('div', { className: 'sy-keys' }, key('g', _('Altın çubuk (Genel bakış): bu durumu yaratır')), key('u', _('Mavi çubuk (Genel bakış): bu durumu kullanır')), key('w', _('Soluk: yalnız hasar türünden (zayıf bağ)')), key('b', _('Kırmızı kesikli: support engelliyor'))),
+      el('p', { className: 'sub pl-note', textContent: _('Bağlar gem metinlerinden otomatik çıkarılır; oyunda doğrulanmadı. Bu sayfa DPS hesaplamaz ve en iyi komboyu sıralamaz.') }));
+  }
+
   async function open() {
     try { await S.load(); } catch { return host().replaceChildren(hint(_('Sinerji verisi yüklenemedi.'))); }
     states = S.states();
     readUrl();
+    askBox = el('div', { className: 'sy-asks' });
     tabBar = el('div', { className: 'syn-tabs' });
+    howBox = el('div');
     body = el('div', { className: 'syn-view' });
-    host().replaceChildren(tabBar, body, el('p', { className: 'sub syn-note', textContent: S.NOTE }));
+    const guide = paintGuide();
+    host().replaceChildren(askBox, tabBar, howBox, body, el('p', { className: 'sub syn-note', textContent: S.NOTE }), guide);
+    paintHero();
+    document.getElementById('syn-info').onclick = () => { guide.open = true; guide.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     render();
   }
 
