@@ -40,11 +40,11 @@ test('seviyeye göre support: alt sürüm, uygun yedek, aday yoksa boş', () => 
   assert.deepStrictEqual(supportsAt({ ...args, level: 60 }).shown, [{ id: 'Rapid IV' }, { id: 'Radiance' }]);
 });
 
-test('sınıfa uymayan support işaretlenir, yedek yalnız uyanlardan seçilir', () => {
+test('sınıfa uymayan support gösterilmez, yerine uyan yedek gelir', () => {
   const sup = (id, tier, dex) => ({ id, name: id, support: true, tier, tags: [], dex });
   const list = [sup('Rapid I', 1, true), sup('Rapid II', 4, true), sup('Heft', 1, false), sup('Swift', 1, true), sup('Gorge', 1, false), sup('Late', 5, false)];
   const map = new Map(list.map(g => [g.id, g]));
   const r = supportsAt({ ids: ['Rapid II', 'Late'], level: 4, byId: map, all: list, compatible: list.map(g => g.id),
     recommended: ['Swift', 'Heft', 'Gorge'], suits: s => !s.dex });
-  assert.deepStrictEqual(r.shown, [{ id: 'Rapid I', from: 'Rapid II', hard: true, alt: 'Heft' }, { id: 'Gorge', instead: 'Late' }]);
+  assert.deepStrictEqual(r.shown, [{ id: 'Heft', instead: 'Rapid II' }, { id: 'Gorge', instead: 'Late' }]);
 });

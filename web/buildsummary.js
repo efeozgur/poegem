@@ -45,7 +45,7 @@
 
   /* Bir skill'in support'ları karakter seviyesi L'de:
      shown: şimdi takılabilenler [{ id, from? (son build'deki üst sürüm), instead? (yerine önerildiği support) }]; later: henüz alınamayan son build support'ları.
-     suits: support sınıfın niteliğine uyuyor mu. Uymayan build support'u gizlenmez: hard: true ve varsa alt (uyan yedek) ile döner; yedekler yalnız uyanlardan seçilir.
+     suits: support sınıfın niteliğine uyuyor mu. Uymayan support (build'inki ya da alt sürümü) hiç gösterilmez; yerine uyan bir yedek (instead) gelir.
      Yedek öneri: oyunun o skill için önerdikleri (recommended, sırasıyla), sonra sitenin uyum yüzdesi (fit); güç hesabı değildir.
      used: başka skill'lerde kullanılan support aileleri (mümkünse tekrar önerilmez), çağrıda büyür. */
   function supportsAt({ ids, level, byId, all, compatible = [], recommended = [], fit = {}, used = new Set(), suits = () => true }) {
@@ -69,17 +69,17 @@
       used.add(family(pick));
       return pick.id;
     };
+    const out = [];
     for (const entry of shown) {
-      if (suits(byId.get(entry.id))) continue;
-      entry.hard = true;
-      const alt = standIn();
-      if (alt) entry.alt = alt;
+      if (suits(byId.get(entry.id))) { out.push(entry); continue; }
+      const pick = standIn();
+      if (pick) out.push({ id: pick, instead: entry.from || entry.id });
     }
     for (const want of missing) {
       const pick = standIn();
-      if (pick) shown.push({ id: pick, instead: want.id });
+      if (pick) out.push({ id: pick, instead: want.id });
     }
-    return { shown, later };
+    return { shown: out, later };
   }
 
   const api = { facts, supportsAt, supportAt, family };
