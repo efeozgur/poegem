@@ -848,7 +848,7 @@ main:has(#build:not([hidden])){max-width:1240px}
 @media (max-width:560px){.bv-foot{grid-template-columns:1fr}.bv-plate{justify-self:center}}
 .bv-sets{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
 .r-unique>span,.r-unique>b{color:#e08a3a}.r-rare>span,.r-rare>b{color:#f0e27a}.r-magic>span,.r-magic>b{color:#8fa8ff}
-.bv-panel{position:sticky;top:70px}
+.bv-panel{position:sticky;top:132px}
 .bv-treebar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
 .bv-level{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;width:100%;padding-top:8px;border-top:1px solid var(--line2)}
 .bv-level input{flex:1;min-width:160px;accent-color:var(--gold)}.bv-level b{font-family:var(--serif);font-weight:400;font-size:20px;color:var(--gold2);min-width:64px;text-align:right}
@@ -1300,3 +1300,12 @@ footer a.gold{color:var(--gold)}
 @media(max-width:520px){.cf-cls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bv-level .bv-step{min-width:36px;height:32px;padding:0;font-size:20px;line-height:1}.bv-level .bv-step:disabled{opacity:.35;cursor:default}
 .bv-skill .bv-spirit{display:block;margin:4px 0;color:#8fc7d8;font-size:12px}
+
+/* build: kayınca üst menünün altında kalan DPS / Life / ES ve seviye şeridi */
+.bv-dock{position:fixed;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;padding:6px 14px;background:#0e0b08f5;border-bottom:1px solid #6b5a36;box-shadow:0 8px 18px #000b;visibility:hidden;opacity:0;transition:opacity .15s}
+.bv-dock.on{visibility:visible;opacity:1}
+.bv-dock .bv-stats{display:flex;gap:8px;margin:0;width:auto}
+.bv-dock .bv-stat{flex:none;padding:3px 12px;min-width:0}.bv-dock .bv-stat strong{font-size:17px}.bv-dock .bv-stat span{font-size:11px}
+.bv-dock .bv-level{flex:1;flex-wrap:nowrap;max-width:460px;min-width:260px;width:auto;margin:0;padding:0;border:0;gap:8px}
+.bv-dock .bv-level input{min-width:80px}
+@media (max-width:640px){.bv-dock{gap:4px;padding:5px 8px}.bv-dock .bv-stats{width:100%}.bv-dock .bv-stat{flex:1}.bv-dock .bv-level{max-width:none;width:100%}}

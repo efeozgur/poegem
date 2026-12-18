@@ -363,15 +363,16 @@
     // Ana skill hesaplananlar arasında yoksa (ör. eşyadan gelen grup) en yüksek DPS'li skill adıyla gösterilir.
     const top = r?.skills.find(k => k.main && (k.dps > 0 || k.minion !== null)) || [...r?.skills || []].sort((a, b) => (b.minion ?? b.dps) - (a.minion ?? a.dps))[0];
     const stat = (value, label) => el('div', { className: 'bv-stat' }, el('strong', { textContent: value }), el('span', { textContent: label }));
-    return el('header', { className: 'bv-head' },
+    const stats = () => [
+      top && (top.dps > 0 || top.minion !== null) ? stat(number(top.minion ?? top.dps),
+        (top.minion !== null ? 'minion DPS' : top.average ? _('vuruş başına') : 'DPS') + (top.main ? '' : ` · ${top.name}`)) : null,
+      r ? stat(number(r.life), 'Life') : null,
+      r?.energyShield ? stat(number(r.energyShield), 'Energy Shield') : null];
+    const head = el('header', { className: 'bv-head' },
       el('img', { src: `/art/${view.cls.name.toLowerCase()}.webp`, alt: '' }),
       el('div', { className: 'bv-who' }, el('h2', { textContent: view.asc?.name || view.cls.name }),
         el('span', { className: 'sub', textContent: [view.asc ? view.cls.name : '', _('Sv {0}', view.level), main?.name].filter(Boolean).join(' · ') })),
-      el('div', { className: 'bv-stats' },
-        top && (top.dps > 0 || top.minion !== null) ? stat(number(top.minion ?? top.dps),
-          (top.minion !== null ? 'minion DPS' : top.average ? _('vuruş başına') : 'DPS') + (top.main ? '' : ` · ${top.name}`)) : null,
-        r ? stat(number(r.life), 'Life') : null,
-        r?.energyShield ? stat(number(r.energyShield), 'Energy Shield') : null,
+      el('div', { className: 'bv-stats' }, ...stats(),
         stat(view.ascOrder.length ? `${view.main.length} + ${view.ascOrder.length}` : String(view.main.length), _('pasif puan'))),
       saveControl(),
       saves().length ? el('button', { type: 'button', className: 'chip' + (showSaves ? ' on' : ''), textContent: _('Build\'lerim ({0})', saves().length), ariaExpanded: String(showSaves),
@@ -379,10 +380,37 @@
       el('button', { type: 'button', className: 'chip bv-new', textContent: _('Başka build aç'), onclick: () => { entering = true; problem = ''; draw(); scrollTo(0, 0); } }),
       saveNote ? el('p', { className: 'sub warn bv-msg', role: 'alert', textContent: saveNote }) : null,
       dps?.msg ? el('p', { className: 'sub bv-msg', role: 'status', textContent: dps.msg }) : null, levelBar());
+    // Sayfa aşağı kayınca görünen ince şerit: DPS, Life, Energy Shield ve seviye ayarı.
+    if (entering) return head;
+    const controls = levelControls();
+    dockAfter = head;
+    // Sayılar son build'indir: alt seviyede bunu şeritte de söyle.
+    const final = el('small', { className: 'bv-final', hidden: treeLevel >= view.level || !r, textContent: _('son build (Sv {0})', view.level) });
+    onLevel.push(() => { final.hidden = treeLevel >= view.level || !r; });
+    return [head, el('div', { className: 'bv-dock' }, el('div', { className: 'bv-stats' }, ...stats()), final,
+      el('div', { className: 'bv-level' }, controls.down, controls.slider, controls.up, controls.value))];
   }
+
+  let dockAfter = null;              // şerit, bu başlık üst menünün altında kaybolunca görünür
+  function paintDock() {
+    const dock = document.querySelector('.bv-dock');
+    if (!dock) return;
+    const top = document.querySelector('nav')?.offsetHeight || 0;
+    dock.style.top = `${top}px`;
+    dock.classList.toggle('on', dockAfter.isConnected && dockAfter.offsetParent !== null && dockAfter.getBoundingClientRect().bottom < top);
+  }
+  addEventListener('scroll', paintDock, { passive: true });
+  addEventListener('resize', paintDock);
 
   // Seviye kaydırıcısı: ekipman ve pasif ağaç birlikte izler (sayfa yeniden çizilmez, sürükleme kopmaz).
   function levelBar() {
+    const c = levelControls();
+    const note = el('small', { className: 'bv-final', hidden: treeLevel >= view.level, textContent: _('DPS, Life ve Energy Shield son build (Sv {0}) değerleridir.', view.level) });
+    onLevel.push(() => { note.hidden = treeLevel >= view.level; });
+    return el('div', { className: 'bv-level' }, el('span', { className: 'sub', textContent: _('Seviye: skill, ekipman ve pasif ağaç buna göre gösterilir') }), c.down, c.slider, c.up, c.value, note);
+  }
+  // − kaydırıcı + ve "Sv N": hem başlıkta hem kayınca çıkan şeritte kullanılır.
+  function levelControls() {
     const value = el('b', { textContent: _('Sv {0}', treeLevel) });
     const slider = el('input', { type: 'range', min: 1, max: view.level, value: treeLevel, ariaLabel: _('Seviye') });
     slider.oninput = () => setLevel(+slider.value);
@@ -391,9 +419,8 @@
     const down = step(-1, '−', _('Seviyeyi azalt')), up = step(1, '+', _('Seviyeyi artır'));
     const ends = () => { down.disabled = treeLevel <= 1; up.disabled = treeLevel >= view.level; };
     ends();
-    const note = el('small', { className: 'bv-final', hidden: treeLevel >= view.level, textContent: _('DPS, Life ve Energy Shield son build (Sv {0}) değerleridir.', view.level) });
-    onLevel.push(() => { value.textContent = _('Sv {0}', treeLevel); slider.value = treeLevel; note.hidden = treeLevel >= view.level; ends(); });
-    return el('div', { className: 'bv-level' }, el('span', { className: 'sub', textContent: _('Seviye: skill, ekipman ve pasif ağaç buna göre gösterilir') }), down, slider, up, value, note);
+    onLevel.push(() => { value.textContent = _('Sv {0}', treeLevel); slider.value = treeLevel; ends(); });
+    return { down, slider, up, value };
   }
   function setLevel(level) {
     treeLevel = Math.max(1, Math.min(view.level, level));
@@ -711,9 +738,10 @@
     onLevel = [];
     if (!view || entering) return put(host(), view ? header() : null, entry());
     const mine = showSaves ? savedList() : null;
-    put(host(), header(), mine ? el('section', { className: 'bv-mine' }, mine) : null, stageTabs(), summary(), skills(), gear(), passives(),
+    put(host(), ...header(), mine ? el('section', { className: 'bv-mine' }, mine) : null, stageTabs(), summary(), skills(), gear(), passives(),
       view.report.unknownGems ? el('p', { className: 'sub', textContent: _('{0} gem bulunamadı.', view.report.unknownGems) }) : null,
       dps?.result ? el('p', { className: 'sub', textContent: _('DPS, Path of Building motoruyla, koddaki eşyalar, ağaç ve ayarlarla hesaplanır. PoB her etkiyi hesaplamaz.') }) : null);
+    paintDock();
   }
 
   /* app.js "/build" rotasında çağırır. */
