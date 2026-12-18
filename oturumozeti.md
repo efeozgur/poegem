@@ -1,7 +1,7 @@
 # Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 18 Aralık 2026)
 
 ## Nerede kaldık
-Sürüm **1.30.1**, CANLIDA (commit `afc9184`). Çalışma ağacı temiz, bekleyen iş yok. Devam ortamı: işyeri bilgisayarı.
+Sürüm **1.31.1**, CANLIDA (commit `c5bdc2e`). Çalışma ağacı temiz. Devam ortamı: işyeri bilgisayarı (18 Aralık oturumu).
 
 Ev oturumunda yapılanlar (hepsi canlıda):
 - **1.22** `/sinerji` yeniden: Harita, Gem ağı, Kombo, Isı haritası.
@@ -9,6 +9,13 @@ Ev oturumunda yapılanlar (hepsi canlıda):
 - **1.25-1.27** küçük pasif ağaç, seviyeye göre ekipman ve takma sırası, kurallı "Bu build nasıl çalışıyor" kartı (yapay zeka yok).
 - **1.28-1.29** skill ve support'lar seviye kaydırıcısına uyar, seviyene uygun support önerisi; ticaret aramaları Instant Buyout.
 - **1.30-1.30.1** build kaydetme (yalnız tarayıcıda, en çok 30) ve "Build'lerim" düğmesi.
+
+İşyeri oturumunda yapılanlar (hepsi canlıda):
+- **1.21** (17 Aralık): ters sinerji uyarıları (`synergy.py` `blocks/critUse/trigger`, `web/antisyn.js`), Spirit havuzu/verimlilik kutusu, sinerji grafiği.
+- **1.31** `/build` kod ekranında **poe.ninja'da resimli ayrıntılı arama**: `web/ninja.js` (filtre -> poe.ninja adresi, `tests/ninja.test.js`), arayüz `build.js` `ninjaRow()` (sınıf portreleri, gem/pasif/eşya ikonları, 4 sekme, sabit seçim çubuğu, CSS `.nj-`). poe.ninja'dan veri ÇEKİLMEZ. Doğrulanmış parametreler: `class, name, skills, traits, keypassives, anointed, items, squireitems, weaponmode, linkedgems-<skill>, itembasetypes-<slot>, itemmods-<slot>, min-level, max-level, min-life, min-energyshield, min-ehp`. Doğrulanmadı (tahmin): `max-life, max-energyshield, max-ehp, min-dps, max-dps`, bir linkedgems'te birden çok gem. Silah/eşya adları poe.ninja Items listesinden doğrulandı (Quiver yalnız `Magic Quiver`; Axe/Flail/Claw yok).
+- **1.31.1** `/build` pasif ağaç haritası (`web/minitree.js`): gerçek node simgeleri (ağaç sprite'ı), Ctrl'siz imlece doğru tekerlek yakınlaştırma, büyük ekran (⛶; tam ekran, yedek `.mt.big`), ascendancy penceresi aç/kapat (`poegems.mtasc`).
+
+**Bilinen:** `e2e.mjs`, `syn2.mjs`, `lang2.mjs` (scratchpad, repo dışı) eski `/build` sihirbazı ve eski `/sinerji` için yazılmıştı, güncelliğini yitirdi (değişikliklerimden önce de kırıktı). Squire parametresi ve diğer slot taban/mod adları yalnız `Weapon` ile doğrulandı. Bekleyen fikirler: nginx `limit_req` `/api/build` için; Search Console'a sitemap'i yeniden gönder.
 
 **Kurallar:** "tamam" denince sormadan commit + push + canlı. Her kullanıcıya görünen metin `_()` + `web/en.json` + iki dilli rehber ve sürüm notu (`check_i18n.py`, `check_guide.py`). poe.ninja ve pobb.in'den hiçbir şey çekilmez.
 
