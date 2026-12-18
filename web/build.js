@@ -523,6 +523,8 @@
   const LIMB = /(?:Arm|Leg)$|^Maligaro's Perfection$/;
   const limbIcon = item => LIMB.test(item.base || item.name) ? (/Leg$/.test(item.base || item.name) ? '🦵' : '💪') : '';
   const noPicture = item => el('span', { className: 'bv-fallback' }, el('em', { textContent: limbIcon(item) || '💎' }), el('small', { textContent: item.name }));
+  // Boş yuvada silik simge
+  const SLOT_GLYPH = { Weapon: '⚔', Helmet: '⛑', 'Body Armour': '🦺', Ring: '💍', Amulet: '📿', Gloves: '🧤', Belt: '🎗', Boots: '👢', Flask: '🧪', Charm: '🔮' };
   const slotName = item => { const slot = item.slot.replace(' Swap', ''); return SLOT_NAMES[slot] || slot.replace(/ \d+$/, ''); };
 
   // Eşyanın ticaret araması: unique ad ile; diğerlerinde eşleşen modların yarısı tutsa yeter.
@@ -574,6 +576,7 @@
   function gear() {
     if (!view.items.length) return null;
     const panel = el('div', { className: 'bv-panel' }), box = el('div', { className: 'bv-equip' }), order = el('div', { className: 'bv-order' });
+    box.style.setProperty('--portrait', `url(/art/${view.cls.name.toLowerCase()}.webp)`);   // arkada sınıfın solgun resmi
     let choose = () => {};
     const paint = () => {
       const buttons = [];
@@ -585,7 +588,7 @@
       const slot = item => {
         const url = picture(item);
         const button = el('button', { type: 'button', className: 'bv-slot r-' + item.rarity.toLowerCase(), title: item.name, ariaLabel: `${slotName(item)}: ${item.name}` },
-          url ? el('img', { src: url, alt: '', loading: 'lazy' }) : noPicture(item));
+          url ? el('img', { src: url, alt: '', loading: 'lazy' }) : noPicture(item), el('em', { className: 'bv-lbl', textContent: slotName(item) }));
         const need = required(item);
         if (need > treeLevel) { button.classList.add('locked'); button.append(el('i', { textContent: _('Sv {0}', need) })); }
         // Seçim yalnız tıklamayla değişir: fare sağdaki bilgiye giderken başka yuvaların üstünden geçse de sabit kalır.
@@ -598,7 +601,7 @@
       const doll = el('div', { className: 'bv-doll' }), extra = el('div', { className: 'bv-extra' }), limbsBox = el('div', { className: 'bv-extra' });
       for (const [place, [x, y, w, h]] of Object.entries(PLACES)) {
         const item = view.items.find(i => i.slot === (/^Weapon/.test(place) ? place + suffix : place));
-        const node = item ? slot(item) : el('div', { className: 'bv-slot empty', title: slotName({ slot: place }) });
+        const node = item ? slot(item) : el('div', { className: 'bv-slot empty', title: slotName({ slot: place }) }, el('span', { textContent: SLOT_GLYPH[place.replace(/ \d+$/, '')] || '' }));
         Object.assign(node.style, { left: x / 4.79 + '%', top: y / 4.79 + '%', width: w / 4.79 + '%', height: h / 4.79 + '%' });
         doll.append(node);
       }

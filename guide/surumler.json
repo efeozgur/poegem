@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.31.4",
+    "date": "18 Aralık 2026",
+    "title": "Siluetli ekipman alanı",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Build'deki ekipman alanı yenilendi: arkada karakter sınıfının solgun resmi, cam gibi şeffaf yuvalar, eşyanın rarity renginde köşe süsleri, boş yuvalarda silik simge; üzerine gelince yuva hafifçe yükselir ve yuvanın adı görünür."}
+    ]
+  },
+  {
     "version": "1.31.3",
     "date": "18 Aralık 2026",
     "title": "Yeni eşya kartı",

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.31.4",
+    "date": "18 December 2026",
+    "title": "Silhouette gear panel",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The gear area in the Build viewer has been redesigned: a faded picture of the character class behind it, glass-like slots, corner ornaments in the item's rarity colour and a faint icon in empty slots; hovering lifts the slot slightly and shows its name."}
+    ]
+  },
+  {
     "version": "1.31.3",
     "date": "18 December 2026",
     "title": "New item card",
