@@ -386,9 +386,14 @@
     const value = el('b', { textContent: _('Sv {0}', treeLevel) });
     const slider = el('input', { type: 'range', min: 1, max: view.level, value: treeLevel, ariaLabel: _('Seviye') });
     slider.oninput = () => setLevel(+slider.value);
+    // Tek tek ayar: − ve + düğmeleri (telefonda kaydırıcıyla tam seviyeyi tutturmak zor).
+    const step = (delta, text, label) => el('button', { type: 'button', className: 'chip bv-step', textContent: text, title: label, ariaLabel: label, onclick: () => setLevel(treeLevel + delta) });
+    const down = step(-1, '−', _('Seviyeyi azalt')), up = step(1, '+', _('Seviyeyi artır'));
+    const ends = () => { down.disabled = treeLevel <= 1; up.disabled = treeLevel >= view.level; };
+    ends();
     const note = el('small', { className: 'bv-final', hidden: treeLevel >= view.level, textContent: _('DPS, Life ve Energy Shield son build (Sv {0}) değerleridir.', view.level) });
-    onLevel.push(() => { value.textContent = _('Sv {0}', treeLevel); slider.value = treeLevel; note.hidden = treeLevel >= view.level; });
-    return el('label', { className: 'bv-level' }, el('span', { className: 'sub', textContent: _('Seviye: skill, ekipman ve pasif ağaç buna göre gösterilir') }), slider, value, note);
+    onLevel.push(() => { value.textContent = _('Sv {0}', treeLevel); slider.value = treeLevel; note.hidden = treeLevel >= view.level; ends(); });
+    return el('div', { className: 'bv-level' }, el('span', { className: 'sub', textContent: _('Seviye: skill, ekipman ve pasif ağaç buna göre gösterilir') }), down, slider, up, value, note);
   }
   function setLevel(level) {
     treeLevel = Math.max(1, Math.min(view.level, level));

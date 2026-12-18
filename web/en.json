@@ -946,5 +946,7 @@
 "{0} + {1}: gerçek build'leri poe.ninja'da gör →": "{0} + {1}: see real builds on poe.ninja →",
 "Sınıflara uyum": "Class fit",
 "★ {0} için tasarlanmış olabilir (oyunun ikon adından ipucu, resmi bilgi değil).": "★ May be designed for {0} (a hint from the game's icon name, not official).",
-"Halka rengi nitelik şartının ne kadar kolay karşılandığını söyler; gem'ler sınıfa kilitli değildir.": "The ring colour shows how easily the attribute requirement is met; gems are not locked to classes."
+"Halka rengi nitelik şartının ne kadar kolay karşılandığını söyler; gem'ler sınıfa kilitli değildir.": "The ring colour shows how easily the attribute requirement is met; gems are not locked to classes.",
+"Seviyeyi azalt": "Decrease level",
+"Seviyeyi artır": "Increase level"
 }
