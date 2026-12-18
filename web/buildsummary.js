@@ -82,6 +82,13 @@
     return { shown: out, later };
   }
 
-  const api = { facts, supportsAt, supportAt, family };
+  /* ---- skill'in alınabildiği seviye ---- */
+  // Uncut Skill / Spirit Gem seviye T'nin düşmeye başladığı bölge seviyesi (repoe base_items.json drop_level; Spirit Gem en az 4'tür, 4'ten sonrası aynıdır).
+  const SKILL_TIER_LEVEL = [1, 1, 4, 7, 11, 15, 19, 23, 27, 32, 37, 42, 47, 53, 59, 62];
+  const unlockLevel = tier => SKILL_TIER_LEVEL[tier] || 1;
+  // Uncut Spirit Gem ile kesilenler: kalıcı (Persistent) gem'lerden tier 4, 8, 14 olanlar. İskelet, companion gibi kalıcı skill'ler tek tier'lardadır (Skill Gem).
+  const spiritGem = g => Boolean(g.tags?.includes('Persistent')) && [4, 8, 14].includes(g.tier);
+
+  const api = { unlockLevel, spiritGem, facts, supportsAt, supportAt, family };
   if (typeof module !== 'undefined') module.exports = api; else window.BuildSummary = api;
 })();

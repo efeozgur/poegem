@@ -48,3 +48,11 @@ test('sınıfa uymayan support gösterilmez, yerine uyan yedek gelir', () => {
     recommended: ['Swift', 'Heft', 'Gorge'], suits: s => !s.dex });
   assert.deepStrictEqual(r.shown, [{ id: 'Heft', instead: 'Rapid II' }, { id: 'Gorge', instead: 'Late' }]);
 });
+
+test('skill açılma seviyesi uncut gem düşme seviyesidir; Spirit gem ayrılır', () => {
+  const { unlockLevel, spiritGem } = require('../web/buildsummary.js');
+  assert.deepStrictEqual([0, 1, 4, 8, 14].map(unlockLevel), [1, 1, 11, 27, 59]);
+  assert.ok(spiritGem({ tags: ['Persistent'], tier: 4 }));
+  assert.ok(!spiritGem({ tags: ['Persistent', 'Undead'], tier: 1 }));
+  assert.ok(!spiritGem({ tags: ['AoE'], tier: 4 }));
+});

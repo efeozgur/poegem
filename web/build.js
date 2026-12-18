@@ -458,8 +458,8 @@
     node.onmouseleave = node.onblur = scheduleClose;
     return node;
   };
-  // Skill'in ilk alınabildiği karakter seviyesi: Tier T skill için Uncut Skill Gem seviye T gerekir (veride doğrudan yazmaz, "~" ile gösterilir).
-  const unlockAt = id => Math.max(1, byId.get(id).tier > 0 ? SkillEditor.reqAt(view.details.get(id), byId.get(id).tier) : 0);
+  // Skill'in ilk alınabildiği seviye: Tier T için seviye T uncut gem'in düşme seviyesi (görev ödülü biraz oynatabilir, "~" ile gösterilir).
+  const unlockAt = id => BuildSummary.unlockLevel(byId.get(id).tier);
   // O karakter seviyesinde gem'in seviyesi: kaldırabildiği en yüksek, build'dekini aşmaz.
   const gemLevel = k => treeLevel >= view.level || !view.details.get(k.gem) ? k.level : Math.min(k.level, SkillEditor.bestLevel(view.details.get(k.gem), treeLevel));
 
@@ -489,6 +489,8 @@
         peek(el('a', { className: 'bv-gem', href: href(k.gem) }, icon(g.icon), el('span', {}, el('b', { textContent: g.name }),
           el('small', { className: 'sub', textContent: (level < k.level ? _('Sv {0} (son: {1})', level, k.level) : _('Sv {0}', level)) + (k.gem === view.mainGem ? _(' · ana skill') : '') }))), k.gem, level),
         locked ? el('span', { className: 'bv-lock', textContent: _('🔒 ~Sv {0} ile açılır', unlock) }) : null,
+        BuildSummary.spiritGem(g) ? el('small', { className: 'bv-spirit', textContent: _('Uncut Spirit Gem (Level {0}) gerekir', g.tier),
+          title: _('Spirit gem\'i: normal Uncut Skill Gem ile kesilmez.') }) : null,
         r && (r.dps > 0 || r.minion !== null) ? el('strong', { className: 'bv-dps', textContent: dpsText(r) }) : null,
         sup.shown.length ? el('ul', {}, ...sup.shown.map(support)) : null,
         sup.later.length ? el('p', { className: 'bv-later', textContent: _('Son build\'de: {0}', sup.later.map(id => `${byId.get(id).name} (~Sv ${at(id)})`).join(', ')) }) : null);

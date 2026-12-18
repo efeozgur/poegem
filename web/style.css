@@ -1299,3 +1299,4 @@ footer a.gold{color:var(--gold)}
 .cf-chips .chip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px}.cf-chips .chip img{width:26px;height:26px;border-radius:50%;object-fit:cover}
 @media(max-width:520px){.cf-cls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bv-level .bv-step{min-width:36px;height:32px;padding:0;font-size:20px;line-height:1}.bv-level .bv-step:disabled{opacity:.35;cursor:default}
+.bv-skill .bv-spirit{display:block;margin:4px 0;color:#8fc7d8;font-size:12px}

@@ -948,5 +948,7 @@
 "★ {0} için tasarlanmış olabilir (oyunun ikon adından ipucu, resmi bilgi değil).": "★ May be designed for {0} (a hint from the game's icon name, not official).",
 "Halka rengi nitelik şartının ne kadar kolay karşılandığını söyler; gem'ler sınıfa kilitli değildir.": "The ring colour shows how easily the attribute requirement is met; gems are not locked to classes.",
 "Seviyeyi azalt": "Decrease level",
-"Seviyeyi artır": "Increase level"
+"Seviyeyi artır": "Increase level",
+"Uncut Spirit Gem (Level {0}) gerekir": "Needs an Uncut Spirit Gem (Level {0})",
+"Spirit gem'i: normal Uncut Skill Gem ile kesilmez.": "A Spirit gem: it cannot be cut from a normal Uncut Skill Gem."
 }
