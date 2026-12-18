@@ -4,6 +4,7 @@
 (() => {
   const SAVES_KEY = 'poegems.pobsaves';
   const CODE_KEY = 'poegems.pobcode', LEAGUE_KEY = 'poegems.league', DEFAULT_LEAGUE = 'Conquerors of Wraeclast';
+  let anoints = [];
   let data = null, graph = null, items = null, art = { bases: {}, uniques: {}, levels: {}, classes: {} }, loading = null;
   let weaponSet = 0;                 // silah seti I / II
   let code = '', view = null, problem = '', entering = false, picked = 0, treeLevel = 0;
@@ -26,7 +27,8 @@
       fetch('/api/items').then(r => r.json()).catch(() => null),
       fetch('/api/item-art').then(r => r.json()).catch(() => null),
       Synergy.load().catch(() => null),
-    ]).then(([tree, itemData, itemArt]) => { data = tree; graph = Planner.makeGraph(tree); items = itemData; if (itemArt) art = itemArt; })
+      fetch('/api/anoints').then(r => r.json()).catch(() => null),
+    ]).then(([tree, itemData, itemArt, , anointData]) => { anoints = anointData?.notables || []; data = tree; graph = Planner.makeGraph(tree); items = itemData; if (itemArt) art = itemArt; })
       .catch(error => { loading = null; throw error; });
     return loading;
   }
@@ -154,26 +156,190 @@
   }
 
   /* ---------- kod giriş ekranı ---------- */
+  /* poe.ninja'da arama: resimli seçim paneli. Seçimler poe.ninja'nın adres parametrelerine çevrilir (web/ninja.js); veri çekilmez,
+     bağlantı yeni sekmede açılır. Sınıf resimleri, gem ikonları, eşya resimleri ve pasif ikonları (ağaç sprite'ı) kullanılır. */
+  const NINJA_KEY = 'poegems.ninja', NINJA_TAB = 'poegems.ninjatab';
+  // [poe.ninja adı, resim sınıfı, emoji yedeği]
+  const NINJA_SLOTS = [['Rare Ring', 'Ring', '💍'], ['Rare Amulet', 'Amulet', '📿'], ['Rare Belt', 'Belt', '🎗️'], ['Rare Helmet', 'Helmet', '⛑️'],
+    ['Rare Gloves', 'Gloves', '🧤'], ['Rare Boots', 'Boots', '👢'], ['Rare Body Armour', 'Body Armour', '🦺'], ['Rare Jewel', 'Jewel', '💎'],
+    ['Magic Flask', 'LifeFlask', '🧪'], ['Magic Charm', '', '🔮']];
+  const NINJA_WEAPONS = [['Rare Bow', 'Bow', '🏹'], ['Rare Crossbow', 'Crossbow', '🎯'], ['Rare Staff', 'Staff', '🪄'], ['Rare Wand', 'Wand', '🪄'],
+    ['Rare Sceptre', 'Sceptre', '⚜️'], ['Rare Quiver', 'Quiver', '🏹'], ['Rare Focus', 'Focus', '🔮'], ['Rare Shield', 'CrestShield', '🛡️'],
+    ['Rare One Handed Sword', 'One Hand Sword', '🗡️'], ['Rare Two Handed Sword', 'Two Hand Sword', '⚔️'], ['Rare Spear', 'Spear', '🔱'], ['Rare Dagger', 'Dagger', '🗡️']];
+  const NINJA_TRAITS = [['Physical', '👊'], ['Fire', '🔥'], ['Cold', '❄️'], ['Lightning', '⚡'], ['Chaos', '☠️'], ['Crit', '💥'], ['No Crit', '🚫']];
+  const NINJA_SLOTLIST = ['Amulet', 'Belt', 'Body Armour', 'Boots', 'Buckler', 'Charm', 'Flask', 'Focus', 'Gloves', 'Helmet', 'Jewel', 'Quiver', 'Ring', 'Shield', 'Weapon'];
+  const NINJA_RANGES = [['⭐', _('Seviye'), 'level'], ['❤️', 'Life', 'life'], ['✨', 'Energy Shield', 'es'], ['🧱', 'EHP', 'ehp'], ['💥', 'DPS', 'dps']];
+  const NINJA_CLASSES = ['Witch', 'Sorceress', 'Ranger', 'Huntress', 'Warrior', 'Mercenary', 'Monk', 'Druid', 'Duelist', 'Shadow'];
+  const TAB_ICONS = { skills: '⚔️', passives: '🌳', items: '🎒', limits: '📊' };
+
   function ninjaRow() {
-    const league = el('input', { className: 'box', value: load(LEAGUE_KEY, DEFAULT_LEAGUE), ariaLabel: _('Lig'), title: _('Ticaret sitesindeki lig adı: lig değişince buradan güncelle') });
-    const who = el('select', { ariaLabel: _('Sınıf ya da ascendancy') }, el('option', { value: '', textContent: _('Tüm sınıflar') }),
-      ...data.classes.flatMap(c => [el('option', { value: c.name, textContent: c.name }), ...c.asc.map(a => el('option', { value: a.name, textContent: `— ${a.name}` }))]));
-    const names = [...new Set(index.filter(g => !g.support && g.tier !== 0).map(g => g.name))].sort();
-    const skill = el('input', { className: 'box', ariaLabel: 'Skill', placeholder: _('Ana skill (isteğe bağlı)') });
-    skill.setAttribute('list', 'ninja-skills');
-    const link = el('a', { className: 'chip', textContent: _('poe.ninja\'da ara ↗'), target: '_blank', rel: 'noopener' });
-    const update = () => {
-      const query = new URLSearchParams();
-      if (who.value) query.set('class', who.value);
-      if (names.includes(skill.value.trim())) query.set('skills', skill.value.trim());
-      const text = query.toString();
-      link.href = `https://poe.ninja/poe2/builds/${slug(league.value) || 'standard'}` + (text ? '?' + text : '');
+    let f = {};
+    try { f = JSON.parse(load(NINJA_KEY, '{}')) || {}; } catch { f = {}; }
+    f.league = load(LEAGUE_KEY, DEFAULT_LEAGUE);
+    for (const k of ['skills', 'traits', 'passives', 'anointed', 'items', 'squire', 'bases', 'mods']) f[k] ||= [];
+    f.linked ||= {};
+    let tab = load(NINJA_TAB, 'skills');
+    const saveF = () => store(NINJA_KEY, JSON.stringify({ ...f, league: undefined }));
+
+    /* ---- ikon kaynakları ---- */
+    const gemIcon = new Map(index.map(g => [g.name, g.icon]));
+    const passives = new Map(), anoint = new Map();
+    for (const n of Object.values(data.nodes)) if (['notable', 'keystone'].includes(n.t)) passives.set(n.n, { icon: `${n.t}Active:${n.i}`, keystone: n.t === 'keystone', stats: (n.s || []).slice(0, 2).join(' · ') });
+    for (const a of anoints) anoint.set(a.name, { icon: `notableActive:${a.icon}`, stats: (a.stats || []).slice(0, 2).join(' · ') });
+    const artOf = cls => { const base = Object.keys(art.classes || {}).find(b => art.classes[b] === cls && art.bases[b]); return base ? art.bases[base] : ''; };
+    const sprite = key => {
+      const r = data.sprites?.skills?.[key];
+      if (!r) return el('span', { className: 'nj-sprite none' });
+      const box = el('span', { className: 'nj-sprite' });
+      box.append(el('i', { style: `width:${r[2]}px;height:${r[3]}px;background:url(/tree/skills.webp) -${r[0]}px -${r[1]}px;transform:scale(${34 / r[2]})` }));
+      return box;
     };
-    who.onchange = update;
-    skill.oninput = update;
-    league.oninput = () => { store(LEAGUE_KEY, league.value.trim()); update(); };
-    update();
-    return el('div', { className: 'bv-ninja' }, who, skill, league, link, el('datalist', { id: 'ninja-skills' }, ...names.map(n => el('option', { value: n }))));
+    const imgOf = url => url ? el('img', { src: url, alt: '', loading: 'lazy' }) : el('span', { className: 'noicon' });
+    const slotIcon = ([, cls, emoji]) => { const u = cls && artOf(cls); return u ? imgOf(u) : el('span', { className: 'nj-emoji', textContent: emoji }); };
+    const slotOf = new Map([...NINJA_SLOTS, ...NINJA_WEAPONS].map(s => [s[0], s]));
+    // Bir filtre değerinin küçük resmi (alttaki seçim çubuğunda).
+    const thumb = (kind, v) => {
+      if (kind === 'skills' || kind === 'linked') return imgOf(gemIcon.get(v));
+      if (kind === 'passives') return passives.has(v) ? sprite(passives.get(v).icon) : el('span', { className: 'noicon' });
+      if (kind === 'anointed') return anoint.has(v) ? sprite(anoint.get(v).icon) : el('span', { className: 'noicon' });
+      if (kind === 'items' || kind === 'squire') return slotOf.has(v) ? slotIcon(slotOf.get(v)) : el('span', { className: 'nj-emoji', textContent: '🎒' });
+      if (kind === 'traits') return el('span', { className: 'nj-emoji', textContent: NINJA_TRAITS.find(t => t[0] === v)?.[1] || '•' });
+      if (kind === 'cls') return imgOf(`/art/${(data.classes.find(c => c.name === v || c.asc.some(a => a.name === v))?.name || v).toLowerCase()}.webp`);
+      if (kind === 'range') return null;
+      return el('span', { className: 'nj-emoji', textContent: kind === 'name' ? '👤' : '🔎' });
+    };
+
+    /* ---- bağlantı ---- */
+    const link = el('a', { className: 'chip primary nj-go', target: '_blank', rel: 'noopener' });
+    const bar = el('div', { className: 'nj-bar' }), panel = el('div', { className: 'nj-panel' }), tabs = el('div', { className: 'nj-tabs', role: 'tablist' });
+    let drawPanel = () => {};
+    const changed = () => { saveF(); update(); };
+
+    // Seçili her filtre: [tür, değer, kaldır işlevi, kısa etiket]
+    const active = () => {
+      const out = [];
+      if (f.cls) out.push(['cls', f.cls, () => { f.cls = ''; }]);
+      if (f.name?.trim()) out.push(['name', f.name.trim(), () => { f.name = ''; }]);
+      for (const k of ['skills', 'passives', 'anointed', 'traits', 'items', 'squire', 'bases', 'mods'])
+        for (const v of f[k]) out.push([k, v, () => { f[k] = f[k].filter(x => x !== v); if (k === 'skills') delete f.linked[v]; }]);
+      for (const [skill, gems] of Object.entries(f.linked)) if (f.skills.includes(skill)) for (const v of gems) out.push(['linked', `${v} → ${skill}`, () => { f.linked[skill] = f.linked[skill].filter(x => x !== v); }]);
+      if (f.weaponmode?.trim()) out.push(['weaponmode', f.weaponmode.trim(), () => { f.weaponmode = ''; }]);
+      for (const [emoji, label, key] of NINJA_RANGES) {
+        const lo = f[key + 'Min'], hi = f[key + 'Max'], has = v => v !== '' && v != null && Number.isFinite(Number(v));
+        if (has(lo) || has(hi)) out.push(['range', `${emoji} ${label} ${has(lo) ? lo : '…'}–${has(hi) ? hi : '…'}`, () => { f[key + 'Min'] = ''; f[key + 'Max'] = ''; }]);
+      }
+      return out;
+    };
+    function update() {
+      link.href = Ninja.url(f);
+      const list = active(), n = Ninja.count(f);
+      link.textContent = n ? _p(n, 'poe.ninja\'da ara ↗ ({0} filtre)') : _('poe.ninja\'da ara ↗');
+      put(bar, el('div', { className: 'nj-active' }, ...(list.length ? list.map(([kind, v, remove]) => el('span', { className: 'nj-pill' }, ...[thumb(kind, v)].filter(Boolean), el('span', { textContent: v }),
+        el('button', { type: 'button', textContent: '×', title: _('Kaldır'), ariaLabel: _('Kaldır'), onclick: () => { remove(); changed(); drawPanel(); drawHead(); } })))
+        : [el('span', { className: 'sub', textContent: _('Henüz filtre seçmedin: istersen doğrudan ara, hepsi gelir.') })])),
+        el('div', { className: 'nj-actions' }, list.length ? el('button', { type: 'button', className: 'chip', textContent: _('Temizle'),
+          onclick: () => { const keep = f.league; f = { league: keep, linked: {}, skills: [], traits: [], passives: [], anointed: [], items: [], squire: [], bases: [], mods: [] }; changed(); drawPanel(); drawHead(); } }) : null, link));
+    }
+
+    /* ---- ortak: resimli seçim ızgarası ---- */
+    // options: [{ name, icon: () => Node, hint }]; get/set: seçili liste; query kutusu ile süzülür.
+    function grid(options, get, set, { placeholder = _('Ara…'), limit = 48, free = false } = {}) {
+      let query = '';
+      const search = el('input', { className: 'box nj-search', placeholder, ariaLabel: placeholder, type: 'search', autocomplete: 'off' });
+      const tiles = el('div', { className: 'nj-tiles' });
+      const toggle = name => { set(get().includes(name) ? get().filter(x => x !== name) : [...get(), name]); changed(); paint(); drawHead(); };
+      function paint() {
+        const q = query.trim().toLowerCase();
+        const shown = options.filter(o => !q || o.name.toLowerCase().includes(q) || (o.hint || '').toLowerCase().includes(q))
+          .sort((a, b) => (get().includes(b.name) - get().includes(a.name))).slice(0, limit);
+        put(tiles, ...(shown.length ? shown.map(o => el('button', { type: 'button', className: 'nj-tile' + (get().includes(o.name) ? ' on' : ''), title: o.hint || o.name,
+          ariaPressed: String(get().includes(o.name)), onclick: () => toggle(o.name) }, o.icon(), el('span', { textContent: o.name })))
+          : [el('p', { className: 'sub', textContent: free && q ? _('Listede yok: Enter ile "{0}" adını olduğu gibi ekle.', search.value.trim()) : _('Eşleşen bir şey yok.') })]));
+      }
+      search.oninput = () => { query = search.value; paint(); };
+      search.onkeydown = e => { if (free && e.key === 'Enter' && search.value.trim()) { const v = search.value.trim(); if (!get().includes(v)) set([...get(), v]); search.value = ''; query = ''; changed(); paint(); drawHead(); } };
+      paint();
+      return el('div', { className: 'nj-grid' }, search, tiles);
+    }
+    const gemOptions = pick => index.filter(g => pick(g) && g.tier !== 0).sort((a, b) => a.name.localeCompare(b.name))
+      .map(g => ({ name: g.name, hint: (g.tags || []).slice(0, 4).join(' · '), icon: () => imgOf(g.icon) }));
+    const section = (title, ...kids) => el('section', { className: 'nj-sec' }, el('h4', { textContent: title }), ...kids);
+
+    /* ---- sekmeler ---- */
+    const panels = {
+      skills: () => {
+        const linkedBox = el('div', { className: 'nj-linked' });
+        let linkedSec = null;
+        const drawLinked = () => { if (linkedSec) linkedSec.hidden = !f.skills.length; put(linkedBox, ...f.skills.map(skill => el('div', { className: 'nj-linkrow' }, el('div', { className: 'nj-linkhead' }, imgOf(gemIcon.get(skill)), el('b', { textContent: skill })),
+          grid(gemOptions(g => g.support), () => f.linked[skill] || [], v => { f.linked[skill] = v; }, { placeholder: _('Bağlı support ara…'), limit: 24 })))); };
+        const skills = grid(gemOptions(g => !g.support), () => f.skills, v => { f.skills = v; drawLinked(); }, { placeholder: _('Skill ara (ör. Fireball)…') });
+        linkedSec = section(_('Skill\'e bağlı support (isteğe bağlı)'), linkedBox);
+        drawLinked();
+        return [section(_('Ana skill ya da Spirit skill'), el('p', { className: 'sub', textContent: _('Birden çok seçebilirsin; build\'de bunların hepsi olan karakterler listelenir.') }), skills),
+          linkedSec];
+      },
+      passives: () => [
+        section(_('Pasifler'), el('p', { className: 'sub', textContent: _('Keystone ve notable pasifler.') }),
+          grid([...passives].sort((a, b) => b[1].keystone - a[1].keystone || a[0].localeCompare(b[0])).map(([name, p]) => ({ name, hint: p.stats, icon: () => sprite(p.icon) })), () => f.passives, v => { f.passives = v; }, { placeholder: _('Pasif ara (ör. Point Blank)…') })),
+        section(_('Anoint edilmiş pasif'), grid([...anoint].sort((a, b) => a[0].localeCompare(b[0])).map(([name, p]) => ({ name, hint: p.stats, icon: () => sprite(p.icon) })), () => f.anointed, v => { f.anointed = v; }, { placeholder: _('Anoint ara…') })),
+        section(_('Skill özelliği'), el('div', { className: 'nj-traits' }, ...NINJA_TRAITS.map(([name, emoji]) => el('button', { type: 'button', className: 'nj-tile small' + (f.traits.includes(name) ? ' on' : ''),
+          ariaPressed: String(f.traits.includes(name)), onclick: () => { f.traits = f.traits.includes(name) ? f.traits.filter(x => x !== name) : [...f.traits, name]; changed(); drawPanel(); drawHead(); } },
+          el('span', { className: 'nj-emoji', textContent: emoji }), el('span', { textContent: name })))))],
+      items: () => {
+        const picks = (list, key) => el('div', { className: 'nj-tiles slots' }, ...list.map(s => el('button', { type: 'button', className: 'nj-tile small' + (f[key].includes(s[0]) ? ' on' : ''), title: s[0],
+          ariaPressed: String(f[key].includes(s[0])), onclick: () => { f[key] = f[key].includes(s[0]) ? f[key].filter(x => x !== s[0]) : [...f[key], s[0]]; changed(); drawPanel(); drawHead(); } }, slotIcon(s), el('span', { textContent: s[0].replace(/^(Rare|Magic) /, '') }))));
+        const slot = el('select', { ariaLabel: _('Slot') }, ...NINJA_SLOTLIST.map(s => el('option', { value: s, textContent: s })));
+        slot.value = f.baseSlot || 'Weapon'; slot.onchange = () => { f.baseSlot = slot.value; changed(); };
+        const free = el('input', { className: 'box', value: f.weaponmode || '', placeholder: 'Bow / Quiver', ariaLabel: _('Silah düzeni'), title: _('poe.ninja\'daki "Weapon Configuration" değeri') });
+        free.oninput = () => { f.weaponmode = free.value; changed(); drawHead(); };
+        return [section(_('Ekipman'), picks(NINJA_SLOTS, 'items')), section(_('Silah'), picks(NINJA_WEAPONS, 'items')),
+          section(_('Silah düzeni'), free),
+          el('details', { className: 'nj-more' }, el('summary', { textContent: _('Squire eşyaları') }), picks([...NINJA_SLOTS, ...NINJA_WEAPONS], 'squire')),
+          el('details', { className: 'nj-more' }, el('summary', { textContent: _('Belirli bir eşya: taban ve mod') }),
+            el('div', { className: 'nj-slotrow' }, el('span', { className: 'sub', textContent: _('Slot:') }), slot),
+            grid([], () => f.bases, v => { f.bases = v; }, { placeholder: _('Taban adı yaz, Enter (ör. Warmonger Bow)'), free: true }),
+            grid([], () => f.mods, v => { f.mods = v; }, { placeholder: _('Mod yaz, Enter (ör. #% increased Physical Damage)'), free: true }))];
+      },
+      limits: () => [section(_('Sayısal sınırlar'), el('p', { className: 'sub', textContent: _('Boş bıraktığın sınır uygulanmaz.') }),
+        el('div', { className: 'nj-ranges' }, ...NINJA_RANGES.map(([emoji, label, key]) => {
+          const box = k => { const i = el('input', { className: 'box num', type: 'number', min: 0, placeholder: k === 'Min' ? _('En az') : _('En çok'), value: f[key + k] ?? '', ariaLabel: `${label} ${k}`,
+            title: (k === 'Max' && key !== 'level') || key === 'dps' ? _('poe.ninja bu sınırı kabul etmezse yok sayar (doğrulanmadı)') : '' });
+            i.oninput = () => { f[key + k] = i.value; changed(); }; i.onchange = () => { drawHead(); }; return i; };
+          return el('div', { className: 'nj-range' }, el('span', { className: 'nj-emoji big', textContent: emoji }), el('b', { textContent: label }), box('Min'), el('span', { textContent: '–' }), box('Max'));
+        })))],
+    };
+    const TAB_NAMES = { skills: _('Skill\'ler'), passives: _('Pasifler'), items: _('Eşyalar'), limits: _('Sınırlar') };
+    drawPanel = () => {
+      put(panel, ...panels[tab]());
+      put(tabs, ...Object.keys(panels).map(k => {
+        const count = { skills: f.skills.length + Object.values(f.linked).flat().length, passives: f.passives.length + f.anointed.length + f.traits.length,
+          items: f.items.length + f.squire.length + f.bases.length + f.mods.length + (f.weaponmode?.trim() ? 1 : 0), limits: NINJA_RANGES.filter(([, , key]) => [f[key + 'Min'], f[key + 'Max']].some(v => v !== '' && v != null && Number.isFinite(Number(v)))).length }[k];
+        return el('button', { type: 'button', role: 'tab', className: 'nj-tab' + (k === tab ? ' on' : ''), ariaSelected: String(k === tab), onclick: () => { tab = k; store(NINJA_TAB, k); drawPanel(); } },
+          el('span', { className: 'nj-emoji', textContent: TAB_ICONS[k] }), el('span', { textContent: TAB_NAMES[k] }), count ? el('em', { textContent: String(count) }) : null);
+      }));
+    };
+
+    /* ---- üst: sınıf resimleri, ad, lig ---- */
+    const head = el('div', { className: 'nj-head' });
+    const classes = data.classes.map(c => c.name).sort((a, b) => NINJA_CLASSES.indexOf(a) - NINJA_CLASSES.indexOf(b));
+    const drawHead = () => {
+      const root = data.classes.find(c => c.name === f.cls || c.asc.some(a => a.name === f.cls));
+      const name = el('input', { className: 'box', value: f.name || '', placeholder: _('Karakter adı'), ariaLabel: _('Karakter adı') });
+      name.oninput = () => { f.name = name.value; changed(); };
+      const league = el('input', { className: 'box', value: f.league, ariaLabel: _('Lig'), title: _('Ticaret sitesindeki lig adı: lig değişince buradan güncelle') });
+      league.oninput = () => { f.league = league.value.trim(); store(LEAGUE_KEY, f.league); update(); };
+      put(head, el('div', { className: 'nj-classes' }, ...classes.map(c => el('button', { type: 'button', className: 'nj-class' + (root?.name === c ? ' on' : ''), title: c, ariaPressed: String(root?.name === c),
+        onclick: () => { f.cls = root?.name === c && f.cls === c ? '' : c; changed(); drawHead(); } }, imgOf(`/art/${c.toLowerCase()}.webp`), el('span', { textContent: c })))),
+        root ? el('div', { className: 'nj-asc' }, el('span', { className: 'sub', textContent: _('Ascendancy:') }), ...root.asc.map(a => el('button', { type: 'button', className: 'chip' + (f.cls === a.name ? ' on' : ''),
+          onclick: () => { f.cls = f.cls === a.name ? root.name : a.name; changed(); drawHead(); } }, a.name))) : null,
+        el('div', { className: 'nj-who' }, name, league));
+    };
+
+    drawHead(); drawPanel(); update();
+    return el('div', { className: 'nj-box' },
+      el('div', { className: 'nj-intro' }, el('h3', { textContent: _('Build mi arıyorsun?') }),
+        el('p', { className: 'sub', textContent: _('Sınıfı seç, istediğin skill, pasif ve eşyaları işaretle; seçtiklerinle poe.ninja\'da arama açılır.') })),
+      head, tabs, panel, bar);
   }
 
   function entry() {
@@ -184,7 +350,7 @@
       el('div', { className: 'stepactions' }, run, view ? el('button', { type: 'button', className: 'chip', textContent: _('Vazgeç'), onclick: () => { entering = false; problem = ''; draw(); } }) : null),
       problem ? el('p', { className: 'sub warn', role: 'alert', textContent: problem }) : null,
       el('p', { className: 'sub', textContent: _('poe.ninja\'da bir karakter sayfasındaki "Import code for Path of Building" kodu ya da kendi Path of Building 2 kodun olur. Kod tarayıcında okunur; DPS hesabı için sunucumuza gönderilir, saklanmaz.') }),
-      savedList(), el('h3', { textContent: _('Build mi arıyorsun?') }), data ? ninjaRow() : null);
+      savedList(), data ? ninjaRow() : null);
   }
 
   /* ---------- özet ---------- */

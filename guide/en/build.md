@@ -13,7 +13,7 @@ The **Build** page ([open](/en/build)) is for looking through a ready-made build
 
 ## Where do I find a code?
 
-1. On the code screen, use the **Search on poe.ninja** row: pick a class (or ascendancy) and optionally a main skill; the filtered list opens in a new tab.
+1. Under **Looking for a build?** on the code screen, choose from pictures: first a class (and ascendancy), then in the tabs **Skills** (main or Spirit skill, support linked to the skill), **Passives** (passive, anoint, skill trait), **Items** (gear, weapon, weapon configuration, Squire, a specific base and mod) and **Limits** (level, Life, ES, EHP, DPS). Your choices collect at the bottom as tags; the **Search on poe.ninja** button turns them into poe.ninja's own address parameters and opens the list in a new tab. Exilepedia does not fetch data from poe.ninja. Filters are remembered in this browser and **Clear** resets them. poe.ninja ignores the maximum Life/ES/EHP and DPS limits if it does not accept them.
 2. On the page of a character you like, copy the **Import code for Path of Building**.
 3. Paste the code into the box; the build opens by itself. Your own Path of Building 2 code works too.
 

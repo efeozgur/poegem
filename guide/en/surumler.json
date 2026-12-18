@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.31",
+    "date": "18 December 2026",
+    "title": "Detailed search on poe.ninja",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The **Looking for a build?** section on the Build screen is now a picture-based filter panel: class portraits, gem and passive icons, item pictures; main and Spirit skill, linked supports, skill traits, passives, anoint, items, weapon configuration, Squire items, per-slot base type and mods, and level/Life/ES/EHP/DPS ranges. The choices are turned into poe.ninja's address parameters and the list opens on poe.ninja; no data is fetched."}
+    ]
+  },
+  {
     "version": "1.30.1",
     "date": "17 December 2026",
     "title": "My builds button",

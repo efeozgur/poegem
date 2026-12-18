@@ -13,7 +13,7 @@ esdeger: build
 
 ## Kod nereden bulunur?
 
-1. Kod ekranının altındaki **poe.ninja'da ara** satırından sınıf (ya da ascendancy) ve istersen ana skill seç; süzülmüş liste yeni sekmede açılır.
+1. Kod ekranının altındaki **Build mi arıyorsun?** bölümünde resimlerden seç: önce sınıf (ve ascendancy), sonra sekmelerden **Skill'ler** (ana ya da Spirit skill, skill'e bağlı support), **Pasifler** (pasif, anoint, skill özelliği), **Eşyalar** (ekipman, silah, silah düzeni, Squire, belirli taban ve mod) ve **Sınırlar** (seviye, Life, ES, EHP, DPS). Seçtiklerin altta etiket olarak toplanır; **poe.ninja'da ara** düğmesi bunları poe.ninja'nın kendi adres parametrelerine çevirip listeyi yeni sekmede açar. Exilepedia poe.ninja'dan veri çekmez. Filtreler bu tarayıcıda hatırlanır, **Temizle** ile sıfırlanır. En çok Life/ES/EHP ve DPS sınırlarını poe.ninja kabul etmezse yok sayar.
 2. Beğendiğin karakterin sayfasında **Import code for Path of Building** kodunu kopyala.
 3. Kodu kutuya yapıştır; build kendiliğinden açılır. Kendi Path of Building 2 kodun da olur.
 

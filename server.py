@@ -61,6 +61,7 @@ STATIC = {
     '/build.js': ('web/build.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
     '/antisyn.js': ('web/antisyn.js', 'text/javascript'),
+    '/ninja.js': ('web/ninja.js', 'text/javascript'),
     '/items.js': ('web/items.js', 'text/javascript'),
     '/guide.js': ('web/guide.js', 'text/javascript'),
     '/shared.js': ('web/shared.js', 'text/javascript'),
