@@ -45,9 +45,10 @@
 
   /* Bir skill'in support'ları karakter seviyesi L'de:
      shown: şimdi takılabilenler [{ id, from? (son build'deki üst sürüm), instead? (yerine önerildiği support) }]; later: henüz alınamayan son build support'ları.
+     suits: support sınıfın niteliğine uyuyor mu. Uymayan build support'u gizlenmez: hard: true ve varsa alt (uyan yedek) ile döner; yedekler yalnız uyanlardan seçilir.
      Yedek öneri: oyunun o skill için önerdikleri (recommended, sırasıyla), sonra sitenin uyum yüzdesi (fit); güç hesabı değildir.
      used: başka skill'lerde kullanılan support aileleri (mümkünse tekrar önerilmez), çağrıda büyür. */
-  function supportsAt({ ids, level, byId, all, compatible = [], recommended = [], fit = {}, used = new Set() }) {
+  function supportsAt({ ids, level, byId, all, compatible = [], recommended = [], fit = {}, used = new Set(), suits = () => true }) {
     const list = ids.map(id => byId.get(id)).filter(Boolean), families = new Set(list.map(family));
     const shown = [], later = [], missing = [];
     for (const want of list) {
@@ -58,15 +59,25 @@
       if (lower) shown.push({ id: lower.id, from: want.id });
       else missing.push(want);
     }
-    for (const want of missing) {
-      const fits = o => o && o.support && o.tier > 0 && !lineage(o) && supportAt(o) <= level && !families.has(family(o));
+    const standIn = () => {
+      const fits = o => o && o.support && o.tier > 0 && !lineage(o) && supportAt(o) <= level && !families.has(family(o)) && suits(o);
       const ranked = [...recommended, ...Object.keys(fit).filter(id => fit[id] > 0 && !recommended.includes(id)).sort((a, b) => fit[b] - fit[a])]
         .filter(id => compatible.includes(id)).map(id => byId.get(id)).filter(fits);
       const pick = ranked.find(o => !used.has(family(o))) || ranked[0];
-      if (!pick) continue;
+      if (!pick) return null;
       families.add(family(pick));
       used.add(family(pick));
-      shown.push({ id: pick.id, instead: want.id });
+      return pick.id;
+    };
+    for (const entry of shown) {
+      if (suits(byId.get(entry.id))) continue;
+      entry.hard = true;
+      const alt = standIn();
+      if (alt) entry.alt = alt;
+    }
+    for (const want of missing) {
+      const pick = standIn();
+      if (pick) shown.push({ id: pick, instead: want.id });
     }
     return { shown, later };
   }

@@ -458,6 +458,9 @@
   // O karakter seviyesinde gem'in seviyesi: kaldırabildiği en yüksek, build'dekini aşmaz.
   const gemLevel = k => treeLevel >= view.level || !view.details.get(k.gem) ? k.level : Math.min(k.level, SkillEditor.bestLevel(view.details.get(k.gem), treeLevel));
 
+  // Seviye atlarken support'un niteliği sınıfın ana niteliğine uymalı (nitelik istemeyen her sınıfa uyar).
+  const suits = s => !ClassFit.ATTRS[view.cls.name] || [0, 3].includes(ClassFit.fit(s.req, view.cls.name));
+
   function skills() {
     const byName = new Map((dps?.result?.skills || []).map(k => [k.name, k]));
     const box = el('div', { className: 'bv-skills' });
@@ -469,13 +472,18 @@
       const at = id => BuildSummary.supportAt(byId.get(id));
       // Son seviyede build'in kendi support'ları; altında yalnız o seviyede takılabilenler ve yedek öneriler.
       const sup = final ? { shown: k.supports.filter(id => byId.has(id)).map(id => ({ id })), later: [] }
-        : BuildSummary.supportsAt({ ids: k.supports, level: treeLevel, byId, all: index, compatible: detail.supports?.filter(id => !detail.warn?.[id]), recommended: detail.recommended, fit: detail.fit, used });
+        : BuildSummary.supportsAt({ ids: k.supports, level: treeLevel, byId, all: index, compatible: detail.supports?.filter(id => !detail.warn?.[id]), recommended: detail.recommended, fit: detail.fit, used, suits });
       const support = entry => {
         const s = byId.get(entry.id), other = byId.get(entry.from || entry.instead);
         const link = el('a', { href: href(s.id) }, icon(s.icon), s.name,
           entry.from ? el('small', { textContent: '↓', title: _('Son build\'de {0} (~Sv {1})', other.name, at(other.id)) }) : null,
           entry.instead ? el('small', { className: 'idea', textContent: _('öneri'), title: _('{0} yerine (~Sv {1})', other.name, at(other.id)) }) : null);
-        return el('li', {}, peek(link, s.id, 1));
+        if (!entry.hard) return el('li', {}, peek(link, s.id, 1));
+        const need = Object.keys(s.req).filter(a => s.req[a] > 0).join(', ');
+        link.append(el('small', { className: 'hard', textContent: _('⚠ {0} ister', need), title: _('{0} sınıfının ana niteliği değil; bu seviyede takmak zor olabilir.', need) }));
+        const alt = byId.get(entry.alt);
+        return el('li', {}, peek(link, s.id, 1), alt ? peek(el('a', { className: 'swap', href: href(alt.id) }, el('span', { textContent: '↳' }), icon(alt.icon), alt.name,
+          el('small', { className: 'idea', textContent: _('öneri') })), alt.id, 1) : null);
       };
       return el('article', { className: 'bv-skill' + (k.gem === view.mainGem ? ' main' : '') + (locked ? ' locked' : '') },
         peek(el('a', { className: 'bv-gem', href: href(k.gem) }, icon(g.icon), el('span', {}, el('b', { textContent: g.name }),
@@ -494,7 +502,7 @@
     };
     paint();
     onLevel.push(paint);
-    const hint = el('p', { className: 'sub', textContent: _('↓ alt sürüm; "öneri" o seviyede takılabilen uyumlu bir yedektir, güç hesabı değildir. Support seviyeleri yaklaşıktır.') });
+    const hint = el('p', { className: 'sub', textContent: _('↓ alt sürüm; "öneri" o seviyede takılabilen uyumlu bir yedektir, güç hesabı değildir; ⚠ sınıfının niteliğine uymayan support\'u gösterir. Support seviyeleri yaklaşıktır.') });
     const showHint = () => { hint.hidden = treeLevel >= view.level; };
     showHint();
     onLevel.push(showHint);
