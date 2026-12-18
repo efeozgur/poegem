@@ -493,6 +493,18 @@
   // Seviye atlarken support'un niteliği sınıfın ana niteliğine uymalı (nitelik istemeyen her sınıfa uyar).
   const suits = s => !ClassFit.ATTRS[view.cls.name] || [0, 3].includes(ClassFit.fit(s.req, view.cls.name));
 
+  // Seviye atlarken: önce build'in kendi support'ları, sonra öneriler. O seviyenin doğal soket sayısını aşanlar, gereken orb'un altında soluk durur.
+  function socketed(list, support) {
+    const open = BuildSummary.socketsAt(treeLevel);
+    return [...list].sort((a, b) => Boolean(a.instead) - Boolean(b.instead)).flatMap((entry, i) => {
+      const item = support(entry), socket = i + 1;
+      if (socket <= open) return [item];
+      item.className = 'extra';
+      const [orb, at] = BuildSummary.SOCKET_ORBS[socket] || [];
+      return orb ? [el('li', { className: 'bv-socket', textContent: _('{0}. soket: {1} (genelde Sv {2}+)', socket, orb, at) }), item] : [item];
+    });
+  }
+
   function skills() {
     const byName = new Map((dps?.result?.skills || []).map(k => [k.name, k]));
     const box = el('div', { className: 'bv-skills' });
@@ -519,7 +531,7 @@
         BuildSummary.spiritGem(g) ? el('small', { className: 'bv-spirit', textContent: _('Uncut Spirit Gem (Level {0}) gerekir', g.tier),
           title: _('Spirit gem\'i: normal Uncut Skill Gem ile kesilmez.') }) : null,
         r && (r.dps > 0 || r.minion !== null) ? el('strong', { className: 'bv-dps', textContent: dpsText(r) }) : null,
-        sup.shown.length ? el('ul', {}, ...sup.shown.map(support)) : null,
+        sup.shown.length ? el('ul', {}, ...(final ? sup.shown.map(support) : socketed(sup.shown, support))) : null,
         sup.later.length ? el('p', { className: 'bv-later', textContent: _('Son build\'de: {0}', sup.later.map(id => `${byId.get(id).name} (~Sv ${at(id)})`).join(', ')) }) : null);
     };
     // Açık skill'ler build'deki sırayla önde; kilitliler açılma sırasıyla sonda.
@@ -531,7 +543,7 @@
     };
     paint();
     onLevel.push(paint);
-    const hint = el('p', { className: 'sub', textContent: _('↓ alt sürüm; "öneri" o seviyede takılabilen, sınıfının niteliğine uyan bir yedektir, güç hesabı değildir. Support seviyeleri yaklaşıktır.') });
+    const hint = el('p', { className: 'sub', textContent: _('↓ alt sürüm; "öneri" o seviyede takılabilen, sınıfının niteliğine uyan bir yedektir, güç hesabı değildir. Soluk olanlar ek soket ister: orb\'u bulursan ya da satın alırsan takarsın. Seviyeler yaklaşıktır.') });
     const showHint = () => { hint.hidden = treeLevel >= view.level; };
     showHint();
     onLevel.push(showHint);

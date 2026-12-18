@@ -1309,3 +1309,4 @@ footer a.gold{color:var(--gold)}
 .bv-dock .bv-level{flex:1;flex-wrap:nowrap;max-width:460px;min-width:260px;width:auto;margin:0;padding:0;border:0;gap:8px}
 .bv-dock .bv-level input{min-width:80px}
 @media (max-width:640px){.bv-dock{gap:4px;padding:5px 8px}.bv-dock .bv-stats{width:100%}.bv-dock .bv-stat{flex:1}.bv-dock .bv-level{max-width:none;width:100%}}
+.bv-skill li.bv-socket{margin:6px 0 2px;padding-top:4px;border-top:1px dashed var(--line);color:var(--mute);font-size:11px}.bv-skill li.extra{opacity:.55}.bv-skill li.extra:hover{opacity:1}

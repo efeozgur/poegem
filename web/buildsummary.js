@@ -89,6 +89,12 @@
   // Uncut Spirit Gem ile kesilenler: kalıcı (Persistent) gem'lerden tier 4, 8, 14 olanlar. İskelet, companion gibi kalıcı skill'ler tek tier'lardadır (Skill Gem).
   const spiritGem = g => Boolean(g.tags?.includes('Persistent')) && [4, 8, 14].includes(g.tier);
 
-  const api = { unlockLevel, spiritGem, facts, supportsAt, supportAt, family };
+  /* ---- support soketi ---- */
+  // Yeni kesilen gem 2 soketle gelir (rehber bilgisi); 3., 4., 5. soket Jeweller's Orb ister. Seviyeler orb'ların düşme seviyesidir (repoe base_items);
+  // orb daha erken bulunabilir ya da satın alınabilir, bu yüzden fazlası gizlenmez, yalnız ayrılır.
+  const SOCKET_ORBS = { 3: ['Lesser Jeweller\'s Orb', 25], 4: ['Greater Jeweller\'s Orb', 45], 5: ['Perfect Jeweller\'s Orb', 65] };
+  const socketsAt = level => 2 + Object.values(SOCKET_ORBS).filter(([, at]) => level >= at).length;
+
+  const api = { SOCKET_ORBS, socketsAt, unlockLevel, spiritGem, facts, supportsAt, supportAt, family };
   if (typeof module !== 'undefined') module.exports = api; else window.BuildSummary = api;
 })();

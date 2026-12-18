@@ -790,7 +790,6 @@
 "← Geri": "← Back",
 "← Geri: {0}": "← Back to {0}",
 "← Önceki": "← Previous",
-"↓ alt sürüm; \"öneri\" o seviyede takılabilen, sınıfının niteliğine uyan bir yedektir, güç hesabı değildir. Support seviyeleri yaklaşıktır.": "\u2193 lower version; \"suggestion\" is a stand-in you can socket at that level that matches your class attribute, not a power calculation. Support levels are approximate.",
 "↺ Sıfırla": "↺ Reset",
 "↻ Başkası": "↻ Another",
 "▶ Videolu ({0})": "▶ With video ({0})",
@@ -951,5 +950,7 @@
 "Seviyeyi artır": "Increase level",
 "Uncut Spirit Gem (Level {0}) gerekir": "Needs an Uncut Spirit Gem (Level {0})",
 "Spirit gem'i: normal Uncut Skill Gem ile kesilmez.": "A Spirit gem: it cannot be cut from a normal Uncut Skill Gem.",
-"son build (Sv {0})": "final build (Lv {0})"
+"son build (Sv {0})": "final build (Lv {0})",
+"↓ alt sürüm; \"öneri\" o seviyede takılabilen, sınıfının niteliğine uyan bir yedektir, güç hesabı değildir. Soluk olanlar ek soket ister: orb'u bulursan ya da satın alırsan takarsın. Seviyeler yaklaşıktır.": "↓ lower version; \"suggestion\" is a stand-in you can socket at that level that matches your class attribute, not a power calculation. Faded ones need an extra socket: use them if you find or buy the orb. Levels are approximate.",
+"{0}. soket: {1} (genelde Sv {2}+)": "Socket {0}: {1} (usually Lv {2}+)"
 }

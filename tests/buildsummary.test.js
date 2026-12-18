@@ -56,3 +56,8 @@ test('skill açılma seviyesi uncut gem düşme seviyesidir; Spirit gem ayrılı
   assert.ok(!spiritGem({ tags: ['Persistent', 'Undead'], tier: 1 }));
   assert.ok(!spiritGem({ tags: ['AoE'], tier: 4 }));
 });
+
+test('support soketi sayısı orb düşme seviyelerine göre', () => {
+  const { socketsAt } = require('../web/buildsummary.js');
+  assert.deepStrictEqual([1, 24, 25, 45, 65, 100].map(socketsAt), [2, 2, 3, 4, 5, 5]);
+});
