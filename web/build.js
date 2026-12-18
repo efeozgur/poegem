@@ -163,9 +163,12 @@
   const NINJA_SLOTS = [['Rare Ring', 'Ring', '💍'], ['Rare Amulet', 'Amulet', '📿'], ['Rare Belt', 'Belt', '🎗️'], ['Rare Helmet', 'Helmet', '⛑️'],
     ['Rare Gloves', 'Gloves', '🧤'], ['Rare Boots', 'Boots', '👢'], ['Rare Body Armour', 'Body Armour', '🦺'], ['Rare Jewel', 'Jewel', '💎'],
     ['Magic Flask', 'LifeFlask', '🧪'], ['Magic Charm', '', '🔮']];
-  const NINJA_WEAPONS = [['Rare Bow', 'Bow', '🏹'], ['Rare Crossbow', 'Crossbow', '🎯'], ['Rare Staff', 'Staff', '🪄'], ['Rare Wand', 'Wand', '🪄'],
-    ['Rare Sceptre', 'Sceptre', '⚜️'], ['Rare Quiver', 'Quiver', '🏹'], ['Rare Focus', 'Focus', '🔮'], ['Rare Shield', 'CrestShield', '🛡️'],
-    ['Rare One Handed Sword', 'One Hand Sword', '🗡️'], ['Rare Two Handed Sword', 'Two Hand Sword', '⚔️'], ['Rare Spear', 'Spear', '🔱'], ['Rare Dagger', 'Dagger', '🗡️']];
+  // Adlar poe.ninja'nın Items listesinden doğrulandı (Axe, Flail, Claw orada eşya olarak yok; Quiver yalnız Magic).
+  const NINJA_WEAPONS = [['Rare Bow', 'Bow', '🏹'], ['Rare Crossbow', 'Crossbow', '🎯'], ['Rare Staff', 'Staff', '🪄'], ['Rare Quarterstaff', 'Warstaff', '🪄'],
+    ['Rare Wand', 'Wand', '🪄'], ['Rare Sceptre', 'Sceptre', '⚜️'], ['Rare Talisman', 'Talisman', '🐺'], ['Rare Spear', 'Spear', '🔱'], ['Rare Dagger', 'Dagger', '🗡️'],
+    ['Rare One Handed Sword', 'One Hand Sword', '🗡️'], ['Rare Two Handed Sword', 'Two Hand Sword', '⚔️'], ['Rare One Handed Mace', 'One Hand Mace', '🔨'],
+    ['Rare Two Handed Mace', 'Two Hand Mace', '🔨'], ['Rare Trap', 'TrapTool', '🪤']];
+  const NINJA_OFFHANDS = [['Magic Quiver', 'Quiver', '🏹'], ['Rare Focus', 'Focus', '🔮'], ['Rare Shield', 'CrestShield', '🛡️'], ['Rare Buckler', 'Buckler', '🛡️']];
   const NINJA_TRAITS = [['Physical', '👊'], ['Fire', '🔥'], ['Cold', '❄️'], ['Lightning', '⚡'], ['Chaos', '☠️'], ['Crit', '💥'], ['No Crit', '🚫']];
   const NINJA_SLOTLIST = ['Amulet', 'Belt', 'Body Armour', 'Boots', 'Buckler', 'Charm', 'Flask', 'Focus', 'Gloves', 'Helmet', 'Jewel', 'Quiver', 'Ring', 'Shield', 'Weapon'];
   const NINJA_RANGES = [['⭐', _('Seviye'), 'level'], ['❤️', 'Life', 'life'], ['✨', 'Energy Shield', 'es'], ['🧱', 'EHP', 'ehp'], ['💥', 'DPS', 'dps']];
@@ -196,7 +199,7 @@
     };
     const imgOf = url => url ? el('img', { src: url, alt: '', loading: 'lazy' }) : el('span', { className: 'noicon' });
     const slotIcon = ([, cls, emoji]) => { const u = cls && artOf(cls); return u ? imgOf(u) : el('span', { className: 'nj-emoji', textContent: emoji }); };
-    const slotOf = new Map([...NINJA_SLOTS, ...NINJA_WEAPONS].map(s => [s[0], s]));
+    const slotOf = new Map([...NINJA_SLOTS, ...NINJA_WEAPONS, ...NINJA_OFFHANDS].map(s => [s[0], s]));
     // Bir filtre değerinin küçük resmi (alttaki seçim çubuğunda).
     const thumb = (kind, v) => {
       if (kind === 'skills' || kind === 'linked') return imgOf(gemIcon.get(v));
@@ -292,9 +295,9 @@
         slot.value = f.baseSlot || 'Weapon'; slot.onchange = () => { f.baseSlot = slot.value; changed(); };
         const free = el('input', { className: 'box', value: f.weaponmode || '', placeholder: 'Bow / Quiver', ariaLabel: _('Silah düzeni'), title: _('poe.ninja\'daki "Weapon Configuration" değeri') });
         free.oninput = () => { f.weaponmode = free.value; changed(); drawHead(); };
-        return [section(_('Ekipman'), picks(NINJA_SLOTS, 'items')), section(_('Silah'), picks(NINJA_WEAPONS, 'items')),
+        return [section(_('Ekipman'), picks(NINJA_SLOTS, 'items')), section(_('Silah'), picks(NINJA_WEAPONS, 'items')), section(_('Yan el'), picks(NINJA_OFFHANDS, 'items')),
           section(_('Silah düzeni'), free),
-          el('details', { className: 'nj-more' }, el('summary', { textContent: _('Squire eşyaları') }), picks([...NINJA_SLOTS, ...NINJA_WEAPONS], 'squire')),
+          el('details', { className: 'nj-more' }, el('summary', { textContent: _('Squire eşyaları') }), picks([...NINJA_SLOTS, ...NINJA_WEAPONS, ...NINJA_OFFHANDS], 'squire')),
           el('details', { className: 'nj-more' }, el('summary', { textContent: _('Belirli bir eşya: taban ve mod') }),
             el('div', { className: 'nj-slotrow' }, el('span', { className: 'sub', textContent: _('Slot:') }), slot),
             grid([], () => f.bases, v => { f.bases = v; }, { placeholder: _('Taban adı yaz, Enter (ör. Warmonger Bow)'), free: true }),

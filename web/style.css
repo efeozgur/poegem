@@ -912,7 +912,7 @@ main:has(#build:not([hidden])){max-width:1240px}
 .nj-tiles.slots{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));max-height:none}
 .nj-tile{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#0b0907;border:1px solid var(--line2);color:var(--text);font-size:13px;text-align:left;min-height:44px}
 .nj-tile img,.nj-tile .noicon{width:34px;height:34px;object-fit:contain;flex:none}
-.nj-tile span:last-child{line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.nj-tile span:last-child{line-height:1.2;overflow-wrap:anywhere;min-width:0}
 .nj-tile:hover{border-color:var(--gold)}.nj-tile.on{background:#2b2317;border-color:var(--gold2);color:var(--gold2)}
 .nj-tile.on::after{content:"✓";margin-left:auto;color:var(--gold2)}
 .nj-tile.small{min-height:40px}.nj-traits{display:flex;flex-wrap:wrap;gap:6px}.nj-traits .nj-tile{min-width:110px}
