@@ -3,6 +3,8 @@
 ## Nerede kaldık
 Canlıdaki sürüm **1.34**. 18 Aralık 2026 oturumunda sırayla (hepsi canlıda, sunucu `root@45.94.169.47`): **1.32** Skill planlayıcı, **1.33** Sinerji sayfası daha anlaşılır, **1.34** Gemler sayfası daha anlaşılır; ardından **Ana sayfa yenilemesi** (sürüm notu YAZILMADI, kullanıcıya sorulacak: yazılırsa 1.35, `guide/index.md` + `guide/en/getting-started.md`).
 
+**Evde devam için:** `git pull`, `python -I server.py`; deploy komutu aşağıda. Her şey commit, push ve canlıda (son commit `11be3d4`, çalışma ağacı temiz). Test betikleri scratchpad'de olduğu için evde yok; gerekirse CDP ile yeniden yazılır. Masaüstündeki `*-onizleme.html` dosyaları yalnız bu bilgisayarda.
+
 **Çalışma kuralları (kullanıcıdan):** her UI değişikliği için önce HTML önizleme (`Desktop\POE\*-onizleme.html`, silinebilir), onay, sonra uygulama; commit/push/deploy ayrı onayla; **sürüm notu yalnız büyük değişikliklerde ve önce sorarak** (küçük işlerde sürüm/rehber güncellenmez, hafızada kayıtlı); poe.ninja'dan veri ÇEKİLMEZ, yalnız link.
 
 **Bu oturumda yapılanlar**
