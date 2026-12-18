@@ -957,5 +957,11 @@
 "Oyunda görev ödülü olarak aldığın puan sayısını yaz; ağaç o kadar fazla node gösterir.": "Enter how many points you got as quest rewards; the tree shows that many more nodes.",
 "Puanı azalt": "Fewer points",
 "Puanı artır": "More points",
-  "Bölümler": "Sections"
+  "Bölümler": "Sections",
+  "Karakterde yalnız bir skill'e takılabilir; bu build'de birden çok skill'de görünüyor.": "Can only be socketed into one skill per character; this build shows it in more than one.",
+  "Bu support karakterde yalnız bir skill'e takılabilir; şu anda {0} üzerinde.": "This support can only be socketed into one skill per character; it is currently in {0}.",
+  "⚠ {0} üzerinde takılı": "⚠ socketed in {0}",
+  "⛔ {0}: karakterde yalnız bir skill'e takılabilir, burada {1} üzerinde.": "⛔ {0}: only one skill per character can use it, here it is in {1}.",
+  "Karakterde tek skill'e takılır": "One skill per character",
+  "Karakterde yalnız bir skill'e takılabilir.": "Can only be socketed into one skill per character."
 }

@@ -991,6 +991,9 @@ function skillsChanged() {
   drawSkills();
 }
 
+// Karakterde tek olan support'u (Lineage, Spirit rezerve eden) taşıyan başka skill; yoksa undefined.
+const holderOf = (slot, id) => byId.get(id)?.once ? Tree.skills.find((s, i) => i !== slot && s.supports.includes(id)) : undefined;
+
 function addGem(id, slot) {
   if (slot < 0) {
     if (Tree.skills.length >= MAX_SKILLS) return say(_('En fazla {0} skill eklenebilir.', MAX_SKILLS));
@@ -998,6 +1001,8 @@ function addGem(id, slot) {
   } else {
     const skill = Tree.skills[slot];
     if (skill.supports.length >= MAX_SUPPORTS) return say(_('Bir skill\'e en fazla {0} support eklenebilir.', MAX_SUPPORTS));
+    const holder = holderOf(slot, id);
+    if (holder) return say(_('Bu support karakterde yalnız bir skill\'e takılabilir; şu anda {0} üzerinde.', byId.get(holder.gem)?.name || holder.gem));
     skill.supports.push(id);
   }
   picker.slot = null;
@@ -1026,7 +1031,9 @@ function pickerBox(slot) {
     const rows = pool.filter(g => !q || foldTr(g.name).includes(q)).slice(0, 40);
     list.replaceChildren(...(rows.length ? rows.map(g => {
       const warn = skillGem?.warn?.[g.id];
-      const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
+      const holder = slot >= 0 ? holderOf(slot, g.id) : undefined;
+      const row = el('button', { className: 'pickrow' + (warn || holder ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
+        holder ? el('small', { textContent: _('⚠ {0} üzerinde takılı', byId.get(holder.gem)?.name || holder.gem) }) : null,
         warn ? el('small', { textContent: _('⚠ {0} hasarı gerekir', warn), title: _('Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.') }) : null,
         g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
         fitChip(g.id, skillGem));

@@ -61,3 +61,14 @@ test('support soketi sayısı orb düşme seviyelerine göre', () => {
   const { socketsAt } = require('../web/buildsummary.js');
   assert.deepStrictEqual([1, 24, 25, 45, 65, 100].map(socketsAt), [2, 2, 3, 4, 5, 5]);
 });
+
+test('karakterde tek olan support ikinci skill\'e önerilmez, alt sürüm olarak da verilmez', () => {
+  const g = (id, name, tier, o = {}) => ({ id, name, tier, support: true, tags: [], ...o });
+  const all = [g('c1', 'Clarity I', 1, { once: true }), g('c2', 'Clarity II', 4, { once: true }), g('x', 'Other I', 1)];
+  const byId = new Map(all.map(s => [s.id, s]));
+  const base = { level: 5, byId, all, compatible: ['c1', 'x'], recommended: ['c1', 'x'] };
+  const stand = supportsAt({ ...base, ids: ['c2'], used: new Set(['Clarity']), claimed: new Set(['c1']) });
+  assert.deepEqual(stand.shown, [{ id: 'x', instead: 'c2' }]);
+  const free = supportsAt({ ...base, ids: ['c2'] });
+  assert.deepEqual(free.shown, [{ id: 'c1', from: 'c2' }]);
+});

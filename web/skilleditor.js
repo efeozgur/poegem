@@ -78,18 +78,18 @@
 
   // Boş slotları en iyiden başlayarak doldurmak için seçilecek support'lar (UI'sız). Sıra: seçili hedeflerle eşleşenler, sonra
   // (kind verildiyse) o türdekiler, sonra güçlü adaylar (oyun önerisi ya da yüksek yüzde), aralarında başka skill'de TAKILI OLMAYANLAR.
-  // others: diğer skill'ler (oyun aynı support'u birden çok skill'e takmaya izin verir, bu yalnız çeşitlilik içindir; Lineage hariç,
+  // others: diğer skill'ler (oyun aynı support'u birden çok skill'e takmaya izin verir, bu yalnız çeşitlilik içindir; `once` olanlar (Lineage, Spirit rezerve eden) hariç,
   // onlar ikinci kez hiç alınmaz). banned: alınmayacak aileler. Uyarılı olanlar ve aynı kategoriden ikinci sürümler alınmaz.
   function pickSupports(skill, gem, { others = [], kind = '', banned = new Set() } = {}) {
     const room = skill.slots - skill.supports.length;
     const rec = new Set(gem.recommended || []), taken = familiesOf(skill), have = new Set(skill.supports);
     const used = new Set(others.flatMap(s => s.supports.map(family)));
-    const lineage = g => g.tags.includes('Lineage');
+    const single = g => g.once || g.tags.includes('Lineage');
     const good = (g, floor) => hitsOf(skill, g.id).length || rec.has(g.id) || (gem.fit?.[g.id] ?? 0) >= floor;
     const score = g => [hitsOf(skill, g.id).length, kind && g.kinds?.includes(kind) && good(g, 10) ? 1 : 0,
       good(g, 20) ? 1 : 0, used.has(family(g.id)) ? 0 : 1];
     const pool = gem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id) && !gem.warn?.[g.id] && !hidden(g)
-      && !banned.has(family(g.id)) && !(lineage(g) && used.has(family(g.id)))
+      && !banned.has(family(g.id)) && !(single(g) && used.has(family(g.id)))
       // Hedefi, oyun önerisi ya da yüzdesi olmayan support boş yere eklenmez.
       && (hitsOf(skill, g.id).length || rec.has(g.id) || gem.fit?.[g.id] !== undefined));
     const ranked = rankSupports(pool, gem).map((g, i) => ({ g, key: [...score(g), -i] }))
@@ -139,6 +139,9 @@
   /* ---- değişiklikler ---- */
   function changed() { ui.sets = null; opts.onChange?.(); draw(); }
   const othersOf = skill => skills().filter(s => s !== skill);
+  // Karakterde tek olan support'u (Lineage, Spirit rezerve eden) taşıyan başka skill; yoksa undefined.
+  const holderOf = (skill, id) => byId.get(id)?.once ? othersOf(skill).find(s => s.supports.includes(id)) : undefined;
+  const takenText = holder => _('Bu support karakterde yalnız bir skill\'e takılabilir; şu anda {0} üzerinde.', byId.get(holder.gem)?.name || holder.gem);
   function addGem(id, slot) {
     if (slot < 0) {
       if (skills().length >= MAX_SKILLS) return say(_('En fazla {0} skill eklenebilir.', MAX_SKILLS));
@@ -151,6 +154,8 @@
       const clash = sameFamily(skill, id);
       if (clash) return say(_('Bu skill\'de zaten aynı kategoriden bir support var ({0}); oyun ikincisine izin vermez.', byId.get(clash).name));
       if (skill.supports.length >= skill.slots) return say(_('Slot dolu ({0}/{1}); slot sayısını artır ya da bir support çıkar.', skill.supports.length, skill.slots));
+      const holder = holderOf(skill, id);
+      if (holder) return say(takenText(holder));
       skill.supports.push(id);
     }
     ui.slot = null;
@@ -247,7 +252,9 @@
       const found = pool.filter(g => !q || foldTr(g.name).includes(q)), rows = found.slice(0, 40);
       list.replaceChildren(...(rows.length ? rows.map(g => {
         const warn = skillGem?.warn?.[g.id], hits = slot >= 0 ? hitsOf(skills()[slot], g.id) : [];
-        const row = el('button', { className: 'pickrow' + (warn ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
+        const holder = slot >= 0 ? holderOf(skills()[slot], g.id) : undefined;
+        const row = el('button', { className: 'pickrow' + (warn || holder ? ' weak' : '') }, icon(g.icon), el('span', { textContent: g.name }),
+          holder ? el('small', { textContent: _('⚠ {0} üzerinde takılı', byId.get(holder.gem)?.name || holder.gem), title: takenText(holder) }) : null,
           hits.length ? el('span', { className: 'goalmark', textContent: '🎯', title: goalTitle(hits) }) : null,
           slot < 0 && !fits(g) ? el('small', { textContent: PROBLEM[problem(g)][0], title: PROBLEM[problem(g)][1] }) : null,
           warn ? el('small', { textContent: _('⚠ {0} hasarı gerekir', warn), title: _('Bu skill kendi başına bu hasarı vermiyor; support boşa gidebilir.') }) : null,

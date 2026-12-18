@@ -576,7 +576,7 @@
   function skills() {
     const byName = new Map((dps?.result?.skills || []).map(k => [k.name, k]));
     const box = el('div', { className: 'bv-skills' });
-    const card = (k, used) => {
+    const card = (k, used, claimed, copies) => {
       const g = byId.get(k.gem), final = treeLevel >= view.level, level = gemLevel(k);
       const unlock = final ? 1 : unlockAt(k.gem), locked = unlock > treeLevel;
       const r = final ? byName.get(g.name) : null;   // DPS yalnız son build için hesaplanır
@@ -584,12 +584,14 @@
       const at = id => BuildSummary.supportAt(byId.get(id));
       // Son seviyede build'in kendi support'ları; altında yalnız o seviyede takılabilenler ve yedek öneriler.
       const sup = final ? { shown: k.supports.filter(id => byId.has(id)).map(id => ({ id })), later: [] }
-        : BuildSummary.supportsAt({ ids: k.supports, level: treeLevel, byId, all: index, compatible: detail.supports?.filter(id => !detail.warn?.[id]), recommended: detail.recommended, fit: detail.fit, used, suits });
+        : BuildSummary.supportsAt({ ids: k.supports, level: treeLevel, byId, all: index, compatible: detail.supports?.filter(id => !detail.warn?.[id]), recommended: detail.recommended, fit: detail.fit, used, claimed, suits });
       const support = entry => {
         const s = byId.get(entry.id), other = byId.get(entry.from || entry.instead);
         const link = el('a', { href: href(s.id) }, icon(s.icon), s.name,
           entry.from ? el('small', { textContent: '↓', title: _('Son build\'de {0} (~Sv {1})', other.name, at(other.id)) }) : null,
-          entry.instead ? el('small', { className: 'idea', textContent: _('öneri'), title: _('{0} yerine (~Sv {1})', other.name, at(other.id)) }) : null);
+          entry.instead ? el('small', { className: 'idea', textContent: _('öneri'), title: _('{0} yerine (~Sv {1})', other.name, at(other.id)) }) : null,
+          // Koddaki build aynı tekil support'u iki skill'e takmışsa oyun buna izin vermez.
+          copies.get(s.id) > 1 ? el('small', { className: 'idea warn', textContent: '⚠', title: _('Karakterde yalnız bir skill\'e takılabilir; bu build\'de birden çok skill\'de görünüyor.') }) : null);
         return el('li', {}, peek(link, s.id, 1));
       };
       return el('article', { className: 'bv-skill' + (k.gem === view.mainGem ? ' main' : '') + (locked ? ' locked' : '') },
@@ -607,7 +609,10 @@
       const late = k => (treeLevel < view.level && unlockAt(k.gem) > treeLevel ? unlockAt(k.gem) : 0);
       // Öneriler başka skill'lerde zaten kullanılan support'lardan kaçınır.
       const used = new Set(view.skills.flatMap(k => k.supports.filter(id => byId.has(id)).map(id => BuildSummary.family(byId.get(id)))));
-      put(box, ...[...view.skills].sort((a, b) => late(a) - late(b)).map(k => card(k, used)));
+      const copies = new Map();
+      for (const k of view.skills) for (const id of k.supports) if (byId.get(id) && BuildSummary.once(byId.get(id))) copies.set(id, (copies.get(id) || 0) + 1);
+      const claimed = new Set(copies.keys());
+      put(box, ...[...view.skills].sort((a, b) => late(a) - late(b)).map(k => card(k, used, claimed, copies)));
     };
     paint();
     onLevel.push(paint);

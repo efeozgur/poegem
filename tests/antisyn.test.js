@@ -43,3 +43,9 @@ test('build: hasar skill\'i yoksa uyarı verilmez', () => {
   const coc = gem('CoC', { type: 'Buff', tags: ['Meta'], trigger: ['crit'] });
   assert.equal(Anti.build([{ gem: 'CoC', supports: [] }], map(coc)).length, 0);
 });
+
+test('karakterde tek olan support iki skill\'de: engel', () => {
+  const a = gem('A'), b = gem('B'), c = gem('Clarity I', { once: true });
+  const r = Anti.build([{ gem: 'A', supports: ['Clarity I'] }, { gem: 'B', supports: ['Clarity I'] }], map(a, b, c));
+  assert.equal(r.length, 1); assert.equal(r[0].level, 'block');
+});

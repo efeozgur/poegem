@@ -48,6 +48,13 @@
   // skills: [{ gem, supports }]. Yalnız Attack / Spell türündeki skill'ler "olayı yaratabilen" sayılır.
   function build(skills, byId) {
     const out = [];
+    // Karakterde tek olan support (Lineage, Spirit rezerve eden) birden çok skill'de.
+    const holders = new Map();
+    for (const s of skills) for (const id of s.supports || []) if (byId.get(id)?.once) holders.set(id, [...holders.get(id) || [], name(byId.get(s.gem))]);
+    for (const [id, list] of holders) {
+      if (list.length > 1) out.push({ level: 'block', ids: [id],
+        text: _('⛔ {0}: karakterde yalnız bir skill\'e takılabilir, burada {1} üzerinde.', name(byId.get(id)), list.join(', ')) });
+    }
     const damaging = skills.filter(s => ['Attack', 'Spell'].includes(byId.get(s.gem)?.type) && !byId.get(s.gem)?.tags?.includes('Meta'));
     if (!damaging.length) return out;
     for (const s of skills) {

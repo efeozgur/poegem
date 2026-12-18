@@ -517,7 +517,8 @@ function gemPanel(gems, kindName, warn = {}, detail = null) {
   const rows = gems.map(g => {
     const note = warn[g.id] && (kindName === 'skill' ? _('⚠ {0} hasarı vermeyen skill', warn[g.id]) : _('⚠ {0} hasarı gerekir', warn[g.id]));
     const row = el('a', { className: note ? 'support weak' : 'support', href: href(g.id) }, icon(g.icon),
-      el('span', {}, g.name, dropLine(g), note ? el('small', { textContent: note }) : null),
+      el('span', {}, g.name, dropLine(g), note ? el('small', { textContent: note }) : null,
+        g.once ? el('small', { textContent: _('Karakterde tek skill\'e takılır') }) : null),
       g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
       fitChip(g.id, detail));
     row.onmouseenter = () => schedulePreview(g.id, row);
@@ -669,6 +670,7 @@ function drawCard(g) {
     dropSection(g),
     extra.length ? el('section', { className: 'grid' }, ...extra) : null,
     levelSlider(g, state, paint),
+    g.once ? el('section', {}, el('div', { className: 'sub warn', textContent: _('Karakterde yalnız bir skill\'e takılabilir.') })) : null,
     body,
     classSection(g),
     Synergy.card(g),
