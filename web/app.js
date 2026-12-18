@@ -62,7 +62,10 @@ const href = id => L('/gem/' + byId.get(id).slug);
 const attribute = g => Object.keys(g.req).filter(k => g.req[k] > 0).sort((a, b) => g.req[b] - g.req[a])[0] || '';
 const tile = g => {
   const node = el('a', { className: `tile ${attribute(g)}${g.drop ? ' lineage' : ''}`, href: href(g.id) },
-    icon(g.icon), g.name, g.drop ? el('small', { textContent: '◆ Lineage' }) : null,
+    icon(g.icon), g.name,
+    el('span', { className: 'gm-meta' }, el('i', { className: 'k ' + (g.support ? 'sup' : 'skl'), textContent: g.support ? 'Support' : 'Skill' }),
+      g.tier ? el('i', { className: 't', textContent: 'T' + g.tier, title: 'Tier ' + g.tier }) : null),
+    g.drop ? el('small', { textContent: '◆ Lineage' }) : null,
     g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null);
   node.onmouseenter = () => schedulePreview(g.id, node);
   node.onmouseleave = scheduleClose;
@@ -205,11 +208,15 @@ function applyFilters() {
   page = 1;
   $('count').textContent = _p(filtered.length, '{0} gem');
   showPage();
+  paintActive();
+  paintStart();
 }
 
 function showPage() {
   closePreview();
-  $('gallery').replaceChildren(...filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(tile));
+  $('gallery').replaceChildren(...(filtered.length ? filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(tile)
+    : [el('p', { className: 'gm-none' }, _('Bu filtrelerle gem bulunamadı. Bir filtreyi kaldırmayı dene.'), ' ',
+      el('button', { type: 'button', className: 'chip', textContent: _('Temizle'), onclick: clearFilters })) ]));
   const pages = Math.ceil(filtered.length / PAGE_SIZE);
   const go = (label, target, disabled = false) => el('button', {
     textContent: label, disabled, className: label === String(page) ? 'on' : '',
@@ -241,61 +248,131 @@ const EFFECTS = [
   [_('Zırh'), 'zirh', 'armour'], [_('Kaçınma'), 'kacinma', 'evasion'], [_('Direnç'), 'direnc', 'resistance'], [_('Hız'), 'hiz', 'speed'], [_('Menzil'), 'menzil', 'range'],
 ];
 
+const EFFECT_ICON = { freeze: '🧊', ignite: '🔥', shock: '⚡', poison: '☠', bleed: '🩸', critical: '🎯', stun: '💫', recovery: '💚', minion: '💀',
+  projectile: '➶', chain: '⛓', area: '💥', curse: '🕯', totem: '🗿', armour: '🛡', evasion: '💨', resistance: '🔰', speed: '⏩', range: '📏' };
+
+// Tüm filtreleri sıfırlar (Temizle düğmesi, boş sonuç mesajı ve etkin filtre çubuğu kullanır).
+function clearFilters() {
+  Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null });
+  findCall++;
+  filter.attrs.clear();
+  filter.tags.clear();
+  drawFilters();
+  applyFilters();
+}
+
+// Etkin filtreler: [etiket, kaldır] listesi; çubuk ve telefondaki "Filtreler (n)" sayacı bunu kullanır.
+function activeFilters() {
+  const out = [];
+  const drop = fn => () => { fn(); drawFilters(); applyFilters(); };
+  if (filter.kind) out.push([filter.kind === 'support' ? 'Support' : 'Skill', drop(() => { filter.kind = ''; })]);
+  for (const a of filter.attrs) out.push([a, drop(() => filter.attrs.delete(a))]);
+  if (filter.text.trim()) out.push([_('Etki / arama: {0}', filter.text.trim()), () => { findText(''); drawFilters(); }]);
+  if (filter.weapon) out.push([_('Silah: {0}', filter.weapon), drop(() => { filter.weapon = ''; })]);
+  if (filter.tier) out.push(['Tier ' + filter.tier, drop(() => { filter.tier = ''; })]);
+  if (filter.sort) out.push([_('Sırala: tier\'a göre'), drop(() => { filter.sort = ''; })]);
+  if (filter.favs) out.push([_('★ Favoriler'), drop(() => { filter.favs = false; })]);
+  if (filter.video) out.push([_('▶ Videolu'), drop(() => { filter.video = false; })]);
+  for (const t of filter.tags) out.push([t, drop(() => filter.tags.delete(t))]);
+  return out;
+}
+
+function paintActive() {
+  const list = activeFilters();
+  $('gm-fcount').textContent = String(list.length);
+  $('gm-fcount').hidden = !list.length;
+  put($('gm-active'), ...(list.length ? [el('div', { className: 'gm-active' }, el('span', { className: 'lbl', textContent: _('Filtreler:') }),
+    ...list.map(([label, remove]) => el('span', { className: 'pill' }, label, el('button', { type: 'button', textContent: '✕', title: _('Kaldır'), ariaLabel: _('Kaldır') + ': ' + label, onclick: remove }))),
+    el('button', { type: 'button', className: 'chip', textContent: _('Temizle'), onclick: clearFilters }))] : []));
+}
+
+// "Buradan başla": filtre yokken, ilk sayfada sık kullanılan skill'ler ve rastgele gem.
+const GEM_STARTERS = ['Fireball', 'Arc', 'Spark', 'Ice Nova', 'Freezing Trap', 'Boneshatter', 'Lightning Arrow', 'Contagion'];
+function paintStart() {
+  const idle = !activeFilters().length && page === 1;
+  const list = GEM_STARTERS.map(name => index.find(g => g.name === name && !g.support && g.tier !== 0)).filter(Boolean);
+  put($('gm-start'), ...(idle && list.length ? [el('section', { className: 'gm-start' }, el('h2', { textContent: _('Buradan başla') }),
+    el('div', { className: 'strip' }, ...list.map(g => el('a', { className: 'st', href: href(g.id) }, icon(g.icon), el('b', { textContent: g.name }))),
+      el('button', { type: 'button', className: 'chip', textContent: _('🎲 Rastgele bir gem'), onclick: () => {
+        const pool = index.filter(g => g.tier !== 0 && !hidden(g));
+        navigate(href(pool[Math.floor(Math.random() * pool.length)].id));
+      } })))] : []));
+}
+
 function drawFilters() {
   const counts = new Map();
   index.forEach(g => g.tags.forEach(tag => counts.set(tag, (counts.get(tag) || 0) + 1)));
   const tags = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
   const tagChip = tag => chip(tag, () => filter.tags.has(tag), flip(filter.tags, tag));
-  const kindChip = (value, label) => chip(label, () => filter.kind === value, () => { filter.kind = value; });
+  const kindChip = (value, label, sub) => {
+    const button = chip(label, () => filter.kind === value, () => { filter.kind = value; }, 'big');
+    if (sub) button.append(el('small', { textContent: sub }));
+    return button;
+  };
+  const attrChip = (a, label) => chip(label, () => filter.attrs.has(a), flip(filter.attrs, a), 'big ' + a);
 
   const select = (key, placeholder, values, label = v => v) => {
     const node = el('select', {}, el('option', { value: '', textContent: placeholder }),
       ...values.map(v => el('option', { value: v, textContent: label(v) })));
     node.value = filter[key];
-    node.onchange = () => { filter[key] = node.value; applyFilters(); };
+    node.onchange = () => { filter[key] = node.value; drawFilters(); applyFilters(); };
     return node;
   };
   const weapons = [...new Set(index.flatMap(g => g.weapon ? g.weapon.split(', ') : []))].sort();
   const tiers = [...new Set(index.map(g => g.tier).filter(Boolean))].sort((a, b) => a - b);
 
-  const wasOpen = $('filters').querySelector('details')?.open;
-  const clear = el('button', { className: 'chip', textContent: _('Temizle') });
-  clear.onclick = () => {
-    Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null });
-    findCall++;
-    filter.attrs.clear();
-    filter.tags.clear();
-    drawFilters();
-    applyFilters();
-  };
+  const wasOpen = $('filters').querySelector('.gm-more')?.open;
   const box = el('input', {
     className: 'box', value: filter.text, autocomplete: 'off',
     placeholder: _('Açıklama ya da stat içinde ara… (Türkçe: donma, kritik, zehir; İngilizce de olur)'),
   });
   let typing;
   box.oninput = () => { clearTimeout(typing); typing = setTimeout(() => findText(box.value), 250); };
+  const card = (n, title, hintText, ...children) => el('section', { className: 'gm-card' },
+    el('h3', {}, el('span', { className: 'n', textContent: String(n) }), title, hintText ? el('small', { textContent: hintText }) : null), ...children);
+  const moreOpen = Boolean(wasOpen || filter.weapon || filter.tier || filter.sort || filter.favs || filter.video || filter.tags.size);
   $('filters').replaceChildren(
-    box,
-    el('div', { className: 'row' },
-      kindChip('', _('Hepsi')), kindChip('skill', 'Skill'), kindChip('support', 'Support'),
-      ...['Strength', 'Dexterity', 'Intelligence'].map(a =>
-        chip(a.slice(0, 3), () => filter.attrs.has(a), flip(filter.attrs, a), a)),
-      select('weapon', _('Silah: hepsi'), weapons),
-      select('tier', _('Tier: hepsi'), tiers, v => 'Tier ' + v),
-      select('sort', _('Sırala: ada göre'), ['tier'], () => _('Sırala: tier\'a göre')),
-      chip(_('★ Favoriler'), () => filter.favs, () => { filter.favs = !filter.favs; }),
-      chip(_('▶ Videolu ({0})', index.filter(g => g.video).length), () => filter.video, () => { filter.video = !filter.video; }),
-      lineageButton(applyFilters),
-      clear),
-    el('div', { className: 'row' }, el('small', { textContent: _('Etkiye göre:') }),
+    card(1, _('Ne arıyorsun?'), '', el('div', { className: 'row' },
+      kindChip('', _('Hepsi')), kindChip('skill', 'Skill', _('saldırı, büyü')), kindChip('support', 'Support', _('skill\'e takılır')))),
+    card(2, _('Etkiye göre'), '', box, el('div', { className: 'row eff' },
       ...EFFECTS.map(([label, trQuery, enQuery]) => {
         const query = SITE_LANG === 'en' ? enQuery : trQuery;
-        return chip(label, () => filter.text === query, () => findText(filter.text === query ? '' : query));
-      })),
-    el('div', { className: 'row' }, ...tags.slice(0, 16).map(tagChip)),
-    el('details', { open: wasOpen || tags.slice(16).some(tag => filter.tags.has(tag)) },
-      el('summary', { textContent: _('Diğer etiketler') }),
-      el('div', { className: 'row' }, ...tags.slice(16).map(tagChip))));
+        return chip((EFFECT_ICON[enQuery] || '') + ' ' + label, () => filter.text === query, () => findText(filter.text === query ? '' : query));
+      }))),
+    card(3, _('Nitelik'), _('gem\'in gerektirdiği özellik'), el('div', { className: 'row' },
+      attrChip('Strength', _('Strength · Güç')), attrChip('Dexterity', _('Dexterity · Çeviklik')), attrChip('Intelligence', _('Intelligence · Zeka')))),
+    el('details', { className: 'gm-more', open: moreOpen },
+      el('summary', {}, _('Daha fazla filtre'), el('small', { textContent: _('silah, tier, sıralama, favori, video, etiketler') })),
+      el('div', { className: 'row' },
+        select('weapon', _('Silah: hepsi'), weapons),
+        select('tier', _('Tier: hepsi'), tiers, v => 'Tier ' + v),
+        select('sort', _('Sırala: ada göre'), ['tier'], () => _('Sırala: tier\'a göre')),
+        chip(_('★ Favoriler'), () => filter.favs, () => { filter.favs = !filter.favs; }),
+        chip(_('▶ Videolu ({0})', index.filter(g => g.video).length), () => filter.video, () => { filter.video = !filter.video; }),
+        lineageButton(applyFilters)),
+      el('div', { className: 'row' }, ...tags.slice(0, 16).map(tagChip)),
+      el('details', { open: tags.slice(16).some(tag => filter.tags.has(tag)) },
+        el('summary', { textContent: _('Diğer etiketler') }),
+        el('div', { className: 'row' }, ...tags.slice(16).map(tagChip)))));
+}
+
+// Başlık: iki yanda gem simgeleri (süs) ve "Bu sayfa nasıl okunur?" paneli. Panel her açılışta kapalı gelir, açık durumu saklanmaz.
+function paintGemsIntro() {
+  const pick = names => names.map(n => index.find(g => g.name === n)).filter(g => g?.icon);
+  const side = (id, names, sizes) => put($(id), ...pick(names).map((g, i) => el('span', { className: 'pl-hmedal', style: `--s:${sizes[i]}px` }, el('img', { src: g.icon, alt: '' }))));
+  side('gm-gems-l', ['Ice Nova', 'Arc', 'Fireball'], [44, 56, 70]);
+  side('gm-gems-r', ['Boneshatter', 'Freezing Trap', 'Lightning Arrow'], [70, 56, 44]);
+  const box = (title, ...children) => el('div', { className: 'gm-box' }, el('b', { textContent: title }), ...children);
+  const guide = el('details', { className: 'pl-guide gm-guide' }, el('summary', { textContent: _('Bu sayfa nasıl okunur?') }),
+    el('div', { className: 'gm-boxes' },
+      box(_('Skill ve Support'), el('p', { textContent: _('Skill gem\'ler ana yeteneğindir (ateş topu, ok…). Support gem\'ler bir skill\'in soketine takılıp onu değiştirir ya da güçlendirir. Kutucuktaki küçük rozet hangisi olduğunu söyler.') })),
+      box(_('Alt çizgi rengi ve Tier'), el('p', { className: 'a-str', textContent: _('Kırmızı: Strength gerektirir') }), el('p', { className: 'a-dex', textContent: _('Yeşil: Dexterity gerektirir') }),
+        el('p', { className: 'a-int', textContent: _('Mavi: Intelligence gerektirir') }),
+        el('p', { textContent: _('T harfinden sonraki sayı gem\'in tier\'ıdır; yüksek tier daha ileri bir seviyeden açılır.') })),
+      box(_('Nasıl bulurum?'), el('p', { textContent: _('Adını biliyorsan üstteki kutuya yaz. Bilmiyorsan "Etkiye göre" düğmelerini (dondurma, zehir…) kullan. Üç filtre birlikte çalışır: tür, etki, nitelik. Bir kutucuğa tıkla: gem kartı açılır.') }))));
+  put($('gm-guide'), guide);
+  $('gm-info').onclick = () => { guide.open = true; guide.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('gm-fbtn').onclick = () => $('filters').classList.toggle('open');
 }
 
 /* ---- kart ---- */
@@ -846,8 +923,8 @@ function showView(name) {
     $('nav-' + id)?.classList.toggle('on', view === id);   // yayınlanan build'in menü sekmesi yok
   }
   // Ana sayfada büyük başlık, gem listesinde yalnızca arama.
-  $('hero').hidden = view !== 'home' && view !== 'gems';
-  $('hero').classList.toggle('compact', view === 'gems');
+  $('hero').hidden = view !== 'home';
+  (view === 'gems' ? $('gm-search') : $('hero')).append($('searchbox'));   // gem adı kutusu: Gemler'de başlığın altında
   document.body.classList.toggle('treeview', view === 'tree');
 }
 
@@ -998,6 +1075,7 @@ Promise.all([...['/api/index', '/api/keywords'].map(url => fetch(url).then(r => 
   byId = new Map(gems.map(g => [g.id, g]));
   bySlug = new Map(gems.map(g => [g.slug, g]));
   $('gem-total').textContent = _p(gems.length, '{0} gem →');
+  paintGemsIntro();
   drawFilters();
   applyFilters();
   // Eski "#..." bağlantıları (önceki sürümde paylaşılanlar) yeni adrese çevrilir.
