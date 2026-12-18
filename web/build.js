@@ -83,7 +83,10 @@
       naming = false;
       showSaves = false;
       saveNote = '';
-      treeLevel = next.level;
+      // Kaldığın seviye ve boss puanı bu build'e aittir: kayıtlıysa kayıttan, değilse son açılan durumdan gelir.
+      const kept = progressOf(code);
+      treeLevel = stage === null && kept.at ? Math.min(kept.at, next.level) : next.level;
+      ownPoints = kept.points || 0;
       dps = null;
       store(CODE_KEY, code);
       draw();
@@ -93,6 +96,24 @@
       problem = ERRORS[error.message] || _('Path of Building kodu okunamadı.');
       draw();
     }
+  }
+
+  /* ---------- kaldığın yer: seviye ve boss puanı ---------- */
+  const STATE_KEY = 'poegems.pobstate';
+  let ownPoints = 0, pending = 0;
+  function progressOf(text) {
+    const saved = BuildSaves.find(saves(), text);
+    if (saved) return saved;
+    try { const last = JSON.parse(load(STATE_KEY, '{}')); return last?.code === text ? last : {}; } catch { return {}; }
+  }
+  // Seviye ya da puan değişince kendiliğinden saklanır (kaydırırken her adımda yazmamak için kısa gecikmeli).
+  function remember() {
+    const now = { code, at: treeLevel, points: ownPoints };
+    clearTimeout(pending);
+    pending = setTimeout(() => {
+      store(STATE_KEY, JSON.stringify(now));
+      if (BuildSaves.find(saves(), now.code)) keep(BuildSaves.progress(saves(), now.code, now.at, now.points));
+    }, 200);
   }
 
   /* ---------- DPS ---------- */
@@ -132,7 +153,7 @@
     if (!naming) return el('button', { type: 'button', className: 'chip bv-save' + (saved ? ' on' : ''), textContent: saved ? _('Kayıtlı ✓') : _('Kaydet'),
       title: saved ? saved.name : _('Bu build\'i tarayıcına kaydet'), onclick: () => { naming = true; saveNote = ''; draw(); } });
     return nameForm(saved?.name || defaultName(), name => {
-      const made = BuildSaves.add(saves(), { code, name: name.trim() || defaultName(), cls: view.cls.name, asc: view.asc?.name || '', level: view.level, skill: byId.get(view.mainGem)?.name || '' });
+      const made = BuildSaves.add(saves(), { code, name: name.trim() || defaultName(), cls: view.cls.name, asc: view.asc?.name || '', level: view.level, skill: byId.get(view.mainGem)?.name || '', at: treeLevel, points: ownPoints });
       saveNote = made.full ? _('En çok {0} build kaydedilebilir; önce birini sil.', BuildSaves.MAX) : keep(made.list) ? '' : _('Kaydedilemedi: tarayıcıda yer yok ya da kayıt kapalı.');
       naming = false;
       draw();
@@ -425,6 +446,7 @@
   function setLevel(level) {
     treeLevel = Math.max(1, Math.min(view.level, level));
     onLevel.forEach(update => update());
+    remember();
   }
   const stageTabs = () => view.stages.length ? el('div', { className: 'bv-stages', role: 'group', ariaLabel: _('Aşama') },
     el('span', { className: 'sub', textContent: _('Aşama') }), ...view.stages.map((name, i) => el('button', { type: 'button', className: 'chip' + (view.stage === i ? ' on' : ''),
@@ -698,10 +720,22 @@
   }
 
   /* ---------- pasif ağaç ---------- */
+  // Boss / görev ödülünden alınan pasif puan: kullanıcı girer, build ile birlikte saklanır.
+  function pointsBox(changed) {
+    const value = el('b');
+    const step = (delta, text, label) => el('button', { type: 'button', className: 'chip bv-step', textContent: text, title: label, ariaLabel: label,
+      onclick: () => { ownPoints = Math.max(0, Math.min(24, ownPoints + delta)); remember(); show(); changed(); } });
+    const down = step(-1, '−', _('Puanı azalt')), up = step(1, '+', _('Puanı artır'));
+    const show = () => { value.textContent = String(ownPoints); down.disabled = !ownPoints; up.disabled = ownPoints >= 24; };
+    show();
+    return el('div', { className: 'bv-points' }, el('span', { textContent: _('Boss\'lardan aldığım pasif puan:') }), down, value, up,
+      el('small', { className: 'sub', textContent: _('Oyunda görev ödülü olarak aldığın puan sayısını yaz; ağaç o kadar fazla node gösterir.') }));
+  }
+
   function passives() {
     const list = el('div', { className: 'bv-nodes' }), count = el('span', { className: 'sub' });
     const upTo = level => level >= view.level ? [view.main, view.ascOrder]
-      : [view.main.slice(0, Planner.pointsAt(level)), view.ascOrder.slice(0, Planner.ascPointsAt(level))];
+      : [view.main.slice(0, Planner.pointsAt(level, ownPoints)), view.ascOrder.slice(0, Planner.ascPointsAt(level))];
     const stats = id => Planner.statsOf(data, view.cls, view.asc, id).map(text => translated(el('span', { textContent: text }), text));
     const rows = new Map();
     // Listede tıklanan ya da üzerine gelinen node haritada işaretlenir; haritada tıklanan node listede gösterilir.
@@ -742,6 +776,7 @@
       view.report.missing ? _('{0} node bu ağaç sürümünde yok, atlandı.', view.report.missing) : ''].filter(Boolean).join(' ');
     return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Pasif ağaç') }),
       el('div', { className: 'bv-treebar' }, show, count, el('span', { className: 'sub', textContent: _('Seviye üstteki kaydırıcıdan; node sırası tahmindir.') })),
+      pointsBox(paint),
       el('div', { className: 'bv-tree' }, map.node, list), notes ? el('p', { className: 'sub', textContent: notes }) : null);
   }
 

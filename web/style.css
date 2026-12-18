@@ -1310,3 +1310,4 @@ footer a.gold{color:var(--gold)}
 .bv-dock .bv-level input{min-width:80px}
 @media (max-width:640px){.bv-dock{gap:4px;padding:5px 8px}.bv-dock .bv-stats{width:100%}.bv-dock .bv-stat{flex:1}.bv-dock .bv-level{max-width:none;width:100%}}
 .bv-skill li.bv-socket{margin:6px 0 2px;padding-top:4px;border-top:1px dashed var(--line);color:var(--mute);font-size:11px}.bv-skill li.extra{opacity:.55}.bv-skill li.extra:hover{opacity:1}
+.bv-points{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;background:#0e0b08;border:1px solid var(--line2)}.bv-points b{min-width:28px;text-align:center;font:400 20px var(--serif);color:var(--gold2)}.bv-points .bv-step{min-width:36px;height:30px;padding:0;font-size:18px}.bv-points .bv-step:disabled{opacity:.35;cursor:default}

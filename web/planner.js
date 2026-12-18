@@ -93,9 +93,11 @@
 
   /* Seviyeye göre toplam pasif puan (seviye-1 + görev puanları) ve ascendancy puanı: YAKLAŞIK değerler. */
   const QUEST = [[1, 0], [10, 0], [20, 2], [30, 4], [40, 8], [50, 12], [60, 17], [70, 23], [80, 24]];
-  function pointsAt(level) {
+  // own: kullanıcının görevlerden aldığını söylediği puan; tablodaki tahmin onu geçince büyük olan sayılır (iki kez eklenmez).
+  function pointsAt(level, own = 0) {
     let quest = 0;
     for (const [lv, q] of QUEST) if (level >= lv) quest = q;
+    quest = Math.max(quest, own);
     return Math.max(0, level - 1 + quest);
   }
   const ASC_STEPS = [[30, 2], [45, 4], [65, 6], [80, 8]];
