@@ -25,6 +25,7 @@ nav .brand b{color:#8b6b2e}
 #hero::before{content:"";position:absolute;inset:0;background:url(/art/hero.webp) center 30%/cover;opacity:.3}
 #hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 15%,var(--bg) 75%)}
 #hero>*{position:relative;z-index:1}
+#hero>#searchbox{z-index:3}  /* öneri listesi alttaki ipucu ve düğmelerin üstünde kalsın */
 #hero h1{margin:0;font-size:52px;letter-spacing:8px;color:var(--gold2);text-shadow:0 3px 14px #000}
 #hero p{margin:4px 0 26px;color:#b9ae99;letter-spacing:1px}
 #searchbox{width:min(620px,100%);margin:0 auto;text-align:left}
