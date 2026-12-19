@@ -167,7 +167,11 @@ def main():
             if not kinds:
                 continue
             g = groups.setdefault(m['group'], {'g': m['group'], 'k': m['type'][0].lower(), 'tiers': {}, 'tags': sorted(m.get('modTags', {}).values())})
-            hashes = [f'explicit.stat_{h}' for h in m.get('tradeHashes', {})]
+            # tradeHashes: kod -> o koda ait satır(lar). İki özellikli modlarda arama trade[0] ile yapıldığı için
+            # gösterilen satırın (m[1]) kodu başa alınır.
+            by_hash = m.get('tradeHashes', {})
+            order = sorted(by_hash, key=lambda h: m[1] not in by_hash[h].values())
+            hashes = [f'explicit.stat_{h}' for h in order]
             hashes = [h for h in hashes if h in known]
             tier = {'lvl': m['level'], 'text': m[1], 'name': m.get('affix', ''), 'trade': hashes, 'on': kinds if slot_is_armour(slot) else []}
             if group == 'jewel' and m.get('nodeType') in NODE_TYPE:
