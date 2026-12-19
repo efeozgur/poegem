@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.36",
+    "date": "19 Aralık 2026",
+    "title": "Build sayfasında seviye atlarken daha çok yardım",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Eşyalarda **benzerini ara** artık seçmeli: hangi özellikler aransın, en az hangi değerle, kaç tanesi tutsun, seviye sınırı olsun mu. **+ Özellik ekle** ile başka özellik ve **toplam direnç / Life / Mana / Energy Shield** eklenebilir."},
+      {"etiket": "yeni", "metin": "Sayfanın kenarında **bölüm rayı** (Özet, Skill'ler, Ekipman, Pasif ağaç); telefonda alt çubuk."},
+      {"etiket": "yeni", "metin": "Kayınca üstte kalan **DPS / Life / Energy Shield ve seviye şeridi**, seviye için **− / +** düğmeleri, boss'lardan alınan pasif puan kutusu; seviye ve puan build başına hatırlanır."},
+      {"etiket": "iyilestirme", "metin": "Seviyeye göre skill ve support önerileri: açılma seviyesi Uncut Gem'e göre, yalnız sınıfa uyan support'lar, ek soketler için gereken **Jeweller's Orb**."},
+      {"etiket": "duzeltme", "metin": "Gem kuralları oyuna uyduruldu: Clarity gibi Spirit ayıran ve Lineage support'lar tek skill'e takılır, skill başına bir support kategorisi, aynı skill bir kez, en fazla 9 skill gem'i; gereken nitelik gösterilir."},
+      {"etiket": "duzeltme", "metin": "Ticaret aramasında Spirit, Mana Regeneration ve Physical Damage mod'ları yanlış özellikle aranmıyor."},
+      {"etiket": "duzeltme", "metin": "Seviye değişince yakınlaştırdığın pasif ağaç yerinde kalır; node listesinde yalnız tıklayınca odaklanılır. Ana sayfa arama önerileri düğmelerin altında kalmıyor."}
+    ]
+  },
+  {
     "version": "1.35",
     "date": "18 Aralık 2026",
     "title": "Sınıf uyumu ve yeni ana sayfa",

@@ -24,16 +24,37 @@ The **code itself** is needed, not a link. Exilepedia does not fetch data from p
 - **How this build works:** the kind and damage of the main attack, how the skills feed each other (e.g. one grants Frenzy Charges, another spends them), support skills, defence, keystones, uniques and the author's note if there is one. It is derived from game data by rules; no AI is used and no judgement about strength or DPS is made.
 - **Summary:** ascendancy, level, DPS of the main skill, Life, Energy Shield and passive points.
 - **Skills:** the supports and DPS of each skill. Hover a gem or support for an info window (at the gem level used in the build); click to open its card.
-- **Gear:** click an item to see its mods and a **Trade search** link. Unique items are searched by name; for the others, items with half of the matched mods are enough. The number of mods that could not be added is shown. The league name is changed on the code screen.
-- **Passive tree:** a small tree map on the left (taken nodes in gold, ascendancy bottom left) and the keystone and notable list on the right. Nodes are drawn with their real icons. Drag the map, zoom with the **mouse wheel** (or **+ / −**), use **Whole tree** to see all of it, **⛶** for a full-screen view (Esc to leave), and the button with the ascendancy's name to show or hide the ascendancy window; hovering a row marks the node on the map. **Show on tree** opens the nodes on the [passive tree](/en/guide/tree) page (it asks first, because your current tree changes).
+- **Gear:** click an item to see its mods and a **Search on trade** link. Unique items are searched by name; for the others, items with half of the matched mods are enough. The number of mods that could not be added is shown. The league name is changed on the code screen. For an adjustable search see **Search for a similar item** below.
+- **Passive tree:** a small tree map on the left (taken nodes in gold, ascendancy bottom left) and the keystone and notable list on the right. Nodes are drawn with their real icons. Drag the map, zoom with the **mouse wheel** (or **+ / −**), use **Whole tree** to see all of it, **⛶** for a full-screen view (Esc to leave), and the button with the ascendancy's name to show or hide the ascendancy window; clicking a row marks the node on the map. A view you have zoomed or dragged stays put when the level changes. **Show on tree** opens the nodes on the [passive tree](/en/guide/tree) page (it asks first, because your current tree changes).
 
 ![Gear section](build-ekipman.webp)
 
 ![Passive tree map and list](build-pasif.webp)
 
+## Moving around the page
+
+The **section rail** on the right edge jumps to Summary, Skills, Gear and Passive tree (a bottom bar on phones). While you scroll, DPS, Life, Energy Shield and the level control stay under the top menu.
+
 ## Gear by level
 
 The **Level** slider at the top drives the skills, the gear and the passive tree together. Skill cards show the highest gem level possible at that level; a skill you cannot get yet is dimmed with its approximate unlock level (estimated from its tier). The card shows only the supports you can use at that level. Levels are those from which the Uncut Support Gem of that tier drops (I: 1, II: 16, III: 33, IV: 45, V: 55; Lineage ones at their drop level). If the higher version is not available yet, the lower one is shown with **↓**; if there is no version at all, a compatible stand-in from the game's recommendations is added with a **suggested** badge (not a power calculation). The final build's supports are listed with their levels at the bottom of the card.
+
+Change the level with the slider or the **− / +** buttons. Enter the passive points you got from bosses and quest rewards in the **Passive points from bosses** box and the tree shows that many more nodes. Level and points are remembered per build. Below the final level a skill has 2 support sockets; further ones are dimmed under the **Jeweller's Orb** they need. Only supports matching your class's attribute are shown, with the attribute required.
+
+## Gem rules
+
+A skill takes one support per category. Lineage and Spirit-reserving supports (e.g. Clarity) go on one skill per character. The same skill gem is added once (except Spectre and Companion), at most 9 skill gems by hand. The last two rules come from community guides.
+
+## Search for a similar item
+
+On items other than uniques, jewels, flasks and charms, the **⚙ Search a similar one for Lv ..** button opens a panel:
+
+- Which of the item's stats to search (tick the box) and optionally a minimum value.
+- How many of the ticked ones must match.
+- **+ Add a stat**: stats that can roll on this item type, plus **total resistance, Life, Mana and Energy Shield**. Every result has the stats you add.
+- Whether to show only items usable at that level.
+
+**Search on trade** opens it on the trade site. Implicit and rune mods are not searched; the cheapest item comes first.
 
 A PoB code holds only one moment of a character: the items used in between are not in it. Some codes made by guide authors carry several **stages**; then stage buttons appear at the top and the whole page (including DPS) shows the chosen stage. poe.ninja codes have a single stage.
 

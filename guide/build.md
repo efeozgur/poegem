@@ -24,16 +24,37 @@ Bağlantı (link) değil, **kodun kendisi** gerekir. Exilepedia poe.ninja'dan ve
 - **Bu build nasıl çalışıyor:** ana saldırının türü ve hasarı, skill'lerin birbirini nasıl beslediği (ör. biri Frenzy Charge kazandırır, diğeri harcar), yardımcı skill'ler, savunma, keystone'lar, unique'ler ve varsa yazarın notu. Oyun verisinden kurallarla çıkarılır; yapay zekâ kullanılmaz, güç ya da DPS yorumu yapılmaz.
 - **Özet:** ascendancy, seviye, ana skill'in DPS'i, Life, Energy Shield ve pasif puan sayısı.
 - **Skill'ler:** her skill'in support'ları ve DPS'i. Bir gem'in ya da support'un üzerine gelince bilgi penceresi (build'deki gem seviyesiyle) açılır, tıklayınca kartı.
-- **Ekipman:** bir eşyaya tıklayınca modları ve **Ticarette ara** bağlantısı görünür. Unique eşyalar adıyla aranır; diğerlerinde eşleşen modların yarısı tutan eşyalar gelir. Aramaya eklenemeyen mod sayısı yazılır. Lig adı kod ekranından değiştirilir.
-- **Pasif ağaç:** solda küçük ağaç haritası (alınan node'lar altın, ascendancy sol altta), sağda keystone ve notable listesi. Node'lar gerçek simgeleriyle çizilir. Haritayı sürükle, **fare tekerleğiyle** (ya da **+ / −** ile) yakınlaştır, **Tüm ağaç** ile bütününü gör, **⛶** ile büyük ekrana geç (Esc ile çık); ascendancy penceresini adının yazdığı düğmeyle açıp kapatabilirsin; listedeki bir satıra gelince node haritada işaretlenir. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
+- **Ekipman:** bir eşyaya tıklayınca modları ve **Ticarette ara** bağlantısı görünür. Unique eşyalar adıyla aranır; diğerlerinde eşleşen modların yarısı tutan eşyalar gelir. Aramaya eklenemeyen mod sayısı yazılır. Lig adı kod ekranından değiştirilir. Yuvaya göre ayarlanabilen arama için aşağıdaki **Benzerini ara** bölümüne bak.
+- **Pasif ağaç:** solda küçük ağaç haritası (alınan node'lar altın, ascendancy sol altta), sağda keystone ve notable listesi. Node'lar gerçek simgeleriyle çizilir. Haritayı sürükle, **fare tekerleğiyle** (ya da **+ / −** ile) yakınlaştır, **Tüm ağaç** ile bütününü gör, **⛶** ile büyük ekrana geç (Esc ile çık); ascendancy penceresini adının yazdığı düğmeyle açıp kapatabilirsin; listedeki bir satıra tıklayınca node haritada işaretlenir. Yakınlaştırdığın ya da kaydırdığın görünüm, seviye değişse de yerinde kalır. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
 
 ![Ekipman bölümü](build-ekipman.webp)
 
 ![Pasif ağaç haritası ve listesi](build-pasif.webp)
 
+## Sayfada gezinme
+
+Sağ kenardaki **bölüm rayı** Özet, Skill'ler, Ekipman ve Pasif ağaç bölümlerine tek tıkla götürür (telefonda alttaki çubuk). Aşağı kaydırınca DPS, Life, Energy Shield ve seviye ayarı üst menünün altında kalır.
+
 ## Seviyeye göre eşya
 
 Üstteki **Seviye** kaydırıcısı skill'leri, ekipmanı ve pasif ağacı birlikte yönetir. Skill kartlarında gem'in o seviyede çıkabileceği en yüksek seviye görünür; henüz alınamayan skill soluktur ve yaklaşık açılma seviyesi yazar (Tier'a göre tahmin). Kartta yalnız o seviyede takılabilen support'lar görünür. Seviyeler, Uncut Support Gem'in o tier için düşmeye başladığı seviyedir (I: 1, II: 16, III: 33, IV: 45, V: 55; Lineage'lar düşme seviyesiyle). Üst sürüm henüz açılmadıysa alt sürüm **↓** ile gösterilir; hiç sürümü yoksa oyunun önerdiklerinden uyumlu bir yedek **öneri** rozetiyle konur (güç hesabı değildir). Son build'deki support'lar kartın altında seviyeleriyle yazar.
+
+Seviyeyi kaydırıcıdan ya da **− / +** düğmeleriyle değiştirirsin. Boss ve görev ödülünden aldığın pasif puanı **Boss'lardan aldığım pasif puan** kutusuna yazarsan ağaç o kadar fazla node gösterir. Seviye ve puan build başına hatırlanır. Ara seviyede skill başına 2 support soketi vardır; fazlası gereken **Jeweller's Orb** adının altında soluk görünür. Yalnız sınıfının niteliğine uyan support'lar gösterilir ve gereken nitelik yazılır.
+
+## Gem kuralları
+
+Skill başına aynı kategoriden tek support takılır. Lineage ve Spirit ayıran support'lar (ör. Clarity) karakterde yalnız bir skill'e takılır. Aynı skill gem'i bir kez eklenir (Spectre ve Companion hariç), elle en fazla 9 skill gem'i. Son iki kural rehber kaynaklarına dayanır.
+
+## Benzerini ara
+
+Unique, mücevher, flask ve charm dışındaki eşyalarda **⚙ Sv .. için benzerini ara** düğmesi bir panel açar:
+
+- Eşyanın hangi özellikleri aransın (kutuyu işaretle) ve istersen en az değeri.
+- İşaretlilerden en az kaçı tutsun.
+- **+ Özellik ekle**: o eşya türünde çıkabilen özellikler ve **toplam direnç, Life, Mana, Energy Shield** aramaları. Eklediklerin her sonuçta bulunur.
+- Yalnız o seviyede takılabilen eşyalar mı gelsin.
+
+**Ticarette ara** aramayı ticaret sitesinde açar. Implicit ve rune özellikleri aramaya girmez; en ucuz eşya önce gelir.
 
 Bir PoB kodu karakterin yalnız bir anını taşır: ara seviyelerde takılan eşyalar kodda yoktur. Rehber yazanların hazırladığı bazı kodlarda birden çok **aşama** bulunur; o zaman üstte aşama düğmeleri çıkar ve sayfanın tamamı (DPS dahil) seçtiğin aşamayı gösterir. poe.ninja kodları tek aşamalıdır.
 

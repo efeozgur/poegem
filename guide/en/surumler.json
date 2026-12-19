@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.36",
+    "date": "19 December 2026",
+    "title": "More help while levelling on the Build page",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Search a similar one** is now adjustable: which stats to search, minimum values, how many must match, level limit on or off. **+ Add a stat** adds more stats and **total resistance / Life / Mana / Energy Shield**."},
+      {"etiket": "yeni", "metin": "A **section rail** at the side of the page (Summary, Skills, Gear, Passive tree); a bottom bar on phones."},
+      {"etiket": "yeni", "metin": "A **DPS / Life / Energy Shield and level strip** that stays on top while scrolling, **− / +** level buttons, a box for passive points from bosses; level and points are remembered per build."},
+      {"etiket": "iyilestirme", "metin": "Skill and support suggestions by level: unlock level from the Uncut Gem, only supports that fit the class, the **Jeweller's Orb** needed for extra sockets."},
+      {"etiket": "duzeltme", "metin": "Gem rules now match the game: Spirit-reserving supports such as Clarity and Lineage supports go on one skill only, one support category per skill, the same skill once, at most 9 skill gems; needed attributes are shown."},
+      {"etiket": "duzeltme", "metin": "Trade search no longer looks for the wrong stat for Spirit, Mana Regeneration and Physical Damage mods."},
+      {"etiket": "duzeltme", "metin": "A zoomed passive tree stays put when the level changes; the node list focuses only on click. Home page search suggestions are no longer hidden under the buttons."}
+    ]
+  },
+  {
     "version": "1.35",
     "date": "18 December 2026",
     "title": "Class fit and a new home page",
