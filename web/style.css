@@ -1349,3 +1349,13 @@ footer a.gold{color:var(--gold)}
 .bv-crit-need span{flex:1}
 .bv-crit .bv-go{display:block;margin:10px 0 8px;text-align:center}
 .bv-crit small{display:block}
+.bv-crit-mod.new label{color:#e8cd85}
+.bv-crit-mod.new.off label{color:#6d6555}
+.bv-crit .bv-del{flex:none;background:none;border:0;color:#a59a82;cursor:pointer;font-size:15px}
+.bv-add{margin-top:8px}
+.bv-add input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px dashed #6b5a30;border-radius:8px;background:#0d0b08;color:#e8cd85;font:inherit}
+.bv-add-list{max-height:240px;overflow:auto;margin-top:4px;border:1px solid #4a3f28;border-radius:8px;background:#0d0b08}
+.bv-add-list[hidden]{display:none}
+.bv-add-list small{display:block;padding:6px 10px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a59a82}
+.bv-add-list button{display:block;width:100%;padding:6px 10px;border:0;background:none;color:#d8cfbd;font:inherit;text-align:left;cursor:pointer}
+.bv-add-list button:hover,.bv-add-list button:focus-visible{background:#241e12;color:#e8cd85}

@@ -17,3 +17,28 @@ test('ticaret araması: seviye sınırı yoksa eşyanın değerinden alt sınır
   assert.deepStrictEqual(q.stats[0].filters.map(f => f.value), [{ min: 80 }, { min: 25 }]);
   assert.strictEqual(q.filters.req_filters, undefined);
 });
+
+test('ticaret araması: eklenen özellikler ayrı grupta ve zorunlu', () => {
+  const q = query(Items.tradeUrl({ ...rec, must: [{ id: 'pseudo.pseudo_total_resistance', min: 40 }, { id: 'x' }] }, 'Standard', 1, 13));
+  assert.deepStrictEqual(q.stats.map(g => g.type), ['count', 'and']);
+  assert.deepStrictEqual(q.stats[1].filters, [{ id: 'pseudo.pseudo_total_resistance', disabled: false, value: { min: 40 } }, { id: 'x', disabled: false }]);
+  const only = query(Items.tradeUrl({ ...rec, prefixes: [], must: [{ id: 'x' }] }, 'Standard', 0));
+  assert.deepStrictEqual(only.stats.map(g => [g.type, g.filters.length]), [['and', 1]]);
+});
+
+test('özellik ekleme listesi: kod başına bir satır, toplamlar yalnız uygun yuvada', () => {
+  const tier = (id, text) => ({ text, trade: [id] });
+  const data = { slots: { ring: { mods: [{ tiers: [tier('r', '+(6-10)% to Fire Resistance'), tier('r', '+(11-15)% to Fire Resistance'), { text: 'y', trade: [] }] }] },
+    w_wand: { mods: [{ tiers: [tier('s', '(10-20)% increased Spell Damage'), tier('a', 'Allies in your Presence have +(1-2)% to all Elemental Resistances')] }] } } };
+  assert.deepStrictEqual(Items.addable(data, 'ring').mods, [{ id: 'r', text: '+(6-10)% to Fire Resistance' }]);
+  assert.deepStrictEqual(Items.addable(data, 'ring').totals.map(t => t.id), ['pseudo.pseudo_total_resistance', 'pseudo.pseudo_total_elemental_resistance']);
+  assert.deepStrictEqual(Items.addable(data, 'w_wand').totals, []);
+});
+
+test('özellik arama kutusu: Türkçe sözcük İngilizce terimi de bulur', () => {
+  assert.ok(Items.matches('direnc', '+%# fire resistance'));
+  assert.ok(Items.matches('ates diren', '+%# fire resistance'));
+  assert.ok(Items.matches('hiz', '%# artirilmis attack speed'));
+  assert.ok(!Items.matches('soguk', '+%# fire resistance'));
+  assert.ok(Items.matches('', 'x'));
+});

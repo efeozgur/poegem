@@ -13,8 +13,12 @@
       else if (m.tierMin != null && !maxLevel) f.value = { min: m.tierMin };   // ara seviyede kendiliğinden alt sınır yok
       return f;
     });
-    // Eşleşen mod yoksa yalnız kategori (ve seviye) ile aranır.
-    const query = { status: { option: BUYOUT }, stats: [filters.length ? { type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters } : { type: 'and', filters }] };
+    // Kullanıcının eklediği özellikler (rec.must) her sonuçta bulunmalı; eşyanın kendi modlarından en az `need` tanesi yeter.
+    const must = (rec.must || []).map(m => (m.min != null ? { id: m.id, disabled: false, value: { min: m.min } } : { id: m.id, disabled: false }));
+    const stats = [];
+    if (filters.length) stats.push({ type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters });
+    if (must.length || !filters.length) stats.push({ type: 'and', filters: must });   // hiç mod yoksa yalnız kategori (ve seviye)
+    const query = { status: { option: BUYOUT }, stats };
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
     if (maxLevel && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { max: maxLevel } } };
@@ -59,9 +63,37 @@
       const numbers = mod.text.match(/\d+(?:\.\d+)?/g) || [];
       matched.push({ trade, text: mod.text, tierMin: numbers.length === 1 ? Math.floor(+numbers[0] * 0.8) : null });
     }
-    return { cat: info?.cat, group: info?.group, type: info?.group === 'jewel' ? info.type : undefined, prefixes: matched, suffixes: [], unmatched };
+    return { slot: id, cat: info?.cat, group: info?.group, type: info?.group === 'jewel' ? info.type : undefined, prefixes: matched, suffixes: [], unmatched };
   }
 
-  globalThis.Items = { matchItem, tradeUrl, uniqueUrl };
+  /* "+ Özellik ekle" listesi: o eşya yuvasında çıkabilen modlar (arama kodu başına bir satır) ve ticaret sitesinin toplam
+     aramaları. Toplamlar yalnız yuvada ilgili özellik çıkabiliyorsa listelenir. */
+  const TOTALS = [
+    ['pseudo.pseudo_total_resistance', '+#% total Resistance', /to (fire|cold|lightning|chaos) resistance|all elemental resistances/i],
+    ['pseudo.pseudo_total_elemental_resistance', '+#% total Elemental Resistance', /to (fire|cold|lightning) resistance|all elemental resistances/i],
+    ['pseudo.pseudo_total_life', '+# total maximum Life', /to maximum life/i],
+    ['pseudo.pseudo_total_energy_shield', '+# total maximum Energy Shield', /to maximum energy shield/i],
+    ['pseudo.pseudo_total_mana', '+# total maximum Mana', /to maximum mana/i],
+  ];
+  function addable(data, slot) {
+    const seen = new Map();
+    for (const group of data.slots[slot]?.mods || []) for (const tier of group.tiers) {
+      if (tier.trade?.length && !seen.has(tier.trade[0])) seen.set(tier.trade[0], tier.text);
+    }
+    const mods = [...seen].map(([id, text]) => ({ id, text }));
+    const own = mods.filter(m => !/allies/i.test(m.text));   // müttefiklere verilen özellik karakterin toplamına girmez
+    const totals = TOTALS.filter(([, , needs]) => own.some(m => needs.test(m.text))).map(([id, text]) => ({ id, text }));
+    return { totals, mods };
+  }
+
+  /* Arama kutusu: her sözcük satırda geçmeli. Oyun terimleri çeviride İngilizce kaldığı için Türkçe sözcük İngilizce karşılığıyla da
+     aranır ("direnç" -> Resistance). Metinler çağıranın fold işlevinden geçmiş (küçük harf, aksansız) gelir. */
+  const ALIASES = { direnc: 'resist', hiz: 'speed', can: 'life', zirh: 'armour', kalkan: 'energy shield', kacinma: 'evasion', nadir: 'rarity',
+    hareket: 'movement', kritik: 'critical', buyu: 'spell', saldiri: 'attack', ates: 'fire', soguk: 'cold', buz: 'cold', yildirim: 'lightning', kaos: 'chaos',
+    guc: 'strength', ceviklik: 'dexterity', zeka: 'intelligence', isabet: 'accuracy', hasar: 'damage', seviye: 'level' };
+  const matches = (query, haystack) => query.split(/\s+/).filter(Boolean).every(word => haystack.includes(word)
+    || (word.length > 2 && Object.entries(ALIASES).some(([tr, en]) => (word.startsWith(tr) || tr.startsWith(word)) && haystack.includes(en))));   // yarım yazılan sözcük de
+
+  globalThis.Items = { matchItem, tradeUrl, uniqueUrl, addable, matches };
   if (typeof module !== 'undefined') module.exports = globalThis.Items;
 })();

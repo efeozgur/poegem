@@ -689,14 +689,62 @@
             need > 1 ? el('span', { className: 'bvd-badge req', textContent: _('Sv {0}', need) }) : null),
           url ? el('a', { className: 'chip', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener', href: url }) : null),
         url && unmatched ? el('small', { className: 'sub', textContent: _('{0} mod aramaya eklenemedi.', unmatched) }) : null,
-        ...locked(item)));
+        ...similar(item)));
   }
 
   // Ara seviye aramasında neyin aranacağını kullanıcı seçer; seçim eşya başına, sayfa açık kaldıkça hatırlanır.
   const criteria = new WeakMap();
+  // Aralıklar çeviri için tek bir işaret sayıya iner (çeviri kalıbı sayıdan bağımsız), sonra '#' olur.
+  const RANGE = /\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)/g, MARK = '987654';
+  async function modLabel(text) {
+    const plain = text.replace(RANGE, '#');
+    if (SITE_LANG !== 'tr') return plain;
+    try { const r = await translate(text.replace(RANGE, MARK)); return r.tr ? r.tr.replaceAll(MARK, '#') : plain; } catch { return plain; }
+  }
+  const TOTAL_NAMES = {
+    'pseudo.pseudo_total_resistance': _('Toplam direnç (ateş, soğuk, yıldırım, chaos)'),
+    'pseudo.pseudo_total_elemental_resistance': _('Toplam element direnci (ateş, soğuk, yıldırım)'),
+    'pseudo.pseudo_total_life': _('Toplam maksimum Life'),
+    'pseudo.pseudo_total_energy_shield': _('Toplam maksimum Energy Shield'),
+    'pseudo.pseudo_total_mana': _('Toplam maksimum Mana'),
+  };
+
+  // "+ Özellik ekle" kutusu: yazdıkça daralan liste. `taken` zaten listede olan kodlar.
+  function adder(rec, taken, add) {
+    const list = el('div', { className: 'bv-add-list', hidden: true });
+    const input = el('input', { type: 'text', autocomplete: 'off', placeholder: _('+ Özellik ekle (örn. direnç, life, hız)'), ariaLabel: _('Özellik ekle') });
+    const { totals, mods } = Items.addable(items, rec.slot);
+    let options = null;
+    const show = () => {
+      list.hidden = false;
+      if (!options) return put(list, el('small', { textContent: _('Yükleniyor…') }));
+      const q = foldTr(input.value.trim()), used = taken();
+      const section = (title, rows) => {
+        const hit = rows.filter(o => !used.has(o.id) && Items.matches(q, foldTr(`${o.label} ${o.text}`)));
+        return hit.length ? [el('small', { textContent: title }), ...hit.map(o => el('button', { type: 'button', textContent: o.label,
+          onpointerdown: e => e.preventDefault(),   // tıklarken kutunun odağı (ve liste) kaybolmasın
+          onclick: () => { add(o); input.value = ''; list.hidden = true; } }))] : [];
+      };
+      const found = [...section(_('Toplam aramaları'), options.totals), ...section(_('Bu eşyada çıkabilenler'), options.mods)];
+      put(list, ...(found.length ? found : [el('small', { textContent: _('Uyan özellik yok') })]));
+    };
+    const prepare = () => {
+      prepare.done ||= Promise.all(mods.map(async m => ({ ...m, label: await modLabel(m.text) }))).then(rows => {
+        options = { totals: totals.map(t => ({ ...t, label: TOTAL_NAMES[t.id], number: true })),   // en az değer kutusu: sayılı özelliklerde
+          mods: rows.map(m => ({ ...m, number: /\d/.test(m.text) })).sort((a, b) => a.label.localeCompare(b.label, SITE_LANG)) };
+        if (!list.hidden) show();
+      });
+    };
+    input.onfocus = input.oninput = input.onclick = () => { prepare(); show(); };
+    const box = el('div', { className: 'bv-add' }, input, list);
+    box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) list.hidden = true; });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') { list.hidden = true; } });
+    return box;
+  }
+
   function chooser(item, rec) {
     const mods = rec.prefixes;
-    if (!criteria.has(item)) criteria.set(item, { open: false, lvl: true, need: Math.ceil(mods.length / 2), on: mods.map(() => true), min: mods.map(() => null) });
+    if (!criteria.has(item)) criteria.set(item, { open: false, lvl: true, need: Math.ceil(mods.length / 2), on: mods.map(() => true), min: mods.map(() => null), extra: [] });
     const c = criteria.get(item), count = () => c.on.filter(Boolean).length;
     const go = el('a', { className: 'chip primary bv-go', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener' });
     const need = el('b'), less = el('button', { type: 'button', className: 'chip bv-step', textContent: '−', ariaLabel: '−' }),
@@ -708,7 +756,7 @@
       less.disabled = c.need <= 1;
       more.disabled = c.need >= n;
       const picked = mods.map((m, i) => ({ trade: m.trade, min: c.min[i] })).filter((_unused, i) => c.on[i]);
-      go.href = Items.tradeUrl({ ...rec, prefixes: picked }, load(LEAGUE_KEY, DEFAULT_LEAGUE), c.need, c.lvl ? treeLevel : undefined);
+      go.href = Items.tradeUrl({ ...rec, prefixes: picked, must: c.extra.filter(x => x.on) }, load(LEAGUE_KEY, DEFAULT_LEAGUE), c.need, c.lvl ? treeLevel : undefined);
     };
     less.onclick = () => { c.need--; update(); };
     more.onclick = () => { c.need++; update(); };
@@ -720,11 +768,31 @@
       box.onchange = () => { c.on[i] = box.checked; row.classList.toggle('off', !box.checked); update(); };
       return row;
     });
+    // Eklenen özellikler: işaretliyse her sonuçta bulunur.
+    const added = el('div');
+    const paintAdded = () => put(added, ...(c.extra.length ? [el('small', { className: 'sub', textContent: _('Eklediklerin her sonuçta bulunur.') })] : []), ...c.extra.map(x => {
+      const box = el('input', { type: 'checkbox', checked: x.on });
+      const row = el('div', { className: 'bv-crit-mod new' + (x.on ? '' : ' off') }, el('label', {}, box, el('span', { textContent: x.label })),
+        x.number ? el('input', { type: 'number', min: '0', value: x.min ?? '', placeholder: 'min', title: _('En az değer'), ariaLabel: `${_('En az değer')}: ${x.label}`,
+          oninput: e => { x.min = e.target.value === '' ? null : Number(e.target.value); update(); } }) : null,
+        el('button', { type: 'button', className: 'bv-del', textContent: '✕', title: _('Kaldır'), ariaLabel: `${_('Kaldır')}: ${x.label}`,
+          onclick: () => { c.extra.splice(c.extra.indexOf(x), 1); paintAdded(); update(); } }));
+      box.onchange = () => { x.on = box.checked; row.classList.toggle('off', !box.checked); update(); };
+      return row;
+    }));
+    paintAdded();
+    const taken = () => new Set([...c.extra.map(x => x.id), ...mods.map(m => m.trade[0])]);
+    const search = adder(rec, taken, o => {
+      c.extra.push({ id: o.id, label: o.label, number: o.number, min: null, on: true });
+      paintAdded();
+      update();
+      added.lastElementChild.querySelector('input[type=number]')?.focus();
+    });
     const level = el('input', { type: 'checkbox', checked: c.lvl });
     level.onchange = () => { c.lvl = level.checked; update(); };
     const panel = el('div', { className: 'bv-crit', hidden: !c.open },
-      el('h4', { textContent: _('Aranacak özellikler · en az değer') }), ...rows,
-      el('div', { className: 'bv-crit-need' }, el('span', { textContent: _('Seçilenlerden en az kaçı tutsun?') }), less, need, more),
+      el('h4', { textContent: _('Aranacak özellikler · en az değer') }), ...rows, added, search,
+      el('div', { className: 'bv-crit-need' }, el('span', { textContent: _('Eşyanın özelliklerinden en az kaçı tutsun?') }), less, need, more),
       el('label', { className: 'bv-crit-lvl' }, level, el('span', { textContent: _('Yalnız Sv {0} ve altında takılabilenler', treeLevel) })),
       go,
       el('small', { className: 'sub', textContent: _('Değer boş bırakılırsa o özelliğin her değeri kabul edilir. Implicit ve rune özellikleri aramaya girmez.') }));
@@ -734,12 +802,11 @@
     return [toggle, panel];
   }
 
-  // Henüz takılamayan eşya: ne zaman takılacağı ve (unique değilse) bu seviyeye uyan benzerini arama.
-  function locked(item) {
+  // Henüz takılamayan eşyada ne zaman takılacağı; unique olmayan her eşyada (kilitli olsun olmasın) bu seviyeye uyan benzerini arama.
+  function similar(item) {
     const need = required(item);
-    if (need <= treeLevel) return [];   // seviye rozeti kartta zaten var
     const rec = item.rarity !== 'UNIQUE' && items ? match(item) : null;
-    return [el('p', { className: 'bv-lock', textContent: _('🔒 Sv {0} ile takılır; şu an Sv {1}.', need, treeLevel) }),
+    return [need > treeLevel ? el('p', { className: 'bv-lock', textContent: _('🔒 Sv {0} ile takılır; şu an Sv {1}.', need, treeLevel) }) : null,
       ...(rec?.cat && rec.group !== 'jewel' ? chooser(item, rec) : [])];
   }
 

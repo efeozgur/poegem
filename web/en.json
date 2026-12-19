@@ -972,5 +972,17 @@
  "Seçilenlerden en az kaçı tutsun?": "How many of the selected must match?",
  "Yalnız Sv {0} ve altında takılabilenler": "Only items usable at Lv {0} or below",
  "En az değer": "Minimum value",
- "Değer boş bırakılırsa o özelliğin her değeri kabul edilir. Implicit ve rune özellikleri aramaya girmez.": "Leave a value empty to accept any roll. Implicit and rune mods are not searched."
+ "Değer boş bırakılırsa o özelliğin her değeri kabul edilir. Implicit ve rune özellikleri aramaya girmez.": "Leave a value empty to accept any roll. Implicit and rune mods are not searched.",
+ "Toplam direnç (ateş, soğuk, yıldırım, chaos)": "Total resistance (fire, cold, lightning, chaos)",
+ "Toplam element direnci (ateş, soğuk, yıldırım)": "Total elemental resistance (fire, cold, lightning)",
+ "Toplam maksimum Life": "Total maximum Life",
+ "Toplam maksimum Energy Shield": "Total maximum Energy Shield",
+ "Toplam maksimum Mana": "Total maximum Mana",
+ "+ Özellik ekle (örn. direnç, life, hız)": "+ Add a stat (e.g. resistance, life, speed)",
+ "Özellik ekle": "Add a stat",
+ "Toplam aramaları": "Totals",
+ "Bu eşyada çıkabilenler": "Can roll on this item",
+ "Uyan özellik yok": "No matching stat",
+ "Eklediklerin her sonuçta bulunur.": "Every result has the stats you add.",
+ "Eşyanın özelliklerinden en az kaçı tutsun?": "How many of the item's own stats must match?"
 }
