@@ -47,12 +47,13 @@ Skill başına aynı kategoriden tek support takılır. Lineage ve Spirit ayıra
 
 ## Benzerini ara
 
-Unique, mücevher, flask ve charm dışındaki eşyalarda **⚙ Sv .. için benzerini ara** düğmesi bir panel açar:
+Mücevher, flask ve charm dışındaki eşyalarda **⚙ Sv .. için benzerini ara** düğmesi bir panel açar:
 
 - Eşyanın hangi özellikleri aransın (kutuyu işaretle) ve istersen en az değeri.
 - İşaretlilerden en az kaçı tutsun.
 - **+ Özellik ekle**: o eşya türünde çıkabilen özellikler ve **toplam direnç, Life, Mana, Energy Shield** aramaları. Eklediklerin her sonuçta bulunur.
 - **En fazla fiyat:** bu fiyata kadar olan ilanlar. Yanındaki listeden para birimini seç (başta **Exalted Orb** seçilidir); **Fark etmez** seçiliyken sayı Exalted karşılığı sayılır. Bir para birimi seçersen yalnız onunla satılanlar gelir.
+- **Unique eşyada** panel, sıradan özellikleriyle **unique olmayan** bir benzerini arar; unique'e özel etkiler aramaya eklenemez.
 - Yalnız o seviyede takılabilen eşyalar mı gelsin.
 
 **Ticarette ara** aramayı ticaret sitesinde açar. Implicit ve rune özellikleri aramaya girmez; en ucuz eşya önce gelir.

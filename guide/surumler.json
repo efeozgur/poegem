@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.37",
+    "date": "19 Aralık 2026",
+    "title": "Unique eşyalarda benzerini ara",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Unique eşyalarda da **benzerini ara** var: sıradan özellikleriyle unique olmayan bir benzeri aranır; fiyat ve seviye sınırı aynen seçilebilir."}
+    ]
+  },
+  {
     "version": "1.36.3",
     "date": "19 Aralık 2026",
     "title": "Varsayılan para birimi Exalted",

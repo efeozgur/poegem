@@ -59,7 +59,8 @@ for _id, (_name, _tags, _cat) in WEAPONS.items():
     SLOTS[_id] = (_name, _tags, False, _cat, 'weapon')
 for _id, (_name, _tags, _cat) in OFFHANDS.items():
     SLOTS[_id] = (_name, _tags, False, _cat, 'offhand')
-ARMOUR_KINDS = ['str', 'dex', 'int']   # saf zırh türleri: Zırh / Evasion / Enerji kalkanı
+# Zırh türleri: saf (Zırh / Evasion / Enerji kalkanı) ve ikili tabanlar (ör. Armour + Energy Shield modları yalnız onlarda çıkar)
+ARMOUR_KINDS = ['str', 'dex', 'int', 'str_dex', 'str_int', 'dex_int']
 
 # Mücevherler (pasif ağaç soketleri): modlar Data/ModJewel.lua'da, kademe yok (hepsi seviye 1), nadir mücevherde en çok 4 mod (2 ön ek + 2 son ek;
 # PoB Item.lua affixLimit). Taban etiketleri Data/Bases/jewel.lua'dan; "type" ticaret sitesinde taban adıyla aranır.

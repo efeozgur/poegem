@@ -27,7 +27,7 @@
     if (must.length || !filters.length) stats.push({ type: 'and', filters: must });   // hiç mod yoksa yalnız kategori (ve seviye)
     const query = { status: { option: BUYOUT }, stats };
     const group = {};
-    if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
+    if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat }, ...(rec.rarity && { rarity: { option: rec.rarity } }) } };
     if (maxLevel && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { max: maxLevel } } };
     const price = {};   // rec.price = { option, max }: para birimi ve en yüksek fiyat
     if (rec.price?.option) price.option = rec.price.option;

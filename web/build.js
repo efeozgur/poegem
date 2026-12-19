@@ -832,6 +832,8 @@
       el('label', { className: 'bv-crit-lvl' }, level, el('span', { textContent: _('Yalnız Sv {0} ve altında takılabilenler', treeLevel) })),
       pricer(c, update),
       go,
+      rec.rarity ? el('small', { className: 'sub', textContent: rec.unmatched
+        ? _('Unique olmayan eşyalarda arar; bu eşyanın {0} özel özelliği aramaya eklenemedi.', rec.unmatched) : _('Unique olmayan eşyalarda arar.') }) : null,
       el('small', { className: 'sub', textContent: _('Değer boş bırakılırsa o özelliğin her değeri kabul edilir. Implicit ve rune özellikleri aramaya girmez.') }));
     const toggle = el('button', { type: 'button', className: 'chip', textContent: `⚙ ${_('Sv {0} için benzerini ara', treeLevel)}`, ariaExpanded: String(c.open),
       onclick: () => { c.open = !c.open; panel.hidden = !c.open; toggle.ariaExpanded = String(c.open); } });
@@ -842,7 +844,12 @@
   // Henüz takılamayan eşyada ne zaman takılacağı; unique olmayan her eşyada (kilitli olsun olmasın) bu seviyeye uyan benzerini arama.
   function similar(item) {
     const need = required(item);
-    const rec = item.rarity !== 'UNIQUE' && items ? match(item) : null;
+    // Unique'te de açılır: sıradan özellikleriyle unique olmayan bir benzeri aranır (özel etkiler başka eşyada bulunmaz).
+    const rec = items ? match(item) : null;
+    if (rec && item.rarity === 'UNIQUE') {
+      rec.rarity = 'nonunique';
+      rec.prefixes = rec.prefixes.map(m => ({ ...m, tierMin: null }));   // unique'in yüksek değerleri rare'de çıkmaz, alt sınır konmaz
+    }
     return [need > treeLevel ? el('p', { className: 'bv-lock', textContent: _('🔒 Sv {0} ile takılır; şu an Sv {1}.', need, treeLevel) }) : null,
       ...(rec?.cat && rec.group !== 'jewel' ? chooser(item, rec) : [])];
   }

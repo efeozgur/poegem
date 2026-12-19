@@ -988,5 +988,7 @@
   "Exalted veya Divine": "Exalted or Divine",
   "Para birimi": "Currency",
   "En fazla fiyat": "Max price",
-  "Fark etmez": "Any"
+  "Fark etmez": "Any",
+  "Unique olmayan eşyalarda arar; bu eşyanın {0} özel özelliği aramaya eklenemedi.": "Searches non-unique items; {0} special stats of this item could not be added.",
+  "Unique olmayan eşyalarda arar.": "Searches non-unique items."
 }

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.37",
+    "date": "19 December 2026",
+    "title": "Similar item search for uniques",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Unique items now have **search a similar one** too: it looks for a non-unique item with their ordinary stats, with the same price and level limits."}
+    ]
+  },
+  {
     "version": "1.36.3",
     "date": "19 December 2026",
     "title": "Exalted is the default currency",

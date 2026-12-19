@@ -47,12 +47,13 @@ A skill takes one support per category. Lineage and Spirit-reserving supports (e
 
 ## Search for a similar item
 
-On items other than uniques, jewels, flasks and charms, the **⚙ Search a similar one for Lv ..** button opens a panel:
+On items other than jewels, flasks and charms, the **⚙ Search a similar one for Lv ..** button opens a panel:
 
 - Which of the item's stats to search (tick the box) and optionally a minimum value.
 - How many of the ticked ones must match.
 - **+ Add a stat**: stats that can roll on this item type, plus **total resistance, Life, Mana and Energy Shield**. Every result has the stats you add.
 - **Max price:** listings up to this price. Pick the currency in the list next to it (**Exalted Orb** is selected at first); with **Any** the number counts as the Exalted equivalent. Picking a currency shows only items sold for it.
+- **On a unique item** the panel looks for a **non-unique** one with its ordinary stats; effects only the unique has cannot be searched.
 - Whether to show only items usable at that level.
 
 **Search on trade** opens it on the trade site. Implicit and rune mods are not searched; the cheapest item comes first.
