@@ -714,10 +714,12 @@
     const list = el('div', { className: 'bv-add-list', hidden: true });
     const input = el('input', { type: 'text', autocomplete: 'off', placeholder: _('+ Özellik ekle (örn. direnç, life, hız)'), ariaLabel: _('Özellik ekle') });
     const { totals, mods } = Items.addable(items, rec.slot);
-    let options = null;
+    // Liste hemen açılır (önce özgün İngilizce satırlar); Türkçeler geldikçe yerine yazılır.
+    const options = { totals: totals.map(t => ({ ...t, label: TOTAL_NAMES[t.id], number: true })),   // en az değer kutusu: sayılı özelliklerde
+      mods: mods.map(m => ({ ...m, label: m.text.replace(RANGE, '#'), number: /\d/.test(m.text) })) };
+    const sort = () => options.mods.sort((a, b) => a.label.localeCompare(b.label, SITE_LANG));
     const show = () => {
       list.hidden = false;
-      if (!options) return put(list, el('small', { textContent: _('Yükleniyor…') }));
       const q = foldTr(input.value.trim()), used = taken();
       const section = (title, rows) => {
         const hit = rows.filter(o => !used.has(o.id) && Items.matches(q, foldTr(`${o.label} ${o.text}`)));
@@ -726,14 +728,19 @@
           onclick: () => { add(o); input.value = ''; list.hidden = true; } }))] : [];
       };
       const found = [...section(_('Toplam aramaları'), options.totals), ...section(_('Bu eşyada çıkabilenler'), options.mods)];
+      const top = list.scrollTop;
       put(list, ...(found.length ? found : [el('small', { textContent: _('Uyan özellik yok') })]));
+      list.scrollTop = top;
     };
     const prepare = () => {
-      prepare.done ||= Promise.all(mods.map(async m => ({ ...m, label: await modLabel(m.text) }))).then(rows => {
-        options = { totals: totals.map(t => ({ ...t, label: TOTAL_NAMES[t.id], number: true })),   // en az değer kutusu: sayılı özelliklerde
-          mods: rows.map(m => ({ ...m, number: /\d/.test(m.text) })).sort((a, b) => a.label.localeCompare(b.label, SITE_LANG)) };
-        if (!list.hidden) show();
-      });
+      if (prepare.done) return;
+      prepare.done = true;
+      sort();
+      let timer = 0;
+      Promise.all(options.mods.map(o => modLabel(o.text).then(label => {
+        o.label = label;
+        timer ||= setTimeout(() => { timer = 0; if (!list.hidden) show(); }, 300);   // her satırda değil, toplu yenile
+      }))).then(() => { sort(); if (!list.hidden) show(); });
     };
     input.onfocus = input.oninput = input.onclick = () => { prepare(); show(); };
     const box = el('div', { className: 'bv-add' }, input, list);
