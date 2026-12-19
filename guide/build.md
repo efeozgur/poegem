@@ -60,6 +60,8 @@ Mücevher, flask ve charm dışındaki eşyalarda **⚙ Sv .. için benzerini ar
 
 Bir PoB kodu karakterin yalnız bir anını taşır: ara seviyelerde takılan eşyalar kodda yoktur. Rehber yazanların hazırladığı bazı kodlarda birden çok **aşama** bulunur; o zaman üstte aşama düğmeleri çıkar ve sayfanın tamamı (DPS dahil) seçtiğin aşamayı gösterir. poe.ninja kodları tek aşamalıdır.
 
+Aşama adlarında seviye aralığı yazıyorsa ("Level 1–10" gibi) **Seviye** çubuğu aşamayı da seçer; sürüklerken yalnız sayı değişir, bırakınca aşama açılır. Aşama düğmesine basınca seviye o aralığın üst sınırına gelir. Aşamalı buildlerde skill ve support'lar yazarın koyduğu gibi gösterilir, öneri yapılmaz; o seviyede henüz açılmamış olabilecek support'un yanında **~Sv** yazar.
+
 ## DPS nasıl hesaplanır?
 
 Path of Building'in hesap motoru, kodun içindeki eşyalar, ağaç, mücevherler ve ayarlarla çalışır. Bunun için kod sunucumuza gönderilir ve **saklanmaz**. PoB her etkiyi hesaplamaz; sayı kodu üreten programdaki ayarlara da bağlıdır.

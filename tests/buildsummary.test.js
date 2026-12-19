@@ -86,3 +86,13 @@ test('nitelik: her support rengindeki nitelikten 5 ister', () => {
   assert.deepEqual(need, { Strength: 5, Dexterity: 0, Intelligence: 10 });
   assert.equal(needText(need), '5 Strength · 10 Intelligence');
 });
+
+test('aşama adından seviye aralığı ve seviyenin aşaması', () => {
+  const { stageRange, stageFor } = require('../web/buildsummary.js');
+  assert.deepStrictEqual(stageRange('Level 1–10'), [1, 10]);
+  assert.deepStrictEqual(stageRange('40-70'), [40, 70]);
+  assert.strictEqual(stageRange('Act 1-2'), null);
+  const names = ['Level 1–10', 'Level 10–20', 'Level 20–30', 'Lategame Final'];
+  assert.deepStrictEqual([1, 10, 11, 30, 55, 90].map(l => stageFor(names, l, 90)), [0, 0, 1, 2, 2, 3]);
+  assert.strictEqual(stageFor(['Act 1', 'Act 2'], 5, 90), null);
+});

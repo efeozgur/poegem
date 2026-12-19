@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.37.1",
+    "date": "19 December 2026",
+    "title": "Level slider in staged builds",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "In staged builds the **Level** slider now picks the stage: skills, gear and the passive tree are what the author set for it, with no suggested replacements."},
+      {"etiket": "duzeltme", "metin": "The section rail no longer fails when a build has no such section."}
+    ]
+  },
+  {
     "version": "1.37",
     "date": "19 December 2026",
     "title": "Similar item search for uniques",

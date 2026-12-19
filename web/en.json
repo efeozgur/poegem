@@ -990,5 +990,9 @@
   "En fazla fiyat": "Max price",
   "Fark etmez": "Any",
   "Unique olmayan eşyalarda arar; bu eşyanın {0} özel özelliği aramaya eklenemedi.": "Searches non-unique items; {0} special stats of this item could not be added.",
-  "Unique olmayan eşyalarda arar.": "Searches non-unique items."
+  "Unique olmayan eşyalarda arar.": "Searches non-unique items.",
+"bu aşama, Sv {0} ile": "this stage, at Lv {0}",
+"DPS, Life ve Energy Shield bu aşamanın Sv {0} karakterle hesaplanan değerleridir.": "DPS, Life and Energy Shield are this stage's values, calculated with a Lv {0} character.",
+"~Sv {0} ile açılır": "Available from ~Lv {0}",
+"Skill ve support'lar yazarın bu aşama için koyduklarıdır; \"~Sv\" o seviyede henüz açılmamış olabileceğini gösterir. Soluk olanlar ek soket ister. Seviyeler yaklaşıktır.": "Skills and supports are the ones the author set for this stage; \"~Lv\" means it may not be available yet at that level. Faded ones need an extra socket. Levels are approximate."
 }

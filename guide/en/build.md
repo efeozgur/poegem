@@ -60,6 +60,8 @@ On items other than jewels, flasks and charms, the **⚙ Search a similar one fo
 
 A PoB code holds only one moment of a character: the items used in between are not in it. Some codes made by guide authors carry several **stages**; then stage buttons appear at the top and the whole page (including DPS) shows the chosen stage. poe.ninja codes have a single stage.
 
+When stage names carry a level range (such as "Level 1–10"), the **Level** slider picks the stage too: while dragging only the number changes, and the stage opens when you let go. A stage button sets the level to the top of its range. Staged builds show the author's skills and supports as they are, with no suggestions; a support that may not be available yet at that level is marked **~Lv**.
+
 ## How is DPS calculated?
 
 The Path of Building calculation engine runs with the items, tree, jewels and settings inside the code. For this the code is sent to our server and is **not stored**. PoB does not calculate every effect; the number also depends on the settings in the program that made the code.

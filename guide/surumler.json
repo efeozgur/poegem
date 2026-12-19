@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.37.1",
+    "date": "19 Aralık 2026",
+    "title": "Aşamalı buildlerde seviye çubuğu",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Aşamalı buildlerde **Seviye** çubuğu artık aşamayı seçer: skill, ekipman ve pasif ağaç yazarın o aşama için koyduklarıdır, yerlerine öneri konmaz."},
+      {"etiket": "duzeltme", "metin": "Buildde bir bölüm yoksa sağdaki bölüm rayı artık hata vermez."}
+    ]
+  },
+  {
     "version": "1.37",
     "date": "19 Aralık 2026",
     "title": "Unique eşyalarda benzerini ara",

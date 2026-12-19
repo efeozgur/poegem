@@ -72,9 +72,15 @@
     tarayıcı: _('Tarayıcın bu kodu açamıyor, güncel bir tarayıcı dene.'),
   };
   async function open(text, stage = null) {
+    ++stageTurn;
     problem = '';
     try {
-      const next = await read(text, stage);
+      let next = await read(text, stage);
+      // Kaldığın seviye ve boss puanı bu build'e aittir: kayıtlıysa kayıttan, değilse son açılan durumdan gelir.
+      const kept = progressOf(text.replace(/\s+/g, ''));
+      // Aşamalı build'de kaldığın seviyenin aşaması açılır.
+      const at = stage === null && kept.at ? BuildSummary.stageFor(next.stages, Math.min(kept.at, next.level), next.level) : null;
+      if (at !== null && at !== next.stage) next = await read(text, at);
       code = text.replace(/\s+/g, '');
       view = next;
       entering = false;
@@ -83,9 +89,9 @@
       naming = false;
       showSaves = false;
       saveNote = '';
-      // Kaldığın seviye ve boss puanı bu build'e aittir: kayıtlıysa kayıttan, değilse son açılan durumdan gelir.
-      const kept = progressOf(code);
-      treeLevel = stage === null && kept.at ? Math.min(kept.at, next.level) : next.level;
+      // Seviye: kaldığın yer; yoksa (ya da aşama düğmesine basıldıysa) açılan aşamanın üst sınırı.
+      const range = BuildSummary.stageRange(next.stages[next.stage]);
+      treeLevel = Math.min(next.level, stage === null && kept.at ? kept.at : range ? range[1] : next.level);
       ownPoints = kept.points || 0;
       dps = null;
       store(CODE_KEY, code);
@@ -96,6 +102,22 @@
       problem = ERRORS[error.message] || _('Path of Building kodu okunamadı.');
       draw();
     }
+  }
+
+  // Seviye başka bir aşamaya geçince o aşamanın skill'i, eşyası ve ağacı yüklenir.
+  let stageTurn = 0;
+  async function goStage(stage, level) {
+    const turn = ++stageTurn;
+    const next = await read(code, stage);
+    if (turn !== stageTurn) return;
+    view = next;
+    treeLevel = level;
+    picked = 0;
+    weaponSet = 0;
+    dps = null;
+    remember();
+    draw();
+    calculate();
   }
 
   /* ---------- kaldığın yer: seviye ve boss puanı ---------- */
@@ -406,7 +428,7 @@
     const controls = levelControls();
     dockAfter = head;
     // Sayılar son build'indir: alt seviyede bunu şeritte de söyle.
-    const final = el('small', { className: 'bv-final', hidden: treeLevel >= view.level || !r, textContent: _('son build (Sv {0})', view.level) });
+    const final = el('small', { className: 'bv-final', hidden: treeLevel >= view.level || !r, textContent: view.stages.length ? _('bu aşama, Sv {0} ile', view.level) : _('son build (Sv {0})', view.level) });
     onLevel.push(() => { final.hidden = treeLevel >= view.level || !r; });
     return [head, el('div', { className: 'bv-dock' }, el('div', { className: 'bv-stats' }, ...stats()), final,
       el('div', { className: 'bv-level' }, controls.down, controls.slider, controls.up, controls.value))];
@@ -472,15 +494,17 @@
   // Seviye kaydırıcısı: ekipman ve pasif ağaç birlikte izler (sayfa yeniden çizilmez, sürükleme kopmaz).
   function levelBar() {
     const c = levelControls();
-    const note = el('small', { className: 'bv-final', hidden: treeLevel >= view.level, textContent: _('DPS, Life ve Energy Shield son build (Sv {0}) değerleridir.', view.level) });
+    const note = el('small', { className: 'bv-final', hidden: treeLevel >= view.level, textContent: view.stages.length ? _('DPS, Life ve Energy Shield bu aşamanın Sv {0} karakterle hesaplanan değerleridir.', view.level) : _('DPS, Life ve Energy Shield son build (Sv {0}) değerleridir.', view.level) });
     onLevel.push(() => { note.hidden = treeLevel >= view.level; });
     return el('div', { className: 'bv-level' }, el('span', { className: 'sub', textContent: _('Seviye: skill, ekipman ve pasif ağaç buna göre gösterilir') }), c.down, c.slider, c.up, c.value, note);
   }
   // − kaydırıcı + ve "Sv N": hem başlıkta hem kayınca çıkan şeritte kullanılır.
   function levelControls() {
-    const value = el('b', { textContent: _('Sv {0}', treeLevel) });
+    const value = el('b', { className: 'bv-levelvalue', textContent: _('Sv {0}', treeLevel) });
     const slider = el('input', { type: 'range', min: 1, max: view.level, value: treeLevel, ariaLabel: _('Seviye') });
-    slider.oninput = () => setLevel(+slider.value);
+    slider.oninput = () => setLevel(+slider.value, true);
+    // Aşama değişimi sayfayı yeniden çizer; sürüklerken değil, bırakınca yapılır.
+    slider.onchange = () => setLevel(+slider.value);
     // Tek tek ayar: − ve + düğmeleri (telefonda kaydırıcıyla tam seviyeyi tutturmak zor).
     const step = (delta, text, label) => el('button', { type: 'button', className: 'chip bv-step', textContent: text, title: label, ariaLabel: label, onclick: () => setLevel(treeLevel + delta) });
     const down = step(-1, '−', _('Seviyeyi azalt')), up = step(1, '+', _('Seviyeyi artır'));
@@ -489,8 +513,16 @@
     onLevel.push(() => { value.textContent = _('Sv {0}', treeLevel); slider.value = treeLevel; ends(); });
     return { down, slider, up, value };
   }
-  function setLevel(level) {
-    treeLevel = Math.max(1, Math.min(view.level, level));
+  function setLevel(level, dragging = false) {
+    const next = Math.max(1, Math.min(view.level, level));
+    const stage = BuildSummary.stageFor(view.stages, next, view.level);
+    if (stage !== null && stage !== view.stage) {
+      if (!dragging) { goStage(stage, next); return; }
+      // Sürüklerken yalnız seviye yazısı değişir; içerik bırakınca yeni aşamadan gelir.
+      document.querySelectorAll('.bv-levelvalue').forEach(node => { node.textContent = _('Sv {0}', next); });
+      return;
+    }
+    treeLevel = next;
     onLevel.forEach(update => update());
     remember();
   }
@@ -574,21 +606,24 @@
   }
 
   function skills() {
+    // Aşamalı build'de yazarın o aşama için koyduğu skill ve support'lar olduğu gibi gösterilir, öneri yapılmaz.
+    const staged = view.stages.length > 0;
     const byName = new Map((dps?.result?.skills || []).map(k => [k.name, k]));
     const box = el('div', { className: 'bv-skills' });
     const card = (k, used, claimed, copies, worn) => {
       const g = byId.get(k.gem), final = treeLevel >= view.level, level = gemLevel(k);
       const unlock = final ? 1 : unlockAt(k.gem), locked = unlock > treeLevel;
-      const r = final ? byName.get(g.name) : null;   // DPS yalnız son build için hesaplanır
+      const r = final || staged ? byName.get(g.name) : null;   // DPS son build (aşamalıda seçili aşama) için hesaplanır
       const detail = view.details.get(k.gem) || {};
       const at = id => BuildSummary.supportAt(byId.get(id));
       // Son seviyede build'in kendi support'ları; altında yalnız o seviyede takılabilenler ve yedek öneriler.
-      const sup = final ? { shown: k.supports.filter(id => byId.has(id)).map(id => ({ id })), later: [] }
+      const sup = final || staged ? { shown: k.supports.filter(id => byId.has(id)).map(id => ({ id })), later: [] }
         : BuildSummary.supportsAt({ ids: k.supports, level: treeLevel, byId, all: index, compatible: detail.supports?.filter(id => !detail.warn?.[id]), recommended: detail.recommended, fit: detail.fit, used, claimed, suits });
       const support = entry => {
         const s = byId.get(entry.id), other = byId.get(entry.from || entry.instead);
         const link = el('a', { href: href(s.id) }, icon(s.icon), s.name,
           entry.from ? el('small', { textContent: '↓', title: _('Son build\'de {0} (~Sv {1})', other.name, at(other.id)) }) : null,
+          staged && !final && at(s.id) > treeLevel ? el('small', { textContent: `~${_('Sv {0}', at(s.id))}`, title: _('~Sv {0} ile açılır', at(s.id)) }) : null,
           entry.instead ? el('small', { className: 'idea', textContent: _('öneri'), title: _('{0} yerine (~Sv {1})', other.name, at(other.id)) }) : null,
           // Koddaki build aynı tekil support'u iki skill'e takmışsa oyun buna izin vermez.
           copies.get(s.id) > 1 ? el('small', { className: 'idea warn', textContent: '⚠', title: _('Karakterde yalnız bir skill\'e takılabilir; bu build\'de birden çok skill\'de görünüyor.') }) : null);
@@ -616,14 +651,14 @@
       for (const k of view.skills) for (const id of k.supports) if (byId.get(id) && BuildSummary.once(byId.get(id))) copies.set(id, (copies.get(id) || 0) + 1);
       const claimed = new Set(copies.keys());
       const worn = [];
-      put(box, ...[...view.skills].sort((a, b) => late(a) - late(b)).map(k => card(k, used, claimed, copies, worn)));
+      put(box, ...[...view.skills].sort((a, b) => (staged ? 0 : late(a) - late(b))).map(k => card(k, used, claimed, copies, worn)));
       const text = BuildSummary.needText(BuildSummary.supportNeed(worn));
       need.textContent = text ? _('Bu seviyedeki support\'lar için en az {0} gerekir (her support rengindeki nitelikten 5 ister).', text) : '';
       need.hidden = !text;
     };
     paint();
     onLevel.push(paint);
-    const hint = el('p', { className: 'sub', textContent: _('↓ alt sürüm; "öneri" o seviyede takılabilen, sınıfının niteliğine uyan bir yedektir, güç hesabı değildir. Soluk olanlar ek soket ister: orb\'u bulursan ya da satın alırsan takarsın. Seviyeler yaklaşıktır.') });
+    const hint = el('p', { className: 'sub', textContent: staged ? _('Skill ve support\'lar yazarın bu aşama için koyduklarıdır; "~Sv" o seviyede henüz açılmamış olabileceğini gösterir. Soluk olanlar ek soket ister. Seviyeler yaklaşıktır.') : _('↓ alt sürüm; "öneri" o seviyede takılabilen, sınıfının niteliğine uyan bir yedektir, güç hesabı değildir. Soluk olanlar ek soket ister: orb\'u bulursan ya da satın alırsan takarsın. Seviyeler yaklaşıktır.') });
     const showHint = () => { hint.hidden = treeLevel >= view.level; };
     showHint();
     onLevel.push(showHint);
@@ -997,7 +1032,7 @@
     const mine = showSaves ? savedList() : null;
     const top = header(), skillPart = skills(), gearPart = gear(), treePart = passives();
     put(host(), ...top, mine ? el('section', { className: 'bv-mine' }, mine) : null, stageTabs(), summary(), skillPart, gearPart, treePart,
-      rail([['top', _('Özet'), top[0]], ['skill', _('Skill\'ler'), skillPart], ['gear', _('Ekipman'), gearPart], ['tree', _('Pasif ağaç'), treePart]]),
+      rail([['top', _('Özet'), top[0]], ['skill', _('Skill\'ler'), skillPart], ['gear', _('Ekipman'), gearPart], ['tree', _('Pasif ağaç'), treePart]].filter(p => p[2])),
       view.report.unknownGems ? el('p', { className: 'sub', textContent: _('{0} gem bulunamadı.', view.report.unknownGems) }) : null,
       dps?.result ? el('p', { className: 'sub', textContent: _('DPS, Path of Building motoruyla, koddaki eşyalar, ağaç ve ayarlarla hesaplanır. PoB her etkiyi hesaplamaz.') }) : null);
     paintDock();

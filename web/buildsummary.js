@@ -107,6 +107,23 @@
   const SOCKET_ORBS = { 3: ['Lesser Jeweller\'s Orb', 25], 4: ['Greater Jeweller\'s Orb', 45], 5: ['Perfect Jeweller\'s Orb', 65] };
   const socketsAt = level => 2 + Object.values(SOCKET_ORBS).filter(([, at]) => level >= at).length;
 
-  const api = { SOCKET_ORBS, socketsAt, unlockLevel, spiritGem, facts, supportsAt, supportAt, family, once, categories, clash, supportNeed, needText };
+  /* ---- aşamalı build (rehber kodları) ---- */
+  // Aşama adındaki seviye aralığı: "Level 1–10", "Lv 40-70", "Sv 20–30" ya da yalnız "1-10". "Act 1-2" gibi adlar seviye sayılmaz.
+  function stageRange(title) {
+    const found = /(?:(?:level|lvl|lv|sv|seviye)\.?\s*|^\s*)(\d{1,3})\s*[-–—]\s*(\d{1,3})/i.exec(title || '');
+    return found ? [+found[1], +found[2]] : null;
+  }
+  // O karakter seviyesinin aşaması; adlarda aralık yoksa null. En yüksek seviyede aralıksız son aşama ("Lategame") seçilir.
+  function stageFor(names, level, max) {
+    const ranges = names.map(stageRange);
+    if (!ranges.some(Boolean)) return null;
+    if (level >= max && !ranges[ranges.length - 1]) return ranges.length - 1;
+    const inside = ranges.findIndex(r => r && r[0] <= level && level <= r[1]);
+    if (inside >= 0) return inside;
+    const before = ranges.reduce((best, r, i) => (r && r[0] <= level ? i : best), -1);
+    return before >= 0 ? before : ranges.findIndex(Boolean);
+  }
+
+  const api = { stageRange, stageFor, SOCKET_ORBS, socketsAt, unlockLevel, spiritGem, facts, supportsAt, supportAt, family, once, categories, clash, supportNeed, needText };
   if (typeof module !== 'undefined') module.exports = api; else window.BuildSummary = api;
 })();
