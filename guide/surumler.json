@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.36.1",
+    "date": "19 Aralık 2026",
+    "title": "Aramaya fiyat sınırı",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Benzerini ara** panelinde **En fazla fiyat**: ticaret sitesindeki para birimlerinin hepsi simgeleriyle seçilebilir (Exalted, Chaos, Divine, Regal, Vaal…)."}
+    ]
+  },
+  {
     "version": "1.36",
     "date": "19 Aralık 2026",
     "title": "Build sayfasında seviye atlarken daha çok yardım",

@@ -42,3 +42,10 @@ test('özellik arama kutusu: Türkçe sözcük İngilizce terimi de bulur', () =
   assert.ok(!Items.matches('soguk', '+%# fire resistance'));
   assert.ok(Items.matches('', 'x'));
 });
+
+test('tradeUrl: para birimi ve en yüksek fiyat', () => {
+  const query = price => JSON.parse(new URL(Items.tradeUrl({ cat: 'accessory.ring', prefixes: [], suffixes: [], price }, 'Standard', 1)).searchParams.get('q')).query;
+  assert.equal(query({ option: '', max: null }).filters.trade_filters, undefined);
+  assert.deepEqual(query({ option: 'divine', max: 5 }).filters.trade_filters.filters.price, { option: 'divine', max: 5 });
+  assert.deepEqual(query({ option: '', max: 20 }).filters.trade_filters.filters.price, { max: 20 });
+});

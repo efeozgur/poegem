@@ -1359,3 +1359,14 @@ footer a.gold{color:var(--gold)}
 .bv-add-list small{display:block;padding:6px 10px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a59a82}
 .bv-add-list button{display:block;width:100%;padding:6px 10px;border:0;background:none;color:#d8cfbd;font:inherit;text-align:left;cursor:pointer}
 .bv-add-list button:hover,.bv-add-list button:focus-visible{background:#241e12;color:#e8cd85}
+.bv-price{position:relative;display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.bv-price>span{flex:1}
+.bv-crit .bv-price input{height:38px;box-sizing:border-box}
+.bv-pick{display:flex;align-items:center;gap:6px;height:38px;width:150px;padding:2px 8px;border:1px solid #6b5a30;border-radius:8px;background:#1d180f;color:#e8cd85;font:inherit;text-align:left;cursor:pointer}
+.bv-pick span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bv-pick i{font-style:normal}
+.bv-pick img,.bv-curlist img{width:26px;height:26px;flex:none}
+.bv-curlist{position:absolute;right:0;top:42px;scroll-margin:200px 0 90px;width:260px;max-width:100%;max-height:300px;overflow:auto;border:1px solid #c9a44c;border-radius:8px;background:#15120c;z-index:6}
+.bv-curlist[hidden]{display:none}
+.bv-curlist button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:3px 8px;border:0;border-bottom:1px solid #241f15;background:none;color:#d8cfbd;font:inherit;text-align:left;cursor:pointer}
+.bv-curlist button:hover,.bv-curlist button.on{background:#2a2314;color:#e8cd85}

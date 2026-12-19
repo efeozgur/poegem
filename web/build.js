@@ -749,9 +749,38 @@
     return box;
   }
 
+  // Fiyat satırı: en yüksek fiyat + simgeli para birimi listesi (ticaret sitesindeki seçenekler).
+  function pricer(c, update) {
+    const label = ([id, name]) => (id === '' ? _('Fark etmez') : id === 'exalted_divine' ? _('Exalted veya Divine') : name);
+    const face = o => [...o[2].map(i => el('img', { src: `/art/cur-${i}.webp`, alt: '' })), el('span', { textContent: label(o) })];
+    const current = () => Items.CURRENCIES.find(o => o[0] === c.cur);
+    const pick = el('button', { type: 'button', className: 'bv-pick', ariaExpanded: 'false' });
+    const list = el('div', { className: 'bv-curlist', hidden: true });
+    const open = on => { list.hidden = !on; pick.ariaExpanded = String(on); if (on) list.scrollIntoView({ block: 'nearest' }); };
+    const paint = () => {
+      put(pick, ...face(current()), el('i', { textContent: '▾' }));
+      pick.title = pick.ariaLabel = `${_('Para birimi')}: ${label(current())}`;
+    };
+    put(list, ...Items.CURRENCIES.map(o => el('button', { type: 'button', className: o[0] === c.cur ? 'on' : '', onclick: e => {
+      c.cur = o[0];
+      list.querySelector('.on')?.classList.remove('on');
+      e.currentTarget.classList.add('on');
+      paint(); open(false); update(); pick.focus();
+    } }, ...face(o))));
+    list.onpointerdown = e => e.preventDefault();   // tıklarken odak kaçıp liste kapanmasın
+    pick.onclick = () => { open(list.hidden); pick.focus(); };
+    paint();
+    const max = el('input', { type: 'number', min: '0', value: c.max ?? '', placeholder: '—', ariaLabel: _('En fazla fiyat'),
+      oninput: e => { c.max = e.target.value === '' ? null : Number(e.target.value); update(); } });
+    const box = el('div', { className: 'bv-price' }, el('span', { textContent: _('En fazla fiyat') }), max, pick, list);
+    box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) open(false); });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+    return box;
+  }
+
   function chooser(item, rec) {
     const mods = rec.prefixes;
-    if (!criteria.has(item)) criteria.set(item, { open: false, lvl: true, need: Math.ceil(mods.length / 2), on: mods.map(() => true), min: mods.map(() => null), extra: [] });
+    if (!criteria.has(item)) criteria.set(item, { open: false, lvl: true, need: Math.ceil(mods.length / 2), on: mods.map(() => true), min: mods.map(() => null), extra: [], cur: '', max: null });
     const c = criteria.get(item), count = () => c.on.filter(Boolean).length;
     const go = el('a', { className: 'chip primary bv-go', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener' });
     const need = el('b'), less = el('button', { type: 'button', className: 'chip bv-step', textContent: '−', ariaLabel: '−' }),
@@ -763,7 +792,7 @@
       less.disabled = c.need <= 1;
       more.disabled = c.need >= n;
       const picked = mods.map((m, i) => ({ trade: m.trade, min: c.min[i] })).filter((_unused, i) => c.on[i]);
-      go.href = Items.tradeUrl({ ...rec, prefixes: picked, must: c.extra.filter(x => x.on) }, load(LEAGUE_KEY, DEFAULT_LEAGUE), c.need, c.lvl ? treeLevel : undefined);
+      go.href = Items.tradeUrl({ ...rec, prefixes: picked, must: c.extra.filter(x => x.on), price: { option: c.cur, max: c.max } }, load(LEAGUE_KEY, DEFAULT_LEAGUE), c.need, c.lvl ? treeLevel : undefined);
     };
     less.onclick = () => { c.need--; update(); };
     more.onclick = () => { c.need++; update(); };
@@ -801,6 +830,7 @@
       el('h4', { textContent: _('Aranacak özellikler · en az değer') }), ...rows, added, search,
       el('div', { className: 'bv-crit-need' }, el('span', { textContent: _('Eşyanın özelliklerinden en az kaçı tutsun?') }), less, need, more),
       el('label', { className: 'bv-crit-lvl' }, level, el('span', { textContent: _('Yalnız Sv {0} ve altında takılabilenler', treeLevel) })),
+      pricer(c, update),
       go,
       el('small', { className: 'sub', textContent: _('Değer boş bırakılırsa o özelliğin her değeri kabul edilir. Implicit ve rune özellikleri aramaya girmez.') }));
     const toggle = el('button', { type: 'button', className: 'chip', textContent: `⚙ ${_('Sv {0} için benzerini ara', treeLevel)}`, ariaExpanded: String(c.open),

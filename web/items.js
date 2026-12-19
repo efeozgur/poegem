@@ -4,6 +4,13 @@
 (() => {
   const BUYOUT = 'securable';   // ticaret sitesindeki "Instant Buyout": satıcının çevrimiçi olması gerekmez
 
+  /* Ticaret sitesinin "Buyout Price" seçenekleri, sitedeki sırayla: [seçenek kimliği, ad, simgeler]. Boş kimlik = Exalted karşılığı (hepsi).
+     Simgeler web/art/cur-<kimlik>.webp. */
+  const CURRENCIES = [['', 'Exalted Orb Equivalent', ['exalted']], ['exalted_divine', 'Exalted or Divine Orbs', ['exalted', 'divine']],
+    ['aug', 'Orb of Augmentation', ['aug']], ['transmute', 'Orb of Transmutation', ['transmute']], ['exalted', 'Exalted Orb', ['exalted']],
+    ['regal', 'Regal Orb', ['regal']], ['chaos', 'Chaos Orb', ['chaos']], ['vaal', 'Vaal Orb', ['vaal']], ['alch', 'Orb of Alchemy', ['alch']],
+    ['divine', 'Divine Orb', ['divine']], ['annul', 'Orb of Annulment', ['annul']], ['mirror', 'Mirror of Kalandra', ['mirror']]];
+
   /* pathofexile.com/trade2 arama adresi: slot kategorisi + önerilen modlardan en az `need` tanesi (alt değerleriyle).
      need: aranan modlardan en az kaçı tutmalı; maxLevel: gereken seviyesi en fazla bu olan eşyalar (ara seviye araması). */
   function tradeUrl(rec, league, need, maxLevel) {
@@ -22,6 +29,10 @@
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat } } };
     if (maxLevel && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { max: maxLevel } } };
+    const price = {};   // rec.price = { option, max }: para birimi ve en yüksek fiyat
+    if (rec.price?.option) price.option = rec.price.option;
+    if (rec.price?.max != null) price.max = rec.price.max;
+    if (Object.keys(price).length) group.trade_filters = { filters: { price } };
     if (rec.type) query.type = rec.type;   // mücevher: taban adı (Ruby, Time-Lost Diamond…)
     if (Object.keys(group).length) query.filters = group;
     const q = JSON.stringify({ query, sort: { price: 'asc' } });
@@ -94,6 +105,6 @@
   const matches = (query, haystack) => query.split(/\s+/).filter(Boolean).every(word => haystack.includes(word)
     || (word.length > 2 && Object.entries(ALIASES).some(([tr, en]) => (word.startsWith(tr) || tr.startsWith(word)) && haystack.includes(en))));   // yarım yazılan sözcük de
 
-  globalThis.Items = { matchItem, tradeUrl, uniqueUrl, addable, matches };
+  globalThis.Items = { matchItem, tradeUrl, uniqueUrl, addable, matches, CURRENCIES };
   if (typeof module !== 'undefined') module.exports = globalThis.Items;
 })();

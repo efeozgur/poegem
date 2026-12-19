@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.36.1",
+    "date": "19 December 2026",
+    "title": "Price limit for the search",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "**Max price** in the **similar item** panel: pick any currency the trade site offers, with its icon (Exalted, Chaos, Divine, Regal, Vaal…)."}
+    ]
+  },
+  {
     "version": "1.36",
     "date": "19 December 2026",
     "title": "More help while levelling on the Build page",

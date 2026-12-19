@@ -984,5 +984,9 @@
  "Bu eşyada çıkabilenler": "Can roll on this item",
  "Uyan özellik yok": "No matching stat",
  "Eklediklerin her sonuçta bulunur.": "Every result has the stats you add.",
- "Eşyanın özelliklerinden en az kaçı tutsun?": "How many of the item's own stats must match?"
+ "Eşyanın özelliklerinden en az kaçı tutsun?": "How many of the item's own stats must match?",
+  "Exalted veya Divine": "Exalted or Divine",
+  "Para birimi": "Currency",
+  "En fazla fiyat": "Max price",
+  "Fark etmez": "Any"
 }

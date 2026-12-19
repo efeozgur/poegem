@@ -52,6 +52,7 @@ On items other than uniques, jewels, flasks and charms, the **⚙ Search a simil
 - Which of the item's stats to search (tick the box) and optionally a minimum value.
 - How many of the ticked ones must match.
 - **+ Add a stat**: stats that can roll on this item type, plus **total resistance, Life, Mana and Energy Shield**. Every result has the stats you add.
+- **Max price:** listings up to this price. Pick the currency in the list next to it; with **Any** the number counts as the Exalted equivalent. Picking a currency shows only items sold for it.
 - Whether to show only items usable at that level.
 
 **Search on trade** opens it on the trade site. Implicit and rune mods are not searched; the cheapest item comes first.
