@@ -49,3 +49,11 @@ test('tradeUrl: para birimi ve en yüksek fiyat', () => {
   assert.deepEqual(query({ option: 'divine', max: 5 }).filters.trade_filters.filters.price, { option: 'divine', max: 5 });
   assert.deepEqual(query({ option: '', max: 20 }).filters.trade_filters.filters.price, { max: 20 });
 });
+
+test('matchItem: aynı özellik iki satırsa tek satırda toplanır', () => {
+  const data = { slots: { ring: { cat: 'accessory.ring', mods: [{ tiers: [{ text: '(10-20)% increased Spell Damage', trade: ['s'] }] },
+    { tiers: [{ text: 'Adds (1-2) to (3-4) Fire Damage', trade: ['f'] }] }] } } };
+  const mods = ['13% increased Spell Damage', 'Adds 1 to 3 Fire Damage', '46% increased Spell Damage', 'Adds 2 to 4 Fire Damage'].map(text => ({ text }));
+  const rec = Items.matchItem(data, { slot: 'Ring 1', base: 'Gold Ring', mods });
+  assert.deepStrictEqual(rec.prefixes, [{ trade: ['s'], text: '59% increased Spell Damage', tierMin: 47 }, { trade: ['f'], text: 'Adds 3 to 7 Fire Damage', tierMin: null }]);
+});

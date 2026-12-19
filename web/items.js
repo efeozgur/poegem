@@ -56,6 +56,22 @@
     Dagger: 'w_dagger', Claw: 'w_claw', Flail: 'w_flail', Talisman: 'w_talisman', TrapTool: 'w_trap', Focus: 'o_focus', Quiver: 'o_quiver',
     Buckler: 'o_shield', CrestShield: 'o_shield', TowerShield: 'o_shield', Targe: 'o_shield' };
   const template = text => text.replace(/\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)|\d+(?:\.\d+)?/g, '#').toLowerCase();
+  // Aynı özellik eşyada iki satır olabilir (ör. saf + karma mod); ticaret sitesi bunları tek toplam sayar, biz de sayıları toplarız.
+  const NUMBER = /\d+(?:\.\d+)?/g;
+  function combine(mods) {
+    const rows = new Map();
+    for (const { trade, text } of mods) {
+      const key = trade[0] + '|' + template(text), row = rows.get(key);
+      if (!row) { rows.set(key, { trade, text }); continue; }
+      const add = text.match(NUMBER) || [];
+      let i = 0;
+      row.text = row.text.replace(NUMBER, n => String(Math.round((+n + +add[i++]) * 100) / 100));
+    }
+    return [...rows.values()].map(({ trade, text }) => {
+      const numbers = text.match(NUMBER) || [];
+      return { trade, text, tierMin: numbers.length === 1 ? Math.floor(+numbers[0] * 0.8) : null };
+    });
+  }
   function matchItem(data, item, itemClass) {
     let id = SLOT_IDS[item.slot] || (/^Weapon/.test(item.slot) ? CLASS_IDS[itemClass] : undefined);
     if (!id && /^Weapon/.test(item.slot)) id = HAND_WORDS.find(([re]) => re.test(item.base))?.[1];
@@ -71,10 +87,9 @@
     for (const mod of item.mods) {
       const trade = known.get(template(mod.text));
       if (!trade) { unmatched++; continue; }
-      const numbers = mod.text.match(/\d+(?:\.\d+)?/g) || [];
-      matched.push({ trade, text: mod.text, tierMin: numbers.length === 1 ? Math.floor(+numbers[0] * 0.8) : null });
+      matched.push({ trade, text: mod.text });
     }
-    return { slot: id, cat: info?.cat, group: info?.group, type: info?.group === 'jewel' ? info.type : undefined, prefixes: matched, suffixes: [], unmatched };
+    return { slot: id, cat: info?.cat, group: info?.group, type: info?.group === 'jewel' ? info.type : undefined, prefixes: combine(matched), suffixes: [], unmatched };
   }
 
   /* "+ Özellik ekle" listesi: o eşya yuvasında çıkabilen modlar (arama kodu başına bir satır) ve ticaret sitesinin toplam

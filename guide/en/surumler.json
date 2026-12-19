@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.36.2",
+    "date": "19 December 2026",
+    "title": "One row per stat in the search",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "When an item has the same stat on two lines, the **similar item** search now adds them up and counts them as one stat."}
+    ]
+  },
+  {
     "version": "1.36.1",
     "date": "19 December 2026",
     "title": "Price limit for the search",

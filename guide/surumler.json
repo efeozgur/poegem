@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.36.2",
+    "date": "19 Aralık 2026",
+    "title": "Aramada aynı özellik tek satır",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Eşyada aynı özellik iki satır olarak geçiyorsa **benzerini ara** bunları artık toplayıp tek özellik sayar."}
+    ]
+  },
+  {
     "version": "1.36.1",
     "date": "19 Aralık 2026",
     "title": "Aramaya fiyat sınırı",
