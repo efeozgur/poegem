@@ -52,7 +52,7 @@ Unique, mücevher, flask ve charm dışındaki eşyalarda **⚙ Sv .. için benz
 - Eşyanın hangi özellikleri aransın (kutuyu işaretle) ve istersen en az değeri.
 - İşaretlilerden en az kaçı tutsun.
 - **+ Özellik ekle**: o eşya türünde çıkabilen özellikler ve **toplam direnç, Life, Mana, Energy Shield** aramaları. Eklediklerin her sonuçta bulunur.
-- **En fazla fiyat:** bu fiyata kadar olan ilanlar. Yanındaki listeden para birimini seç; **Fark etmez** seçiliyken sayı Exalted karşılığı sayılır. Bir para birimi seçersen yalnız onunla satılanlar gelir.
+- **En fazla fiyat:** bu fiyata kadar olan ilanlar. Yanındaki listeden para birimini seç (başta **Exalted Orb** seçilidir); **Fark etmez** seçiliyken sayı Exalted karşılığı sayılır. Bir para birimi seçersen yalnız onunla satılanlar gelir.
 - Yalnız o seviyede takılabilen eşyalar mı gelsin.
 
 **Ticarette ara** aramayı ticaret sitesinde açar. Implicit ve rune özellikleri aramaya girmez; en ucuz eşya önce gelir.

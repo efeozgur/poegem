@@ -780,7 +780,7 @@
 
   function chooser(item, rec) {
     const mods = rec.prefixes;
-    if (!criteria.has(item)) criteria.set(item, { open: false, lvl: true, need: Math.ceil(mods.length / 2), on: mods.map(() => true), min: mods.map(() => null), extra: [], cur: '', max: null });
+    if (!criteria.has(item)) criteria.set(item, { open: false, lvl: true, need: Math.ceil(mods.length / 2), on: mods.map(() => true), min: mods.map(() => null), extra: [], cur: 'exalted', max: null });
     const c = criteria.get(item), count = () => c.on.filter(Boolean).length;
     const go = el('a', { className: 'chip primary bv-go', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener' });
     const need = el('b'), less = el('button', { type: 'button', className: 'chip bv-step', textContent: '−', ariaLabel: '−' }),

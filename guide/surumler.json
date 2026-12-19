@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.36.3",
+    "date": "19 Aralık 2026",
+    "title": "Varsayılan para birimi Exalted",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "**Benzerini ara** panelinde para birimi artık **Exalted Orb** seçili gelir; her para birimini görmek için listeden **Fark etmez**i seç."}
+    ]
+  },
+  {
     "version": "1.36.2",
     "date": "19 Aralık 2026",
     "title": "Aramada aynı özellik tek satır",

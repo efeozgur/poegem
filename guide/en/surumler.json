@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.36.3",
+    "date": "19 December 2026",
+    "title": "Exalted is the default currency",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The **similar item** panel now starts with **Exalted Orb** selected; choose **Any** in the list to see every currency."}
+    ]
+  },
+  {
     "version": "1.36.2",
     "date": "19 December 2026",
     "title": "One row per stat in the search",
