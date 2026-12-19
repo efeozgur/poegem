@@ -796,7 +796,7 @@
       : [view.main.slice(0, Planner.pointsAt(level, ownPoints)), view.ascOrder.slice(0, Planner.ascPointsAt(level))];
     const stats = id => Planner.statsOf(data, view.cls, view.asc, id).map(text => translated(el('span', { textContent: text }), text));
     const rows = new Map();
-    // Listede tıklanan ya da üzerine gelinen node haritada işaretlenir; haritada tıklanan node listede gösterilir.
+    // Listede tıklanan node haritada işaretlenir; haritada tıklanan node listede gösterilir.
     const map = MiniTree.create(data, view.cls, view.asc, {
       tooltip: id => [el('b', { textContent: data.nodes[id].n }), ...stats(id)],
       onPick: id => {
@@ -817,7 +817,7 @@
         const node = data.nodes[id];
         const row = el('div', { className: 'bv-node' + (node.t === 'keystone' ? ' key' : node.a ? ' asc' : ''), tabIndex: 0 },
           el('b', { textContent: node.n }), ...stats(id));
-        row.onmouseenter = row.onfocus = row.onclick = () => mark(id);
+        row.onfocus = row.onclick = () => mark(id);   // yalnız tıklama (ya da klavye): üzerinden geçmek haritayı oynatmasın
         rows.set(id, row);
         return row;
       }));
