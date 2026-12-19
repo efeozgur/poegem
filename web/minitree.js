@@ -25,6 +25,8 @@
     const inset = asc ? el('canvas', { className: 'mt-inset', ariaLabel: asc.name, role: 'img', title: asc.name }) : null;
     const tip = el('div', { className: 'mt-tip', hidden: true });
     let taken = new Set(), focus = '', cam = null, whole = false, frame = 0;
+    let held = false;   // kullanıcı yakınlaştırdı/kaydırdıysa görünüm yerinde kalır (seviye değişse de)
+    const refit = () => { held = false; cam = null; draw(); };
     let ascOpen = true;
     try { ascOpen = localStorage.getItem(ASC_KEY) !== 'off'; } catch { /* kayıt olmasa da çalışır */ }
 
@@ -138,7 +140,7 @@
     const draw = () => { frame ||= requestAnimationFrame(paint); };
     if (art) art.onload = draw;
 
-    const zoom = factor => { if (cam) { cam.z *= factor; draw(); } };
+    const zoom = factor => { if (cam) { cam.z *= factor; held = true; draw(); } };
     function nodeAt(node, view, keep, event) {
       const box = node.getBoundingClientRect();
       const x = (event.clientX - box.left - box.width / 2) / view.z + view.x, y = (event.clientY - box.top - box.height / 2) / view.z + view.y;
@@ -165,6 +167,7 @@
       if (drag) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         drag.moved ||= Math.abs(dx) + Math.abs(dy) > 3;
+        held ||= drag.moved;
         cam.x -= dx / cam.z; cam.y -= dy / cam.z; drag.x = e.clientX; drag.y = e.clientY;
         tip.hidden = true;
         draw();
@@ -186,6 +189,7 @@
       const wx = cam.x + px / cam.z, wy = cam.y + py / cam.z;
       cam.z = Math.min(1.5, Math.max(0.008, cam.z * (e.deltaY < 0 ? 1.18 : 1 / 1.18)));
       cam.x = wx - px / cam.z; cam.y = wy - py / cam.z;
+      held = true;
       tip.hidden = true;
       draw();
     }, { passive: false });
@@ -196,11 +200,11 @@
       };
       inset.onpointerleave = () => { tip.hidden = true; };
     }
-    new ResizeObserver(() => { cam = null; draw(); }).observe(canvas);
+    new ResizeObserver(() => { if (!held) cam = null; draw(); }).observe(canvas);
 
     const button = (text, title, onclick) => el('button', { type: 'button', className: 'mini', textContent: text, title, ariaLabel: title, onclick });
     const toggle = el('button', { type: 'button', className: 'mini', textContent: _('Tüm ağaç'), ariaPressed: 'false', onclick: () => {
-      whole = !whole; toggle.ariaPressed = String(whole); toggle.classList.toggle('on', whole); cam = null; draw(); } });
+      whole = !whole; toggle.ariaPressed = String(whole); toggle.classList.toggle('on', whole); refit(); } });
     // Ascendancy penceresini aç/kapat (seçim bu tarayıcıda hatırlanır).
     const ascBtn = inset ? el('button', { type: 'button', className: 'mini' + (ascOpen ? ' on' : ''), textContent: asc.name, ariaPressed: String(ascOpen),
       title: _('Ascendancy penceresini aç/kapat'), onclick: () => {
@@ -212,7 +216,7 @@
     // Büyük ekran: tarayıcının tam ekranı; desteklemeyen cihazlarda (ör. iPhone) sayfayı kaplayan pencere. Esc kapatır.
     const fullBtn = el('button', { type: 'button', className: 'mini', textContent: '⛶', title: _('Büyük ekran'), ariaLabel: _('Büyük ekran'), ariaPressed: 'false' });
     const isBig = () => document.fullscreenElement === node || node.classList.contains('big');
-    const sync = () => { const big = isBig(); fullBtn.ariaPressed = String(big); fullBtn.classList.toggle('on', big); fullBtn.title = fullBtn.ariaLabel = big ? _('Büyük ekrandan çık') : _('Büyük ekran'); cam = null; draw(); };
+    const sync = () => { const big = isBig(); fullBtn.ariaPressed = String(big); fullBtn.classList.toggle('on', big); fullBtn.title = fullBtn.ariaLabel = big ? _('Büyük ekrandan çık') : _('Büyük ekran'); refit(); };
     const leave = () => { if (document.fullscreenElement === node) document.exitFullscreen?.(); node.classList.remove('big'); document.body.classList.remove('mt-lock'); sync(); };
     fullBtn.onclick = () => {
       if (isBig()) return leave();
@@ -226,7 +230,7 @@
 
     return {
       node,
-      set(ids) { taken = new Set(ids); cam = null; draw(); },
+      set(ids) { taken = new Set(ids); if (!held) cam = null; draw(); },
       // Listedeki bir node'un üzerine gelince haritada işaretle; görünmüyorsa oraya kaydır.
       mark(id) {
         focus = id || '';
