@@ -49,7 +49,7 @@ test('karakterin eşyası ticaret aramasına eşlenir', () => {
   const data = { slots: { w_bow: { cat: 'weapon.bow', group: 'weapon', mods: [{ tiers: [{ text: '(17-19)% increased Attack Speed', trade: ['explicit.stat_1'] }] }] } } };
   const rec = globalThis.Items.matchItem(data, { slot: 'Weapon 1', ...Pob.parseItem(BOW) });
   assert.strictEqual(rec.cat, 'weapon.bow');
-  assert.deepStrictEqual(rec.prefixes, [{ trade: ['explicit.stat_1'], tierMin: 14 }]);
+  assert.deepStrictEqual(rec.prefixes, [{ trade: ['explicit.stat_1'], text: '18% increased Attack Speed', tierMin: 14 }]);
   assert.strictEqual(rec.unmatched, 1);
 });
 

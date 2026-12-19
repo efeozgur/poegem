@@ -967,5 +967,10 @@
   "Aynı skill gem karakterde iki kez takılamaz.": "The same skill gem cannot be socketed twice on one character.",
   "Support'ların istediği nitelik: {0} (her support rengindeki nitelikten 5 ister).": "Attributes required by supports: {0} (each support needs 5 of its colour).",
   "Bu skill'de zaten aynı kategoriden bir support var; oyun ikincisine izin vermez.": "This skill already has a support of that category; the game does not allow a second one.",
-  "Bu seviyedeki support'lar için en az {0} gerekir (her support rengindeki nitelikten 5 ister).": "Supports at this level need at least {0} (each support needs 5 of its colour)."
+  "Bu seviyedeki support'lar için en az {0} gerekir (her support rengindeki nitelikten 5 ister).": "Supports at this level need at least {0} (each support needs 5 of its colour).",
+ "Aranacak özellikler · en az değer": "Mods to search · minimum value",
+ "Seçilenlerden en az kaçı tutsun?": "How many of the selected must match?",
+ "Yalnız Sv {0} ve altında takılabilenler": "Only items usable at Lv {0} or below",
+ "En az değer": "Minimum value",
+ "Değer boş bırakılırsa o özelliğin her değeri kabul edilir. Implicit ve rune özellikleri aramaya girmez.": "Leave a value empty to accept any roll. Implicit and rune mods are not searched."
 }

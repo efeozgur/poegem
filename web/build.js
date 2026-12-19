@@ -692,14 +692,55 @@
         ...locked(item)));
   }
 
+  // Ara seviye aramasında neyin aranacağını kullanıcı seçer; seçim eşya başına, sayfa açık kaldıkça hatırlanır.
+  const criteria = new WeakMap();
+  function chooser(item, rec) {
+    const mods = rec.prefixes;
+    if (!criteria.has(item)) criteria.set(item, { open: false, lvl: true, need: Math.ceil(mods.length / 2), on: mods.map(() => true), min: mods.map(() => null) });
+    const c = criteria.get(item), count = () => c.on.filter(Boolean).length;
+    const go = el('a', { className: 'chip primary bv-go', textContent: _('Ticarette ara'), target: '_blank', rel: 'noopener' });
+    const need = el('b'), less = el('button', { type: 'button', className: 'chip bv-step', textContent: '−', ariaLabel: '−' }),
+      more = el('button', { type: 'button', className: 'chip bv-step', textContent: '+', ariaLabel: '+' });
+    const update = () => {
+      const n = count();
+      c.need = n ? Math.max(1, Math.min(c.need, n)) : 0;
+      need.textContent = `${c.need} / ${n}`;
+      less.disabled = c.need <= 1;
+      more.disabled = c.need >= n;
+      const picked = mods.map((m, i) => ({ trade: m.trade, min: c.min[i] })).filter((_unused, i) => c.on[i]);
+      go.href = Items.tradeUrl({ ...rec, prefixes: picked }, load(LEAGUE_KEY, DEFAULT_LEAGUE), c.need, c.lvl ? treeLevel : undefined);
+    };
+    less.onclick = () => { c.need--; update(); };
+    more.onclick = () => { c.need++; update(); };
+    const rows = mods.map((m, i) => {
+      const box = el('input', { type: 'checkbox', checked: c.on[i] });
+      const row = el('div', { className: 'bv-crit-mod' + (c.on[i] ? '' : ' off') }, el('label', {}, box, translated(el('span', { textContent: m.text }), m.text)),
+        /\d/.test(m.text) ? el('input', { type: 'number', min: '0', value: c.min[i] ?? '', placeholder: 'min', title: _('En az değer'), ariaLabel: `${_('En az değer')}: ${m.text}`,
+          oninput: e => { c.min[i] = e.target.value === '' ? null : Number(e.target.value); update(); } }) : null);
+      box.onchange = () => { c.on[i] = box.checked; row.classList.toggle('off', !box.checked); update(); };
+      return row;
+    });
+    const level = el('input', { type: 'checkbox', checked: c.lvl });
+    level.onchange = () => { c.lvl = level.checked; update(); };
+    const panel = el('div', { className: 'bv-crit', hidden: !c.open },
+      el('h4', { textContent: _('Aranacak özellikler · en az değer') }), ...rows,
+      el('div', { className: 'bv-crit-need' }, el('span', { textContent: _('Seçilenlerden en az kaçı tutsun?') }), less, need, more),
+      el('label', { className: 'bv-crit-lvl' }, level, el('span', { textContent: _('Yalnız Sv {0} ve altında takılabilenler', treeLevel) })),
+      go,
+      el('small', { className: 'sub', textContent: _('Değer boş bırakılırsa o özelliğin her değeri kabul edilir. Implicit ve rune özellikleri aramaya girmez.') }));
+    const toggle = el('button', { type: 'button', className: 'chip', textContent: `⚙ ${_('Sv {0} için benzerini ara', treeLevel)}`, ariaExpanded: String(c.open),
+      onclick: () => { c.open = !c.open; panel.hidden = !c.open; toggle.ariaExpanded = String(c.open); } });
+    update();
+    return [toggle, panel];
+  }
+
   // Henüz takılamayan eşya: ne zaman takılacağı ve (unique değilse) bu seviyeye uyan benzerini arama.
   function locked(item) {
     const need = required(item);
     if (need <= treeLevel) return [];   // seviye rozeti kartta zaten var
     const rec = item.rarity !== 'UNIQUE' && items ? match(item) : null;
     return [el('p', { className: 'bv-lock', textContent: _('🔒 Sv {0} ile takılır; şu an Sv {1}.', need, treeLevel) }),
-      rec?.cat && rec.group !== 'jewel' ? el('a', { className: 'chip', textContent: _('Sv {0} için benzerini ara', treeLevel), target: '_blank', rel: 'noopener',
-        href: Items.tradeUrl(rec, load(LEAGUE_KEY, DEFAULT_LEAGUE), Math.max(1, Math.ceil(rec.prefixes.length / 2)), treeLevel) }) : null];
+      ...(rec?.cat && rec.group !== 'jewel' ? chooser(item, rec) : [])];
   }
 
   function gear() {

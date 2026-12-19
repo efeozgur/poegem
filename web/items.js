@@ -9,7 +9,8 @@
   function tradeUrl(rec, league, need, maxLevel) {
     const filters = [...rec.prefixes, ...rec.suffixes].filter(m => m.trade.length).map(m => {
       const f = { id: m.trade[0], disabled: false };
-      if (m.tierMin != null && !maxLevel) f.value = { min: m.tierMin };   // ara seviyede değer alt sınırı yok
+      if (m.min != null) f.value = { min: m.min };   // kullanıcının yazdığı alt değer her aramada geçerli
+      else if (m.tierMin != null && !maxLevel) f.value = { min: m.tierMin };   // ara seviyede kendiliğinden alt sınır yok
       return f;
     });
     // Eşleşen mod yoksa yalnız kategori (ve seviye) ile aranır.
@@ -56,7 +57,7 @@
       const trade = known.get(template(mod.text));
       if (!trade) { unmatched++; continue; }
       const numbers = mod.text.match(/\d+(?:\.\d+)?/g) || [];
-      matched.push({ trade, tierMin: numbers.length === 1 ? Math.floor(+numbers[0] * 0.8) : null });
+      matched.push({ trade, text: mod.text, tierMin: numbers.length === 1 ? Math.floor(+numbers[0] * 0.8) : null });
     }
     return { cat: info?.cat, group: info?.group, type: info?.group === 'jewel' ? info.type : undefined, prefixes: matched, suffixes: [], unmatched };
   }
