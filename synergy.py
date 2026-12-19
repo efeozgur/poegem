@@ -99,7 +99,7 @@ CONSUMES = {
     'lightning_infusion': r'Consum\w+[^.]*(?:Lightning Infusion|types of Elemental Infusion)',
     'corpse': r'Consum\w+[^.]*\bCorpses?\b|[Dd]etonat\w+ (?:a |an )?(?:\w+ )?[Cc]orpse|[Tt]arget(?:ing)? (?:a )?Corpse',
     'detonate': r'causing them to detonate|^Detonates? ',
-    **{key: rf'(?:Consum\w+|[Ee]xpend\w+)[^.]*\b{name} Charges?\b|{name} Charges? [Cc]onsumed|per {name} Charge'
+    **{key: rf'(?:Consum\w+|[Ee]xpend\w+)(?:(?!\b(?:[Gg]ain|[Gg]rant))[^.])*\b{name} Charges?\b|{name} Charges? [Cc]onsumed|per {name} Charge'
        for key, name in CHARGE.items()},
 }
 # Durumdaki düşmana karşı daha güçlü olma desenleri.

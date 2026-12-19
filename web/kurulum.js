@@ -97,12 +97,14 @@
     } catch { localStorage.removeItem(KEY); /* gem listesi değişmiş olabilir */ }
   }
   // Bir skill'i plana ekler ve oyunun önerdiği support'larla doldurur. Gem kartındaki düğme ve "Hızlı başla" kullanır.
-  async function addSkill(id) {
+  async function addSkill(id, supports) {
     ensureLoaded();
     if (state.skills.length >= MAX_SKILLS) return 'full';
     if (state.skills.some(s => s.gem === id)) return 'have';
     const skill = { gem: id, level: 20, supports: [], slots: DEFAULT_SLOTS, goals: [] };
-    try {
+    // supports verildiyse (Workshop) onlar takılır; karakterde tek olabilenler (once) ikinci kez alınmaz.
+    if (supports) skill.supports.push(...supports.filter(sup => !(byId.get(sup)?.once && state.skills.some(s => s.supports.includes(sup)))));
+    else try {
       const gem = await getGem(id);
       skill.supports.push(...SkillEditor.pickSupports(skill, gem, { others: state.skills }).picks);
     } catch { /* ayrıntı gelmezse boş skill eklenir */ }

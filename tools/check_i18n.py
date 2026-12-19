@@ -24,7 +24,7 @@ import i18n_scan as scan  # noqa: E402
 ALLOW = {
     'geçersiz kod', 'sürüm', 'tarayıcı', 'link', 'direnç delme', 'maruz bırakma', 'saldırı hızı', 'büyü hızı', 'skill hızı', 'süre',
     'Savunma ve kaynaklar', 'Skill davranışları', 'Gem açıklamalarında', 'Oyun içeriği', 'Temel kavramlar', 'Temel kavram', 'Durum etkileri',
-    'Hasar', 'Birikimler', 'açık', 'kapalı', 'az', 'Kod', 'çğıöşüâîû', 'Başlangıç', 'harita', 'kombo', 'keystone', 'Keystone',   # harita/kombo: /sinerji adres değerleri
+    'Hasar', 'Birikimler', 'açık', 'kapalı', 'az', 'Kod', 'çğıöşüâîû', 'Başlangıç', 'harita', 'kombo', 'keystone', 'Keystone', 'guide-ver',   # harita/kombo: /sinerji adres değerleri
 }
 
 

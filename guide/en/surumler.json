@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.38",
+    "date": "19 December 2026",
+    "title": "Workshop: build ideas",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "New [Workshop](/en/guide/workshop) page: pick your class and ascendancy and get a linked build idea (set up, strike, pay off; supports, a unique item, an ascendancy node, warnings)."},
+      {"etiket": "duzeltme", "metin": "**Synergy**: some gems that grant charges were wrongly listed as consuming them."}
+    ]
+  },
+  {
     "version": "1.37.1",
     "date": "19 December 2026",
     "title": "Level slider in staged builds",

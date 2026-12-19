@@ -28,6 +28,7 @@ The site is not an official project; the game's data and images belong to Grindi
 - [Passive Tree](/en/guide/tree): moving around the tree, taking nodes, summary panels, saving.
 - [Skill Planner](/en/guide/setup): skill and support planning without a tree, Spirit total.
 - [Build Viewer](/en/guide/build): skills, items, passive tree and DPS from a Path of Building code.
+- [Workshop](/en/guide/workshop): a linked build idea for your class.
 - [Instilling Calculator](/en/guide/instill): Liquid Emotion recipes for amulets, bench steps, cost.
 - [Glossary](/en/guide/glossary): game terms.
 - [Sharing and Importing](/en/guide/sharing): links, codes, working with Path of Building.

@@ -28,6 +28,7 @@ import pobclean  # noqa: E402
 import synergy  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
+import workshop  # noqa: E402
 import textkey  # noqa: E402
 
 PORT = 8765
@@ -68,6 +69,7 @@ STATIC = {
     '/shared.js': ('web/shared.js', 'text/javascript'),
     '/i18n.js': ('web/i18n.js', 'text/javascript'),
     '/instill.js': ('web/instill.js', 'text/javascript'),
+    '/workshop.js': ('web/workshop.js', 'text/javascript'),
     '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
@@ -173,6 +175,7 @@ for gem in gems.values():
         gem['kinds'] = goals.kinds(gem)
 # Skill sinerjisi (synergy.py): kim hangi durumu yaratır, kim kullanır. Kanıt satırları /api/gem ile, özeti /api/index ile gider.
 synergy.attach(gems)
+WORKSHOP = {**workshop.build(gems), 'items': workshop.items(read_json(ROOT / 'data' / 'uniques.json', []), ITEM_ART)}
 index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop', 'once', 'family', 'color')},
           'video': 'video' in g,  # listede ▶ işareti ve "Videolu" süzgeci için
           **({'goals': g['goals']} if g.get('goals') else {}),
@@ -370,6 +373,8 @@ FIT = fit.Fit(gems)
 
 # Paylaşılan ağaç linklerinin önizlemesi için (treecode.py).
 TREE = read_json(ROOT / 'data' / 'tree.json', {})
+WORKSHOP['asc'] = workshop.ascendancy_skills(TREE, gems)
+WORKSHOP['nodes'] = workshop.ascendancy_nodes(TREE)
 GEM_IDS = sorted(gems)  # build kodundaki skill/support sırası; imzası kodda taşınır
 GEM_NAMES = {i: g['name'] for i, g in gems.items()}
 ASC_NAMES = {a['id']: a['name'] for c in TREE.get('classes', []) for a in c.get('asc', [])}
@@ -404,10 +409,11 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/build': ('Build Görüntüleyici · Exilepedia', "Path of Exile 2 build görüntüleyici: Path of Building kodunu yapıştır; skill'leri, eşyaları, pasif ağacı ve DPS'i tek sayfada gör."),
     '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
                                                       "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
+    '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
 NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'),
-       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
+       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
 def page_meta(path, lang):
@@ -861,6 +867,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, find(query))
         if url.path == '/api/synergy':
             return self.send(200, {'states': synergy.STATES_EN if query.get('lang', [''])[0] == 'en' else synergy.STATES})
+        if url.path == '/api/workshop':
+            return self.send(200, WORKSHOP)
         if url.path == '/api/keywords':
             body, etag = keywords_body()
             return self.send(200, body, 'application/json', etag)

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.38",
+    "date": "19 Aralık 2026",
+    "title": "Workshop: build fikri",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Yeni [Workshop](/rehber/workshop) sayfası: sınıfını ve ascendancy'ni seç, birbirine bağlanan bir build fikri al (hazırla, vur, kazan; support'lar, unique eşya, ascendancy özelliği, uyarılar)."},
+      {"etiket": "duzeltme", "metin": "**Sinerji**: charge kazandıran bazı gem'ler yanlışlıkla charge tüketiyor görünüyordu."}
+    ]
+  },
+  {
     "version": "1.37.1",
     "date": "19 Aralık 2026",
     "title": "Aşamalı buildlerde seviye çubuğu",

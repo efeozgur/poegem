@@ -5,7 +5,7 @@
 (() => {
   const ROUTE_EN = { gemler: 'gems', agac: 'tree', kurulum: 'setup', sinerji: 'synergy', sozluk: 'glossary', rehber: 'guide' };
   const ROUTE_TR = Object.fromEntries(Object.entries(ROUTE_EN).map(([k, v]) => [v, k]));
-  const SAME = new Set(['build', 'instill', 'gem', 'b']);
+  const SAME = new Set(['build', 'instill', 'workshop', 'gem', 'b']);
   const KEY = 'poegems.site';
   const isEn = path => path === '/en' || path.startsWith('/en/');
   const SITE_LANG = isEn(location.pathname) ? 'en' : 'tr';
