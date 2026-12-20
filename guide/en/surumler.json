@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.43.4",
+    "date": "20 December 2026",
+    "title": "New filters and pages in the crafting list",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "The crafting page now opens on the All items tab."},
+      {"etiket": "iyilestirme", "metin": "Crafting guide, All items: the \"Rune / Soul Core / Idol\" filter is split into Rune, Soul Core, Idol and Other socket items; the list is now paged, 30 items a page."}
+    ]
+  },
+  {
     "version": "1.43.3",
     "date": "20 December 2026",
     "title": "Simpler crafting list",

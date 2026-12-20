@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.43.4",
+    "date": "20 Aralık 2026",
+    "title": "Craft listesinde yeni filtreler ve sayfalar",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Craft sayfası artık Tüm eşyalar sekmesiyle açılıyor."},
+      {"etiket": "iyilestirme", "metin": "Craft rehberi, Tüm eşyalar: \"Rune / Soul Core / Idol\" filtresi Rune, Soul Core, Idol ve Diğer yuva eşyaları diye ayrıldı; liste artık 30'ar eşyalık sayfalarda."}
+    ]
+  },
+  {
     "version": "1.43.3",
     "date": "20 Aralık 2026",
     "title": "Craft listesi sadeleşti",

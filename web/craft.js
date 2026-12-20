@@ -3,7 +3,7 @@
 (() => {
   const host = () => $('craft-body');
   const GROUPS = [['', _('Hepsi')], ['orb', _('Orb\'lar')], ['essence', 'Essence'], ['omen', 'Omen'], ['abyss', _('Abyss kemikleri')], ['catalyst', 'Catalyst'],
-    ['delirium', 'Delirium'], ['augment', _('Rune / Soul Core / Idol')], ['vaal', 'Vaal'], ['forge', 'Forgemark'], ['verisium', 'Alloy / Verisium'], ['flux', 'Flux']];
+    ['delirium', 'Delirium'], ['rune', 'Rune'], ['soulcore', 'Soul Core'], ['idol', 'Idol'], ['augment', _('Diğer yuva eşyaları')], ['vaal', 'Vaal'], ['forge', 'Forgemark'], ['verisium', 'Alloy / Verisium'], ['flux', 'Flux']];
   const TABS = [['basics', _('Temel bilgiler')], ['paths', _('Adım adım yollar')], ['items', _('Tüm eşyalar')], ['desecrated', _('Desecrated mod\'lar')], ['glossary', _('Sözlük')]];
   // Veri dosyalarındaki slot adları -> ekranda görünen ad
   const SLOT = { 'one hand weapon': _('Tek el silah'), 'two hand weapon': _('Çift el silah'), weapon: _('Silah'), 'martial weapon': _('Dövüş silahı'), 'caster weapon': _('Büyü silahı'),
@@ -16,11 +16,16 @@
   const LANG_KEY = SITE_LANG === 'en' ? 'poegems.cataloglang.en' : 'poegems.cataloglang';
   const saved = () => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } };
   let lang = SITE_LANG === 'en' ? 'en' : 'tr';
-  let tab = 'basics', group = '', query = '', lich = '', where = '', shown = 60;
+  let tab = 'items', group = '', query = '', lich = '', where = '', page = 0;
+
+  // Yuvaya takılanlar veride tek grup; adına göre üçe ayrılır, kalanlar "diğer"de durur.
+  const socketGroup = name => (/\bIdol\b/.test(name) ? 'idol' : /\bSoul Core\b/.test(name) ? 'soulcore' : /\bRune\b/.test(name) ? 'rune' : 'augment');
+  const PAGE = 30;
 
   const resources = () => loading ||= Promise.all([fetch('/api/craft').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), fetch('/crafttext.json').then(r => r.json())])
     .then(([d, t]) => {
       texts = t[SITE_LANG] || t.tr;
+      for (const i of d.items) if (i.group === 'augment') i.group = socketGroup(i.name);
       for (const i of d.items) i.find = foldTr([i.name, ...i.text, ...(i.tr || []), ...i.details.flatMap(x => [...x.slots.map(slotName), ...x.lines, ...(x.tr || [])])].join(' '));
       for (const m of d.desecrated) m.find = foldTr([...m.lines, ...(m.tr || []), m.lich].join(' '));
       data = d;
@@ -80,19 +85,32 @@
 
   function itemsTab() {
     const list = el('div', { className: 'cr-grid' }), count = el('p', { className: 'sub' });
-    const more = el('button', { type: 'button', className: 'chip primary cr-showmore', textContent: _('Daha fazla göster'), onclick: () => { shown += 60; paint(); } });
+    const pager = el('nav', { className: 'ct-pager', ariaLabel: _('Sayfalar') });
     const paint = () => {
+      closeFloating();
       const found = data.items.filter(i => (!group || i.group === group) && matches(i.find));
+      const pages = Math.ceil(found.length / PAGE);
+      page = Math.max(0, Math.min(page, pages - 1));
       count.textContent = _('{0} eşya', found.length);
-      list.replaceChildren(...found.slice(0, shown).map(itemRow));
-      more.hidden = found.length <= shown;
+      list.replaceChildren(...found.slice(page * PAGE, (page + 1) * PAGE).map(itemRow));
+      paintPager(pager, pages, n => { page = n; paint(); count.scrollIntoView({ block: 'start' }); scrollBy(0, -70); });
     };
     const search = el('input', { type: 'search', className: 'box', value: query, placeholder: _('Ara: ne yapmak istiyorsun? (örn. prefix, yıldırım, direnç, yuva)'), ariaLabel: _('Craft eşyası ara'),
-      oninput: e => { query = e.target.value; shown = 60; paint(); } });
+      oninput: e => { query = e.target.value; page = 0; paint(); } });
     const chips = el('div', { className: 'cr-chips' }, ...GROUPS.map(([id, name]) => el('button', { type: 'button', className: 'chip' + (group === id ? ' on' : ''), textContent: name,
-      ariaPressed: String(group === id), onclick: () => { group = id; shown = 60; draw(); } })));
+      ariaPressed: String(group === id), onclick: () => { group = id; page = 0; draw(); } })));
     paint();
-    return [chips, search, count, list, more];
+    return [chips, search, count, list, pager];
+  }
+
+  // Sayfa düğmeleri (Eşyalar sayfasındaki gibi): ilk, son ve bulunulan sayfanın komşuları; aradaki boşluk "…".
+  function paintPager(pager, pages, go) {
+    const button = (text, n, label, on = false) => el('button', { type: 'button', className: on ? 'on' : '', textContent: text, ariaLabel: label, title: label,
+      disabled: n < 0 || n >= pages, onclick: () => go(n) });
+    const wanted = [...new Set([0, page - 2, page - 1, page, page + 1, page + 2, pages - 1])].filter(n => n >= 0 && n < pages).sort((a, b) => a - b);
+    const numbers = wanted.flatMap((n, k) => [k && n - wanted[k - 1] > 1 ? el('span', { textContent: '…' }) : null, button(String(n + 1), n, _('Sayfa {0}', n + 1), n === page)]).filter(Boolean);
+    pager.hidden = pages < 2;
+    pager.replaceChildren(button('‹', page - 1, _('Önceki sayfa')), ...numbers, button('›', page + 1, _('Sonraki sayfa')));
   }
 
   function desecratedTab() {
@@ -128,7 +146,7 @@
       el('header', { className: 'pl-hero cm-hero' }, el('div', { className: 'pl-herotext' }, el('h1', { className: 'title', textContent: _('CRAFT REHBERİ') }),
         el('p', { className: 'sub', textContent: _('Orb, essence, omen ve diğerleri ne işe yarar; bir eşya nasıl yapılır.') }))),
       el('div', { className: 'cr-tabs' }, ...TABS.map(([id, name]) => el('button', { type: 'button', className: tab === id ? 'on' : '', textContent: name, ariaPressed: String(tab === id),
-        onclick: () => { tab = id; query = ''; shown = 60; draw(); } }))),
+        onclick: () => { tab = id; query = ''; page = 0; draw(); } }))),
       ['paths', 'items', 'desecrated'].includes(tab) ? langBar() : null,
       ...body,
       el('p', { className: 'cr-note', textContent: _('Eşya açıklamaları ve mod\'lar oyun verisindendir. "Topluluk verisi" yazan kurallar oyunda doğrulanmamıştır; yama ile değişebilir.') })].filter(Boolean));
