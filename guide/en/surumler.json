@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43.1",
+    "date": "20 December 2026",
+    "title": "Tree loading fix",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "The passive tree could stay empty when the browser opened an old copy of the page; the page now refreshes itself."}
+    ]
+  },
+  {
     "version": "1.43",
     "date": "20 December 2026",
     "title": "Crafting guide",

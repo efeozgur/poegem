@@ -996,10 +996,20 @@ const TITLES = {
   shared: _('Build · Exilepedia'),
 };
 
+function reloadStalePage() {
+  try {
+    if (sessionStorage.getItem('poegems.reloaded')) return;       // sonsuz yenileme olmasın
+    sessionStorage.setItem('poegems.reloaded', '1');
+  } catch { return; }
+  location.reload();
+}
+
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
   for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'craft', 'compare', 'synergy', 'instill', 'workshop', 'terms', 'guide', 'shared']) {
+    // Tarayıcı eski index.html'i önbellekten açıp yeni app.js'i yüklerse yeni sayfaların kutusu yoktur: atlanır, sayfa bir kez yenilenir.
+    if (!$(id)) { reloadStalePage(); continue; }
     $(id).hidden = view !== id;
     $('nav-' + id)?.classList.toggle('on', view === id);   // yayınlanan build'in menü sekmesi yok
   }

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43.1",
+    "date": "20 Aralık 2026",
+    "title": "Ağaç yüklenmeme düzeltmesi",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Tarayıcı sayfanın eski hâlini açtığında pasif ağaç boş kalabiliyordu; artık sayfa kendini yeniliyor."}
+    ]
+  },
+  {
     "version": "1.43",
     "date": "20 Aralık 2026",
     "title": "Craft rehberi",
