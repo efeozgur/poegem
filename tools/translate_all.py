@@ -87,6 +87,12 @@ def collect():
     if catalog.exists():      # Eşyalar sayfası: unique ve taban eşya mod satırları
         for item in (x for rows in json.loads(catalog.read_text(encoding='utf-8')).values() for x in rows):
             texts.update(dict.fromkeys(textkey.split(x)[0] for x in item['lines']))
+    craft = ROOT / 'data' / 'craft.json'
+    if craft.exists():        # Craft rehberi: eşya açıklamaları ve verdikleri mod'lar
+        data = json.loads(craft.read_text(encoding='utf-8'))
+        lines = [x for i in data['items'] for x in i['text'] + [y for d in i['details'] for y in d['lines']]]
+        lines += [x for m in data['desecrated'] for x in m['lines']]
+        texts.update(dict.fromkeys(textkey.split(x)[0] for x in lines))
     return list(tags), list(texts)
 
 

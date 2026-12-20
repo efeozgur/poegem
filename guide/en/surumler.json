@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43",
+    "date": "20 December 2026",
+    "title": "Crafting guide",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "New [Crafting guide](/en/guide/craft): basics, step by step paths, 500+ crafting items with pictures, desecrated mods and a glossary."}
+    ]
+  },
+  {
     "version": "1.42",
     "date": "20 December 2026",
     "title": "Items with special effects",

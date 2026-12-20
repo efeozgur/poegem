@@ -63,6 +63,8 @@ STATIC = {
     '/build.js': ('web/build.js', 'text/javascript'),
     '/compare.js': ('web/compare.js', 'text/javascript'),
     '/catalog.js': ('web/catalog.js', 'text/javascript'),
+    '/craft.js': ('web/craft.js', 'text/javascript'),
+    '/crafttext.json': ('web/crafttext.json', 'application/json'),
     '/catalogsearch.js': ('web/catalogsearch.js', 'text/javascript'),
     '/compare-page.js': ('web/compare-page.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
@@ -328,6 +330,45 @@ def catalog_body():
     return catalog_cache['body'], catalog_cache['etag']
 
 
+CRAFT_FILE = ROOT / 'data' / 'craft.json'
+craft_cache = {'stamp': None, 'body': b'', 'etag': ''}
+for _icon in (ROOT / 'data' / 'icons' / 'craft').glob('*.webp'):
+    STATIC[f'/icons/craft/{_icon.name}'] = (f'data/icons/craft/{_icon.name}', 'image/webp')
+
+
+def craft_body():
+    """/api/craft: craft eşyaları ve desecrated mod'lar; her satırın hazır Türkçesi ('tr', yoksa boş)."""
+    stamp = []
+    for f in (CRAFT_FILE, GLOSSARY_FILE, AI_FILE):
+        try:
+            stamp.append(f.stat().st_mtime_ns)
+        except OSError:
+            stamp.append(0)
+    stamp = tuple(stamp)
+    if stamp != craft_cache['stamp']:
+        data = read_json(CRAFT_FILE, None)
+        if data is None:
+            return None, None
+        glossary, done = read_json(GLOSSARY_FILE, {}), ai_translations()
+
+        def turkish(lines):
+            rows = []
+            for line in lines:
+                template, numbers = textkey.split(line)
+                rows.append(glossary.get(line) or (textkey.fill(done[template], numbers) if template in done else ''))
+            return rows
+
+        for item in data['items']:
+            item['tr'] = turkish(item['text'])
+            for detail in item['details']:
+                detail['tr'] = turkish(detail['lines'])
+        for mod in data['desecrated']:
+            mod['tr'] = turkish(mod['lines'])
+        body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        craft_cache.update(stamp=stamp, body=body, etag='"' + hashlib.md5(body).hexdigest() + '"')
+    return craft_cache['body'], craft_cache['etag']
+
+
 KEYWORDS_FILES = (ROOT / 'data' / 'keywords.json', GLOSSARY_FILE, AI_FILE)
 keywords_cache = {'stamp': None, 'body': b'', 'etag': ''}
 
@@ -469,6 +510,7 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/sinerji': ('Skill Sinerjisi · Exilepedia', "Path of Exile 2 skill sinerjisi: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır. Birbirini tamamlayan skill'ler."),
     '/kurulum': ('Skill Planlayıcı · Exilepedia', "Path of Exile 2 skill ve support planlayıcı: skill'lerini ve support'larını seç, Spirit toplamını ve boşa giden support uyarılarını gör, kayıtlı planlar tut, bağlantıyla paylaş."),
     '/build': ('Build Görüntüleyici · Exilepedia', "Path of Exile 2 build görüntüleyici: Path of Building kodunu yapıştır; skill'leri, eşyaları, pasif ağacı ve DPS'i tek sayfada gör."),
+    '/craft': ('Craft Rehberi · Exilepedia', "Path of Exile 2 craft rehberi: orb, essence, omen, abyss, catalyst, rune ve diğerleri; adım adım craft yolları."),
     '/esyalar': ('Eşyalar · Exilepedia', "Path of Exile 2 eşyaları: tüm unique eşyalar ve taban eşyalar, mod'ları, gereken seviyeleri ve ticaret araması."),
     '/karsilastir': ('Eşya Karşılaştır · Exilepedia', "Path of Exile 2 eşya karşılaştırma: oyundan kopyaladığın iki eşyayı yan yana koy; silah DPS'ini, savunmayı ve mod farklarını gör."),
     '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
@@ -476,7 +518,7 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
-NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/esyalar', 'Eşyalar'), ('/karsilastir', 'Eşya karşılaştır'),
+NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/esyalar', 'Eşyalar'), ('/craft', 'Craft rehberi'), ('/karsilastir', 'Eşya karşılaştır'),
        ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
@@ -916,6 +958,11 @@ class Handler(BaseHTTPRequestHandler):
             body, etag = catalog_body()
             if body is None:
                 return self.send(404, {'error': 'data/catalog.json yok'})
+            return self.send(200, body, 'application/json', etag)
+        if url.path == '/api/craft':
+            body, etag = craft_body()
+            if body is None:
+                return self.send(404, {'error': 'data/craft.json yok'})
             return self.send(200, body, 'application/json', etag)
         if url.path == '/api/build':
             shared = buildstore.get(query.get('id', [''])[0])

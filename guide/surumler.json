@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43",
+    "date": "20 Aralık 2026",
+    "title": "Craft rehberi",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Yeni [Craft rehberi](/rehber/craft): temel bilgiler, adım adım craft yolları, 500'den fazla craft eşyası (resimli, Türkçe), desecrated mod'lar ve sözlük."}
+    ]
+  },
+  {
     "version": "1.42",
     "date": "20 Aralık 2026",
     "title": "Özel etkili eşyalar",

@@ -31,6 +31,7 @@ The site is not an official project; the game's data and images belong to Grindi
 - [Workshop](/en/guide/workshop): a linked build idea for your class.
 - [Compare items](/en/guide/compare): put two items side by side.
 - [Items](/en/guide/items): unique and base items.
+- [Crafting guide](/en/guide/craft): crafting items and step by step paths.
 - [Instilling Calculator](/en/guide/instill): Liquid Emotion recipes for amulets, bench steps, cost.
 - [Glossary](/en/guide/glossary): game terms.
 - [Sharing and Importing](/en/guide/sharing): links, codes, working with Path of Building.

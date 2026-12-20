@@ -15,7 +15,7 @@ EN_FILE = ROOT / 'web' / 'en.json'
 
 ROUTE_EN = {'gemler': 'gems', 'agac': 'tree', 'kurulum': 'setup', 'sinerji': 'synergy', 'sozluk': 'glossary', 'rehber': 'guide', 'karsilastir': 'compare', 'esyalar': 'items'}
 ROUTE_TR = {v: k for k, v in ROUTE_EN.items()}
-SAME = {'build', 'instill', 'workshop', 'gem', 'b'}          # iki dilde aynı adı taşıyan rotalar
+SAME = {'build', 'instill', 'workshop', 'craft', 'gem', 'b'}          # iki dilde aynı adı taşıyan rotalar
 TURKISH = re.compile('[çğıöşüÇĞİÖŞÜ]')
 
 

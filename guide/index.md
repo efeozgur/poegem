@@ -31,6 +31,7 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 - [Workshop](/rehber/workshop): sınıfına göre birbirine bağlanan build fikri.
 - [Eşya karşılaştır](/rehber/karsilastir): iki eşyayı yan yana koy.
 - [Eşyalar](/rehber/esyalar): unique ve taban eşyalar.
+- [Craft rehberi](/rehber/craft): craft eşyaları ve adım adım yollar.
 - [Instilling Hesaplayıcı](/rehber/instill): amulet için Liquid Emotion tarifleri, bench adımları, maliyet.
 - [Sözlük](/rehber/sozluk): oyun terimleri.
 - [Paylaşma ve içe aktarma](/rehber/paylasma): link, kod, Path of Building ile çalışma.

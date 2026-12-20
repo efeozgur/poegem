@@ -1526,3 +1526,34 @@ nav a{white-space:nowrap}
 .ct-fx summary em{font-style:normal;color:var(--mute);font-size:11px}.ct-fx summary em::after{content:" ▾"}.ct-fx[open] summary em::after{content:" ▴"}
 .ct-fx>div{padding:8px 14px 10px;border-top:1px solid #6b5a3655;line-height:1.55}.ct-fx p{margin:0 0 6px}.ct-fx a{color:var(--gold);text-decoration:none}.ct-fx a:hover{text-decoration:underline}
 .ct-fx p.ct-own{color:var(--mute);font-style:italic}
+.cr-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}
+.cr-tabs button{padding:10px 20px;background:var(--panel);border:1px solid var(--line2);font:400 16px var(--serif);color:var(--mute)}
+.cr-tabs button.on{border-color:var(--gold);color:var(--gold2);background:linear-gradient(#2b2317,#17120d);box-shadow:0 0 14px #c8a45c44}
+.cr-basics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cr-basics section,.cr-path{padding:14px 18px;border:1px solid var(--line2);border-radius:10px;background:linear-gradient(#17130e,#0d0b09)}
+.cr-basics h3,.cr-path h3{margin:0 0 8px;color:var(--gold2)}.cr-basics ul{margin:0;padding-left:18px}.cr-basics li{margin:5px 0;font-size:14px}
+.cr-path{margin-bottom:14px}.cr-path>p{margin:0 0 10px}
+.cr-path ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.cr-path li{counter-increment:s;display:flex;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line2)}
+.cr-path li::before{content:counter(s);width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--gold);border-radius:50%;color:var(--gold2);font-size:13px}
+.cr-path li p{margin:2px 0 0;font-size:14px}
+.cr-step,.cr-noimg.cr-step{width:42px;height:42px;flex:none;object-fit:contain}
+.cr-link{background:none;border:0;padding:0;color:var(--gold2);font:400 16px var(--serif);text-decoration:underline dotted;text-underline-offset:3px}
+.cr-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:12px}.cr-chips .chip.on{border-color:var(--gold);color:var(--gold2);background:#2b2317}
+.cr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;align-items:start}
+.cr-card{display:flex;gap:12px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:linear-gradient(#17130e,#0d0b09);content-visibility:auto;contain-intrinsic-size:auto 140px}
+.cr-card:hover{border-color:var(--gold)}.cr-card>img,.cr-card>.cr-noimg{width:48px;height:48px;flex:none;object-fit:contain;filter:drop-shadow(0 4px 8px #000)}
+.cr-card>div{min-width:0;flex:1}.cr-card>div>b{display:block;font:400 16px var(--serif);color:var(--gold2)}.cr-card p{margin:4px 0 0;font-size:13px}
+.cr-en{display:block;color:var(--mute);font-size:11px}
+.cr-community{display:inline-block;margin-top:6px;padding:1px 9px;border:1px solid #af6025;border-radius:10px;font-style:normal;font-size:11px;color:#f0b070}
+.cr-more{margin-top:8px}.cr-more summary{cursor:pointer;color:var(--gold);font-size:12px}
+.cr-detail{margin-top:8px;padding-left:8px;border-left:2px solid var(--line)}.cr-detail>b{font-size:11px;color:var(--mute);font-weight:400;letter-spacing:1px}.cr-detail p{margin:2px 0;color:var(--stat)}
+.cr-showmore{display:block;margin:14px auto 0}
+.cr-filters{display:flex;flex-wrap:wrap;gap:8px}.cr-filters .box{flex:1;min-width:200px}
+.cr-mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cr-mod{padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:#0d0b09}.cr-mod p{margin:0 0 4px;color:var(--stat);font-size:14px}
+.cr-tags{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--mute)}.cr-tags b,.cr-tags span{padding:1px 8px;border:1px solid var(--line2);border-radius:10px;font-weight:400}.cr-tags b{color:var(--gold2);border-color:var(--gold)}
+.cr-glossary dt{margin-top:12px;font:400 17px var(--serif);color:var(--gold2)}.cr-glossary dd{margin:2px 0 0;font-size:14px}
+.cr-note{margin:20px 0 0;text-align:center;color:var(--mute);font-size:12px}
+@media(max-width:900px){.cr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.cr-grid,.cr-basics,.cr-mods{grid-template-columns:1fr}}
