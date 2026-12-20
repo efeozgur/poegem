@@ -39,8 +39,8 @@
   const byName = name => data.items.find(i => i.name === name);
   const picture = (item, cls = '') => (item?.img ? el('img', { className: cls, src: `/icons/craft/${item.img}`, alt: '', loading: 'lazy' }) : el('i', { className: 'cr-noimg ' + cls }));
 
-  function itemCard(i) {
-    const details = i.details.length ? el('details', { className: 'cr-more', open: !!words().length }, el('summary', { textContent: i.group === 'delirium' ? _('Jewel\'da ne verir?') : _('Neye ne verir?') }),
+  function itemCard(i, open = !!words().length) {
+    const details = i.details.length ? el('details', { className: 'cr-more', open }, el('summary', { textContent: i.group === 'delirium' ? _('Jewel\'da ne verir?') : _('Neye ne verir?') }),
       ...i.details.map(d => el('div', { className: 'cr-detail' }, el('b', { textContent: d.slots.map(slotName).join(', ') }), ...d.lines.map((en, n) => el('p', {}, ...line(en, d.tr?.[n])))))) : null;
     return el('article', { className: 'cr-card' }, picture(i), el('div', {}, el('b', { textContent: i.name }),
       ...i.text.map((en, n) => el('p', {}, ...line(en, i.tr?.[n]))),
@@ -82,11 +82,24 @@
   }
 
   const basicsTab = () => [el('div', { className: 'cr-basics' }, ...texts.basics.map(b => el('section', {}, el('h3', { textContent: b.title }), el('ul', {}, ...b.body.map(t => el('li', { textContent: t }))))))];
-  const pathsTab = () => texts.paths.map(p => el('section', { className: 'cr-path' }, el('h3', { textContent: p.title }), el('p', { className: 'sub', textContent: p.note }),
-    el('ol', {}, ...p.steps.map(s => {
+  // Yoldaki eşyanın açıklaması satırın altında açılır (yine basınca kapanır); açık olanlar dil değişince de açık kalır.
+  const opened = new Set();
+  const pathsTab = () => texts.paths.map((p, k) => el('section', { className: 'cr-path' }, el('h3', { textContent: p.title }), el('p', { className: 'sub', textContent: p.note }),
+    el('ol', {}, ...p.steps.map((s, n) => {
       const item = s.item ? byName(s.item) : null;
-      return el('li', {}, picture(item, 'cr-step'), el('div', {}, s.item ? el('button', { type: 'button', className: 'cr-link', textContent: s.item,
-        onclick: () => { tab = 'items'; group = ''; query = s.item; shown = 60; draw(); } }) : null, el('p', { textContent: s.text })));
+      const body = el('div', {}, s.item ? el('b', { textContent: s.item }) : null, el('p', { textContent: s.text }));
+      if (!item) return el('li', {}, el('div', { className: 'cr-row plain' }, picture(item, 'cr-step'), body));
+      const id = `${k}.${n}`, mark = el('em'), panel = el('div', { className: 'cr-open' });
+      const row = el('button', { type: 'button', className: 'cr-row', onclick: () => { if (!opened.delete(id)) opened.add(id); paint(); } }, picture(item, 'cr-step'), body, mark);
+      const paint = () => {
+        const on = opened.has(id);
+        row.ariaExpanded = String(on);
+        mark.textContent = on ? '▴' : '▾';
+        panel.hidden = !on;
+        if (on && !panel.firstChild) panel.append(itemCard(item, true));
+      };
+      paint();
+      return el('li', {}, row, panel);
     }))));
   const glossaryTab = () => [el('dl', { className: 'cr-glossary' }, ...texts.glossary.flatMap(([term, text]) => [el('dt', { textContent: term }), el('dd', { textContent: text })]))];
 
@@ -97,7 +110,7 @@
         el('p', { className: 'sub', textContent: _('Orb, essence, omen ve diğerleri ne işe yarar; bir eşya nasıl yapılır.') }))),
       el('div', { className: 'cr-tabs' }, ...TABS.map(([id, name]) => el('button', { type: 'button', className: tab === id ? 'on' : '', textContent: name, ariaPressed: String(tab === id),
         onclick: () => { tab = id; query = ''; shown = 60; draw(); } }))),
-      ['items', 'desecrated'].includes(tab) ? langBar() : null,
+      ['paths', 'items', 'desecrated'].includes(tab) ? langBar() : null,
       ...body,
       el('p', { className: 'cr-note', textContent: _('Eşya açıklamaları ve mod\'lar oyun verisindendir. "Topluluk verisi" yazan kurallar oyunda doğrulanmamıştır; yama ile değişebilir.') })].filter(Boolean));
   }

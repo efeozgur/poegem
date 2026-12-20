@@ -12,7 +12,7 @@ esdeger: craft
 ## Sekmeler
 
 - **Temel bilgiler:** nadirlik, prefix/suffix, item level, geri dönüşü olmayan işlemler, kalite ve yuvalar.
-- **Adım adım yollar:** silah, zırh, takı, jewel, mod düzeltme ve desecrate. Adımdaki eşyanın adına basınca kartı açılır.
+- **Adım adım yollar:** silah, zırh, takı, jewel, mod düzeltme ve desecrate. Adımdaki eşyaya basınca açıklaması satırın altında açılır; yine basınca kapanır.
 - **Tüm eşyalar:** orb, essence, omen, kemik, catalyst, liquid, rune, soul core, idol, vaal, forgemark, alloy ve flux. **Neye ne verir?** ile hangi eşyada hangi mod'u verdiği açılır. Aramaya ne yapmak istediğini yazabilirsin.
 - **Mod dili:** eşyalar ve desecrated mod'larda TR, EN, TR + EN ya da EN + TR seçebilirsin.
 - **Desecrated mod'lar:** yalnız Abyss kemikleriyle gelen mod'lar; eşya türüne ve efendiye göre süz.

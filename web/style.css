@@ -1538,7 +1538,6 @@ nav a{white-space:nowrap}
 .cr-path li::before{content:counter(s);width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--gold);border-radius:50%;color:var(--gold2);font-size:13px}
 .cr-path li p{margin:2px 0 0;font-size:14px}
 .cr-step,.cr-noimg.cr-step{width:42px;height:42px;flex:none;object-fit:contain}
-.cr-link{background:none;border:0;padding:0;color:var(--gold2);font:400 16px var(--serif);text-decoration:underline dotted;text-underline-offset:3px}
 .cr-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:12px}.cr-chips .chip.on{border-color:var(--gold);color:var(--gold2);background:#2b2317}
 .cr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;align-items:start}
 .cr-card{display:flex;gap:12px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:linear-gradient(#17130e,#0d0b09);content-visibility:auto;contain-intrinsic-size:auto 140px}
@@ -1557,3 +1556,10 @@ nav a{white-space:nowrap}
 .cr-note{margin:20px 0 0;text-align:center;color:var(--mute);font-size:12px}
 @media(max-width:900px){.cr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.cr-grid,.cr-basics,.cr-mods{grid-template-columns:1fr}}
+.cr-row{flex:1;display:flex;gap:14px;align-items:center;padding:4px 8px;background:none;border:1px solid transparent;border-radius:8px;text-align:left;color:var(--text)}
+button.cr-row:hover{border-color:var(--gold);background:#2b231766}.cr-row>div{flex:1;min-width:0}.cr-row b{font:400 16px var(--serif);color:var(--gold2)}.cr-row em{font-style:normal;color:var(--gold);font-size:18px}
+.cr-row.plain{cursor:default}
+.cr-path li{flex-wrap:wrap}.cr-row[aria-expanded="true"]{border-color:var(--line);background:#2b231766}
+.cr-open{flex-basis:100%;margin-left:40px;border-left:2px solid var(--gold);background:#1a150e;border-radius:0 8px 8px 0}
+.cr-open .cr-card{border:0;background:none;content-visibility:visible}.cr-open .cr-card>img{display:none}
+.cr-open .cr-card>div>b{display:none}.cr-open .cr-card>div>p:first-of-type{margin-top:0}

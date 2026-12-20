@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43.2",
+    "date": "20 December 2026",
+    "title": "Expandable items on crafting paths",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Crafting guide: clicking an item in a step by step path now opens its description under the row; the page does not change."}
+    ]
+  },
+  {
     "version": "1.43.1",
     "date": "20 December 2026",
     "title": "Tree loading fix",

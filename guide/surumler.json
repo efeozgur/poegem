@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43.2",
+    "date": "20 Aralık 2026",
+    "title": "Craft yollarında açılır açıklama",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Craft rehberi: adım adım yollarda eşyaya basınca açıklaması satırın altında açılıyor; sayfa değişmiyor."}
+    ]
+  },
+  {
     "version": "1.43.1",
     "date": "20 Aralık 2026",
     "title": "Ağaç yüklenmeme düzeltmesi",
