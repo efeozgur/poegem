@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.41.1",
+    "date": "20 December 2026",
+    "title": "Pages on Items",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Items: page numbers instead of \"Show more\" (30 items per page)."}
+    ]
+  },
+  {
     "version": "1.41",
     "date": "20 December 2026",
     "title": "Advanced item search",

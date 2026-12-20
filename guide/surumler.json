@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.41.1",
+    "date": "20 Aralık 2026",
+    "title": "Eşyalarda sayfalama",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Eşyalar: \"Daha fazla göster\" yerine sayfa numaraları (sayfada 30 eşya)."}
+    ]
+  },
+  {
     "version": "1.41",
     "date": "20 Aralık 2026",
     "title": "Eşyalarda gelişmiş arama",

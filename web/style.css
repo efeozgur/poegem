@@ -1496,7 +1496,6 @@ nav a{white-space:nowrap}
 .ct-props{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}.ct-props span{padding:3px 10px;border:1px solid var(--line2);border-radius:8px;font-size:12px;color:var(--mute)}.ct-props b{color:var(--gold2);margin-left:6px}
 .ct-en{display:block;font-size:12px;color:var(--mute)}
 .ct-go{display:flex;justify-content:center;margin-top:auto;padding-top:12px}.ct-go .chip{text-decoration:none}
-.ct-more{display:block;margin:16px auto 0}
 @media(max-width:900px){.ct-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ct-grid{grid-template-columns:1fr}}
 .ct-card li.ct-hit{background:#c8a45c22;border-radius:3px}
@@ -1511,3 +1510,6 @@ nav a{white-space:nowrap}
 .ct-advrow{margin-top:10px}.ct-advrow label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}.ct-advrow select{max-width:320px}
 .ct-adv .bv-add-list em{font-style:normal;color:var(--mute);font-size:12px}
 .ct-cond .bv-del{background:none;border:0;color:var(--mute);cursor:pointer}.ct-cond .bv-del:hover{color:var(--gold2)}
+.ct-pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:18px 0 0;padding:0;height:auto;background:none;border:0;box-shadow:none;position:static}
+.ct-pager button{min-width:38px;padding:6px 10px;background:var(--panel);border:1px solid var(--line2);color:var(--mute)}
+.ct-pager button.on{border-color:var(--gold);color:var(--gold2);background:#2b2317}.ct-pager button:disabled{opacity:.35;cursor:default}.ct-pager span{color:var(--mute)}

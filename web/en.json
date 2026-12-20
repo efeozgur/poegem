@@ -1104,7 +1104,6 @@
   "Fiziksel hasar": "Physical damage",
   "{0} eşya": "{0} items",
   "Eşya ara": "Search items",
-  "Daha fazla göster": "Show more",
   "EŞYALAR": "ITEMS",
   "Unique eşyalar ve taban eşyalar: ara, süz, ne verdiğine bak.": "Unique and base items: search, filter and see what they give.",
   "Taban eşyalar": "Base items",
@@ -1129,5 +1128,9 @@
   "Ateş direnci": "Fire resistance",
   "Soğuk direnci": "Cold resistance",
   "Yıldırım direnci": "Lightning resistance",
-  "Eşya adı ya da mod ara (örn. Astramentis; cold resistance, life)": "Search item name or mod (e.g. Astramentis; cold resistance, life)"
+  "Eşya adı ya da mod ara (örn. Astramentis; cold resistance, life)": "Search item name or mod (e.g. Astramentis; cold resistance, life)",
+  "Sayfa {0} / {1}": "Page {0} of {1}",
+  "Önceki sayfa": "Previous page",
+  "Sonraki sayfa": "Next page",
+  "Sayfalar": "Pages"
 }
