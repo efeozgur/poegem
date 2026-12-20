@@ -122,7 +122,9 @@ def clean(code, stage=None):
         main = build.get('mainSocketGroup', '1')
         for index, group in enumerate(active.findall('Skill'), 1):
             gem = group.find('Gem')
-            if gem is None or group.get('enabled') == 'false' or group.get('source'):
+            # Eşyadan gelen grup atlanır; silahın kendi skill'ine support takılmışsa (ör. Shrapnel Trap) hesaplanır.
+            source = group.get('source')
+            if gem is None or group.get('enabled') == 'false' or source and not (source == 'Default Attack' and len(group.findall('Gem')) > 1):
                 continue
             groups.append({'index': index, 'name': gem.get('nameSpec', '')[:80], 'main': str(index) == main})
     if not groups:

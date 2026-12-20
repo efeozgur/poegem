@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.39",
+    "date": "20 December 2026",
+    "title": "Compare items",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "New [Compare items](/en/guide/compare) page: paste two items copied with Ctrl+C in game and see which is better, with weapon DPS, defences and mod differences."},
+      {"etiket": "duzeltme", "metin": "Build viewer: a weapon's own skill with supports (e.g. Shrapnel Trap) now gets its DPS calculated too."}
+    ]
+  },
+  {
     "version": "1.38",
     "date": "19 December 2026",
     "title": "Workshop: build ideas",

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.39",
+    "date": "20 Aralık 2026",
+    "title": "Eşya karşılaştır",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Yeni [Eşya karşılaştır](/rehber/karsilastir) sayfası: oyunda Ctrl+C ile kopyaladığın iki eşyayı yapıştır; hangisinin daha iyi olduğunu, silah DPS'ini, savunmayı ve mod farklarını gör."},
+      {"etiket": "duzeltme", "metin": "Build görüntüleyici: silahın kendi skill'ine support takılıysa (ör. Shrapnel Trap) artık onun da DPS'i hesaplanıyor."}
+    ]
+  },
+  {
     "version": "1.38",
     "date": "19 Aralık 2026",
     "title": "Workshop: build fikri",

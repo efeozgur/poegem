@@ -60,6 +60,8 @@ STATIC = {
     '/synergy.js': ('web/synergy.js', 'text/javascript'),
     '/synergy-page.js': ('web/synergy-page.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
+    '/compare.js': ('web/compare.js', 'text/javascript'),
+    '/compare-page.js': ('web/compare-page.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
     '/antisyn.js': ('web/antisyn.js', 'text/javascript'),
     '/ninja.js': ('web/ninja.js', 'text/javascript'),
@@ -407,12 +409,13 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/sinerji': ('Skill Sinerjisi · Exilepedia', "Path of Exile 2 skill sinerjisi: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır. Birbirini tamamlayan skill'ler."),
     '/kurulum': ('Skill Planlayıcı · Exilepedia', "Path of Exile 2 skill ve support planlayıcı: skill'lerini ve support'larını seç, Spirit toplamını ve boşa giden support uyarılarını gör, kayıtlı planlar tut, bağlantıyla paylaş."),
     '/build': ('Build Görüntüleyici · Exilepedia', "Path of Exile 2 build görüntüleyici: Path of Building kodunu yapıştır; skill'leri, eşyaları, pasif ağacı ve DPS'i tek sayfada gör."),
+    '/karsilastir': ('Eşya Karşılaştır · Exilepedia', "Path of Exile 2 eşya karşılaştırma: oyundan kopyaladığın iki eşyayı yan yana koy; silah DPS'ini, savunmayı ve mod farklarını gör."),
     '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
                                                       "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
     '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
-NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'),
+NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/karsilastir', 'Eşya karşılaştır'),
        ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 

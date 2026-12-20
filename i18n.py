@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 EN_FILE = ROOT / 'web' / 'en.json'
 
-ROUTE_EN = {'gemler': 'gems', 'agac': 'tree', 'kurulum': 'setup', 'sinerji': 'synergy', 'sozluk': 'glossary', 'rehber': 'guide'}
+ROUTE_EN = {'gemler': 'gems', 'agac': 'tree', 'kurulum': 'setup', 'sinerji': 'synergy', 'sozluk': 'glossary', 'rehber': 'guide', 'karsilastir': 'compare'}
 ROUTE_TR = {v: k for k, v in ROUTE_EN.items()}
 SAME = {'build', 'instill', 'workshop', 'gem', 'b'}          # iki dilde aynı adı taşıyan rotalar
 TURKISH = re.compile('[çğıöşüÇĞİÖŞÜ]')

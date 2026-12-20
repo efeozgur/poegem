@@ -961,7 +961,7 @@
     paint();
     paintOrder();
     onLevel.push(() => { paint(); paintOrder(); });
-    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Ekipman') }), el('div', { className: 'bv-gear' }, box, panel), order);
+    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Ekipman') }), el('a', { className: 'chip cm-go', href: L('/karsilastir'), textContent: _('⚖ Eşya karşılaştır') }), el('div', { className: 'bv-gear' }, box, panel), order);
   }
 
   /* ---------- pasif ağaç ---------- */

@@ -29,6 +29,7 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 - [Skill Planlayıcı](/rehber/kurulum): ağaçsız skill ve support planı, Spirit toplamı.
 - [Build Görüntüleyici](/rehber/build): Path of Building koduyla skill, eşya, pasif ağaç ve DPS.
 - [Workshop](/rehber/workshop): sınıfına göre birbirine bağlanan build fikri.
+- [Eşya karşılaştır](/rehber/karsilastir): iki eşyayı yan yana koy.
 - [Instilling Hesaplayıcı](/rehber/instill): amulet için Liquid Emotion tarifleri, bench adımları, maliyet.
 - [Sözlük](/rehber/sozluk): oyun terimleri.
 - [Paylaşma ve içe aktarma](/rehber/paylasma): link, kod, Path of Building ile çalışma.
