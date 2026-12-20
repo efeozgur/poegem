@@ -1,6 +1,24 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 18 Aralık 2026, akşam)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 21 Aralık 2026, gece, ev oturumu)
 
 ## Nerede kaldık
+Canlıdaki sürüm **1.43.5** (kod, veri ve sunucu güncel). Bir sonraki oturum işyerinden. Bekleyen iş yok; kullanıcı yeni istek verecek.
+
+**19-21 Aralık'ta (ev) canlıya alınanlar:** 1.36-1.36.3 Build seviye yardımı ve poe.ninja arama sınırları; 1.37 unique'te "benzerini ara"; 1.38 **Workshop** (build fikri, bağımsız bölüm); 1.39-1.39.1 **eşya karşılaştır** (iki eşya yapıştır, unique uyarısı); 1.40-1.42 **Eşyalar** sayfası (tüm PoE2 eşyaları, TR/EN/TR+EN/EN+TR mod görünümü, gelişmiş mod araması, sayfalama, özel etkili eşya açıklamaları); 1.43-1.43.4 **Craft rehberi** (`/craft`, `web/craft.js`, `tools/build_craft.py`, `web/crafttext.json`; yuva eşyaları Rune / Soul Core / Idol diye ayrık, 30'luk sayfalar, sayfa Tüm eşyalar ile açılır); **1.43.5 oyun verisi PoB 0.27.0'a güncellendi** (1 yeni gem Abyssal Pact, 41 gem değişti, 381 çeviri DeepSeek ile yapıldı).
+
+**PoB 0.27.0 notları:** `tools/build_pob.py` artık `const x = ...`, `(ifade)?.:f()` ve `a *= b`, `a /= b` yazımlarını da standart Lua'ya çeviriyor (derleme denetimi 1281 dosyada geçiyor). PoB 0.27.0 görev ödüllerini Config'ten **pasif ağaca** taşıdı (upstream, eski kodlar dönüştürülmüyor): eski PoB'dan alınmış kodlarda can biraz düşük görünür; sürüm notunda yazıyor. Hasar motoru canlıda yeni sürümle doğrulandı. GitHub API kimliksiz **saatte 60 istek** sınırı var: `update_data.py` bir güncellemede birkaç istek yapar, ama aynı saatte üst üste denemeler sınırı doldurur (403 "rate limit"; saat dolunca sıfırlanır, hiçbir şey bozulmaz, yedekten geri yükler).
+
+**Bu bilgisayarda (ev):** `data/videos/` (234 MB, 196 video) indirildi; sunucuda zaten vardı, canlıya tekrar gönderilmez. `data/` git-ignored: işyerinde `git pull` yetmez, `Baslat.bat` eksik dosyaları üretir; `data/ai_translations.json` git ile gelir. `tools/build_videos.py` ~230 MB indirir, işyerinde yalnız gerekirse çalıştır (önce sor).
+
+**Doctor temizliği (bu oturum):** kök `CLAUDE.md` 38.7k -> 15.2k karaktere indi; özellik notları `web/CLAUDE.md` ve `tools/CLAUDE.md` dosyalarına taşındı (değişiklik öncesi ilgilisini oku).
+
+**Oyun yardımı (kullanıcının karakteri):** Shadow · Infiltrator, seviye 68, tuzak build. Dart Traps (Infiltrator skill'i) tuzaklar patlayınca **otomatik** tetiklenir; Shrapnel/Freezing/Concussive'i elle atar, düşman yaklaşınca patlar. Önerilen sıra Shrapnel -> Freezing -> Concussive (Impale -> buz parçaları -> donmuşu patlat). Takılı: Freezing = Freeze, Cold Attunement, Elemental Armament II, Ice Bite II; Shrapnel = Find Weakness, Armour Explosion, Bounty (Armour Explosion çıkıp Cooldown Recovery/Magnified Area önerildi); Concussive = Magnified Area II, Rearm II (+ Cooldown Recovery, Stun I); Dart = Deep Freeze, Ricochet, Living Lightning (4. slot: Elemental Armament I). Eldiven Grip of Winter (corrupted, Freeze Buildup %48) şimdilik tutulabilir, savunması zayıf.
+
+**Kurallar (kullanıcıdan):** kısa ve sade Türkçe yaz; "tamam" denince sormadan commit + push + canlı; büyük indirme/silme gibi işleri önce sor (234 MB video indirmesi sorulmadı, kullanıcı hoşlanmadı); poe.ninja ve pobb.in'den veri ÇEKİLMEZ; `deepseek.key` ve `.env` commit edilmez; sunucu başka siteleri de barındırır, onlara dokunma.
+
+**Canlıya alma:** `POEGEMS_DEPLOY=root@45.94.169.47 POEGEMS_SSH_KEY=~/.ssh/poegems_ed25519 python -I tools/update_data.py --deploy-only` (veri + `poegems-guncelle` + PoB yenileme + `poegems-dps` yeniden başlatma); yalnız kod için `ssh -i ~/.ssh/poegems_ed25519 root@45.94.169.47 poegems-guncelle` (çıktı sonu `active`).
+
+## Eski notlar (18 Aralık, sürüm 1.35)
+
 Canlıdaki sürüm **1.35** (ev oturumu): gem'in **sınıfa uygunluğu** (gem kartında "Sınıflara uyum", Gemler'de 4. filtre "Sınıfıma uygun"; `web/classfit.js`, `tests/classfit.test.js`) ve ana sayfa yenilemesinin sürüm notu. Ev bilgisayarında SSH anahtarı `~/.ssh/poegems_ed25519`.
 
 **Çalışma kuralları (kullanıcıdan):** her UI değişikliği için önce HTML önizleme (`Desktop\POE\*-onizleme.html`, silinebilir), onay, sonra uygulama; commit/push/deploy ayrı onayla; **sürüm notu yalnız büyük değişikliklerde ve önce sorarak** (küçük işlerde sürüm/rehber güncellenmez, hafızada kayıtlı); poe.ninja'dan veri ÇEKİLMEZ, yalnız link.
