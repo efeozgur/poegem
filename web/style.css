@@ -1563,3 +1563,8 @@ button.cr-row:hover{border-color:var(--gold);background:#2b231766}.cr-row>div{fl
 .cr-open{flex-basis:100%;margin-left:40px;border-left:2px solid var(--gold);background:#1a150e;border-radius:0 8px 8px 0}
 .cr-open .cr-card{border:0;background:none;content-visibility:visible}.cr-open .cr-card>img{display:none}
 .cr-open .cr-card>div>b{display:none}.cr-open .cr-card>div>p:first-of-type{margin-top:0}
+.cr-item{border:1px solid var(--line2);border-radius:10px;background:linear-gradient(#17130e,#0d0b09);padding:2px}
+.cr-item .cr-row{width:100%}.cr-item .cr-row b{font-size:15px}.cr-item .cr-step{width:34px;height:34px}.cr-item .cr-row em{font-size:13px}
+.cr-item .cr-open{margin:4px 0 2px;border-radius:0 0 8px 8px}.cr-item .cr-row[aria-expanded="true"]{border-color:var(--gold)}
+.cr-item{position:relative}
+.cr-item .cr-open{position:absolute;top:100%;left:0;right:0;z-index:15;margin:2px 0 0;max-height:380px;overflow:auto;border:1px solid var(--gold);border-radius:10px;background:#16110b;box-shadow:0 18px 40px #000e,0 0 0 1px #000}

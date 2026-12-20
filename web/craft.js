@@ -47,13 +47,44 @@
       i.community ? el('em', { className: 'cr-community', textContent: _('Mod listesi topluluk kaynağından') }) : null, details));
   }
 
+  // Açılıp kapanan satır: başlıkta yalnız resim ve ad; basınca açıklaması altında açılır. Açık olanlar yeniden çizimde açık kalır.
+  const opened = new Set();
+  function expander(id, item, rowClass, body) {
+    const mark = el('em'), panel = el('div', { className: 'cr-open' });
+    const row = el('button', { type: 'button', className: rowClass, onclick: () => {
+      const was = opened.has(id);
+      if (floating(id)) closeFloating();       // alttakilerin üstüne çıkan panellerden yalnız biri açık durur
+      if (was) opened.delete(id); else opened.add(id);
+      paint();
+    } }, picture(item, 'cr-step'), body, mark);
+    const paint = () => {
+      const on = opened.has(id);
+      row.ariaExpanded = String(on);
+      mark.textContent = on ? '▴' : '▾';
+      panel.hidden = !on;
+      if (on && !panel.firstChild) panel.append(itemCard(item, true));
+    };
+    paint();
+    if (floating(id)) painters.set(id, paint);
+    return [row, panel];
+  }
+  // "Tüm eşyalar" listesindeki paneller yüzer: dışarı tıklayınca ya da Esc ile kapanır.
+  const painters = new Map();
+  const floating = id => id.startsWith('item:');
+  function closeFloating() {
+    for (const id of [...opened].filter(floating)) { opened.delete(id); painters.get(id)?.(); }
+  }
+  addEventListener('click', e => { if (!e.target.closest?.('.cr-item')) closeFloating(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeFloating(); });
+  const itemRow = i => el('article', { className: 'cr-item' }, ...expander(`item:${i.name}`, i, 'cr-row', el('div', {}, el('b', { textContent: i.name }))));
+
   function itemsTab() {
     const list = el('div', { className: 'cr-grid' }), count = el('p', { className: 'sub' });
     const more = el('button', { type: 'button', className: 'chip primary cr-showmore', textContent: _('Daha fazla göster'), onclick: () => { shown += 60; paint(); } });
     const paint = () => {
       const found = data.items.filter(i => (!group || i.group === group) && matches(i.find));
       count.textContent = _('{0} eşya', found.length);
-      list.replaceChildren(...found.slice(0, shown).map(itemCard));
+      list.replaceChildren(...found.slice(0, shown).map(itemRow));
       more.hidden = found.length <= shown;
     };
     const search = el('input', { type: 'search', className: 'box', value: query, placeholder: _('Ara: ne yapmak istiyorsun? (örn. prefix, yıldırım, direnç, yuva)'), ariaLabel: _('Craft eşyası ara'),
@@ -82,24 +113,12 @@
   }
 
   const basicsTab = () => [el('div', { className: 'cr-basics' }, ...texts.basics.map(b => el('section', {}, el('h3', { textContent: b.title }), el('ul', {}, ...b.body.map(t => el('li', { textContent: t }))))))];
-  // Yoldaki eşyanın açıklaması satırın altında açılır (yine basınca kapanır); açık olanlar dil değişince de açık kalır.
-  const opened = new Set();
+  // Yoldaki eşyanın açıklaması da satırın altında açılır.
   const pathsTab = () => texts.paths.map((p, k) => el('section', { className: 'cr-path' }, el('h3', { textContent: p.title }), el('p', { className: 'sub', textContent: p.note }),
     el('ol', {}, ...p.steps.map((s, n) => {
       const item = s.item ? byName(s.item) : null;
       const body = el('div', {}, s.item ? el('b', { textContent: s.item }) : null, el('p', { textContent: s.text }));
-      if (!item) return el('li', {}, el('div', { className: 'cr-row plain' }, picture(item, 'cr-step'), body));
-      const id = `${k}.${n}`, mark = el('em'), panel = el('div', { className: 'cr-open' });
-      const row = el('button', { type: 'button', className: 'cr-row', onclick: () => { if (!opened.delete(id)) opened.add(id); paint(); } }, picture(item, 'cr-step'), body, mark);
-      const paint = () => {
-        const on = opened.has(id);
-        row.ariaExpanded = String(on);
-        mark.textContent = on ? '▴' : '▾';
-        panel.hidden = !on;
-        if (on && !panel.firstChild) panel.append(itemCard(item, true));
-      };
-      paint();
-      return el('li', {}, row, panel);
+      return el('li', {}, ...(item ? expander(`${k}.${n}`, item, 'cr-row', body) : [el('div', { className: 'cr-row plain' }, picture(item, 'cr-step'), body)]));
     }))));
   const glossaryTab = () => [el('dl', { className: 'cr-glossary' }, ...texts.glossary.flatMap(([term, text]) => [el('dt', { textContent: term }), el('dd', { textContent: text })]))];
 

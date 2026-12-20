@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43.3",
+    "date": "20 December 2026",
+    "title": "Simpler crafting list",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Crafting guide, All items: the list shows names only; click one to open its description."}
+    ]
+  },
+  {
     "version": "1.43.2",
     "date": "20 December 2026",
     "title": "Expandable items on crafting paths",

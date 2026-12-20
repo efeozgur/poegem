@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.43.3",
+    "date": "20 Aralık 2026",
+    "title": "Craft listesi sadeleşti",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Craft rehberi, Tüm eşyalar: listede yalnız eşya adları; basınca açıklaması altında açılıyor."}
+    ]
+  },
+  {
     "version": "1.43.2",
     "date": "20 Aralık 2026",
     "title": "Craft yollarında açılır açıklama",
