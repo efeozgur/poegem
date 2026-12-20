@@ -62,6 +62,7 @@ STATIC = {
     '/build.js': ('web/build.js', 'text/javascript'),
     '/compare.js': ('web/compare.js', 'text/javascript'),
     '/catalog.js': ('web/catalog.js', 'text/javascript'),
+    '/catalogsearch.js': ('web/catalogsearch.js', 'text/javascript'),
     '/compare-page.js': ('web/compare-page.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
     '/antisyn.js': ('web/antisyn.js', 'text/javascript'),

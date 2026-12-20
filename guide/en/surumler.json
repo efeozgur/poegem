@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.41",
+    "date": "20 December 2026",
+    "title": "Advanced item search",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Items: **⚙ Advanced search** lets you pick stats, set minimum values, include or exclude them and sort by the highest value."},
+      {"etiket": "iyilestirme", "metin": "The TR / EN mod language buttons on Items are now shown on the English site too."}
+    ]
+  },
+  {
     "version": "1.40.2",
     "date": "20 December 2026",
     "title": "Mod search on Items",

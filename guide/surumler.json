@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.41",
+    "date": "20 Aralık 2026",
+    "title": "Eşyalarda gelişmiş arama",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Eşyalar: **⚙ Gelişmiş arama** ile özellik seç, en az değer yaz, olsun ya da olmasın de ve en yüksek değere göre sırala."},
+      {"etiket": "iyilestirme", "metin": "Eşyalar sayfasındaki TR / EN mod dili düğmeleri artık İngilizce sitede de görünüyor."}
+    ]
+  },
+  {
     "version": "1.40.2",
     "date": "20 Aralık 2026",
     "title": "Eşyalarda mod araması",

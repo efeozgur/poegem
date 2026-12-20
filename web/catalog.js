@@ -1,6 +1,7 @@
 /* Eşyalar (/esyalar): unique ve taban eşyalar; tür, seviye ve metin süzgeci, mod'lar Türkçe / İngilizce. Veri: /api/catalog. */
 (() => {
-  const PAGE = 30, LANG_KEY = 'poegems.cataloglang', LEAGUE_KEY = 'poegems.league', DEFAULT_LEAGUE = 'Conquerors of Wraeclast';
+  // Mod dili seçimi iki sitede ayrı hatırlanır: İngilizce sitede varsayılan EN, Türkçe sitede TR.
+  const PAGE = 30, LANG_KEY = SITE_LANG === 'en' ? 'poegems.cataloglang.en' : 'poegems.cataloglang', LEAGUE_KEY = 'poegems.league', DEFAULT_LEAGUE = 'Conquerors of Wraeclast';
   const load = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
   const host = () => $('catalog-body');
   const SLOTS = [['', '✨', _('Hepsi')], ['weapon', '⚔', _('Silah')], ['offhand', '🛡', _('Yan el')], ['helmet', '⛑', _('Kask')], ['body', '🦺', _('Gövde zırhı')],
@@ -9,8 +10,17 @@
   const PROPS = [['Armour', 'Armour'], ['Evasion', 'Evasion'], ['EnergyShield', 'Energy Shield'], ['BlockChance', _('Blok şansı %')], ['CritChanceBase', _('Kritik şansı %')], ['AttackRateBase', _('Saniyede saldırı')]];
 
   let data = null, loading = null;
-  let tab = 'uniques', slot = '', level = 0, query = '', shown = PAGE, lang = SITE_LANG === 'en' ? 'en' : load(LANG_KEY, 'tr');
+  let tab = 'uniques', slot = '', level = 0, query = '', shown = PAGE, lang = load(LANG_KEY, SITE_LANG === 'en' ? 'en' : 'tr');
   let grid = null, count = null, more = null;
+  let advOpen = false, conditions = [], any = false, order = 'level';   // gelişmiş arama (catalogsearch.js)
+  // Sık aranan özellikler: tek tıkla şart olur (sekmede yoksa düğmesi çıkmaz).
+  const QUICK = [['# to maximum Life', 'Life'], ['# to maximum Mana', 'Mana'], ['#% to Fire Resistance', _('Ateş direnci')], ['#% to Cold Resistance', _('Soğuk direnci')],
+    ['#% to Lightning Resistance', _('Yıldırım direnci')], ['#% increased Movement Speed', _('Hareket hızı')], ['#% increased Rarity of Items found', _('Eşya nadirliği')]];
+  const statLists = {};
+  const statList = () => statLists[tab] ||= CatalogSearch.catalog(data[tab]);
+  // Özelliğin ekranda görünen adı: seçili mod dilinde, sayılar '#'.
+  const label = e => (lang === 'en' || !e.tr ? e.key : e.tr.replace(/\(\s*%?\s*-?\d+(?:\.\d+)?\s*-\s*%?\s*-?\d+(?:\.\d+)?\s*\)|\d+(?:\.\d+)?/g, '#'));
+  const reset = () => { conditions = []; any = false; order = 'level'; shown = PAGE; };
 
   const resources = () => loading ||= fetch('/api/catalog').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
     for (const kind of ['uniques', 'bases']) {
@@ -30,7 +40,7 @@
     const wanted = terms();
     return item.lines.map((en, i) => {
       const tr = item.tr?.[i];
-      const mark = wanted.some(words => hit(item.rows[i], words)) ? 'ct-hit' : '';
+      const mark = wanted.some(words => hit(item.rows[i], words)) || conditions.some(c => !c.not && CatalogSearch.keys(en).includes(c.key)) ? 'ct-hit' : '';
       if (lang === 'en' || !tr) return el('li', { className: mark, textContent: en });
       // 'both': Türkçe üstte; 'enboth': İngilizce üstte. Alttaki küçük ve soluk yazılır.
       const [main, small] = lang === 'enboth' ? [en, tr] : [tr, en];
@@ -62,17 +72,73 @@
   // Yalnız liste yenilenir: arama kutusunun odağı kaybolmasın.
   function paint() {
     const wanted = terms(), [, low, high] = LEVELS[level];
-    const list = data[tab].filter(x => (!slot || x.slot === slot) && x.level >= low && x.level <= high && found(x, wanted));
+    const list = data[tab].filter(x => (!slot || x.slot === slot) && x.level >= low && x.level <= high && found(x, wanted)
+      && (!conditions.length || CatalogSearch.matches(x.stats ||= CatalogSearch.stats(x.lines), conditions, any)));
+    if (order === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+    else if (order !== 'level') list.sort((a, b) => (b.stats?.get(order) ?? -Infinity) - (a.stats?.get(order) ?? -Infinity));
     count.textContent = _('{0} eşya', list.length);
     grid.replaceChildren(...list.slice(0, shown).map(card));
     more.hidden = list.length <= shown;
   }
   const change = () => { shown = PAGE; paint(); };
 
+  /* ---------- gelişmiş arama ---------- */
+  function advanced() {
+    const panel = el('div', { className: 'ct-adv', hidden: !advOpen });
+    const add = e => { if (!conditions.some(c => c.key === e.key)) conditions.push({ key: e.key, min: null, not: false, positive: e.positive }); shown = PAGE; build(); paint(); };
+    const chip = (text, on, click) => el('button', { type: 'button', className: 'chip' + (on ? ' on' : ''), textContent: text, ariaPressed: String(on), onclick: click });
+    function build() {
+      const list = statList(), byKey = new Map(list.map(e => [e.key, e]));
+      const drop = el('div', { className: 'bv-add-list', hidden: true });
+      const input = el('input', { type: 'text', autocomplete: 'off', className: 'box', placeholder: _('+ Özellik ekle (yazarak ara)'), ariaLabel: _('Özellik ekle') });
+      const show = () => {
+        const words = foldTr(input.value).split(/\s+/).filter(Boolean);
+        const hits = list.filter(e => !conditions.some(c => c.key === e.key) && words.every(w => foldTr(`${e.key} ${e.tr}`).includes(w))).slice(0, 60);
+        drop.hidden = false;
+        drop.replaceChildren(...(hits.length ? hits.map(e => el('button', { type: 'button', onpointerdown: ev => ev.preventDefault(), onclick: () => add(e) },
+          el('span', { textContent: label(e) }), el('em', { textContent: ` (${e.count})` }))) : [el('small', { textContent: _('Uyan özellik yok') })]));
+      };
+      input.oninput = input.onfocus = input.onclick = show;
+      const finder = el('div', { className: 'bv-add' }, input, drop);
+      finder.addEventListener('focusout', ev => { if (!finder.contains(ev.relatedTarget)) drop.hidden = true; });
+      finder.addEventListener('keydown', ev => { if (ev.key === 'Escape') drop.hidden = true; });
+
+      const rows = conditions.map(c => {
+        const e = byKey.get(c.key);
+        return el('div', { className: 'ct-cond' + (c.not ? ' not' : '') }, el('span', { textContent: label(e) }),
+          c.key.includes('#') ? el('input', { type: 'number', value: c.min ?? '', placeholder: 'min', disabled: c.not, ariaLabel: `${_('En az değer')}: ${label(e)}`,
+            oninput: ev => { c.min = ev.target.value === '' ? null : Number(ev.target.value); shown = PAGE; paint(); } }) : null,
+          chip(c.not ? _('Olmasın') : _('Olsun'), true, () => { c.not = !c.not; if (c.not) c.min = null; shown = PAGE; build(); paint(); }),
+          el('button', { type: 'button', className: 'bv-del', textContent: '✕', title: _('Kaldır'), ariaLabel: `${_('Kaldır')}: ${label(e)}`,
+            onclick: () => { conditions.splice(conditions.indexOf(c), 1); if (order === c.key) order = 'level'; shown = PAGE; build(); paint(); } }));
+      });
+      const sortable = conditions.filter(c => !c.not && c.key.includes('#'));
+      panel.replaceChildren(...[
+        el('div', { className: 'ct-quick' }, el('small', { textContent: _('Sık arananlar:') }), ...QUICK.filter(([k]) => byKey.has(k)).map(([k, name]) => chip(name, conditions.some(c => c.key === k), () => {
+          const at = conditions.findIndex(c => c.key === k);
+          if (at < 0) return add(byKey.get(k));
+          conditions.splice(at, 1); if (order === k) order = 'level'; shown = PAGE; build(); paint();
+        }))),
+        finder, ...rows,
+        conditions.length ? el('div', { className: 'ct-advrow' },
+          chip(_('Hepsi olsun'), !any, () => { any = false; shown = PAGE; build(); paint(); }),
+          chip(_('En az biri'), any, () => { any = true; shown = PAGE; build(); paint(); }),
+          el('label', {}, el('span', { textContent: _('Sırala:') }), el('select', { onchange: ev => { order = ev.target.value; shown = PAGE; paint(); } },
+            ...[['level', _('Seviyeye göre')], ['name', _('Ada göre')], ...sortable.map(c => [c.key, _('En yüksek: {0}', label(byKey.get(c.key)))])]
+              .map(([v, text]) => el('option', { value: v, textContent: text, selected: v === order })))),
+          chip(_('Temizle'), false, () => { reset(); build(); paint(); })) : null,
+        el('p', { className: 'sub', textContent: _('Değer, eşyada çıkabilecek en yüksek sayıdır. En az değer boşsa eksi veren mod\'lar sayılmaz.') })].filter(Boolean));
+    }
+    build();
+    const toggle = el('button', { type: 'button', className: 'chip ct-advbtn', textContent: _('⚙ Gelişmiş arama'), ariaExpanded: String(advOpen),
+      onclick: () => { advOpen = !advOpen; panel.hidden = !advOpen; toggle.ariaExpanded = String(advOpen); } });
+    return [toggle, panel];
+  }
+
   function draw() {
     const pick = (className, items, on, chosen) => el('div', { className }, ...items.map(([value, ...content]) => el('button', { type: 'button', className: value === on ? 'on' : '',
       ariaPressed: String(value === on), onclick: () => { chosen(value); draw(); } }, ...content.map(c => (typeof c === 'string' ? el('span', { textContent: c }) : c)))));
-    const search = el('input', { type: 'search', className: 'box', value: query, placeholder: _('Modda geçen kelimeler; virgülle birden çok şart (örn. cold resistance, life)'), ariaLabel: _('Eşya ara'),
+    const search = el('input', { type: 'search', className: 'box', value: query, placeholder: _('Eşya adı ya da mod ara (örn. Astramentis; cold resistance, life)'), ariaLabel: _('Eşya ara'),
       oninput: e => { query = e.target.value; change(); } });
     count = el('p', { className: 'sub' });
     grid = el('div', { className: 'ct-grid' });
@@ -80,13 +146,13 @@
     host().replaceChildren(
       el('header', { className: 'pl-hero cm-hero' }, el('div', { className: 'pl-herotext' }, el('h1', { className: 'title', textContent: _('EŞYALAR') }),
         el('p', { className: 'sub', textContent: _('Unique eşyalar ve taban eşyalar: ara, süz, ne verdiğine bak.') }))),
-      pick('ct-tabs', [['uniques', _('Unique')], ['bases', _('Taban eşyalar')]], tab, v => { tab = v; shown = PAGE; }),
+      pick('ct-tabs', [['uniques', _('Unique')], ['bases', _('Taban eşyalar')]], tab, v => { if (tab !== v) reset(); tab = v; }),
       pick('ct-slots', SLOTS.map(([k, icon, name]) => [k, el('b', { textContent: icon }), name]), slot, v => { slot = v; shown = PAGE; }),
-      ...(SITE_LANG === 'en' ? [] : [el('div', { className: 'ct-lang' }, el('span', { textContent: _('Mod dili:') }),
-        pick('', [['tr', 'TR'], ['en', 'EN'], ['both', 'TR + EN'], ['enboth', 'EN + TR']], lang, v => { lang = v; try { localStorage.setItem(LANG_KEY, v); } catch { /* yok say */ } }))]),
+      el('div', { className: 'ct-lang' }, el('span', { textContent: _('Mod dili:') }),
+        pick('', [['tr', 'TR'], ['en', 'EN'], ['both', 'TR + EN'], ['enboth', 'EN + TR']], lang, v => { lang = v; try { localStorage.setItem(LANG_KEY, v); } catch { /* yok say */ } })),
       el('div', { className: 'ct-search' }, search, el('select', { ariaLabel: _('Seviye'), onchange: e => { level = Number(e.target.value); change(); } },
         ...LEVELS.map(([name], i) => el('option', { value: i, textContent: name, selected: i === level })))),
-      count, grid, more);
+      ...advanced(), count, grid, more);
     paint();
   }
 

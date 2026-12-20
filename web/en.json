@@ -1112,5 +1112,22 @@
   "Eşyalar · Exilepedia": "Items · Exilepedia",
   "Path of Exile 2 eşyaları: tüm unique eşyalar ve taban eşyalar, mod'ları, gereken seviyeleri ve ticaret araması.": "Path of Exile 2 items: all unique and base items with their mods, required levels and trade search.",
   "Unique": "Unique",
-  "Modda geçen kelimeler; virgülle birden çok şart (örn. cold resistance, life)": "Words in a mod; commas for several conditions (e.g. cold resistance, life)"
+  "Hareket hızı": "Movement speed",
+  "Eşya nadirliği": "Item rarity",
+  "+ Özellik ekle (yazarak ara)": "+ Add a stat (type to search)",
+  "Olmasın": "Exclude",
+  "Olsun": "Include",
+  "Sık arananlar:": "Common:",
+  "Hepsi olsun": "All of them",
+  "En az biri": "At least one",
+  "Sırala:": "Sort:",
+  "Seviyeye göre": "By level",
+  "Ada göre": "By name",
+  "En yüksek: {0}": "Highest: {0}",
+  "Değer, eşyada çıkabilecek en yüksek sayıdır. En az değer boşsa eksi veren mod'lar sayılmaz.": "The value is the highest the item can roll. With an empty minimum, negative mods do not count.",
+  "⚙ Gelişmiş arama": "⚙ Advanced search",
+  "Ateş direnci": "Fire resistance",
+  "Soğuk direnci": "Cold resistance",
+  "Yıldırım direnci": "Lightning resistance",
+  "Eşya adı ya da mod ara (örn. Astramentis; cold resistance, life)": "Search item name or mod (e.g. Astramentis; cold resistance, life)"
 }

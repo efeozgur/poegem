@@ -17,6 +17,15 @@ esdeger: items
 4. **Mod dili** ile mod'ları Türkçe, İngilizce ya da ikisi birden (**TR + EN**: Türkçe üstte, **EN + TR**: İngilizce üstte) gör. İngilizcesi ticaret sitesinde ararken işe yarar.
 5. **Ticarette ara** resmi ticaret sitesinde o eşyayı arar.
 
+## Gelişmiş arama
+
+**⚙ Gelişmiş arama** düğmesiyle özellik seçerek süzersin:
+
+- **Sık arananlar**dan birine bas ya da **+ Özellik ekle** kutusuna yazıp listeden seç.
+- Her özelliğe **en az** değer yazabilir, **Olsun** / **Olmasın** diyebilirsin.
+- **Hepsi olsun** ya da **En az biri**; sonuçları seçtiğin özelliğin en yüksek değerine göre sıralayabilirsin.
+- Değer, eşyada çıkabilecek en yüksek sayıdır. En az değer boşsa eksi veren mod'lar sayılmaz. "Tüm element dirençleri" ateş, soğuk ve yıldırım direnci de sayılır.
+
 ## Sınırları
 
 Rare eşyaların listesi olmaz: mod'ları rastgele düşer. Veri Path of Building'den gelir; çok yeni eklenen bir eşya eksik ya da resimsiz olabilir. Parantez içindeki değerler (ör. 50-80) eşyada çıkabilecek aralıktır. Türkçe mod metinleri makine çevirisidir.

@@ -1500,3 +1500,14 @@ nav a{white-space:nowrap}
 @media(max-width:900px){.ct-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ct-grid{grid-template-columns:1fr}}
 .ct-card li.ct-hit{background:#c8a45c22;border-radius:3px}
+.ct-advbtn{display:block;margin:10px auto 0}
+.ct-adv{margin-top:10px;padding:14px 16px;border:1px solid var(--line);background:var(--panel)}
+.ct-quick,.ct-advrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ct-quick{margin-bottom:10px}.ct-quick small{color:var(--mute)}
+.ct-adv .chip.on{border-color:var(--gold);color:var(--gold2);background:#2b2317}
+.ct-adv .bv-add .box{width:100%;box-sizing:border-box}
+.ct-cond{display:flex;gap:10px;align-items:center;margin-top:8px;padding:6px 10px;border:1px solid var(--line2);background:#0b0907}
+.ct-cond span{flex:1;font-size:14px}.ct-cond input{width:80px;background:#0b0907;color:#fff;border:1px solid var(--line);padding:4px 8px;font:inherit}
+.ct-cond.not{border-color:#c0503a88}.ct-cond.not span{color:#f08a70}
+.ct-advrow{margin-top:10px}.ct-advrow label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}.ct-advrow select{max-width:320px}
+.ct-adv .bv-add-list em{font-style:normal;color:var(--mute);font-size:12px}
+.ct-cond .bv-del{background:none;border:0;color:var(--mute);cursor:pointer}.ct-cond .bv-del:hover{color:var(--gold2)}
