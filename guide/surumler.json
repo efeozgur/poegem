@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.43.5",
+    "date": "20 Aralık 2026",
+    "title": "Oyun verisi güncellendi (PoB 0.27.0)",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Gem verisi Path of Building 0.27.0 sürümüne güncellendi: yeni gem Abyssal Pact, 41 gem değişti."},
+      {"etiket": "iyilestirme", "metin": "Build sayfasındaki hasar hesabı da aynı sürümü kullanıyor; bazı tuzak hasarları farklı (çoğunlukla daha yüksek) görünebilir."},
+      {"etiket": "iyilestirme", "metin": "Path of Building 0.27.0 görev ödüllerini pasif ağaca taşıdı. Eski sürümle alınmış kodlarda bu ödüller sayılmadığı için can biraz düşük görünebilir; kodu yeni PoB ile tekrar alman yeterli."}
+    ]
+  },
+  {
     "version": "1.43.4",
     "date": "20 Aralık 2026",
     "title": "Craft listesinde yeni filtreler ve sayfalar",

@@ -16,7 +16,7 @@ import describe as D  # noqa: E402
 from compat import can_support  # noqa: E402
 from luadata import load_assignments, load_return, seq  # noqa: E402
 
-COMMIT = '3d6df1a6600976d50131baa5698e606f31e51db5'  # PoB 0.26.0
+COMMIT = 'fe64d19f40608af7595d4a737441c7651aa33e2f'  # fe64d19f40
 POB = f'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/{COMMIT}/src/'
 REPOE = 'https://repoe-fork.github.io/poe2/'
 

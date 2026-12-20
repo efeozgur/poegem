@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.43.5",
+    "date": "20 December 2026",
+    "title": "Game data updated (PoB 0.27.0)",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Gem data is updated to Path of Building 0.27.0: one new gem, Abyssal Pact, and 41 gems changed."},
+      {"etiket": "iyilestirme", "metin": "The damage numbers on the Build page use the same version; some trap damage may look different (mostly higher)."},
+      {"etiket": "iyilestirme", "metin": "Path of Building 0.27.0 moved quest rewards into the passive tree. Codes exported with an older version do not get them, so life may look slightly lower; just export the code again with the new PoB."}
+    ]
+  },
+  {
     "version": "1.43.4",
     "date": "20 December 2026",
     "title": "New filters and pages in the crafting list",

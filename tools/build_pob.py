@@ -1,6 +1,6 @@
 """DPS motoru için Path of Building (PoE2) kodunu data/pob/ altına hazırlar.
 
-PoB'un kendi LuaJIT'i standart olmayan yazımlar kabul eder (a += b, a?.b, continue, |a| -> x); burada standart
+PoB'un kendi LuaJIT'i standart olmayan yazımlar kabul eder (a += b, a?.b, a?.:f(), const a = b, continue, |a| -> x); burada standart
 LuaJIT'e çevrilir ki `lupa` ile her işletim sisteminde çalışsın. Yalnız .lua dosyaları indirilir (~36 MB).
 PoB MIT lisanslıdır; lisans dosyası kodla birlikte saklanır. Sürüm, build_data.py'deki COMMIT'tir.
 Bu kod motor (tools/dps_engine.py) tarafından ÇALIŞTIRILIR; commit sabitlendiği için içerik değişmez.
@@ -26,10 +26,13 @@ SKIP = ('src/TreeData/0_', 'src/Builds', 'src/Export', 'runtime/lua/sha1/lua53_o
 
 INDEX = r'\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\]'
 NAME = rf'(?<![\w.\]])([A-Za-z_]\w*(?:\.\w+|{INDEX})*)'
-COMPOUND = re.compile(NAME + r'[ \t]*(\+|-|\.\.)=[ \t]*([^\n]+?)(?=[ \t]+(?:end|elseif|else)\b|[ \t]*--|[ \t]*;|[ \t]*\r?$)', re.M)
+COMPOUND = re.compile(NAME + r'[ \t]*(\+|-|\.\.|(?<=[ \t])[*/])=[ \t]*([^\n]+?)(?=[ \t]+(?:end|elseif|else)\b|[ \t]*--|[ \t]*;|[ \t]*\r?$)', re.M)
 SAFE = NAME + r'\?\.'
 LAMBDA = re.compile(r'\|([\w, ]*)\| *-> *(.+?)(?=[ \t]*\}|[ \t]*\r?$)', re.M)
 CONTINUE = re.compile(r'(?<![\w.:])continue\b(?=[ \t]*(?:end\b|--|\r?$))')
+CONST = re.compile(r'^([ \t]*)const(?=[ \t]+[A-Za-z_])', re.M)
+# `x = (ifade)?.:f()` -> ifade nil ise nil, değilse ifade:f()
+SAFE_CALL = re.compile(r'(=[ \t]*)\((.*)\)\?\.:(\w+)\(\)')
 
 
 def add_labels(text):
@@ -62,6 +65,8 @@ def plain(text):
     text = COMPOUND.sub(lambda m: f'{m[1]} = {m[1]} {m[2]} ({m[3]})', text)
     text = re.sub(SAFE + r'(?=\[)', r'(\1 or {})', text)
     text = re.sub(SAFE + r'(?=[A-Za-z_])', r'(\1 or {}).', text)
+    text = CONST.sub(r'\1local', text)
+    text = SAFE_CALL.sub(r'\1(function(v) if v ~= nil then return v:\3() end end)(\2)', text)
     text = LAMBDA.sub(r'function(\1) return \2 end', text)
     return add_labels(text) if 'continue' in text else text
 
