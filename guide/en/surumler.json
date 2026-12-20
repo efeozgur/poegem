@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.40.1",
+    "date": "20 December 2026",
+    "title": "EN + TR mod view",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Items (Turkish site): a new **EN + TR** mod language option shows English first with Turkish below."}
+    ]
+  },
+  {
     "version": "1.40",
     "date": "20 December 2026",
     "title": "Items page",

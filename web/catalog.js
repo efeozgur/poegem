@@ -24,7 +24,9 @@
     return item.lines.map((en, i) => {
       const tr = item.tr?.[i];
       if (lang === 'en' || !tr) return el('li', { textContent: en });
-      return el('li', {}, el('span', { textContent: tr }), lang === 'both' ? el('span', { className: 'ct-en', textContent: en }) : null);
+      // 'both': Türkçe üstte; 'enboth': İngilizce üstte. Alttaki küçük ve soluk yazılır.
+      const [main, small] = lang === 'enboth' ? [en, tr] : [tr, en];
+      return el('li', {}, el('span', { textContent: main }), lang === 'tr' ? null : el('span', { className: 'ct-en', textContent: small }));
     });
   }
 
@@ -73,7 +75,7 @@
       pick('ct-tabs', [['uniques', _('Unique')], ['bases', _('Taban eşyalar')]], tab, v => { tab = v; shown = PAGE; }),
       pick('ct-slots', SLOTS.map(([k, icon, name]) => [k, el('b', { textContent: icon }), name]), slot, v => { slot = v; shown = PAGE; }),
       ...(SITE_LANG === 'en' ? [] : [el('div', { className: 'ct-lang' }, el('span', { textContent: _('Mod dili:') }),
-        pick('', [['tr', 'TR'], ['en', 'EN'], ['both', 'TR + EN']], lang, v => { lang = v; try { localStorage.setItem(LANG_KEY, v); } catch { /* yok say */ } }))]),
+        pick('', [['tr', 'TR'], ['en', 'EN'], ['both', 'TR + EN'], ['enboth', 'EN + TR']], lang, v => { lang = v; try { localStorage.setItem(LANG_KEY, v); } catch { /* yok say */ } }))]),
       el('div', { className: 'ct-search' }, search, el('select', { ariaLabel: _('Seviye'), onchange: e => { level = Number(e.target.value); change(); } },
         ...LEVELS.map(([name], i) => el('option', { value: i, textContent: name, selected: i === level })))),
       count, grid, more);

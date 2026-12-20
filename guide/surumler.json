@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.40.1",
+    "date": "20 Aralık 2026",
+    "title": "EN + TR mod görünümü",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Eşyalar: mod dili seçeneklerine **EN + TR** eklendi (İngilizce üstte, Türkçesi altında)."}
+    ]
+  },
+  {
     "version": "1.40",
     "date": "20 Aralık 2026",
     "title": "Eşyalar sayfası",
