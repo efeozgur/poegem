@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.40.2",
+    "date": "20 Aralık 2026",
+    "title": "Eşyalarda mod araması",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Eşyalar: arama artık kelimeleri sırasından bağımsız bulur, virgülle birden çok şart yazılabilir (örn. **cold resistance, life**) ve eşleşen mod satırları işaretlenir."}
+    ]
+  },
+  {
     "version": "1.40.1",
     "date": "20 Aralık 2026",
     "title": "EN + TR mod görünümü",

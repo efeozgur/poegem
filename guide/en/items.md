@@ -13,7 +13,7 @@ The [Items](/en/items) page lists the unique items and the base items (without m
 
 1. Pick the **Unique** or **Base items** tab.
 2. Filter by type (weapon, helmet, body armour, boots, ring, jewel…).
-3. Type a name or a mod in the search box. For example **freeze** finds items related to freezing.
+3. Type words that appear in a mod, in any order; they must be **on the same mod line**. Separate with commas for several conditions: **cold resistance, life** finds items that give both. Matching lines are highlighted. Names and base names are searched too.
 4. **Search on trade** looks up that item on the official trade site.
 
 ## Limits

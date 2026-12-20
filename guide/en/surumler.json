@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.40.2",
+    "date": "20 December 2026",
+    "title": "Mod search on Items",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Items: search now finds words in any order, takes several comma-separated conditions (e.g. **cold resistance, life**) and highlights the matching mod lines."}
+    ]
+  },
+  {
     "version": "1.40.1",
     "date": "20 December 2026",
     "title": "EN + TR mod view",

@@ -1103,7 +1103,6 @@
   "Her seviye": "Any level",
   "Fiziksel hasar": "Physical damage",
   "{0} eşya": "{0} items",
-  "Ada ya da mod'a göre ara (örn. freeze, life, Astramentis)": "Search by name or mod (e.g. freeze, life, Astramentis)",
   "Eşya ara": "Search items",
   "Daha fazla göster": "Show more",
   "EŞYALAR": "ITEMS",
@@ -1112,5 +1111,6 @@
   "Mod dili:": "Mod language:",
   "Eşyalar · Exilepedia": "Items · Exilepedia",
   "Path of Exile 2 eşyaları: tüm unique eşyalar ve taban eşyalar, mod'ları, gereken seviyeleri ve ticaret araması.": "Path of Exile 2 items: all unique and base items with their mods, required levels and trade search.",
-  "Unique": "Unique"
+  "Unique": "Unique",
+  "Modda geçen kelimeler; virgülle birden çok şart (örn. cold resistance, life)": "Words in a mod; commas for several conditions (e.g. cold resistance, life)"
 }

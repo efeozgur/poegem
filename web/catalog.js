@@ -14,19 +14,27 @@
 
   const resources = () => loading ||= fetch('/api/catalog').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
     for (const kind of ['uniques', 'bases']) {
-      for (const x of d[kind]) x.find = foldTr([x.name, x.base || '', x.type || '', ...x.lines, ...(x.tr || [])].join(' '));
+      // Arama metinleri: ad satırı + her mod (İngilizcesi ve Türkçesi birlikte).
+      for (const x of d[kind]) { x.head = foldTr(`${x.name} ${x.base || x.type || ''}`); x.rows = x.lines.map((en, i) => foldTr(`${en} ${x.tr?.[i] || ''}`)); }
       d[kind].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
     }
     data = d;
   }).catch(e => { loading = null; throw e; });
 
+  // Arama: virgülle ayrılan her parça ayrı bir şart; parçanın kelimeleri aynı satırda (sıra önemsiz) geçmeli.
+  const terms = () => foldTr(query).split(',').map(t => t.split(/\s+/).filter(Boolean)).filter(t => t.length);
+  const hit = (row, words) => words.every(w => row.includes(w));
+  const found = (item, wanted) => wanted.every(words => [item.head, ...item.rows].some(row => hit(row, words)));
+
   function lines(item) {
+    const wanted = terms();
     return item.lines.map((en, i) => {
       const tr = item.tr?.[i];
-      if (lang === 'en' || !tr) return el('li', { textContent: en });
+      const mark = wanted.some(words => hit(item.rows[i], words)) ? 'ct-hit' : '';
+      if (lang === 'en' || !tr) return el('li', { className: mark, textContent: en });
       // 'both': Türkçe üstte; 'enboth': İngilizce üstte. Alttaki küçük ve soluk yazılır.
       const [main, small] = lang === 'enboth' ? [en, tr] : [tr, en];
-      return el('li', {}, el('span', { textContent: main }), lang === 'tr' ? null : el('span', { className: 'ct-en', textContent: small }));
+      return el('li', { className: mark }, el('span', { textContent: main }), lang === 'tr' ? null : el('span', { className: 'ct-en', textContent: small }));
     });
   }
 
@@ -53,8 +61,8 @@
 
   // Yalnız liste yenilenir: arama kutusunun odağı kaybolmasın.
   function paint() {
-    const q = foldTr(query.trim()), [, low, high] = LEVELS[level];
-    const list = data[tab].filter(x => (!slot || x.slot === slot) && x.level >= low && x.level <= high && (!q || x.find.includes(q)));
+    const wanted = terms(), [, low, high] = LEVELS[level];
+    const list = data[tab].filter(x => (!slot || x.slot === slot) && x.level >= low && x.level <= high && found(x, wanted));
     count.textContent = _('{0} eşya', list.length);
     grid.replaceChildren(...list.slice(0, shown).map(card));
     more.hidden = list.length <= shown;
@@ -64,7 +72,7 @@
   function draw() {
     const pick = (className, items, on, chosen) => el('div', { className }, ...items.map(([value, ...content]) => el('button', { type: 'button', className: value === on ? 'on' : '',
       ariaPressed: String(value === on), onclick: () => { chosen(value); draw(); } }, ...content.map(c => (typeof c === 'string' ? el('span', { textContent: c }) : c)))));
-    const search = el('input', { type: 'search', className: 'box', value: query, placeholder: _('Ada ya da mod\'a göre ara (örn. freeze, life, Astramentis)'), ariaLabel: _('Eşya ara'),
+    const search = el('input', { type: 'search', className: 'box', value: query, placeholder: _('Modda geçen kelimeler; virgülle birden çok şart (örn. cold resistance, life)'), ariaLabel: _('Eşya ara'),
       oninput: e => { query = e.target.value; change(); } });
     count = el('p', { className: 'sub' });
     grid = el('div', { className: 'ct-grid' });

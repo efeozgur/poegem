@@ -13,7 +13,7 @@ esdeger: items
 
 1. **Unique** ya da **Taban eşyalar** sekmesini seç.
 2. Tür düğmesiyle süz (silah, kask, zırh, bot, yüzük, mücevher…).
-3. Arama kutusuna ad ya da mod yaz. Örneğin **freeze** dondurmayla ilgili eşyaları getirir; Türkçe sözcükle de arayabilirsin.
+3. Arama kutusuna mod'da geçen kelimeleri yaz; sıra önemli değil, Türkçe ya da İngilizce olabilir. Kelimeler **aynı mod satırında** aranır. Virgülle ayırırsan her parça ayrı bir şarttır: **cold resistance, life** yazınca hem soğuk direnci hem can veren eşyalar gelir. Eşleşen satırlar işaretlenir. Ad ve taban adı da aranır.
 4. **Mod dili** ile mod'ları Türkçe, İngilizce ya da ikisi birden (**TR + EN**: Türkçe üstte, **EN + TR**: İngilizce üstte) gör. İngilizcesi ticaret sitesinde ararken işe yarar.
 5. **Ticarette ara** resmi ticaret sitesinde o eşyayı arar.
 
