@@ -51,7 +51,7 @@
       [el('div', { className: 'bvd-art' }, pic ? el('img', { src: pic, alt: '' }) : el('span', { className: 'cm-glyph', textContent: '💎' })),
         el('div', { className: 'bvd-name', textContent: item.name }),
         item.base && item.base !== item.name ? el('div', { className: 'bvd-base', textContent: item.base }) : null,
-        won ? el('div', { className: 'cm-crown', textContent: _('👑 Daha iyi') }) : null,
+        won ? el('div', { className: 'cm-crown', textContent: result.unique ? _('👑 Sayılarda önde') : _('👑 Daha iyi') }) : null,
         result ? el('div', { className: 'cm-score' }, el('span', { className: 'up', textContent: `▲ ${result.ahead[at]}` }), el('span', { className: 'down', textContent: `▼ ${result.ahead[1 - at]}` })) : null,
         needs.length ? el('div', { className: 'cm-needs', textContent: needs.join(' · ') }) : null,
         own.length ? el('div', { className: 'cm-props' }, ...own.map(k => el('span', {}, el('small', { textContent: PROP_NAMES[k] }), el('b', { textContent: number(item.props[k]) })))) : null,
@@ -84,7 +84,9 @@
   const percent = v => { const n = Math.round((Math.max(...v) / Math.min(...v) - 1) * 100); return SITE_LANG === 'en' ? `${n}%` : `%${n}`; };
   function banner(result, items) {
     const { winner, by } = result;
-    const title = winner < 0 ? _('≈ İkisi arasında belirgin fark yok') : winner ? _('✔ 2. eşya daha iyi') : _('✔ 1. eşya daha iyi');
+    // Unique'lerin özel etkileri sayıya dökülemez: hüküm yumuşatılır ve uyarılır.
+    const title = winner < 0 ? _('≈ İkisi arasında belirgin fark yok')
+      : result.unique ? _('Sayılara göre {0}. eşya önde', winner + 1) : winner ? _('✔ 2. eşya daha iyi') : _('✔ 1. eşya daha iyi');
     const lead = winner < 0 ? 0 : winner;
     const why = by === 'dps'
       ? (winner < 0 ? _('Silah DPS\'leri neredeyse aynı.') : _('Silah DPS\'i {0} daha yüksek.', percent(result.props[0].values)))
@@ -95,6 +97,7 @@
     return el('div', { className: 'cm-banner' }, el('h2', { textContent: title }),
       winner >= 0 ? el('p', { textContent: items[winner].name }) : null, el('p', { className: 'cm-why', textContent: why }),
       sooner,
+      result.unique ? el('p', { className: 'cm-unique', textContent: _('⚠ Unique eşyaların özel etkileri hükme katılmaz. Karar vermeden önce kartlardaki yazıları oku.') }) : null,
       el('p', { className: 'cm-why', textContent: _('Build\'ine bakılmaz: hangisinin sana uyduğu skill\'lerine göre değişebilir.') }));
   }
 
@@ -104,6 +107,7 @@
     const read = texts.map(t => (t.trim() ? Compare.parse(t) : null));
     const mixed = read[0] && read[1] && !Compare.comparable(read[0], read[1]);
     const result = read[0] && read[1] && !mixed ? Compare.compare(read[0], read[1]) : null;
+    if (result) result.unique = read.some(item => item.rarity === 'UNIQUE');
     const cards = read.map((item, at) => (item ? itemCard(item, at, { winner: result?.winner ?? -1, result, other: result ? read[1 - at] : null })
       : emptyCard(at, !!texts[at].trim())));
     const hero = el('header', { className: 'pl-hero cm-hero' }, el('div', { className: 'pl-herotext' },

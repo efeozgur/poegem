@@ -83,6 +83,10 @@ def collect():
         for unique in items.get('uniques', []):   # unique mücevher açıklamaları (aralıklar tek sayıya iner, web aynı yolu kullanır)
             for line in unique['lines']:
                 texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', line))[0]] = None
+    catalog = ROOT / 'data' / 'catalog.json'
+    if catalog.exists():      # Eşyalar sayfası: unique ve taban eşya mod satırları
+        for item in (x for rows in json.loads(catalog.read_text(encoding='utf-8')).values() for x in rows):
+            texts.update(dict.fromkeys(textkey.split(x)[0] for x in item['lines']))
     return list(tags), list(texts)
 
 

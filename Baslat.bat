@@ -12,5 +12,6 @@ if not exist data\icons.json python -I tools\build_icons.py
 if not exist data\item_art.json python -I tools\build_item_art.py
 if not exist data\items.json python -I tools\build_items.py
 if not exist data\uniques.json python -I tools\build_uniques.py
+if not exist data\catalog.json python -I tools\build_catalog.py
 python -I server.py
 if errorlevel 1 pause

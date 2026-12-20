@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.40",
+    "date": "20 December 2026",
+    "title": "Items page",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "New [Items](/en/guide/items) page: unique and base items; search by type, level and mod, and look them up on the trade site."}
+    ]
+  },
+  {
+    "version": "1.39.1",
+    "date": "20 December 2026",
+    "title": "Unique warning in compare",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Compare items: when one item is unique, the result says it is ahead on numbers and notes that special effects are not part of the verdict."}
+    ]
+  },
+  {
     "version": "1.39",
     "date": "20 December 2026",
     "title": "Compare items",

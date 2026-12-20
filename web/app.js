@@ -944,7 +944,7 @@ function paintHome() {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/karsilastir', '/sinerji', '/instill', '/workshop', '/sozluk', '/rehber']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/esyalar', '/karsilastir', '/sinerji', '/instill', '/workshop', '/sozluk', '/rehber']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
@@ -978,7 +978,7 @@ function drawShelves() {
   drawShelf($('recents'), _('SON BAKILANLAR'), load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', sozluk: 'terms', rehber: 'guide', b: 'shared' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', esyalar: 'catalog', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', sozluk: 'terms', rehber: 'guide', b: 'shared' };
 const TITLES = {
   home: _('Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'),
   gems: _('Gemler · Exilepedia'),
@@ -986,6 +986,7 @@ const TITLES = {
   setup: _('Skill Planlayıcı · Exilepedia'),
   build: _('Build Görüntüleyici · Exilepedia'),
   compare: _('Eşya Karşılaştır · Exilepedia'),
+  catalog: _('Eşyalar · Exilepedia'),
   synergy: _('Skill Sinerjisi · Exilepedia'),
   instill: _('Instilling Hesaplayıcı · Exilepedia'),
   workshop: _('Workshop · Exilepedia'),
@@ -997,7 +998,7 @@ const TITLES = {
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'compare', 'synergy', 'instill', 'workshop', 'terms', 'guide', 'shared']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'compare', 'synergy', 'instill', 'workshop', 'terms', 'guide', 'shared']) {
     $(id).hidden = view !== id;
     $('nav-' + id)?.classList.toggle('on', view === id);   // yayınlanan build'in menü sekmesi yok
   }
@@ -1025,6 +1026,7 @@ async function render() {
     if (view === 'setup') openSetup();
     if (view === 'build') openBuild();
     if (view === 'compare') openCompare();
+    if (view === 'catalog') openCatalog();
     if (view === 'synergy') Synergy.open();
     if (view === 'instill') openInstill();
     if (view === 'workshop') openWorkshop();

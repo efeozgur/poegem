@@ -1096,5 +1096,21 @@
   "Bu iki eşya aynı türden değil, karşılaştırılamaz": "These two items are not the same kind and cannot be compared",
   "Silah türleri farklı": "The weapon types differ",
   "Skill'lerin ikisinden yalnız biriyle çalışabilir.": "Your skills may work with only one of them.",
-  "⏱ {0}. eşya daha erken takılır: Sv {1}, diğeri Sv {2}.": "⏱ Item {0} can be equipped earlier: Lv {1}, the other Lv {2}."
+  "⏱ {0}. eşya daha erken takılır: Sv {1}, diğeri Sv {2}.": "⏱ Item {0} can be equipped earlier: Lv {1}, the other Lv {2}.",
+  "👑 Sayılarda önde": "👑 Ahead on numbers",
+  "Sayılara göre {0}. eşya önde": "On numbers, item {0} is ahead",
+  "⚠ Unique eşyaların özel etkileri hükme katılmaz. Karar vermeden önce kartlardaki yazıları oku.": "⚠ Special effects of unique items are not part of the verdict. Read the cards before deciding.",
+  "Her seviye": "Any level",
+  "Fiziksel hasar": "Physical damage",
+  "{0} eşya": "{0} items",
+  "Ada ya da mod'a göre ara (örn. freeze, life, Astramentis)": "Search by name or mod (e.g. freeze, life, Astramentis)",
+  "Eşya ara": "Search items",
+  "Daha fazla göster": "Show more",
+  "EŞYALAR": "ITEMS",
+  "Unique eşyalar ve taban eşyalar: ara, süz, ne verdiğine bak.": "Unique and base items: search, filter and see what they give.",
+  "Taban eşyalar": "Base items",
+  "Mod dili:": "Mod language:",
+  "Eşyalar · Exilepedia": "Items · Exilepedia",
+  "Path of Exile 2 eşyaları: tüm unique eşyalar ve taban eşyalar, mod'ları, gereken seviyeleri ve ticaret araması.": "Path of Exile 2 items: all unique and base items with their mods, required levels and trade search.",
+  "Unique": "Unique"
 }

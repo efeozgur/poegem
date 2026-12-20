@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.40",
+    "date": "20 Aralık 2026",
+    "title": "Eşyalar sayfası",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Yeni [Eşyalar](/rehber/esyalar) sayfası: unique eşyalar ve taban eşyalar; türe, seviyeye ve mod'a göre ara, mod'ları Türkçe ve İngilizce gör, ticarette ara."}
+    ]
+  },
+  {
+    "version": "1.39.1",
+    "date": "20 Aralık 2026",
+    "title": "Karşılaştırmada unique uyarısı",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Eşya karşılaştır: eşyalardan biri unique ise sonuç \"sayılara göre önde\" diye yazılır ve özel etkilerin hükme katılmadığı belirtilir."}
+    ]
+  },
+  {
     "version": "1.39",
     "date": "20 Aralık 2026",
     "title": "Eşya karşılaştır",

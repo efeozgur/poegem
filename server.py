@@ -61,6 +61,7 @@ STATIC = {
     '/synergy-page.js': ('web/synergy-page.js', 'text/javascript'),
     '/build.js': ('web/build.js', 'text/javascript'),
     '/compare.js': ('web/compare.js', 'text/javascript'),
+    '/catalog.js': ('web/catalog.js', 'text/javascript'),
     '/compare-page.js': ('web/compare-page.js', 'text/javascript'),
     '/planner.js': ('web/planner.js', 'text/javascript'),
     '/antisyn.js': ('web/antisyn.js', 'text/javascript'),
@@ -268,6 +269,46 @@ def anoints_body():
     return anoint_cache['body'], anoint_cache['etag']
 
 
+CATALOG_FILE = ROOT / 'data' / 'catalog.json'
+catalog_cache = {'stamp': None, 'body': b'', 'etag': ''}
+
+
+def catalog_body():
+    """/api/catalog: unique ve taban eşyalar + her mod satırının hazır Türkçesi ('tr', yoksa boş) ve resim adresi."""
+    stamp = []
+    for f in (CATALOG_FILE, GLOSSARY_FILE, AI_FILE, ROOT / 'data' / 'item_art.json'):
+        try:
+            stamp.append(f.stat().st_mtime_ns)
+        except OSError:
+            stamp.append(0)
+    stamp = tuple(stamp)
+    if stamp != catalog_cache['stamp']:
+        data = read_json(CATALOG_FILE, None)
+        if data is None:
+            return None, None
+        glossary, done = read_json(GLOSSARY_FILE, {}), ai_translations()
+        art = read_json(ROOT / 'data' / 'item_art.json', {})
+        needs = {b['name']: b['req'] for b in data['bases']}      # unique'in seviye ve nitelik şartı tabanından gelir
+        for kind in ('uniques', 'bases'):
+            for item in data[kind]:
+                if kind == 'uniques':
+                    item['req'] = needs.get(item['base'], {})
+                    item['level'] = item['level'] or item['req'].get('level', 0)
+                picture = art.get(kind, {}).get(item['name']) or (art.get('bases', {}).get(item['base']) if kind == 'uniques' else None)
+                item['img'] = '/icons/items/' + picture if picture else ''
+                item.setdefault('level', item.get('req', {}).get('level') or art.get('levels', {}).get(item['name'], 0))
+                if kind == 'uniques' and not item['level']:
+                    item['level'] = art.get('levels', {}).get(item['base'], 0)
+                rows = []
+                for line in item['lines']:
+                    template, numbers = textkey.split(line)
+                    rows.append(glossary.get(line) or (textkey.fill(done[template], numbers) if template in done else ''))
+                item['tr'] = rows
+        body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        catalog_cache.update(stamp=stamp, body=body, etag='"' + hashlib.md5(body).hexdigest() + '"')
+    return catalog_cache['body'], catalog_cache['etag']
+
+
 KEYWORDS_FILES = (ROOT / 'data' / 'keywords.json', GLOSSARY_FILE, AI_FILE)
 keywords_cache = {'stamp': None, 'body': b'', 'etag': ''}
 
@@ -409,13 +450,14 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/sinerji': ('Skill Sinerjisi · Exilepedia', "Path of Exile 2 skill sinerjisi: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır. Birbirini tamamlayan skill'ler."),
     '/kurulum': ('Skill Planlayıcı · Exilepedia', "Path of Exile 2 skill ve support planlayıcı: skill'lerini ve support'larını seç, Spirit toplamını ve boşa giden support uyarılarını gör, kayıtlı planlar tut, bağlantıyla paylaş."),
     '/build': ('Build Görüntüleyici · Exilepedia', "Path of Exile 2 build görüntüleyici: Path of Building kodunu yapıştır; skill'leri, eşyaları, pasif ağacı ve DPS'i tek sayfada gör."),
+    '/esyalar': ('Eşyalar · Exilepedia', "Path of Exile 2 eşyaları: tüm unique eşyalar ve taban eşyalar, mod'ları, gereken seviyeleri ve ticaret araması."),
     '/karsilastir': ('Eşya Karşılaştır · Exilepedia', "Path of Exile 2 eşya karşılaştırma: oyundan kopyaladığın iki eşyayı yan yana koy; silah DPS'ini, savunmayı ve mod farklarını gör."),
     '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
                                                       "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
     '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
-NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/karsilastir', 'Eşya karşılaştır'),
+NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/esyalar', 'Eşyalar'), ('/karsilastir', 'Eşya karşılaştır'),
        ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
@@ -850,6 +892,11 @@ class Handler(BaseHTTPRequestHandler):
             body, etag = anoints_body()
             if body is None:
                 return self.send(404, {'error': 'data/anoints.json yok'})
+            return self.send(200, body, 'application/json', etag)
+        if url.path == '/api/catalog':
+            body, etag = catalog_body()
+            if body is None:
+                return self.send(404, {'error': 'data/catalog.json yok'})
             return self.send(200, body, 'application/json', etag)
         if url.path == '/api/build':
             shared = buildstore.get(query.get('id', [''])[0])

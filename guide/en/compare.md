@@ -22,6 +22,7 @@ esdeger: karsilastir
 - For **other items** (armour, jewellery, quivers, jewels) it counts in how many values each one is ahead.
 - The **▲ ▼ =** next to a mod line says it is higher, lower or the same as on the other item. A line the other item does not have counts as ▲.
 - Damage range mods ("1 to 268") show the average.
+- If one of the items is **unique**, the result reads "On numbers, … is ahead" with a warning: special effects of uniques (e.g. "Cannot be Frozen") are not part of the verdict.
 - If the required levels differ, it says which item can be equipped earlier.
 - Items of different kinds (a helmet and a body armour) are not compared. Different weapon types are compared, with a warning.
 
