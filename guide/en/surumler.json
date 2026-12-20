@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.42",
+    "date": "20 December 2026",
+    "title": "Items with special effects",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Items: a **Special effect** filter (creature that fights for you, attacks on its own…) and an explanation of the granted skill on the card."}
+    ]
+  },
+  {
     "version": "1.41.1",
     "date": "20 December 2026",
     "title": "Pages on Items",

@@ -6,11 +6,16 @@
   const host = () => $('catalog-body');
   const SLOTS = [['', '✨', _('Hepsi')], ['weapon', '⚔', _('Silah')], ['offhand', '🛡', _('Yan el')], ['helmet', '⛑', _('Kask')], ['body', '🦺', _('Gövde zırhı')],
     ['gloves', '🧤', _('Eldiven')], ['boots', '👢', _('Bot')], ['belt', '🎗', _('Kemer')], ['amulet', '📿', _('Kolye')], ['ring', '💍', _('Yüzük')], ['jewel', '💎', _('Mücevher')], ['flask', '🧪', 'Flask']];
+  // Özel etki sınıfları (catalogfx.py): eşyanın kendi başına yaptığı şeye göre süzme.
+  const EFFECTS = [['creature', '🐾', _('Yanında savaşan yaratık')], ['auto', '⚡', _('Kendiliğinden saldıran')], ['aura', '🌀', _('Çevreni etkileyen')],
+    ['event', '🎯', _('Vurunca / öldürünce')], ['skill', '✨', _('Skill veren')], ['explained', '🔮', _('Özel gücü olan')]];
+  // Oyun verisinin açıklamadığı satırların notu (kimlikler catalogfx.NOTES'ta).
+  const NOTES = { bodach: _('Bodach adlı hayalet yaklaşık 3 saniyede bir belirip yakınındaki düşmanlara saldırır (topluluk bilgisi).') };
   const LEVELS = [[_('Her seviye'), 0, 999], [_('Sv {0}', '1-20'), 0, 20], [_('Sv {0}', '21-45'), 21, 45], [_('Sv {0}', '46+'), 46, 999]];
   const PROPS = [['Armour', 'Armour'], ['Evasion', 'Evasion'], ['EnergyShield', 'Energy Shield'], ['BlockChance', _('Blok şansı %')], ['CritChanceBase', _('Kritik şansı %')], ['AttackRateBase', _('Saniyede saldırı')]];
 
   let data = null, loading = null;
-  let tab = 'uniques', slot = '', level = 0, query = '', page = 0, lang = load(LANG_KEY, SITE_LANG === 'en' ? 'en' : 'tr');
+  let tab = 'uniques', slot = '', effect = '', level = 0, query = '', page = 0, lang = load(LANG_KEY, SITE_LANG === 'en' ? 'en' : 'tr');
   let grid = null, count = null, pager = null;
   let advOpen = false, conditions = [], any = false, order = 'level';   // gelişmiş arama (catalogsearch.js)
   // Sık aranan özellikler: tek tıkla şart olur (sekmede yoksa düğmesi çıkmaz).
@@ -25,7 +30,11 @@
   const resources = () => loading ||= fetch('/api/catalog').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
     for (const kind of ['uniques', 'bases']) {
       // Arama metinleri: ad satırı + her mod (İngilizcesi ve Türkçesi birlikte).
-      for (const x of d[kind]) { x.head = foldTr(`${x.name} ${x.base || x.type || ''}`); x.rows = x.lines.map((en, i) => foldTr(`${en} ${x.tr?.[i] || ''}`)); }
+      for (const x of d[kind]) { if (x.skills.some(s => !['Raise Shield', 'Parry'].includes(s.name)) || x.notes.length) x.fx.push('explained');   // temel kalkan hareketleri sayılmaz
+        x.head = foldTr(`${x.name} ${x.base || x.type || ''}`); x.rows = x.lines.map((en, i) => foldTr(`${en} ${x.tr?.[i] || ''}`));
+        // Verilen skill'in açıklaması ve satır notu da aranır.
+        for (const s of x.skills) x.rows.push(foldTr(`${s.name} ${s.en} ${s.tr}`));
+        for (const n of x.notes) x.rows.push(foldTr(NOTES[n] || '')); }
       d[kind].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
     }
     data = d;
@@ -48,6 +57,31 @@
     });
   }
 
+  // Verdiği skill'in ne yaptığı ve satır notları: kapalı bir şerit, tıklayınca açılır. Açıklama seçili mod dilinde.
+  const opened = new Set();          // liste yeniden çizilince açık olanlar açık kalsın
+  function explain(item) {
+    const pick = (en, tr) => (lang === 'en' || !tr ? [en] : lang === 'tr' ? [tr] : lang === 'enboth' ? [en, tr] : [tr, en]);
+    const fold = (id, icon, title, ...body) => el('details', { className: 'ct-fx', open: opened.has(id),
+      ontoggle: e => { if (e.target.open) opened.add(id); else opened.delete(id); } },
+    el('summary', {}, el('i', { textContent: icon }), el('b', { textContent: title }), el('em', { textContent: _('Ne yapar?') })), el('div', {}, ...body));
+    return [
+      ...item.skills.map(s => {
+        const [main, small] = pick(s.en, s.tr);
+        return fold(`${item.name}|${s.name}`, '✨', s.name, el('p', { textContent: main }), small ? el('p', { className: 'ct-en', textContent: small }) : null,
+          el('p', { className: 'ct-own', textContent: _('Bu skill eşyayı takınca gelir; ayrıca gem gerekmez.') }),
+          el('a', { href: L(`/gem/${s.slug}`), textContent: _('Skill\'in ayrıntıları →') }));
+      }),
+      ...item.notes.map(n => fold(`${item.name}|${n}`, '👻', 'Bodach', el('p', { textContent: NOTES[n] }))),
+    ];
+  }
+
+  // Kartın köşesindeki etki rozetleri: tıklayınca o etkiye göre süzer.
+  function badges(item) {
+    const own = EFFECTS.filter(([id]) => id !== 'explained' && item.fx.includes(id));
+    return own.length ? el('div', { className: 'ct-badges' }, ...own.map(([id, icon, name]) => el('button', { type: 'button', textContent: icon, title: name, ariaLabel: name,
+      className: effect === id ? 'on' : '', onclick: () => { effect = effect === id ? '' : id; page = 0; draw(); } }))) : null;
+  }
+
   function card(item) {
     const unique = tab === 'uniques';
     const v = item.values || {};
@@ -62,9 +96,11 @@
         el('div', { className: 'bvd-art' }, item.img ? el('img', { src: item.img, alt: '', loading: 'lazy' }) : el('span', { className: 'ct-glyph', textContent: '💎' })),
         el('div', { className: 'bvd-name', textContent: item.name }),
         el('div', { className: 'bvd-base', textContent: unique ? item.base : item.type }),
+        badges(item),
         needs ? el('div', { className: 'ct-needs', textContent: needs }) : null,
         props.length ? el('div', { className: 'ct-props' }, ...props.map(([label, value]) => el('span', {}, el('small', { textContent: label }), el('b', { textContent: value })))) : null,
         item.lines.length ? el('div', { className: 'bvd-panel' }, el('ul', {}, ...lines(item))) : null,
+        ...explain(item),
         el('div', { className: 'ct-go' }, el('a', { className: 'chip', target: '_blank', rel: 'noopener', textContent: _('Ticarette ara'),
           href: Items.uniqueUrl(unique ? item.name : undefined, unique ? item.base : item.name, load(LEAGUE_KEY, DEFAULT_LEAGUE)) }))));
   }
@@ -72,7 +108,7 @@
   // Yalnız liste yenilenir: arama kutusunun odağı kaybolmasın.
   function paint() {
     const wanted = terms(), [, low, high] = LEVELS[level];
-    const list = data[tab].filter(x => (!slot || x.slot === slot) && x.level >= low && x.level <= high && found(x, wanted)
+    const list = data[tab].filter(x => (!slot || x.slot === slot) && (!effect || x.fx.includes(effect)) && x.level >= low && x.level <= high && found(x, wanted)
       && (!conditions.length || CatalogSearch.matches(x.stats ||= CatalogSearch.stats(x.lines), conditions, any)));
     if (order === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
     else if (order !== 'level') list.sort((a, b) => (b.stats?.get(order) ?? -Infinity) - (a.stats?.get(order) ?? -Infinity));
@@ -162,6 +198,8 @@
         el('p', { className: 'sub', textContent: _('Unique eşyalar ve taban eşyalar: ara, süz, ne verdiğine bak.') }))),
       pick('ct-tabs', [['uniques', _('Unique')], ['bases', _('Taban eşyalar')]], tab, v => { if (tab !== v) reset(); tab = v; }),
       pick('ct-slots', SLOTS.map(([k, icon, name]) => [k, el('b', { textContent: icon }), name]), slot, v => { slot = v; page = 0; }),
+      el('div', { className: 'ct-effects' }, el('small', { textContent: _('Özel etki:') }), ...EFFECTS.map(([id, icon, name]) => el('button', { type: 'button', className: 'chip' + (effect === id ? ' on' : ''),
+        textContent: `${icon} ${name}`, ariaPressed: String(effect === id), onclick: () => { effect = effect === id ? '' : id; page = 0; draw(); } }))),
       el('div', { className: 'ct-lang' }, el('span', { textContent: _('Mod dili:') }),
         pick('', [['tr', 'TR'], ['en', 'EN'], ['both', 'TR + EN'], ['enboth', 'EN + TR']], lang, v => { lang = v; try { localStorage.setItem(LANG_KEY, v); } catch { /* yok say */ } })),
       el('div', { className: 'ct-search' }, search, el('select', { ariaLabel: _('Seviye'), onchange: e => { level = Number(e.target.value); change(); } },

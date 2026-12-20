@@ -1513,3 +1513,16 @@ nav a{white-space:nowrap}
 .ct-pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:18px 0 0;padding:0;height:auto;background:none;border:0;box-shadow:none;position:static}
 .ct-pager button{min-width:38px;padding:6px 10px;background:var(--panel);border:1px solid var(--line2);color:var(--mute)}
 .ct-pager button.on{border-color:var(--gold);color:var(--gold2);background:#2b2317}.ct-pager button:disabled{opacity:.35;cursor:default}.ct-pager span{color:var(--mute)}
+.ct-effects{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-bottom:12px}.ct-effects small{color:var(--mute)}
+.ct-effects .chip.on{border-color:var(--gold);color:var(--gold2);background:#2b2317;box-shadow:0 0 10px #c8a45c44}
+
+.ct-badges{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.ct-badges button{width:28px;height:28px;padding:0;border-radius:50%;border:1px solid #6b5a36;background:#1d160b;font-size:13px}
+.ct-badges button:hover,.ct-badges button.on{border-color:var(--gold);box-shadow:0 0 10px #c8a45c66}
+.ct-fx{margin-top:8px;border:1px solid #6b5a36;border-radius:20px;background:linear-gradient(90deg,#1d160b,#261c0d,#1d160b);font-size:12px;color:var(--text);transition:border-color .2s}
+.ct-fx[open]{border-radius:12px;border-color:var(--gold);box-shadow:0 0 14px #c8a45c33}
+.ct-fx summary{display:flex;align-items:center;gap:8px;padding:6px 14px;cursor:pointer;list-style:none}.ct-fx summary::-webkit-details-marker{display:none}
+.ct-fx summary i{font-style:normal}.ct-fx summary b{flex:1;font:400 14px var(--serif);color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-fx summary em{font-style:normal;color:var(--mute);font-size:11px}.ct-fx summary em::after{content:" ▾"}.ct-fx[open] summary em::after{content:" ▴"}
+.ct-fx>div{padding:8px 14px 10px;border-top:1px solid #6b5a3655;line-height:1.55}.ct-fx p{margin:0 0 6px}.ct-fx a{color:var(--gold);text-decoration:none}.ct-fx a:hover{text-decoration:underline}
+.ct-fx p.ct-own{color:var(--mute);font-style:italic}

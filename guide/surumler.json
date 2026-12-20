@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.42",
+    "date": "20 Aralık 2026",
+    "title": "Özel etkili eşyalar",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Eşyalar: **Özel etki** filtresi (yanında savaşan yaratık, kendiliğinden saldıran…) ve eşyanın verdiği skill'in ne yaptığı kartta."}
+    ]
+  },
+  {
     "version": "1.41.1",
     "date": "20 Aralık 2026",
     "title": "Eşyalarda sayfalama",

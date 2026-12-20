@@ -17,6 +17,10 @@ The [Items](/en/items) page lists the unique items and the base items (without m
 4. **Mod language** shows the mods in English, Turkish (machine translated) or both.
 5. **Search on trade** looks up that item on the official trade site.
 
+## Special effects
+
+The **Special effect** buttons filter by what an item does: a creature that fights for you, attacks on its own, affects your surroundings, does something on hit or kill, grants a skill. Skill-granting cards show the skill as a strip; **What does it do?** opens the explanation and a link to the skill's details. You get the skill by equipping the item; no gem is needed. The round badges on a card filter by that effect; **With a special power** shows the items that grant a skill or have a unique power. The classes come from the game text and are not tested one by one in game.
+
 ## Advanced search
 
 The **⚙ Advanced search** button filters by stats:

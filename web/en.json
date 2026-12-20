@@ -1132,5 +1132,16 @@
   "Sayfa {0} / {1}": "Page {0} of {1}",
   "Önceki sayfa": "Previous page",
   "Sonraki sayfa": "Next page",
-  "Sayfalar": "Pages"
+  "Sayfalar": "Pages",
+  "Yanında savaşan yaratık": "Creature that fights for you",
+  "Kendiliğinden saldıran": "Attacks on its own",
+  "Çevreni etkileyen": "Affects your surroundings",
+  "Vurunca / öldürünce": "On hit / on kill",
+  "Skill veren": "Grants a skill",
+  "Özel etki:": "Special effect:",
+  "Bodach adlı hayalet yaklaşık 3 saniyede bir belirip yakınındaki düşmanlara saldırır (topluluk bilgisi).": "A spirit called the Bodach appears about every 3 seconds and attacks nearby enemies (community information).",
+  "Özel gücü olan": "With a special power",
+  "Ne yapar?": "What does it do?",
+  "Bu skill eşyayı takınca gelir; ayrıca gem gerekmez.": "You get this skill by equipping the item; no gem is needed.",
+  "Skill'in ayrıntıları →": "Skill details →"
 }

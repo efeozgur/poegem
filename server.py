@@ -29,6 +29,7 @@ import synergy  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
 import workshop  # noqa: E402
+import catalogfx  # noqa: E402
 import textkey  # noqa: E402
 
 PORT = 8765
@@ -289,6 +290,20 @@ def catalog_body():
             return None, None
         glossary, done = read_json(GLOSSARY_FILE, {}), ai_translations()
         art = read_json(ROOT / 'data' / 'item_art.json', {})
+        by_name = {}
+        for g in gems.values():
+            by_name.setdefault(g['name'], g)
+        tags_of = {name: g['tags'] for name, g in by_name.items()}
+
+        def turkish(text):
+            template, numbers = textkey.split(text)
+            return glossary.get(text) or (textkey.fill(done[template], numbers) if template in done else '')
+
+        def granted(name):      # eşyanın verdiği skill: ne yaptığı karta yazılır
+            g = by_name.get(name)
+            text = g['effects'][0]['description'] if g and g['effects'] else ''
+            return {'name': name, 'slug': g['slug'], 'en': text, 'tr': turkish(text)} if text else None
+
         needs = {b['name']: b['req'] for b in data['bases']}      # unique'in seviye ve nitelik şartı tabanından gelir
         for kind in ('uniques', 'bases'):
             for item in data[kind]:
@@ -305,6 +320,9 @@ def catalog_body():
                     template, numbers = textkey.split(line)
                     rows.append(glossary.get(line) or (textkey.fill(done[template], numbers) if template in done else ''))
                 item['tr'] = rows
+                item['fx'] = catalogfx.classify(item['lines'], tags_of)
+                item['skills'] = [s for s in map(granted, catalogfx.skill_names(item['lines'])) if s]
+                item['notes'] = [catalogfx.NOTES[line] for line in item['lines'] if line in catalogfx.NOTES]
         body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
         catalog_cache.update(stamp=stamp, body=body, etag='"' + hashlib.md5(body).hexdigest() + '"')
     return catalog_cache['body'], catalog_cache['etag']

@@ -17,6 +17,10 @@ esdeger: items
 4. **Mod dili** ile mod'ları Türkçe, İngilizce ya da ikisi birden (**TR + EN**: Türkçe üstte, **EN + TR**: İngilizce üstte) gör. İngilizcesi ticaret sitesinde ararken işe yarar.
 5. **Ticarette ara** resmi ticaret sitesinde o eşyayı arar.
 
+## Özel etki
+
+**Özel etki** düğmeleri, eşyanın ne yaptığına göre süzer: yanında savaşan yaratık, kendiliğinden saldıran, çevreni etkileyen, vurunca ya da öldürünce bir şey yapan, skill veren. Skill veren eşyaların kartında skill'in adı bir şerit olarak durur; **Ne yapar?**a basınca açıklaması ve skill'in ayrıntı sayfasına bağlantı açılır. Bu skill eşyayı takınca gelir, ayrıca gem gerekmez. Kartın üstündeki yuvarlak rozetler de o etkiye göre süzer; **Özel gücü olan** skill kazandıran ya da kendine özgü bir gücü olan eşyaları gösterir. Sınıflar metinlerden çıkarılır, oyunda tek tek doğrulanmamıştır.
+
 ## Gelişmiş arama
 
 **⚙ Gelişmiş arama** düğmesiyle özellik seçerek süzersin:
