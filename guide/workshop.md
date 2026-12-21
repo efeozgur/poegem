@@ -13,8 +13,9 @@ esdeger: workshop
 
 1. Sınıfını seç.
 2. Ascendancy'ni seç. Fikir hemen gelir.
-3. Beğenmediysen **Başka fikir ver**'e bas.
-4. Bir parçayı beğenmediysen altındaki **Değiştir**'e bas; uyanlar listenin başındadır.
+3. İstersen **Fikir nereden başlasın?** satırından **Skill'den**, **Unique eşyadan** ya da **Karışık**'ı seç. Eşyadan başlayınca fikri unique'in özel gücü (örneğin verdiği skill) kurar; skill ve diğer parçalar ona göre seçilir.
+4. Beğenmediysen **Başka fikir ver**'e bas.
+5. Bir parçayı beğenmediysen altındaki **Değiştir**'e bas; uyanlar listenin başındadır.
 
 ## Fikir nasıl okunur?
 

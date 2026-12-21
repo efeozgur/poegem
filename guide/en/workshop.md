@@ -13,8 +13,9 @@ esdeger: workshop
 
 1. Pick your class.
 2. Pick your ascendancy. The idea appears at once.
-3. If you don't like it, press **Another idea**.
-4. To change one part, press **Change** under it; matching choices are listed first.
+3. If you like, use **Where should the idea start?** to pick **From a skill**, **From a unique item** or **Mixed**. Starting from an item, the idea is built around the unique's special power (for example the skill it grants); the skill and other parts are chosen to fit it.
+4. If you don't like it, press **Another idea**.
+5. To change one part, press **Change** under it; matching choices are listed first.
 
 ## Reading an idea
 

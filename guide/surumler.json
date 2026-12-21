@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.44",
+    "date": "21 Aralık 2026",
+    "title": "Workshop: fikir unique eşyadan başlayabiliyor",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Workshop'ta \"Fikir nereden başlasın?\" seçici geldi: Skill'den, Unique eşyadan ya da Karışık. Eşyadan başlayınca fikri unique'in özel gücü kurar; skill, support ve ascendancy özelliği ona göre seçilir."},
+      {"etiket": "iyilestirme", "metin": "Bir unique'in verdiği skill (\"Grants Skill\") artık eşya ile skill arasında en güçlü bağ sayılıyor ve kartta \"Neden: bu eşya bu skill'i veriyor.\" yazıyor."}
+    ]
+  },
+  {
     "version": "1.43.5",
     "date": "20 Aralık 2026",
     "title": "Oyun verisi güncellendi (PoB 0.27.0)",

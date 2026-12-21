@@ -1176,5 +1176,11 @@
   "Craft rehberi": "Crafting guide",
   "Craft": "Craft",
   "Diğer yuva eşyaları": "Other socket items",
-  "Sayfa {0}": "Page {0}"
+  "Sayfa {0}": "Page {0}",
+  "Neden: bu eşya bu skill'i veriyor.": "Why: this item grants the skill.",
+  "Fikir nereden başlasın?": "Where should the idea start?",
+  "Karışık": "Mixed",
+  "Skill'den": "From a skill",
+  "Unique eşyadan": "From a unique item",
+  "Unique eşya · fikri bu kuruyor": "Unique item · this builds the idea"
 }

@@ -5,7 +5,10 @@
   const CLASS_KEY = 'poegems.class';   // gem sayfasındaki sınıf seçimiyle ortak
   const ASC_KEY = 'poegems.workshopasc';
   let asc = '';
-  let cls = '', idea = null, openSlot = '';   // idea: {skill, item, asc, prep, pay}
+  const START_KEY = 'poegems.workshopstart';   // fikir nereden başlasın: skill | item | mix
+  let start = 'mix';
+  try { const s = localStorage.getItem(START_KEY); if (['skill', 'item', 'mix'].includes(s)) start = s; } catch { /* seçim yalnız bu sayfada kalır */ }
+  let cls = '', idea = null, openSlot = '';   // idea: {skill, item, asc, prep, pay, start}
   let data = null, loading = null;
 
   const load = () => loading ||= Promise.all([fetch('/api/workshop').then(r => r.json()), Synergy.load()])
@@ -51,6 +54,7 @@
 
   // Güçlü bağ: biri diğerinin istediği durumu veriyor. needs: parça verir, skill ister; feeds: skill verir, parça yararlanır.
   function link(g, part) {
+    if ((part.grants || []).includes(g.id)) return { needs: [], feeds: [], grant: true, score: 5 };   // eşya bu skill'in kendisini veriyor
     const uses = keysOf(g.uses), gives = keysOf(g.gives, true);
     if ((part.blocks || []).some(k => uses.includes(k) || gives.includes(k))) return null;
     const needs = uses.filter(k => part.gives.includes(k)), feeds = gives.filter(k => part.uses.includes(k));
@@ -130,7 +134,24 @@
 
   // Rastgele fikir: önce ascendancy'nin verdiği ya da güçlü bağlı skill'ler, yoksa ortak konulu, o da yoksa herhangi bir sınıf skill'i.
   // Aralarında eşyası ve döngüsü olanlar öne alınır; güçlü bağ yoksa eşya ve özellik "zayıf bağ" diye işaretlenir.
+  // Eşya-önce: sınıfa/silaha uyan ve bir skill'le güçlü bağı olan unique seçilir; skill ona göre gelir (verdiği skill önce).
+  function rollFromItem() {
+    const skills = activeSkills();
+    const items = data.items.filter(i => i.slot && skills.some(g => weaponFits(g, i) && link(g, i)) || (i.grants || []).some(id => byId.has(id)));
+    const fresh = items.filter(i => i.name !== idea?.item?.name);
+    const item = anyOf(fresh.length ? fresh : items);
+    if (!item) return false;
+    const given = (item.grants || []).filter(id => byId.has(id) && !byId.get(id).support).map(id => byId.get(id));
+    const near = skillsFor(item, null).map(m => m.x);
+    const order = [...new Set([...shuffle(given), ...near.slice(0, 6)])];
+    const skill = order.find(g => hasSteps(g)) || order[0];
+    if (!skill) return false;
+    idea = { skill, item, asc: nodeFor(skill), ...stepsFor(skill), start: 'item' };
+    return true;
+  }
   function roll() {
+    openSlot = '';
+    if (start === 'item' || (start === 'mix' && Math.random() < 0.5)) { if (rollFromItem()) return; }
     let pool = [...new Set([...granted(), ...skillsNear(link)])];
     if (!pool.length) pool = skillsNear(weak);
     if (!pool.length) pool = activeSkills();
@@ -146,6 +167,7 @@
     if (!g || !part) return [];
     if (part === granter(g)) return [el('p', { className: 'ws-because', textContent: _('Neden: bu skill\'i bu özellik veriyor.') })];
     const states = Synergy.states(), bond = link(g, part);
+    if (bond?.grant) return [el('p', { className: 'ws-because', textContent: _('Neden: bu eşya bu skill\'i veriyor.') })];
     if (bond) return [...bond.needs.filter(k => states[k]).map(k => el('p', { className: 'ws-because', textContent: _('Neden: skill {0} istiyor; bu parça bunu sağlıyor.', states[k][2]) })),
       ...bond.feeds.filter(k => states[k]).map(k => el('p', { className: 'ws-because', textContent: _('Neden: skill {0}; bu parça bundan yararlanıyor.', states[k][1]) }))];
     const near = weak(g, part);
@@ -173,7 +195,7 @@
     return skill ? itemsFor(skill, true).map(m => m.x) : [];
   }
   function choose(kind, x) {
-    if (kind !== 'skill') idea = { ...idea, [kind]: x };
+    if (kind !== 'skill') idea = { ...idea, [kind]: x, ...(kind === 'item' ? { start: '' } : {}) };
     else idea = { skill: x, item: idea.item && weaponFits(x, idea.item) && (link(x, idea.item) || weak(x, idea.item)) ? idea.item : pickFirst(itemsFor(x, true)),
       asc: nodeFor(x), ...stepsFor(x) };
     openSlot = '';
@@ -369,13 +391,21 @@
     const names = [...new Set(data.nodes.filter(n => n.cls === cls).map(n => n.asc))].sort();
     const ascendancies = names.length ? el('div', { className: 'ws-seg', role: 'group', ariaLabel: 'Ascendancy' }, ...names.map(name => el('button', {
       type: 'button', className: asc === name ? 'on' : '', textContent: name, ariaPressed: String(asc === name), onclick: () => chooseAsc(name) }))) : null;
-    const picker = el('div', { className: 'ws-pick' }, classes, ascendancies);
+    const chooseStart = value => {
+      start = value;
+      try { localStorage.setItem(START_KEY, value); } catch { /* seçim yalnız bu sayfada kalır */ }
+      if (cls && asc) { idea = null; }
+      draw();
+    };
+    const starts = el('div', { className: 'ws-seg', role: 'group', ariaLabel: _('Fikir nereden başlasın?') }, ...[['mix', _('Karışık')], ['skill', _('Skill\'den')], ['item', _('Unique eşyadan')]]
+      .map(([value, label]) => el('button', { type: 'button', className: start === value ? 'on' : '', textContent: label, ariaPressed: String(start === value), onclick: () => chooseStart(value) })));
+    const picker = el('div', { className: 'ws-pick' }, classes, ascendancies, cls && asc ? el('p', { className: 'sub ws-center', textContent: _('Fikir nereden başlasın?') }) : null, cls && asc ? starts : null);
     if (!cls || !names.includes(asc)) return put(body, picker, el('h2', { className: 'ws-step ws-center', textContent: cls ? _('Şimdi ascendancy seç') : _('Önce sınıfını seç') }));
     if (!idea) roll();
     if (!idea.skill) return put(body, picker, el('p', { className: 'hint', textContent: _('Uyan bulunamadı') }));
     const ready = supportsFor(idea.skill);
     put(body, picker, headline(), flow(),
-      el('div', { className: 'ws-cols' }, supportCard(ready), partCard('item', _('Unique eşya')), partCard('asc', _('Ascendancy özelliği'))),
+      el('div', { className: 'ws-cols' }, supportCard(ready), partCard('item', idea.start === 'item' ? _('Unique eşya · fikri bu kuruyor') : _('Unique eşya')), partCard('asc', _('Ascendancy özelliği'))),
       warnBox(ready), actions(ready),
       el('p', { className: 'sub ws-center', textContent: _('Oyunun metinlerinden çıkarılmıştır; güç ya da DPS hesabı değildir. Oyunda veya PoB\'da dene.') }));
   }

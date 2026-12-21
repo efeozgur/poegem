@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.44",
+    "date": "21 December 2026",
+    "title": "Workshop: ideas can start from a unique item",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Workshop has a \"Where should the idea start?\" switch: From a skill, From a unique item or Mixed. Starting from an item, the unique's special power builds the idea; the skill, supports and ascendancy node are chosen to fit it."},
+      {"etiket": "iyilestirme", "metin": "A skill granted by a unique (\"Grants Skill\") now counts as the strongest link between item and skill, and the card says \"Why: this item grants the skill.\""}
+    ]
+  },
+  {
     "version": "1.43.5",
     "date": "20 December 2026",
     "title": "Game data updated (PoB 0.27.0)",

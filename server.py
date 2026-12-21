@@ -182,7 +182,7 @@ for gem in gems.values():
         gem['kinds'] = goals.kinds(gem)
 # Skill sinerjisi (synergy.py): kim hangi durumu yaratır, kim kullanır. Kanıt satırları /api/gem ile, özeti /api/index ile gider.
 synergy.attach(gems)
-WORKSHOP = {**workshop.build(gems), 'items': workshop.items(read_json(ROOT / 'data' / 'uniques.json', []), ITEM_ART)}
+WORKSHOP = {**workshop.build(gems), 'items': workshop.items(read_json(ROOT / 'data' / 'uniques.json', []), ITEM_ART, gems)}
 index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop', 'once', 'family', 'color')},
           'video': 'video' in g,  # listede ▶ işareti ve "Videolu" süzgeci için
           **({'goals': g['goals']} if g.get('goals') else {}),

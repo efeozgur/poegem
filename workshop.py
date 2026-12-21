@@ -4,6 +4,7 @@ Gem açıklaması ve 1. seviye satırlarındaki sözcüklere bakar; oyunda denen
 """
 import re
 
+import catalogfx
 import synergy
 
 # Unique ekipman (tools/build_uniques.py): düz özellik satırları "farklı bir şey yapan" sayılmaz.
@@ -65,8 +66,14 @@ def build(gems):
     return {'about': about, 'acts': acts, 'triggers': sorted(triggers, key=lambda i: gems[i]['name'])}
 
 
-def items(uniques, art):
-    """Farklı bir şey yapan unique'ler: davranışlar, sağladığı / istediği / engellediği durumlar (synergy.py kuralları)."""
+def items(uniques, art, gems=None):
+    """Farklı bir şey yapan unique'ler: davranışlar, sağladığı / istediği / engellediği durumlar (synergy.py kuralları).
+
+    gems verilirse "Grants Skill: X" satırındaki skill gem kimliğine bağlanır (grants); eşleşmeyen ad atlanır."""
+    ids = {}
+    for gem_id, g in (gems or {}).items():
+        if not g.get('support'):
+            ids.setdefault(g['name'], gem_id)
     out = []
     for u in uniques:
         lines = [t for t in u['lines'] if not ID_LINE.match(t)]
@@ -83,7 +90,8 @@ def items(uniques, art):
                            if re.search(rf'cannot (inflict )?{word}\b', t, re.I)})
         out.append({'name': u['name'], 'base': u['base'], 'slot': u['slot'], 'kind': art['classes'].get(u['base'], ''), 'level': u['level'] or art['levels'].get(u['base'], 0),
                     'icon': art['uniques'].get(u['name']) or art['bases'].get(u['base']), 'lines': lines, 'special': special, 'acts': acts,
-                    'gives': sorted(gives), 'uses': sorted(uses), 'blocks': blocks})
+                    'gives': sorted(gives), 'uses': sorted(uses), 'blocks': blocks,
+                    'grants': sorted({ids[n] for n in catalogfx.skill_names(special) if n in ids and n not in catalogfx.BASIC})})
     return sorted(out, key=lambda i: i['name'])
 
 
