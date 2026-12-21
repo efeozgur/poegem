@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.46",
+    "date": "21 Aralık 2026",
+    "title": "Workshop: yan yana kartlar ve açıklamalar",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Workshop geniş ekranı kullanıyor: eşya, ana skill, support'lar ve ascendancy özelliği yan yana kartlarda. Zaman çizgisi ve numaralar kalktı."},
+      {"etiket": "iyilestirme", "metin": "Açıklamalar açıkta: eşyanın özel gücü satırları, skill'in ne yaptığı ve her support'un oyundaki açıklaması. Başlıkta düz bir cümle fikri özetliyor."},
+      {"etiket": "yeni", "metin": "Skill kartında \"Özel yanı\": metinden çıkan davranış (kendiliğinden çalışır, yerde iz bırakır, patlar, hareket ettirir...) ve dayandığı satır."},
+      {"etiket": "iyilestirme", "metin": "Eşya satırı skill'in konusunu sayıyla artırıyorsa artık \"zayıf bağ\" yerine \"skill şununla ilgili; şu satır bunu güçlendiriyor\" yazıyor ve satırı gösteriyor."}
+    ]
+  },
+  {
     "version": "1.45",
     "date": "21 Aralık 2026",
     "title": "Workshop: sade adım adım tarif, favoriler ve eşyanın özel gücü",

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.46",
+    "date": "21 December 2026",
+    "title": "Workshop: side-by-side cards and explanations",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Workshop uses the wide screen: item, main skill, supports and ascendancy node sit in cards side by side. The timeline and numbers are gone."},
+      {"etiket": "iyilestirme", "metin": "Explanations are in the open: the item's special power lines, what the skill does and each support's in-game description. A plain sentence at the top sums up the idea."},
+      {"etiket": "yeni", "metin": "A \"Special mechanic\" on the skill card: the behaviour found in the text (works on its own, leaves ground effects, explodes, moves you...) and the line it rests on."},
+      {"etiket": "iyilestirme", "metin": "If an item line raises the skill's theme by a number, it now says \"the skill relates to X; this line strengthens it\" and shows the line instead of \"weak link\"."}
+    ]
+  },
+  {
     "version": "1.45",
     "date": "21 December 2026",
     "title": "Workshop: a simpler step-by-step recipe, favourites and the item's special power",

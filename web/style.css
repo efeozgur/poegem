@@ -1552,16 +1552,12 @@ button.cr-row:hover{border-color:var(--gold);background:#2b231766}.cr-row>div{fl
 .ws-from-item{margin:8px 0 0;padding:6px 10px;border:1px solid #c98500;border-radius:8px;background:#1d1608;color:#f4e27a;font-size:13.5px;font-weight:600;text-align:center}
 
 /* Workshop: adım adım tarif (hepsi açık) */
-#workshop{max-width:720px}
+#workshop{max-width:1280px}
 .ws-row2{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 18px;margin-top:10px}.ws-lab{font-size:12px;color:var(--mute)}
 .ws-title{margin:22px 0 6px;text-align:center}.ws-title h2{margin:2px 0 6px;font:400 30px var(--serif);color:var(--gold2);text-align:center;letter-spacing:0;text-transform:none}
 .ws-title p{margin:0 auto;max-width:560px;font-size:15.5px;color:var(--text)}.ws-title .ws-desc{font-size:15.5px;color:var(--text)}.ws-title .ws-tags{justify-content:center;margin-top:10px}
 .ws-kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
-.ws-recipe{position:relative;margin:22px 0 0;padding:0;list-style:none}
-.ws-recipe::before{content:"";position:absolute;left:23px;top:24px;bottom:24px;width:2px;background:linear-gradient(var(--gold),var(--line2))}
-.ws-s{position:relative;display:flex;gap:16px;margin-bottom:14px}
-.ws-num2{flex:none;width:48px;height:48px;border:2px solid var(--gold);border-radius:50%;background:#14100a;color:var(--gold2);display:grid;place-items:center;font:600 19px var(--serif);z-index:1}
-.ws-card{flex:1;min-width:0;padding:14px 16px;border:1px solid var(--line2);border-radius:14px;background:linear-gradient(#17130d,#110e0a);text-align:left}
+.ws-card{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid var(--line2);border-radius:14px;background:linear-gradient(#17130d,#110e0a);text-align:left}
 .ws-card.main{border-color:var(--gold);box-shadow:0 0 30px #c9a44c1a}.ws-card.empty{border-style:dashed}
 .ws-card h3{margin:0 0 6px;font:600 11px "Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
 .ws-who{display:flex;align-items:center;gap:12px}.ws-who>div{min-width:0}
@@ -1571,7 +1567,6 @@ button.cr-row:hover{border-color:var(--gold);background:#2b231766}.cr-row>div{fl
 .ws-gemchip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--line2);border-radius:999px;background:#0f0c08;font-size:13px;color:var(--gold2);text-decoration:none}
 .ws-gemchip img{width:28px;height:28px;border:2px solid var(--line);border-radius:50%;background:#0b0a07;object-fit:contain}
 .ws-btn.big{padding:12px 22px;font-size:15px}
-@media(max-width:520px){.ws-num2{width:38px;height:38px;font-size:16px}.ws-recipe::before{left:18px}.ws-s{gap:10px}.ws-ic{width:44px;height:44px}}
 .ws-reroll{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}.ws-btn.fav-on{border-color:var(--gold);color:var(--gold2)}
 .ws-favs{margin-top:14px;padding:10px 12px;border:1px solid var(--line2);border-radius:14px;background:#100d09;text-align:left}
 .ws-favs h4{margin:0 0 8px;font:600 11px "Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
@@ -1579,3 +1574,10 @@ button.cr-row:hover{border-color:var(--gold);background:#2b231766}.cr-row>div{fl
 .ws-fav{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:#17130d}.ws-fav.old{opacity:.6}
 .ws-favopen{padding:5px 4px 5px 12px;border:0;background:none;color:var(--gold2);font:inherit;font-size:13px;cursor:pointer}.ws-favopen:disabled{cursor:default}.ws-favopen small{color:var(--mute)}
 .ws-fav .x{padding:5px 10px 5px 6px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer}.ws-fav .x:hover{color:#e8cd85}
+.ws-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:24px;align-items:stretch}
+.ws-sec{margin:12px 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.ws-card .ws-desc{margin:0;font-size:14.5px;color:var(--text)}.ws-card .ws-lines{margin:0}.ws-card .ws-foot{margin-top:auto;padding-top:12px}
+.ws-sups{margin:0;padding:0;list-style:none}.ws-sups li{padding:8px 0;border-top:1px solid var(--line2)}.ws-sups li:first-child{border:0;padding-top:0}.ws-sups .ws-desc{margin-top:4px;font-size:13.5px;color:var(--mute)}
+.ws-plain{margin:0 auto;max-width:820px;font-size:17px;color:var(--text)}
+.ws-title .ws-desc{max-width:820px}
+main:has(#workshop:not([hidden])){max-width:1360px}
