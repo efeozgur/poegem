@@ -56,6 +56,7 @@ STATIC = {
     '/synergy-data.js': ('web/synergy-data.js', 'text/javascript'),
     '/pob.js': ('web/pob.js', 'text/javascript'),
     '/minitree.js': ('web/minitree.js', 'text/javascript'),
+    '/treesearch.js': ('web/treesearch.js', 'text/javascript'),
     '/buildsummary.js': ('web/buildsummary.js', 'text/javascript'),
     '/buildsaves.js': ('web/buildsaves.js', 'text/javascript'),
     '/synergy.js': ('web/synergy.js', 'text/javascript'),
@@ -182,7 +183,8 @@ for gem in gems.values():
         gem['kinds'] = goals.kinds(gem)
 # Skill sinerjisi (synergy.py): kim hangi durumu yaratır, kim kullanır. Kanıt satırları /api/gem ile, özeti /api/index ile gider.
 synergy.attach(gems)
-WORKSHOP = {**workshop.build(gems), 'items': workshop.items(read_json(ROOT / 'data' / 'uniques.json', []), ITEM_ART, gems)}
+WORKSHOP = {**workshop.build(gems), 'items': workshop.items(read_json(ROOT / 'data' / 'uniques.json', []), ITEM_ART, gems,
+                                                        read_json(ROOT / 'data' / 'catalog.json', {}).get('bases', []))}
 index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'icon', 'tags', 'tier', 'req', 'weapon', 'drop', 'once', 'family', 'color')},
           'video': 'video' in g,  # listede ▶ işareti ve "Videolu" süzgeci için
           **({'goals': g['goals']} if g.get('goals') else {}),
@@ -271,6 +273,48 @@ def anoints_body():
         body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
         anoint_cache.update(stamp=stamp, body=body, etag='"' + hashlib.md5(body).hexdigest() + '"')
     return anoint_cache['body'], anoint_cache['etag']
+
+
+tree_search_cache = {'stamp': None, 'body': b'', 'etag': ''}
+
+
+def tree_search_body():
+    """/api/tree-search: pasif ağaç araması için {stat satırı: hazır Türkçesi} ve Türkçe kök -> oyun terimi tablosu."""
+    tree_file = ROOT / 'data' / 'tree.json'
+    stamp = []
+    for f in (tree_file, GLOSSARY_FILE, AI_FILE):
+        try:
+            stamp.append(f.stat().st_mtime_ns)
+        except OSError:
+            stamp.append(0)
+    stamp = tuple(stamp)
+    if stamp != tree_search_cache['stamp']:
+        data = read_json(tree_file, None)
+        if data is None:
+            return None, None
+        glossary, done = read_json(GLOSSARY_FILE, {}), ai_translations()
+        lines = {}
+
+        def walk(value):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if key == 's' and isinstance(child, list):
+                        for line in child:
+                            template, numbers = textkey.split(line)
+                            turkish = glossary.get(line) or (textkey.fill(done[template], numbers) if template in done else '')
+                            if turkish:
+                                lines[line] = turkish
+                    else:
+                        walk(child)
+            elif isinstance(value, list):
+                for child in value:
+                    walk(child)
+
+        walk(data)
+        synonyms = {k: v for k, v in read_json(ROOT / 'esanlamlilar.json', {}).items() if not k.startswith('_')}
+        body = json.dumps({'lines': lines, 'synonyms': synonyms}, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        tree_search_cache.update(stamp=stamp, body=body, etag='"' + hashlib.md5(body).hexdigest() + '"')
+    return tree_search_cache['body'], tree_search_cache['etag']
 
 
 CATALOG_FILE = ROOT / 'data' / 'catalog.json'
@@ -953,6 +997,11 @@ class Handler(BaseHTTPRequestHandler):
             body, etag = anoints_body()
             if body is None:
                 return self.send(404, {'error': 'data/anoints.json yok'})
+            return self.send(200, body, 'application/json', etag)
+        if url.path == '/api/tree-search':
+            body, etag = tree_search_body()
+            if body is None:
+                return self.send(404, {'error': 'data/tree.json yok'})
             return self.send(200, body, 'application/json', etag)
         if url.path == '/api/catalog':
             body, etag = catalog_body()

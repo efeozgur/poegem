@@ -20,7 +20,7 @@ esdeger: tree
 
 ### Arama
 
-Üstteki kutuya en az iki harflik bir **node adı ya da stat** yazarsın (ör. `Chain`, `Critical`). Kaç eşleşme olduğu yazılır, ağaç ilk eşleşmeye gider; **Enter** her seferinde sıradakine atlar ("2 / 7" gibi).
+Üstteki kutuya en az iki harflik bir **node adı ya da stat** yazarsın (ör. `Chain`, `can`, `kritik`). Ağacın sağ üstünde **sonuç listesi** açılır: node adı, türü, eşleşen satır ve aldıysan "alındı ✓". Bir sonuca basınca ağaç o node'a gider; **Enter** sıradakine atlar, **Esc** listeyi kapatır. Eşleşen bütün node'lar ağaçta halkayla işaretlenir. Türkçe sitede Türkçe de arayabilirsin; oyun terimleri satırlarda İngilizce kalır (`can` yazınca `Life` satırları bulunur).
 
 ## Node almak
 

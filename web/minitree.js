@@ -8,7 +8,7 @@
   const FRAME = { notable: 'NotableFrame', keystone: 'KeystoneFrame', jewel: 'JewelFrame', small: 'PSSkillFrame' };
   const ASC_KEY = 'poegems.mtasc';   // ascendancy penceresi açık mı (kapalıysa 'off')
 
-  function create(data, cls, asc, { onPick, tooltip }) {
+  function create(data, cls, asc, { onPick, tooltip, stats }) {
     const art = cls.art ? Object.assign(new Image(), { src: `/tree/${cls.art.file}` }) : null;
     // Ağaçtaki gibi gerçek simgeler: ağacın sprite sayfaları (alınan: renkli, alınmayan: soluk) ve çerçeveler.
     const sheets = {};
@@ -24,7 +24,7 @@
     const canvas = el('canvas', { className: 'mt-canvas', ariaLabel: _('Pasif ağaç haritası'), role: 'img' });
     const inset = asc ? el('canvas', { className: 'mt-inset', ariaLabel: asc.name, role: 'img', title: asc.name }) : null;
     const tip = el('div', { className: 'mt-tip', hidden: true });
-    let taken = new Set(), focus = '', cam = null, whole = false, frame = 0;
+    let taken = new Set(), found = new Set(), focus = '', cam = null, whole = false, frame = 0;
     let held = false;   // kullanıcı yakınlaştırdı/kaydırdıysa görünüm yerinde kalır (seviye değişse de)
     const refit = () => { held = false; cam = null; draw(); };
     let ascOpen = true;
@@ -92,6 +92,8 @@
         if (x < -9 || y < -9 || x > w + 9 || y > h + 9) continue;
         const on = has(id), big = n.t === 'keystone' || n.t === 'notable';
         let r = Math.max(on ? dot : dot * .55, (SIZE[n.t] || SIZE.small) * view.z);
+        // Arama eşleşmesi: simge/noktadan bağımsız mavi halka (uzaktan da görünür boyda).
+        if (found.has(id)) { ctx.beginPath(); ctx.arc(x, y, Math.max(r * 1.3, 4) + 2, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#8fa8ff'; ctx.stroke(); }
         // Simge: alınan büyük node'lar (notable/keystone) her zoom'da okunur boyda; ascendancy penceresinde bütün node'lar.
         const wantIcon = (big || n.t === 'jewel' || icons === 'all') && n.t !== 'ascStart' && n.t !== 'classStart' && n.t !== 'mastery';
         if (wantIcon && (on || r >= 7)) {
@@ -225,7 +227,23 @@
     };
     document.addEventListener('fullscreenchange', () => { if (node.isConnected) sync(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && node.classList.contains('big')) leave(); });
-    const node = el('div', { className: 'mt' }, canvas, inset,
+    // Arama: ana ağaç ve seçili ascendancy'nin node'ları.
+    const input = el('input', { type: 'search', className: 'box mt-search', placeholder: _('Node adı ya da stat ara…'), ariaLabel: _('Node adı ya da stat ara…'), autocomplete: 'off' });
+    const search = TreeSearch.attach(input, {
+      rows: () => Object.entries(data.nodes).filter(([, n]) => (inMain(n) || inAsc(n)) && !['classStart', 'ascStart'].includes(n.t))
+        .map(([id, n]) => ({ id, name: n.n, kind: n.t, lines: stats(id) })),
+      taken: id => taken.has(id),
+      onPick: id => {
+        const n = data.nodes[id];
+        focus = id;
+        if (cam && inMain(n)) { cam.x = n.x; cam.y = n.y; cam.z = Math.max(cam.z, 0.09); held = true; }
+        else if (inset && !ascOpen) ascBtn.click();
+        onPick(id);
+        draw();
+      },
+      onFound: ids => { found = new Set(ids); if (!ids.length) focus = ''; draw(); },
+    });
+    const node = el('div', { className: 'mt' }, canvas, inset, el('div', { className: 'mt-find' }, input, search.node),
       el('div', { className: 'mt-tools' }, ...(ascBtn ? [ascBtn] : []), fullBtn, button('+', _('Yakınlaştır'), () => zoom(1.3)), button('−', _('Uzaklaştır'), () => zoom(1 / 1.3)), toggle), tip);
 
     return {

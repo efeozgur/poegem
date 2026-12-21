@@ -3,7 +3,7 @@ const Tree = {
   data: null, loading: null, graph: new Map(), sheets: {}, art: {},
   masteries: localStorage.getItem('poegems.masteries') === '1',
   cls: null, asc: '', nodes: new Set(), attrs: {}, skills: [], skillsDropped: false,
-  cam: { x: 0, y: 0, z: 0.06 }, hover: null, preview: [], found: [], foundAt: 0, focus: null, pinned: false,
+  cam: { x: 0, y: 0, z: 0.06 }, hover: null, preview: [], found: [], focus: null, pinned: false,
 };
 const SIZE = { small: 90, notable: 140, keystone: 200, jewel: 140, mastery: 200, classStart: 260, ascStart: 90 };
 const FRAMES = {
@@ -853,24 +853,15 @@ $('tree-ascgo').onclick = () => {
   const inAsc = Tree.focus && Tree.data.nodes[Tree.focus].a;
   goTo(inAsc ? theClass().start : theAsc().start, inAsc ? 0.07 : 0.13);
 };
-$('tree-search').oninput = () => {
-  if (!Tree.data) return;
-  const q = $('tree-search').value.trim().toLowerCase();
-  Tree.found = q.length < 2 ? [] : Object.keys(Tree.data.nodes).filter(id => {
-    if (!visible(Tree.data.nodes[id]) || Tree.data.nodes[id].t === 'mastery') return false;
-    const node = info(id);
-    return `${node.n} ${node.s.join(' ')}`.toLowerCase().includes(q);
-  });
-  Tree.foundAt = 0;
-  say(q.length < 2 ? '' : _('{0} eşleşme', Tree.found.length));
-  if (Tree.found.length) goTo(Tree.found[0], 0.1); else draw();
-};
-$('tree-search').onkeydown = e => {
-  if (e.key !== 'Enter' || !Tree.found.length) return;
-  Tree.foundAt = (Tree.foundAt + 1) % Tree.found.length;
-  goTo(Tree.found[Tree.foundAt], 0.16);
-  say(`${Tree.foundAt + 1} / ${Tree.found.length}`);
-};
+const treeSearch = TreeSearch.attach($('tree-search'), {
+  rows: () => !Tree.data ? [] : Object.keys(Tree.data.nodes)
+    .filter(id => visible(Tree.data.nodes[id]) && !['mastery', 'classStart', 'ascStart'].includes(Tree.data.nodes[id].t))
+    .map(id => { const node = info(id); return { id, name: node.n, kind: node.t, lines: node.s }; }),
+  taken: id => Tree.nodes.has(id),
+  onPick: id => goTo(id, 0.16),
+  onFound: ids => { Tree.found = ids; if (ids.length) goTo(ids[0], 0.1); else { Tree.focus = null; draw(); } },
+});
+$('tree-view').append(treeSearch.node);
 $('tree-save').onclick = () => {
   const name = prompt(_('Build adı:'))?.trim();
   if (!name) return;

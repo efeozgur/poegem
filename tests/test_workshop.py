@@ -27,6 +27,11 @@ class ItemsTest(unittest.TestCase):
         out = workshop.items([unique('Grants Skill: Fire Trap')], ART)
         self.assertEqual(out[0]['grants'], [])
 
+    def test_base_requirements_give_attrs_and_level(self):
+        item = {'name': 'Test Shield', 'base': 'Tower', 'slot': 'offhand', 'level': 0, 'lines': ['Grants Skill: Raise Shield']}
+        out = workshop.items([item], ART, bases=[{'name': 'Tower', 'req': {'level': 12, 'str': 19}}])
+        self.assertEqual((out[0]['attrs'], out[0]['level']), (['Str'], 12))
+
 
 if __name__ == '__main__':
     unittest.main()

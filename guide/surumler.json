@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.48",
+    "date": "21 Aralık 2026",
+    "title": "Pasif ağaçta arama listesi ve Workshop seviye süzgeci",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Pasif ağaç araması artık sonuç listesi gösteriyor: node adı, türü, eşleşen satır ve alındı işareti. Bir sonuca basınca ağaç o node'a gider."},
+      {"etiket": "yeni", "metin": "Türkçe sitede ağaçta Türkçe de aranabiliyor (ör. can, kritik, ateş)."},
+      {"etiket": "yeni", "metin": "Build sayfasındaki ağaç haritasına da arama kutusu eklendi."},
+      {"etiket": "yeni", "metin": "Workshop'a karakter seviyesi kaydırıcısı eklendi: o seviyede açılmamış skill, support ve eşya önerilmiyor."},
+      {"etiket": "duzeltme", "metin": "Workshop sınıfın niteliğine uymayan kalkan ve zırhları artık önermiyor."}
+    ]
+  },
+  {
     "version": "1.47",
     "date": "21 Aralık 2026",
     "title": "Workshop: Skill planı tarzı yeni görünüm",

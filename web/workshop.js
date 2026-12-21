@@ -8,6 +8,9 @@
   const START_KEY = 'poegems.workshopstart';   // fikir nereden başlasın: skill | item | mix
   let start = 'mix';
   try { const s = localStorage.getItem(START_KEY); if (['skill', 'item', 'mix'].includes(s)) start = s; } catch { /* seçim yalnız bu sayfada kalır */ }
+  const LEVEL_KEY = 'poegems.workshoplevel';   // karakter seviyesi; 100 = süzgeç yok
+  let level = 100;
+  try { const n = Number(localStorage.getItem(LEVEL_KEY)); if (n >= 1 && n <= 100) level = n; } catch { /* seçim yalnız bu sayfada kalır */ }
   let cls = '', idea = null, openSlot = '';   // idea: {skill, item, asc, prep, pay, start}
   let data = null, loading = null;
 
@@ -46,7 +49,13 @@
     return true;
   };
   const usual = g => { const t = TYPICAL[cls], need = weapons(g); return !t || !need.length || need.some(n => /^Any/.test(n) || n.includes(t)); };
-  const activeSkills = () => index.filter(g => !g.support && g.tier > 0 && !data.triggers.includes(g.id) && fits(g));
+  // Seviyede alınabiliyor mu: skill gem'in açılma seviyesi, eşyanın giyme seviyesi (100'de her şey).
+  const unlocked = g => level >= 100 || BuildSummary.unlockLevel(g.tier) <= level;
+  // Silah dışı eşyanın tabanı sınıfta olmayan bir nitelik istiyorsa önerilmez (Shadow'a Tower Shield çıkmaz).
+  const wearable = i => (level >= 100 || (i.level || 0) <= level)
+    && (i.slot === 'weapon' || (i.attrs || []).every(a => (ClassFit.ATTRS[cls] || []).includes(a)));
+  const usable = i => classItem(i) && wearable(i);
+  const activeSkills = () => index.filter(g => !g.support && g.tier > 0 && !data.triggers.includes(g.id) && fits(g) && unlocked(g));
 
   // Eşyanın silahı / yan eli skill'in silahıyla kullanılabiliyor mu?
   const MELEE = ['Spear', 'Warstaff', 'Dagger', 'One Hand Sword', 'Two Hand Sword', 'One Hand Mace', 'Two Hand Mace', 'One Hand Axe', 'Two Hand Axe', 'Flail', 'Claw'];
@@ -102,7 +111,7 @@
     const mid = rank(medium);
     return mid.length ? mid : rank(weak);
   }
-  const itemsFor = (g, loose) => linked(data.items.filter(i => weaponFits(g, i) && classItem(i)), (bond, i) => bond(g, i), loose);
+  const itemsFor = (g, loose) => linked(data.items.filter(i => weaponFits(g, i) && usable(i)), (bond, i) => bond(g, i), loose);
   const suitsClass = (g, c) => !ClassFit.ATTRS[c] || [0, 3].includes(ClassFit.fit(g.req, c));
   // Seçili ascendancy'nin özellikleri, verdiği skill'ler ve bir skill'i veren özellik.
   const ascNodes = () => data.nodes.filter(n => n.cls === cls && n.asc === asc);
@@ -161,11 +170,11 @@
   // Eşya-önce: sınıfa/silaha uyan ve bir skill'le güçlü bağı olan unique seçilir; skill ona göre gelir (verdiği skill önce).
   function rollFromItem() {
     const skills = activeSkills();
-    const items = data.items.filter(i => classItem(i) && (i.slot && skills.some(g => weaponFits(g, i) && link(g, i)) || (i.grants || []).some(id => byId.has(id))));
+    const items = data.items.filter(i => usable(i) && (i.slot && skills.some(g => weaponFits(g, i) && link(g, i)) || (i.grants || []).some(id => byId.has(id))));
     const fresh = items.filter(i => i.name !== idea?.item?.name);
     const item = anyOf(fresh.length ? fresh : items);
     if (!item) return false;
-    const given = (item.grants || []).filter(id => byId.has(id) && !byId.get(id).support).map(id => byId.get(id));
+    const given = (item.grants || []).filter(id => byId.has(id) && !byId.get(id).support).map(id => byId.get(id));   // eşya verdiği için seviye şartı eşyanınki
     const near = skillsFor(item, null).map(m => m.x);
     const order = [...new Set([...shuffle(given), ...near.filter(usual).slice(0, 6), ...near.slice(0, 6)])];   // eşyanın verdiği skill önce, sonra sınıfın tipik silahına uyanlar
     const skill = order.find(g => hasSteps(g)) || order[0];
@@ -392,7 +401,7 @@
     const family = id => byId.get(id).name.replace(/ (?:I{1,3}|IV|V)$/, '');
     const banned = new Set();
     for (;;) {
-      const { picks } = SkillEditor.pickSupports(base, full, { banned });
+      const { picks } = SkillEditor.pickSupports(base, full, { banned, allow: s => level >= 100 || BuildSummary.supportAt(s) <= level });
       const bad = Anti.check(g, picks, byId).filter(c => c.level === 'block').flatMap(c => c.ids).filter(id => !banned.has(family(id)));
       if (!bad.length) return picks;
       bad.forEach(id => banned.add(family(id)));
@@ -499,7 +508,18 @@
     };
     const starts = el('div', { className: 'ws-seg', role: 'group', ariaLabel: _('Fikir nereden başlasın?') }, ...[['mix', _('Karışık')], ['skill', _('Skill\'den')], ['item', _('Unique eşyadan')]]
       .map(([value, label]) => el('button', { type: 'button', className: start === value ? 'on' : '', textContent: label, ariaPressed: String(start === value), onclick: () => chooseStart(value) })));
-    const picker = el('div', { className: 'ws-pick' }, classes, cls && asc ? el('div', { className: 'ws-row2' }, ascendancies, el('span', { className: 'ws-lab', textContent: _('Fikir nereden başlasın?') }), starts) : ascendancies);
+    // Seviye kaydırıcısı: sürüklerken yalnız sayı değişir, bırakınca yeni fikir verilir.
+    const levelText = () => (level >= 100 ? _('Hepsi') : String(level));
+    const shown = el('b', { textContent: levelText() });
+    const slider = el('input', { type: 'range', min: 1, max: 100, value: level, ariaLabel: _('Karakter seviyen'),
+      oninput: () => { level = Number(slider.value); shown.textContent = levelText(); },
+      onchange: () => {
+        try { localStorage.setItem(LEVEL_KEY, String(level)); } catch { /* seçim yalnız bu sayfada kalır */ }
+        idea = null;
+        draw();
+      } });
+    const levelBox = el('label', { className: 'ws-level' }, el('span', { className: 'ws-lab', textContent: _('Karakter seviyen') }), slider, shown);
+    const picker = el('div', { className: 'ws-pick' }, classes, cls && asc ? el('div', { className: 'ws-row2' }, ascendancies, el('span', { className: 'ws-lab', textContent: _('Fikir nereden başlasın?') }), starts, levelBox) : ascendancies);
     const favs = favStrip();
     if (!cls || !names.includes(asc)) return put(body, picker, favs, el('h2', { className: 'ws-step ws-center', textContent: cls ? _('Şimdi ascendancy seç') : _('Önce sınıfını seç') }));
     if (!idea) roll();

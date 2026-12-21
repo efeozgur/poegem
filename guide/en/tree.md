@@ -20,7 +20,7 @@ The **Tree** page shows the Path of Exile 2 passive tree. In the top row you cho
 
 ### Search
 
-Type at least two letters of a **node name or stat** into the box at the top (e.g. `Chain`, `Critical`). The number of matches is shown, the tree jumps to the first match, and **Enter** jumps to the next one each time (like "2 / 7").
+Type at least two letters of a **node name or stat** into the box at the top (e.g. `Chain`, `Critical`). A **result list** opens at the top right of the tree: node name, type, the matching line and "taken ✓" if you have it. Press a result to jump to that node; **Enter** goes to the next one, **Esc** closes the list. All matching nodes are ringed on the tree.
 
 ## Taking nodes
 

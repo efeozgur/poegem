@@ -14,9 +14,10 @@ esdeger: workshop
 1. Sınıfını seç.
 2. Ascendancy'ni seç. Fikir hemen gelir.
 3. İstersen **Fikir nereden başlasın?** satırından **Skill'den**, **Unique eşyadan** ya da **Karışık**'ı seç. Eşyadan başlayınca fikri unique'in özel gücü (örneğin verdiği skill) kurar; skill ve diğer parçalar ona göre seçilir.
-4. Beğenmediysen **Başka fikir ver**'e bas.
-5. Bir parçayı beğenmediysen o adımdaki **Değiştir**'e bas; uyanlar listenin başındadır.
-6. Beğendiğin fikri **☆ Favoriye ekle** ile sakla. Favorilerin sayfanın üstünde **Favorilerim** şeridinde durur; birine basınca fikir olduğu gibi açılır, ✕ ile çıkarırsın. Favoriler yalnız bu tarayıcıda saklanır (en çok 30), başka bilgisayara geçmez.
+4. **Karakter seviyen** kaydırıcısını seviyene getirirsen o seviyede açılmamış skill, support ve eşya önerilmez; en sağda **Hepsi** süzgeci kapatır.
+5. Beğenmediysen **Başka fikir ver**'e bas.
+6. Bir parçayı beğenmediysen o adımdaki **Değiştir**'e bas; uyanlar listenin başındadır.
+7. Beğendiğin fikri **☆ Favoriye ekle** ile sakla. Favorilerin sayfanın üstünde **Favorilerim** şeridinde durur; birine basınca fikir olduğu gibi açılır, ✕ ile çıkarırsın. Favoriler yalnız bu tarayıcıda saklanır (en çok 30), başka bilgisayara geçmez.
 
 ## Fikir nasıl okunur?
 
@@ -36,4 +37,4 @@ Oyunda sınıflar silaha kilitli değildir; silahı niteliğin şartı sınırla
 
 ## Sınırları
 
-Her şey oyunun **metinlerinden** çıkarılır. Güç ya da DPS hesabı yoktur ve oyunda denenmemiştir. Seviye ve nitelik süzgeci yok: bir eşya, fikrin seviyesinden yüksek olabilir. Eşya satırlarının Türkçesi makine çevirisidir, bazıları bozuk olabilir. Fikri oyunda ya da Path of Building'de dene.
+Her şey oyunun **metinlerinden** çıkarılır. Güç ya da DPS hesabı yoktur ve oyunda denenmemiştir. Silah dışındaki eşyalar sınıfının niteliğine göre süzülür (Shadow'a Tower Shield çıkmaz). Skill açılma seviyeleri yaklaşıktır; ascendancy'nin verdiği skill'ler seviyeye göre süzülmez. Eşya satırlarının Türkçesi makine çevirisidir, bazıları bozuk olabilir. Fikri oyunda ya da Path of Building'de dene.

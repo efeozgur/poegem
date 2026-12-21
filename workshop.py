@@ -66,10 +66,12 @@ def build(gems):
     return {'about': about, 'acts': acts, 'triggers': sorted(triggers, key=lambda i: gems[i]['name'])}
 
 
-def items(uniques, art, gems=None):
+def items(uniques, art, gems=None, bases=()):
     """Farklı bir şey yapan unique'ler: davranışlar, sağladığı / istediği / engellediği durumlar (synergy.py kuralları).
 
-    gems verilirse "Grants Skill: X" satırındaki skill gem kimliğine bağlanır (grants); eşleşmeyen ad atlanır."""
+    gems verilirse "Grants Skill: X" satırındaki skill gem kimliğine bağlanır (grants); eşleşmeyen ad atlanır.
+    bases (catalog.json tabanları) verilirse tabanın istediği nitelikler (attrs) ve seviye eklenir."""
+    needs = {b['name']: b.get('req') or {} for b in bases}
     ids = {}
     for gem_id, g in (gems or {}).items():
         if not g.get('support'):
@@ -88,7 +90,10 @@ def items(uniques, art, gems=None):
         blocks = sorted({state for t in special if re.search(r'cannot immobilise', t, re.I) for state in IMMOBILISE}
                         | {state for t in special for state, word in (('freeze', 'freeze'), ('ignite', 'ignite'), ('shock', 'shock'))
                            if re.search(rf'cannot (inflict )?{word}\b', t, re.I)})
-        out.append({'name': u['name'], 'base': u['base'], 'slot': u['slot'], 'kind': art['classes'].get(u['base'], ''), 'level': u['level'] or art['levels'].get(u['base'], 0),
+        req = needs.get(u['base'], {})
+        out.append({'name': u['name'], 'base': u['base'], 'slot': u['slot'], 'kind': art['classes'].get(u['base'], ''),
+                    'level': u['level'] or req.get('level') or art['levels'].get(u['base'], 0),
+                    'attrs': [a.title() for a in ('str', 'dex', 'int') if req.get(a)],
                     'icon': art['uniques'].get(u['name']) or art['bases'].get(u['base']), 'lines': lines, 'special': special, 'acts': acts,
                     'gives': sorted(gives), 'uses': sorted(uses), 'blocks': blocks,
                     'evidence': {state: row for state, (_strength, row) in gives.items() if row},

@@ -985,6 +985,7 @@
     const rows = new Map();
     // Listede tıklanan node haritada işaretlenir; haritada tıklanan node listede gösterilir.
     const map = MiniTree.create(data, view.cls, view.asc, {
+      stats: id => Planner.statsOf(data, view.cls, view.asc, id),
       tooltip: id => [el('b', { textContent: data.nodes[id].n }), ...stats(id)],
       onPick: id => {
         const row = rows.get(id);

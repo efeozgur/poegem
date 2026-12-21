@@ -1590,3 +1590,19 @@ a.pl-socket{text-decoration:none;color:inherit}
 .ws-nodename{margin:0;font:400 22px var(--serif);color:var(--gold2)}.ws-nodesub{display:block;color:var(--mute);margin-bottom:8px}
 .ws-none{margin:0;color:var(--mute)}
 @media(max-width:560px){.ws-itemrow{flex-direction:column}}
+
+/* pasif ağaç araması (web/treesearch.js): /agac'ta sağ üstte, /build haritasında sol üstte */
+.ts-results{display:flex;flex-direction:column;background:#0f0d0af5;border:1px solid var(--gold);box-shadow:0 12px 40px #000;font-size:13px;text-align:left}
+.ts-count{padding:6px 10px;color:var(--mute);border-bottom:1px solid var(--line2)}
+.ts-results ul{list-style:none;margin:0;padding:0;overflow:auto;max-height:300px}
+.ts-results li button{display:flex;gap:10px;width:100%;padding:8px 10px;background:none;border:0;border-bottom:1px solid var(--line2);text-align:left;font-size:13px}
+.ts-results li.on button,.ts-results li button:hover{background:var(--hover)}
+.ts-results b{color:var(--gold2)}.ts-results small{color:var(--mute)}.ts-line{display:block;color:var(--stat)}
+.ts-results mark{background:#c8a45c55;color:#fff}
+.ts-dot{flex:none;width:14px;height:14px;margin-top:3px;border-radius:50%;border:2px solid var(--gold);background:#4a3c25}
+.ts-dot.keystone{transform:rotate(45deg);border-radius:2px}.ts-dot.small{width:10px;height:10px;margin:5px 2px 0;border-width:1px}
+#tree-view>.ts-results{position:absolute;right:8px;top:8px;z-index:3;width:min(400px,calc(100% - 16px));max-height:calc(100% - 16px)}
+.mt-find{position:absolute;left:8px;top:8px;z-index:3;width:300px;max-width:calc(100% - 16px)}
+.mt-find .mt-search{padding:6px 10px;font-size:13px}.mt-find .ts-results ul{max-height:260px}
+@media (max-width:800px){.mt-find{top:44px}.mt-find .ts-results ul{max-height:200px}#tree-view>.ts-results ul{max-height:200px}}
+.ws-level{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;font-size:13px}.ws-level input{width:200px;accent-color:#c9a44c}.ws-level b{min-width:44px}

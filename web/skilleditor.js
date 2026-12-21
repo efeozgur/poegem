@@ -84,7 +84,7 @@
   // (kind verildiyse) o türdekiler, sonra güçlü adaylar (oyun önerisi ya da yüksek yüzde), aralarında başka skill'de TAKILI OLMAYANLAR.
   // others: diğer skill'ler (oyun aynı support'u birden çok skill'e takmaya izin verir, bu yalnız çeşitlilik içindir; `once` olanlar (Lineage, Spirit rezerve eden) hariç,
   // onlar ikinci kez hiç alınmaz). banned: alınmayacak aileler. Uyarılı olanlar ve aynı kategoriden ikinci sürümler alınmaz.
-  function pickSupports(skill, gem, { others = [], kind = '', banned = new Set() } = {}) {
+  function pickSupports(skill, gem, { others = [], kind = '', banned = new Set(), allow = () => true } = {}) {
     const room = skill.slots - skill.supports.length;
     const rec = new Set(gem.recommended || []), taken = familiesOf(skill), have = new Set(skill.supports);
     const used = new Set(others.flatMap(s => s.supports.map(family)));
@@ -92,7 +92,7 @@
     const good = (g, floor) => hitsOf(skill, g.id).length || rec.has(g.id) || (gem.fit?.[g.id] ?? 0) >= floor;
     const score = g => [hitsOf(skill, g.id).length, kind && g.kinds?.includes(kind) && good(g, 10) ? 1 : 0,
       good(g, 20) ? 1 : 0, used.has(family(g.id)) ? 0 : 1];
-    const pool = gem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id) && !gem.warn?.[g.id] && !hidden(g)
+    const pool = gem.supports.map(id => byId.get(id)).filter(g => g && !have.has(g.id) && !gem.warn?.[g.id] && !hidden(g) && allow(g)
       && !banned.has(family(g.id)) && !(single(g) && used.has(family(g.id)))
       // Hedefi, oyun önerisi ya da yüzdesi olmayan support boş yere eklenmez.
       && (hitsOf(skill, g.id).length || rec.has(g.id) || gem.fit?.[g.id] !== undefined));

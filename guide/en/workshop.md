@@ -14,9 +14,10 @@ esdeger: workshop
 1. Pick your class.
 2. Pick your ascendancy. The idea appears at once.
 3. If you like, use **Where should the idea start?** to pick **From a skill**, **From a unique item** or **Mixed**. Starting from an item, the idea is built around the unique's special power (for example the skill it grants); the skill and other parts are chosen to fit it.
-4. If you don't like it, press **Another idea**.
-5. To change one part, press **Change** in that step; matching choices are listed first.
-6. Save an idea you like with **☆ Add to favourites**. Your favourites sit in the **My favourites** strip at the top; press one to reopen the idea exactly as it was, press ✕ to remove it. Favourites are stored in this browser only (up to 30) and do not follow you to another computer.
+4. Set the **Your character level** slider to your level and skills, supports and items not yet available at it are not suggested; **All** at the far right turns the filter off.
+5. If you don't like it, press **Another idea**.
+6. To change one part, press **Change** in that step; matching choices are listed first.
+7. Save an idea you like with **☆ Add to favourites**. Your favourites sit in the **My favourites** strip at the top; press one to reopen the idea exactly as it was, press ✕ to remove it. Favourites are stored in this browser only (up to 30) and do not follow you to another computer.
 
 ## Reading an idea
 
@@ -36,4 +37,4 @@ In the game classes are not locked to weapons; the weapon's attribute requiremen
 
 ## Limits
 
-Everything comes from the game's **texts**. There is no power or DPS calculation and nothing is tested in game. There is no level or attribute filter: an item can be above the idea's level. Try the idea in game or in Path of Building.
+Everything comes from the game's **texts**. There is no power or DPS calculation and nothing is tested in game. Items other than weapons are filtered by your class's attribute (no Tower Shield for a Shadow). Skill unlock levels are approximate, and skills granted by the ascendancy are not filtered by level. Try the idea in game or in Path of Building.

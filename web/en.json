@@ -1223,5 +1223,13 @@
   "Silah: {0}": "Weapon: {0}",
   "Skill'den": "From a skill",
   "Unique eşyadan": "From a unique item",
-  "Unique eşya · fikri bu kuruyor": "Unique item · this builds the idea"
+  "Unique eşya · fikri bu kuruyor": "Unique item · this builds the idea",
+  "Node adı ya da stat ara…": "Search node name or stat…",
+  "Mücevher soketi": "Jewel socket",
+  "Küçük node": "Small node",
+  "Eşleşme yok": "No matches",
+  "Enter: sıradaki": "Enter: next",
+  "ilk {0} tanesi listede": "first {0} listed",
+  "alındı ✓": "taken ✓",
+  "Karakter seviyen": "Your character level"
 }

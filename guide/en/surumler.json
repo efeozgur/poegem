@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.48",
+    "date": "21 December 2026",
+    "title": "Passive tree search list and Workshop level filter",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Passive tree search now shows a result list: node name, type, the matching line and a taken mark. Press a result to jump to that node."},
+      {"etiket": "yeni", "metin": "On the Turkish site the tree can also be searched in Turkish."},
+      {"etiket": "yeni", "metin": "The tree map on the Build page has a search box too."},
+      {"etiket": "yeni", "metin": "Workshop has a character level slider: skills, supports and items not yet available at that level are not suggested."},
+      {"etiket": "duzeltme", "metin": "Workshop no longer suggests shields and armour that do not match your class's attribute."}
+    ]
+  },
+  {
     "version": "1.47",
     "date": "21 December 2026",
     "title": "Workshop: new look in the Skill Planner style",
