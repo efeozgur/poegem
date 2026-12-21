@@ -1554,30 +1554,39 @@ button.cr-row:hover{border-color:var(--gold);background:#2b231766}.cr-row>div{fl
 /* Workshop: adım adım tarif (hepsi açık) */
 #workshop{max-width:1280px}
 .ws-row2{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 18px;margin-top:10px}.ws-lab{font-size:12px;color:var(--mute)}
-.ws-title{margin:22px 0 6px;text-align:center}.ws-title h2{margin:2px 0 6px;font:400 30px var(--serif);color:var(--gold2);text-align:center;letter-spacing:0;text-transform:none}
-.ws-title p{margin:0 auto;max-width:560px;font-size:15.5px;color:var(--text)}.ws-title .ws-desc{font-size:15.5px;color:var(--text)}.ws-title .ws-tags{justify-content:center;margin-top:10px}
-.ws-kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
-.ws-card{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid var(--line2);border-radius:14px;background:linear-gradient(#17130d,#110e0a);text-align:left}
-.ws-card.main{border-color:var(--gold);box-shadow:0 0 30px #c9a44c1a}.ws-card.empty{border-style:dashed}
-.ws-card h3{margin:0 0 6px;font:600 11px "Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
-.ws-who{display:flex;align-items:center;gap:12px}.ws-who>div{min-width:0}
-.ws-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border:1px solid var(--line);border-radius:12px;background:#0b0a07;overflow:hidden}.ws-ic:empty{display:none}.ws-ic img{width:46px;height:46px;object-fit:contain}
-.ws-who .ws-name{display:block;font:600 19px var(--serif);color:var(--gold2)}.ws-who>div>span{display:block;font-size:13.5px;color:var(--mute)}.ws-who .ws-desc{margin-top:2px;font-size:13.5px;color:var(--text)}
-.ws-gems{display:flex;flex-wrap:wrap;gap:8px}
-.ws-gemchip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--line2);border-radius:999px;background:#0f0c08;font-size:13px;color:var(--gold2);text-decoration:none}
-.ws-gemchip img{width:28px;height:28px;border:2px solid var(--line);border-radius:50%;background:#0b0a07;object-fit:contain}
-.ws-btn.big{padding:12px 22px;font-size:15px}
-.ws-reroll{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}.ws-btn.fav-on{border-color:var(--gold);color:var(--gold2)}
 .ws-favs{margin-top:14px;padding:10px 12px;border:1px solid var(--line2);border-radius:14px;background:#100d09;text-align:left}
 .ws-favs h4{margin:0 0 8px;font:600 11px "Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
 .ws-favlist{display:flex;flex-wrap:wrap;gap:8px}
 .ws-fav{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:#17130d}.ws-fav.old{opacity:.6}
 .ws-favopen{padding:5px 4px 5px 12px;border:0;background:none;color:var(--gold2);font:inherit;font-size:13px;cursor:pointer}.ws-favopen:disabled{cursor:default}.ws-favopen small{color:var(--mute)}
 .ws-fav .x{padding:5px 10px 5px 6px;border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer}.ws-fav .x:hover{color:#e8cd85}
-.ws-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:24px;align-items:stretch}
-.ws-sec{margin:12px 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-.ws-card .ws-desc{margin:0;font-size:14.5px;color:var(--text)}.ws-card .ws-lines{margin:0}.ws-card .ws-foot{margin-top:auto;padding-top:12px}
-.ws-sups{margin:0;padding:0;list-style:none}.ws-sups li{padding:8px 0;border-top:1px solid var(--line2)}.ws-sups li:first-child{border:0;padding-top:0}.ws-sups .ws-desc{margin-top:4px;font-size:13.5px;color:var(--mute)}
-.ws-plain{margin:0 auto;max-width:820px;font-size:17px;color:var(--text)}
-.ws-title .ws-desc{max-width:820px}
-main:has(#workshop:not([hidden])){max-width:1360px}
+main:has(#workshop:not([hidden])){max-width:1240px}
+
+/* Workshop: Skill planı tarzı vitrin ve çerçeveli kartlar (.pl-* sitenin kendi stili) */
+.ws-hero .pl-herotext{max-width:780px;width:100%}.ws-hero .pl-medal{width:84px;height:84px}
+.ws-hero .title{display:block;width:100%;white-space:normal;text-align:center}
+.ws-plain,.ws-hero .ws-desc{margin:8px auto 0;font-size:17px;color:var(--text)}.ws-plain b,.ws-hero .ws-desc b{color:var(--gold2)}
+.ws-hero .ws-tags{justify-content:center;margin-top:12px}.ws-herobtn{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+.ws-two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.ws-two{grid-template-columns:1fr}}
+.ws-two .pl-card{margin:0 0 20px;text-align:left}
+.ws-btn{padding:6px 14px;background:linear-gradient(#2b2317,#17120d);border:1px solid #6b5a36;color:#e8cd85;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+.ws-btn:hover{border-color:var(--gold)}.ws-btn.gold{background:var(--gold);border-color:var(--gold);color:#16120a;font-weight:600}.ws-btn.big{padding:10px 20px;font-size:15px}
+.ws-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ws-lead{display:flex;gap:12px;align-items:center;padding:10px 12px;margin:0 0 12px;background:#0e0b08;border:1px solid var(--line2)}
+.ws-lead .pl-gem{width:46px;height:46px;border-width:2px;flex:none}.ws-lead b{color:var(--gold2);font:400 16px var(--serif)}.ws-lead b a{color:var(--gold2);text-decoration:none}.ws-lead .ws-desc{font-size:13.5px;color:var(--mute)}
+.ws-k{margin:14px 0 6px;font:400 15px var(--serif);color:var(--gold);letter-spacing:.06em}
+.ws-two .ws-desc{margin:0 0 8px;font-size:15px;color:var(--text)}
+a.pl-socket{text-decoration:none;color:inherit}
+.ws-sups2{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+@media(max-width:700px){.ws-sups2{grid-template-columns:1fr}}
+.ws-sups2 li{padding:7px 0;border-top:1px solid #2b2317}.ws-sups2 b{display:block;color:var(--gold2);font:400 15px var(--serif)}.ws-sups2 .ws-desc{margin:0;font-size:13.5px;color:var(--mute)}
+.ws-itemrow{display:flex;gap:18px}.ws-itemrow>div:last-child{min-width:0;flex:1}
+.ws-itemart{flex:none;width:130px;height:170px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a2012,#0a0806);border:1px solid #6b5a36;box-shadow:inset 0 0 18px #000}
+.ws-itemart img{max-width:110px;max-height:150px;object-fit:contain}
+.ws-itemrow h3{margin:0;font:400 24px var(--serif);color:var(--gold2)}.ws-itemrow small{display:block;color:var(--mute);margin-bottom:10px}
+.ws-key2{margin:0 0 8px;padding:8px 12px;border-left:3px solid var(--gold);background:#17120a;color:var(--gold2);font-weight:600;font-size:15px}
+.ws-oth{margin:0;padding:0;list-style:none;font-size:14px;color:#cdbf9a}.ws-oth li{padding:2px 0}
+.ws-nodename{margin:0;font:400 22px var(--serif);color:var(--gold2)}.ws-nodesub{display:block;color:var(--mute);margin-bottom:8px}
+.ws-none{margin:0;color:var(--mute)}
+@media(max-width:560px){.ws-itemrow{flex-direction:column}}

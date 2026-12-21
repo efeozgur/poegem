@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.47",
+    "date": "21 Aralık 2026",
+    "title": "Workshop: Skill planı tarzı yeni görünüm",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Workshop sitenin kendi stiline geçti: üstte ana skill'in madalyonlu vitrini, solda support yuvalarıyla Skill ve support'lar kartı, sağda eşyanın büyük resmiyle eşya kartı ve ascendancy kartı."},
+      {"etiket": "iyilestirme", "metin": "Eşyanın fikri kuran satırı altın bir blokta öne çıkıyor, diğer satırlar sönük. Her support'un açıklaması yuvaların altında açık duruyor."}
+    ]
+  },
+  {
     "version": "1.46",
     "date": "21 Aralık 2026",
     "title": "Workshop: yan yana kartlar ve açıklamalar",

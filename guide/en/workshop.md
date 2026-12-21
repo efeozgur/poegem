@@ -20,12 +20,12 @@ esdeger: workshop
 
 ## Reading an idea
 
-An idea is a set of cards side by side, all visible; each card's title says what it is:
+The top of the page is a showcase that sums up the idea (the main skill's medallion and a plain sentence). Below it are two columns, all visible: **Skill and supports** on the left, **The item to wear** and **Ascendancy node** on the right:
 
 - **The item to wear**: the unique's special power; the item's lines are shown with their explanations. The line that ties it to the idea is bold, and the **Why** line says which line relates to what. If the item grants a skill you do not need to get it elsewhere (🎁). If the line only raises the chance or buildup of a state and no skill in the idea creates that state, a **⚠** warning appears.
-- **Setup skill**: if there is one, it creates the state the main skill wants.
+- **Setup skill**: if there is one, it appears at the top of the card as a "First" row and creates the state the main skill wants.
 - **Main skill**: what it does, its **Special mechanic** (works on its own, leaves ground effects, explodes and so on) and the weapon it needs.
-- **Supports to socket**: the same pick as the Skill Planner; each support's in-game description is written under it. Warnings for supports that block each other and skills that consume the same thing appear inside this step.
+- **Supports**: lined up in sockets next to the main skill (the same pick as the Skill Planner); each support's in-game description is written under it. Warnings for supports that block each other and skills that consume the same thing appear inside this step.
 - **Ascendancy node**: if no node fits the idea it says "Nothing matching found".
 
 **Add to skill plan** sends the idea's skills to the [Skill Planner](/en/guide/setup). **Search on trade** on the item looks up that unique on the official trade site.

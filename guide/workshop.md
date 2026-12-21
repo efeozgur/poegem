@@ -20,12 +20,12 @@ esdeger: workshop
 
 ## Fikir nasıl okunur?
 
-Fikir yan yana kartlardan oluşur, hepsi açıktır; her kartın başlığı ne olduğunu söyler:
+Sayfanın üstünde fikri özetleyen bir vitrin (ana skill'in madalyonu ve düz bir cümle) durur. Altında iki sütun var, hepsi açıktır: solda **Skill ve support'lar**, sağda **Giyeceğin eşya** ile **Ascendancy özelliği** kartları:
 
 - **Giyeceğin eşya**: unique eşyanın özel gücü; eşyanın satırları açıklamalarıyla görünür. Fikre bağlayan satır kalın yazılır; **Neden** çizgisi hangi satırın neyle ilgili olduğunu gösterir. Eşya bir skill veriyorsa onu başka yerden almana gerek yoktur (🎁). Eşya yalnız bir durumun şansını ya da birikimini artırıyor, fikirdeki hiçbir skill o durumu yaratmıyorsa **⚠** uyarısı çıkar.
-- **Hazırlık skill'i**: varsa ana skill'in istediği durumu yaratır.
+- **Hazırlık skill'i**: varsa kartın en üstünde "Önce" satırı olarak çıkar ve ana skill'in istediği durumu yaratır.
 - **Ana skill**: ne yaptığı, **Özel yanı** (kendiliğinden çalışır, yerde iz bırakır, patlar gibi davranışlar) ve istediği silah.
-- **Takacağın support'lar**: Skill Planlayıcı ile aynı seçim; her support'un oyundaki açıklaması altında yazar. Birbirini engelleyen support ve aynı şeyi tüketen skill'ler için uyarı notları bu adımın içinde çıkar.
+- **Support'lar**: ana skill'in yanındaki yuvalarda dizilir (Skill Planlayıcı ile aynı seçim); her support'un oyundaki açıklaması altında yazar. Birbirini engelleyen support ve aynı şeyi tüketen skill'ler için uyarı notları bu adımın içinde çıkar.
 - **Ascendancy özelliği**: fikre uyan bir özellik yoksa "Uyan bulunamadı" yazar.
 
 **Skill planına ekle** fikirdeki skill'leri [Skill Planlayıcı](/rehber/kurulum)ya taşır. Eşyadaki **Ticarette ara** resmi ticaret sitesinde o unique eşyayı arar.

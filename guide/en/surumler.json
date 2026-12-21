@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.47",
+    "date": "21 December 2026",
+    "title": "Workshop: new look in the Skill Planner style",
+    "maddeler": [
+      {"etiket": "iyilestirme", "metin": "Workshop now uses the site's own style: a showcase with the main skill's medallion at the top, a Skill and supports card with support sockets on the left, and the item's large picture with the item card and the ascendancy card on the right."},
+      {"etiket": "iyilestirme", "metin": "The line that ties the item to the idea stands out in a gold block, the other lines are dimmed. Each support's description stays open under the sockets."}
+    ]
+  },
+  {
     "version": "1.46",
     "date": "21 December 2026",
     "title": "Workshop: side-by-side cards and explanations",
