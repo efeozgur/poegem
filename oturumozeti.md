@@ -1,7 +1,7 @@
 # Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 21 Aralık 2026, akşam, ev oturumu)
 
 ## Nerede kaldık
-Canlıdaki sürüm **1.47** (kod ve sunucu güncel, son commit `e1e97f0`: support ikonları). Bekleyen iş yok; kullanıcı yeni istek verecek. Bu oturum (21 Aralık, ev) yalnız **Workshop** üzerinde çalıştı.
+Canlıdaki sürüm **1.48** (kod ve sunucu güncel). Bekleyen iş yok. 1.48: pasif ağaçta sonuç listeli arama (`/agac` ve `/build` haritası, Türkçe sitede Türkçe de aranır; `web/treesearch.js`) ve Workshop'ta karakter seviyesi kaydırıcısı + sınıf niteliğine uymayan kalkan/zırh süzgeci. Aşağıdaki "Açık noktalar"dan kalkan/seviye/nitelik ve canlı, İngilizce, telefon genişliği kontrolü kapandı (telefon yalnız yerelde 375 px çerçeveyle, gerçek cihazda değil).
 
 **21 Aralık'ta (ev) canlıya alınanlar (hepsi Workshop):**
 - **1.44-1.44.1:** "Fikir nereden başlasın?" (Karışık | Skill'den | Unique eşyadan, `poegems.workshopstart`); `workshop.items(uniques, art, gems)` artık `grants` (gem id) ve `evidence` (durum -> dayanak satırı) üretir. Silah uyumu: silahsız ana skill'in yanına silah isteyen partner girmez (`partners`); sınıfın tipik silahı `TYPICAL` (poe2db sınıf sayfalarındaki "Weapon:" alanı: Ranger Bow, Duelist Sword, Shadow Dagger, Warrior Mace, Huntress Spear, Mercenary Crossbow, Monk Quarterstaff; Witch/Sorceress/Druid'de alan tema yazıyor, tercih yok) skill'leri sıralar (`usual`, fikirlerin %15'i yok sayar) ve silah yuvasındaki eşyayı süzer (`classItem`/`KINDS`). PoE2'de sınıflar silaha kilitli DEĞİL; bu ağırlık, yasak değil.
