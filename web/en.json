@@ -1180,6 +1180,8 @@
   "Neden: bu eşya bu skill'i veriyor.": "Why: this item grants the skill.",
   "Fikir nereden başlasın?": "Where should the idea start?",
   "Karışık": "Mixed",
+  "Silah sınıfın tipik silahı değil": "Weapon is not the class's typical one",
+  "Silah: {0}": "Weapon: {0}",
   "Skill'den": "From a skill",
   "Unique eşyadan": "From a unique item",
   "Unique eşya · fikri bu kuruyor": "Unique item · this builds the idea"

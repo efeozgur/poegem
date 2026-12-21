@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.44.1",
+    "date": "21 Aralık 2026",
+    "title": "Workshop: silah uyumu",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Workshop, silah istemeyen bir ana skill'in (ör. kaskın verdiği Radiance) yanına Spear gibi silah isteyen skill koymuyor."},
+      {"etiket": "iyilestirme", "metin": "Skill kartlarında silah şartı yazıyor. Fikirler sınıfın tipik silahına uyan skill'leri öne alıyor (poe2db sınıf sayfalarına göre); sınıflar silaha kilitli değil, uymayan skill çıkarsa başlıkta etiketle gösteriliyor."}
+    ]
+  },
+  {
     "version": "1.44",
     "date": "21 Aralık 2026",
     "title": "Workshop: fikir unique eşyadan başlayabiliyor",

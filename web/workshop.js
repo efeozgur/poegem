@@ -33,6 +33,10 @@
   const fits = g => !cls || ClassFit.matches(g, cls, 'easy');
   const shuffle = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const keysOf = (value, strong) => (Array.isArray(value) ? value : Object.keys(value || {}).filter(k => !strong || value[k] === 2));
+  // Sınıfın tipik silahı (poe2db sınıf sayfalarındaki "Weapon:" alanı; Witch/Sorceress/Druid'de alan silah değil tema yazıyor, onlara tercih koymayız).
+  // Sınıf silaha kilitli DEĞİL; yalnız fikir seçerken tipik silaha uyanlar öne alınır.
+  const TYPICAL = { Ranger: 'Bow', Duelist: 'Sword', Shadow: 'Dagger', Warrior: 'Mace', Huntress: 'Spear', Mercenary: 'Crossbow', Monk: 'Quarterstaff' };
+  const usual = g => { const t = TYPICAL[cls], need = weapons(g); return !t || !need.length || need.some(n => /^Any/.test(n) || n.includes(t)); };
   const activeSkills = () => index.filter(g => !g.support && g.tier > 0 && !data.triggers.includes(g.id) && fits(g));
 
   // Eşyanın silahı / yan eli skill'in silahıyla kullanılabiliyor mu?
@@ -107,7 +111,8 @@
   const kindsOf = g => weapons(g).flatMap(n => (/Shield/.test(n) ? ['One Hand Mace', 'One Hand Sword', 'Spear'] : /Melee/.test(n) ? MELEE
     : /Martial/.test(n) ? [...MELEE, 'Bow', 'Crossbow'] : [n === 'Quarterstaff' ? 'Warstaff' : n]));
   const together = (a, b) => { const x = kindsOf(a), y = kindsOf(b); return !x.length || !y.length || x.some(k => y.includes(k)); };
-  const partners = g => activeSkills().filter(o => o.id !== g.id && together(g, o));
+  // Ana skill silah istemiyorsa (ör. kaskın verdiği Radiance) silah isteyen skill'ler ortak olamaz: o silahı fikre kimse koymadı.
+  const partners = g => activeSkills().filter(o => o.id !== g.id && together(g, o) && (kindsOf(g).length || !kindsOf(o).length));
   // Ana skill'in istediği durumu verenler; verdiği durumu kullananlar (döngüyü kapatanlar) bir puan öne geçer.
   function preps(g) {
     const need = Object.keys(g.uses || {}), back = keysOf(g.gives);
@@ -143,7 +148,7 @@
     if (!item) return false;
     const given = (item.grants || []).filter(id => byId.has(id) && !byId.get(id).support).map(id => byId.get(id));
     const near = skillsFor(item, null).map(m => m.x);
-    const order = [...new Set([...shuffle(given), ...near.slice(0, 6)])];
+    const order = [...new Set([...shuffle(given), ...near.filter(usual).slice(0, 6), ...near.slice(0, 6)])];   // eşyanın verdiği skill önce, sonra sınıfın tipik silahına uyanlar
     const skill = order.find(g => hasSteps(g)) || order[0];
     if (!skill) return false;
     idea = { skill, item, asc: nodeFor(skill), ...stepsFor(skill), start: 'item' };
@@ -156,7 +161,8 @@
     if (!pool.length) pool = skillsNear(weak);
     if (!pool.length) pool = activeSkills();
     const others = pool.filter(g => g.id !== idea?.skill?.id);
-    const order = shuffle(others.length ? others : pool);
+    let order = shuffle(others.length ? others : pool);
+    if (Math.random() > 0.15) order = [...order.filter(usual), ...order.filter(g => !usual(g))];   // çoğu fikir sınıfın tipik silahına uyar
     const skill = order.find(g => hasSteps(g) && itemsFor(g, true).length) || order.find(g => itemsFor(g, true).length) || order[0] || null;
     idea = skill ? { skill, item: pickFirst(itemsFor(skill, true)), asc: nodeFor(skill), ...stepsFor(skill) } : { skill: null };
     openSlot = '';
@@ -250,6 +256,9 @@
         el('p', { className: 'sub', textContent: _('Bu bir büyü. Şu gem\'lerin içine takılarak denenebilir:') }),
         el('div', { className: 'syn-list' }, ...triggers.map(t => el('span', { className: 'syn-chip' }, gemLink(t))))));
     }
+    // Silah şartı açıkça yazılır; sınıfın silahı kilitli değildir (niteliğe bağlı), oynanacak silahı kullanıcı seçer.
+    const need = weapons(g);
+    if (need.length) card.append(el('p', { className: 'ws-because', textContent: _('Silah: {0}', need.join(', ')) }));
     card.append(el('div', { className: 'ws-foot' }, toggle(kind, kind === 'skill' ? _('Ana skill\'i değiştir') : _('Değiştir'))));
     return card;
   }
@@ -366,7 +375,7 @@
     const { skill, prep, pay, item, asc: node } = idea;
     const title = loopStates().length ? _('Döngülü fikir · {0}', skill.name) : prep || pay ? _('Bağlantılı fikir · {0}', skill.name) : _('Fikir · {0}', skill.name);
     const strong = [item && link(skill, item) && _('Eşya: güçlü bağ ✓'), node && (node === granter(skill) || link(skill, node)) && _('Ascendancy: güçlü bağ ✓')];
-    const tags = [`${cls} · ${asc}`, ...weapons(skill), ...strong].filter(Boolean);
+    const tags = [`${cls} · ${asc}`, ...weapons(skill), ...strong, usual(skill) ? '' : _('Silah sınıfın tipik silahı değil')].filter(Boolean);
     return el('div', { className: 'ws-bar' }, el('div', {}, el('h2', { textContent: title }),
       el('div', { className: 'ws-tags' }, ...tags.map(t => el('span', { textContent: t })))),
       el('button', { type: 'button', className: 'ws-btn gold', textContent: '💡 ' + _('Başka fikir ver'), onclick: () => { roll(); draw(); } }));

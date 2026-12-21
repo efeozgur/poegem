@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.44.1",
+    "date": "21 December 2026",
+    "title": "Workshop: weapon fit",
+    "maddeler": [
+      {"etiket": "duzeltme", "metin": "Workshop no longer puts a weapon-bound skill such as one using a Spear next to a main skill that needs no weapon (for example Radiance granted by a helmet)."},
+      {"etiket": "iyilestirme", "metin": "Skill cards show the weapon they need. Ideas favour skills that match the class's typical weapon (from the poe2db class pages); classes are not locked to weapons, so a mismatch is flagged with a tag in the title."}
+    ]
+  },
+  {
     "version": "1.44",
     "date": "21 December 2026",
     "title": "Workshop: ideas can start from a unique item",
