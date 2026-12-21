@@ -336,7 +336,8 @@
       if (!ids.length) return none();
       chain.lastChild.replaceWith(...ids.map(id => el('a', { className: 'pl-socket filled', href: href(id) }, el('div', { className: 'pl-gem ' + attrClass(byId.get(id)) }, icon(byId.get(id).icon)),
         el('span', { className: 'pl-name', textContent: byId.get(id).name }))));
-      put(sups, ...ids.map(id => el('li', {}, el('b', { textContent: byId.get(id).name }), describe(byId.get(id)))));
+      put(sups, ...ids.map(id => el('li', {}, el('div', { className: 'pl-gem ' + attrClass(byId.get(id)) }, icon(byId.get(id).icon)),
+        el('div', {}, el('b', { textContent: byId.get(id).name }), describe(byId.get(id))))));
       put(notes, ...warnings(ids).map(t => el('p', { className: 'ws-warn', textContent: t })));
     }, none);
     card.append(foot(toggle('skill', _('Ana skill\'i değiştir')), prep ? toggle('prep', _('Hazırlık skill\'ini değiştir')) : null));
