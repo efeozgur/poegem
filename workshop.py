@@ -91,6 +91,7 @@ def items(uniques, art, gems=None):
         out.append({'name': u['name'], 'base': u['base'], 'slot': u['slot'], 'kind': art['classes'].get(u['base'], ''), 'level': u['level'] or art['levels'].get(u['base'], 0),
                     'icon': art['uniques'].get(u['name']) or art['bases'].get(u['base']), 'lines': lines, 'special': special, 'acts': acts,
                     'gives': sorted(gives), 'uses': sorted(uses), 'blocks': blocks,
+                    'evidence': {state: row for state, (_strength, row) in gives.items() if row},
                     'grants': sorted({ids[n] for n in catalogfx.skill_names(special) if n in ids and n not in catalogfx.BASIC})})
     return sorted(out, key=lambda i: i['name'])
 

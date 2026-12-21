@@ -20,8 +20,8 @@
   /* ---- eşya satırı ---- */
   // Aralıklı satırlar ("(20-30)%") çeviri kalıbına uysun diye tek işaret sayıya iner, sonra '#' olur.
   const RANGE = /\(-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?\)/g, MARK = '987654';
-  function itemLine(text, cls) {
-    const node = el('li', { className: cls, textContent: text });
+  function itemLine(text, cls, tag = 'li') {
+    const node = el(tag, { className: cls, textContent: text });
     if (SITE_LANG === 'tr') {
       const ranges = text.match(RANGE) || [];
       translate(text.replace(RANGE, MARK)).then(r => { let i = 0; if (r.tr) node.textContent = r.tr.replaceAll(MARK, () => ranges[i++] ?? '#'); }, () => {});
@@ -36,6 +36,15 @@
   // Sınıfın tipik silahı (poe2db sınıf sayfalarındaki "Weapon:" alanı; Witch/Sorceress/Druid'de alan silah değil tema yazıyor, onlara tercih koymayız).
   // Sınıf silaha kilitli DEĞİL; yalnız fikir seçerken tipik silaha uyanlar öne alınır.
   const TYPICAL = { Ranger: 'Bow', Duelist: 'Sword', Shadow: 'Dagger', Warrior: 'Mace', Huntress: 'Spear', Mercenary: 'Crossbow', Monk: 'Quarterstaff' };
+  // Aynı tablo eşyalar için: silah yuvasındaki eşya sınıfın tipik silahı olmalı (Shadow'a Staff, Ranger'a Mace önermeyiz). Diğer yuvalar serbest; Quiver yalnız yay/arbalet sınıfına.
+  const KINDS = { Bow: ['Bow'], Sword: ['One Hand Sword', 'Two Hand Sword'], Dagger: ['Dagger'], Mace: ['One Hand Mace', 'Two Hand Mace'], Spear: ['Spear'], Crossbow: ['Crossbow'], Quarterstaff: ['Warstaff'] };
+  const classItem = i => {
+    const t = TYPICAL[cls];
+    if (!t) return true;
+    if (i.slot === 'weapon') return KINDS[t].includes(i.kind);
+    if (i.slot === 'offhand' && i.kind === 'Quiver') return t === 'Bow' || t === 'Crossbow';
+    return true;
+  };
   const usual = g => { const t = TYPICAL[cls], need = weapons(g); return !t || !need.length || need.some(n => /^Any/.test(n) || n.includes(t)); };
   const activeSkills = () => index.filter(g => !g.support && g.tier > 0 && !data.triggers.includes(g.id) && fits(g));
 
@@ -83,7 +92,7 @@
     if (!found.length && loose) found = list.map(x => ({ x, bond: how(weak, x) })).filter(m => m.bond);
     return shuffle(found).sort((a, b) => b.bond.score - a.bond.score);
   }
-  const itemsFor = (g, loose) => linked(data.items.filter(i => weaponFits(g, i)), (bond, i) => bond(g, i), loose);
+  const itemsFor = (g, loose) => linked(data.items.filter(i => weaponFits(g, i) && classItem(i)), (bond, i) => bond(g, i), loose);
   const suitsClass = (g, c) => !ClassFit.ATTRS[c] || [0, 3].includes(ClassFit.fit(g.req, c));
   // Seçili ascendancy'nin özellikleri, verdiği skill'ler ve bir skill'i veren özellik.
   const ascNodes = () => data.nodes.filter(n => n.cls === cls && n.asc === asc);
@@ -133,7 +142,7 @@
   function stepsFor(g) {
     const prep = anyOf(preps(g).slice(0, 3)), after = pays(g, prep);
     const strong = after.filter(o => openly(g, o));
-    return { prep, pay: anyOf(strong.length ? strong : after.slice(0, 8)) };
+    return { prep };   // 'kazan' adımı arayüzde gösterilmiyor (sade tarif)
   }
   const hasSteps = g => preps(g).length > 0 || pays(g, null).some(o => openly(g, o));
 
@@ -142,7 +151,7 @@
   // Eşya-önce: sınıfa/silaha uyan ve bir skill'le güçlü bağı olan unique seçilir; skill ona göre gelir (verdiği skill önce).
   function rollFromItem() {
     const skills = activeSkills();
-    const items = data.items.filter(i => i.slot && skills.some(g => weaponFits(g, i) && link(g, i)) || (i.grants || []).some(id => byId.has(id)));
+    const items = data.items.filter(i => classItem(i) && (i.slot && skills.some(g => weaponFits(g, i) && link(g, i)) || (i.grants || []).some(id => byId.has(id))));
     const fresh = items.filter(i => i.name !== idea?.item?.name);
     const item = anyOf(fresh.length ? fresh : items);
     if (!item) return false;
@@ -174,7 +183,18 @@
     if (part === granter(g)) return [el('p', { className: 'ws-because', textContent: _('Neden: bu skill\'i bu özellik veriyor.') })];
     const states = Synergy.states(), bond = link(g, part);
     if (bond?.grant) return [el('p', { className: 'ws-because', textContent: _('Neden: bu eşya bu skill\'i veriyor.') })];
-    if (bond) return [...bond.needs.filter(k => states[k]).map(k => el('p', { className: 'ws-because', textContent: _('Neden: skill {0} istiyor; bu parça bunu sağlıyor.', states[k][2]) })),
+    // Eşya durumu doğrudan yaratmıyor, yalnız şansını / birikimini artırıyorsa ("Freeze Buildup", "chance to ...") satırı gösterilir;
+    // fikirdeki hiçbir skill o durumu yaratmıyorsa uyarılır.
+    const SOFT = /buildup|contribut|chance|potential|magnitude|increased|more /i;
+    const made = k => [idea.skill, idea.prep, idea.pay].some(x => x && x.gives?.[k] === 2);
+    const needLines = k => {
+      const line = part.evidence?.[k];
+      if (!line) return [el('p', { className: 'ws-because', textContent: _('Neden: skill {0} istiyor; bu parça bunu sağlıyor.', states[k][2]) })];
+      const out = [el('p', { className: 'ws-because' }, _('Neden: skill {0} istiyor; eşyadaki şu satır bununla ilgili:', states[k][2]) + ' ', itemLine(line, 'ws-quote', 'em'))];
+      if (SOFT.test(line) && !made(k)) out.push(el('p', { className: 'ws-warn', textContent: _('⚠ Bu satır {0} şansını / birikimini artırır; fikirdeki hiçbir skill {0} yaratmıyor. Onu yaratan bir skill ya da başka bir kaynak gerekir.', states[k][0]) }));
+      return out;
+    };
+    if (bond) return [...bond.needs.filter(k => states[k]).flatMap(needLines),
       ...bond.feeds.filter(k => states[k]).map(k => el('p', { className: 'ws-because', textContent: _('Neden: skill {0}; bu parça bundan yararlanıyor.', states[k][1]) }))];
     const near = weak(g, part);
     return [el('p', { className: 'ws-warn', textContent: near ? _('⚠ Zayıf bağ: ikisi de {0} ile ilgili. Birbirini beslediğine dair bir metin yok.', near.themes.join(', ')) : _('⚠ Skill ile bu parça arasında metinde bir bağ yok.') })];
@@ -240,55 +260,67 @@
   }
   const because = text => el('p', { className: 'ws-because', textContent: text });
 
-  // Döngünün bir adımı: hazırla (prep), vur (skill), kazan (pay).
-  function stepCard(kind, label) {
-    const g = idea[kind], main = idea.skill;
-    const card = el('div', { className: 'ws-node' + (kind === 'skill' ? ' main' : '') }, el('span', { className: 'ws-num', textContent: label }),
-      icon(g.icon), el('a', { className: 'ws-name', href: href(g.id), textContent: g.name }), describe(g));
-    if (kind === 'prep') card.append(...Object.keys(main.uses || {}).filter(k => g.gives?.[k] === 2)
-      .map(k => because(_('{0} sağlar; {1} bunu istiyor.', stateName(k), main.name))));
-    if (kind === 'pay') card.append(...Object.keys(g.uses || {}).filter(k => main.gives?.[k])
-      .map(k => because(_('{0} {1}; bu skill bundan yararlanıyor.', main.name, stateVerb(k)) + (main.gives[k] < 2 ? ' ' + _('(yalnız hasar türünden)') : ''))));
-    if (kind === 'skill') {
+  /* ---- çizim: adım adım tarif (hepsi açık, sekme ve gizli bölüm yok) ---- */
+  const stepItem = (num, card) => el('li', { className: 'ws-s' }, el('span', { className: 'ws-num2', textContent: String(num) }), card);
+  const who = (pic, name, sub) => el('div', { className: 'ws-who' }, el('span', { className: 'ws-ic' }, pic), el('div', {}, name, sub));
+  const foot = (...buttons) => el('div', { className: 'ws-foot' }, ...buttons.filter(Boolean));
+
+  // Skill adımı: hazırlık skill'i (prep) ve ana skill (skill).
+  function skillCard(kind, label) {
+    const g = idea[kind], main = kind === 'skill';
+    const card = el('div', { className: 'ws-card' + (main ? ' main' : '') }, el('h3', { textContent: label }),
+      who(icon(g.icon), el('a', { className: 'ws-name', href: href(g.id), textContent: g.name }), describe(g)));
+    if (kind === 'prep') card.append(...Object.keys(idea.skill.uses || {}).filter(k => g.gives?.[k] === 2)
+      .map(k => because(_('{0} sağlar; {1} bunu istiyor.', stateName(k), idea.skill.name))));
+    if (main) {
       if (!granter(g) && !suitsClass(g, cls)) card.append(el('p', { className: 'ws-warn', textContent: _('⚠ Bu skill\'in nitelikleri seçtiğin sınıfa uzak; puan ayırman gerekir.') }));
       const triggers = g.tags.includes('Spell') ? data.triggers.filter(t => byId.has(t)) : [];
-      if (triggers.length) card.append(el('details', {}, el('summary', { textContent: _('Kendiliğinden patlatma') }),
-        el('p', { className: 'sub', textContent: _('Bu bir büyü. Şu gem\'lerin içine takılarak denenebilir:') }),
-        el('div', { className: 'syn-list' }, ...triggers.map(t => el('span', { className: 'syn-chip' }, gemLink(t))))));
+      if (triggers.length) card.append(el('p', { className: 'sub', textContent: _('Bu bir büyü. Şu gem\'lerin içine takılarak denenebilir:') }),
+        el('div', { className: 'syn-list' }, ...triggers.map(t => el('span', { className: 'syn-chip' }, gemLink(t)))));
     }
+    // Skill'i seçilen unique eşya veriyorsa açıkça yazılır (başka kaynaktan almaya gerek yok).
+    if (idea.item?.grants?.includes(g.id)) card.append(el('p', { className: 'ws-from-item' }, '🎁 ' + _('Bu skill\'i seçilen unique eşya veriyor: {0}', idea.item.name)));
     // Silah şartı açıkça yazılır; sınıfın silahı kilitli değildir (niteliğe bağlı), oynanacak silahı kullanıcı seçer.
     const need = weapons(g);
     if (need.length) card.append(el('p', { className: 'ws-because', textContent: _('Silah: {0}', need.join(', ')) }));
-    card.append(el('div', { className: 'ws-foot' }, toggle(kind, kind === 'skill' ? _('Ana skill\'i değiştir') : _('Değiştir'))));
+    card.append(foot(toggle(kind, main ? _('Ana skill\'i değiştir') : _('Değiştir'))));
+    if (openSlot === kind) card.append(changeList(kind));
     return card;
   }
-  // Ana skill'in verdiği durumu hazırlık skill'i kullanıyorsa döngü kapanır.
-  const loopStates = () => (idea.prep ? keysOf(idea.skill.gives).filter(k => idea.prep.uses?.[k]) : []);
-  function flow() {
-    const { skill, prep, pay } = idea;
-    const steps = [prep && 'prep', 'skill', pay && 'pay'].filter(Boolean);
-    const labels = { prep: _('Hazırla'), skill: _('Vur'), pay: _('Kazan') };
-    const box = el('section', { className: 'ws-box' }, el('p', { className: 'ws-label', textContent: _('Nasıl oynanır · sinerji verisinden') }),
-      el('div', { className: 'ws-flow n' + steps.length }, ...steps.flatMap((kind, i) => [i ? el('i', { textContent: '➜', ariaHidden: 'true' }) : null,
-        stepCard(kind, steps.length > 1 ? `${i + 1} · ${labels[kind]}` : _('Ana skill'))]).filter(Boolean)));
-    for (const k of loopStates()) box.append(el('p', { className: 'ws-loop' }, '↺ ' + _('{0} {1}; {2} bunu kullanır: 1. adım tekrar hazır.', skill.name, stateVerb(k), prep.name),
-      skill.gives[k] < 2 ? el('small', { textContent: ' ' + _('(Hasar türünden çıkarıldı; skill metninde ayrıca yazmıyor.)') }) : null));
-    if (steps.length === 1) box.append(el('p', { className: 'sub ws-center', textContent: _('Bu skill\'in metinlerinde başka skill\'lerle bir sinerji bağı bulunamadı.') }));
-    if (isSkill(openSlot)) box.append(changeList(openSlot));
-    return box;
-  }
 
-  function partCard(kind, label) {
-    const x = idea[kind];
-    const card = el('section', { className: 'ws-box' + (x ? '' : ' empty') }, el('p', { className: 'ws-label', textContent: label }),
-      el('div', { className: 'ws-gear' }, thumb(kind, x), el('span', {}, el('b', { textContent: x ? nameOf(kind, x) : _('Uyan bulunamadı') }),
-        x ? el('small', { textContent: subOf(kind, x) }) : null)));
-    if (x) card.append(el('ul', { className: 'ws-lines' }, ...(kind === 'item' ? x.special : x.lines).map(t => itemLine(t, ''))), ...reason(idea.skill, x));
+  // Eşya adımı: özel gücü, neden seçildiği ve verdiği skill.
+  function itemCard() {
+    const x = idea.item;
+    const card = el('div', { className: 'ws-card' + (x ? '' : ' empty') }, el('h3', { textContent: idea.start === 'item' ? _('Eşyayı giy · fikri bu kuruyor') : _('Eşyayı giy') }));
+    if (!x) card.append(el('p', { className: 'sub', textContent: _('Uyan bulunamadı') }));
+    else {
+      const key = new Set(Object.values(x.acts || {}));   // bağı anlatan satırlar kalın
+      card.append(who(thumb('item', x), el('b', { className: 'ws-name', textContent: x.name }), el('span', { textContent: subOf('item', x) })),
+        el('p', { className: 'sub', textContent: _('Özel gücü:') }), el('ul', { className: 'ws-lines' }, ...x.special.map(t => itemLine(t, key.has(t) ? 'ws-key' : ''))), ...reason(idea.skill, x));
+      // Verdiği skill fikirde zaten bir adım olarak (açıklamasıyla) varsa burada tekrar anlatılmaz; yalnız fikre girmeyenler gösterilir.
+      const shown = [idea.skill, idea.prep].filter(Boolean).map(g => g.id);
+      for (const g of (x.grants || []).filter(id => byId.has(id) && !byId.get(id).support && !shown.includes(id)).map(id => byId.get(id))) {
+        card.append(el('div', { className: 'ws-given' }, el('p', { className: 'sub', textContent: _('Bu eşyanın verdiği skill:') }),
+          el('p', {}, icon(g.icon), ' ', el('a', { href: href(g.id), textContent: g.name })), describe(g)));
+      }
+    }
     let league = '';
     try { league = localStorage.getItem('poegems.league') || ''; } catch { league = ''; }
-    card.append(el('div', { className: 'ws-foot' }, toggle(kind, _('Değiştir')), kind === 'item' && x
-      ? el('a', { className: 'ws-btn small', href: Items.uniqueUrl(x.name, x.base, league || 'Conquerors of Wraeclast'), target: '_blank', rel: 'noopener', textContent: _('Ticarette ara') + ' ↗' }) : null));
-    if (openSlot === kind) card.append(changeList(kind));
+    card.append(foot(toggle('item', _('Değiştir')), x ? el('a', { className: 'ws-btn small', href: Items.uniqueUrl(x.name, x.base, league || 'Conquerors of Wraeclast'),
+      target: '_blank', rel: 'noopener', textContent: _('Ticarette ara') + ' ↗' }) : null));
+    if (openSlot === 'item') card.append(changeList('item'));
+    return card;
+  }
+
+  // Ascendancy adımı.
+  function ascCard() {
+    const x = idea.asc;
+    const card = el('div', { className: 'ws-card' + (x ? '' : ' empty') }, el('h3', { textContent: _('Ascendancy özelliği') }));
+    if (!x) card.append(el('p', { className: 'sub', textContent: _('Uyan bulunamadı') }));
+    else card.append(who(null, el('b', { className: 'ws-name', textContent: x.node }), el('span', { textContent: subOf('asc', x) })),
+      el('ul', { className: 'ws-lines' }, ...x.lines.map(t => itemLine(t, ''))), ...reason(idea.skill, x));
+    card.append(foot(toggle('asc', _('Değiştir'))));
+    if (openSlot === 'asc') card.append(changeList('asc'));
     return card;
   }
 
@@ -305,17 +337,6 @@
       bad.forEach(id => banned.add(family(id)));
     }
   }
-  function supportCard(ready) {
-    const list = el('ul', { className: 'ws-sups' }, el('li', { className: 'sub', textContent: _('Yükleniyor…') }));
-    const none = () => put(list, el('li', { className: 'sub', textContent: _('Bu skill için önerilecek support bulunamadı.') }));
-    ready.then(ids => (ids.length ? put(list, ...ids.map(id => {
-      const g = byId.get(id), text = el('small', {});
-      getGem(id).then(full => { const line = full.effects[0]?.description; if (line) text.replaceChildren(tx(full, line)); }, () => {});
-      return el('li', {}, el('span', { className: 'ws-socket' }, icon(g.icon)), el('span', {}, el('a', { href: href(id), textContent: g.name }), text));
-    })) : none()), none);
-    return el('section', { className: 'ws-box' }, el('p', { className: 'ws-label', textContent: _('Ana skill\'in support\'ları') }), list);
-  }
-
   // Dikkat notları: parçalar aynı durumu harcıyorsa ve support'lar bir şeyi engelliyorsa.
   function warnings(supportIds) {
     const { skill, prep, pay } = idea, out = [];
@@ -329,29 +350,24 @@
     }
     return [...out, ...Anti.check(skill, supportIds, byId).map(c => c.text)];
   }
-  function warnBox(ready) {
-    const box = el('section', { className: 'ws-box ws-alerts', hidden: true });
-    ready.catch(() => []).then(ids => {
-      const list = warnings(ids);
-      box.hidden = !list.length;
-      put(box, el('p', { className: 'ws-label', textContent: _('Dikkat') }), ...list.map(t => el('p', { textContent: t })));
-    });
-    return box;
+  // Support adımı: Skill planı ile aynı seçim; dikkat notları da burada (support'ların engellediği şeyler, skill'lerin paylaştığı durumlar).
+  function supportCard(ready) {
+    const gems = el('div', { className: 'ws-gems' }, el('span', { className: 'sub', textContent: _('Yükleniyor…') }));
+    const notes = el('div', {});
+    ready.then(ids => {
+      put(gems, ...(ids.length ? ids.map(id => {
+        const g = byId.get(id), chip = el('a', { className: 'ws-gemchip', href: href(id) }, icon(g.icon), el('span', { textContent: g.name }));
+        getGem(id).then(full => { const line = full.effects[0]?.description; if (line) chip.title = line; }, () => {});
+        return chip;
+      }) : [el('span', { className: 'sub', textContent: _('Bu skill için önerilecek support bulunamadı.') })]));
+      put(notes, ...warnings(ids).map(t => el('p', { className: 'ws-warn', textContent: t })));
+    }, () => put(gems, el('span', { className: 'sub', textContent: _('Bu skill için önerilecek support bulunamadı.') })));
+    return el('div', { className: 'ws-card' }, el('h3', { textContent: _('Support\'lar') }), gems, notes);
   }
 
-  // Uygulama içi genel bağlantı yakalayıcı sorguyu (?gem=) düşürdüğü için bu bağlantı kendisi geçiş yapar.
-  function synergyLink(g) {
-    const path = L('/sinerji?gem=' + byId.get(g.id).slug);
-    return el('a', { className: 'ws-btn', href: path, textContent: _('Sinerji haritasında aç'), onclick: e => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      history.pushState({}, '', path);
-      render();
-    } });
-  }
   function actions(ready) {
     const said = el('p', { className: 'sub ws-center', role: 'status' });
-    const picked = () => [idea.prep, idea.skill, idea.pay].filter(Boolean);
+    const picked = () => [idea.prep, idea.skill].filter(Boolean);
     const add = async () => {
       const main = idea.skill, chosen = picked(), supports = await ready.catch(() => undefined);
       const results = [];
@@ -365,20 +381,63 @@
       try { await navigator.clipboard.writeText(lines.join('\n')); said.textContent = _('Kopyalandı.'); } catch { said.textContent = _('Kopyalanamadı.'); }
     };
     return el('div', {}, el('div', { className: 'ws-actions' },
-      el('button', { type: 'button', className: 'ws-btn gold', textContent: '➕ ' + _('Skill planına ekle'), onclick: add }),
-      synergyLink(idea.skill),
-      el('button', { type: 'button', className: 'ws-btn', textContent: _('Metin olarak kopyala'), onclick: copy })), said);
+      el('button', { type: 'button', className: 'ws-btn big', textContent: '➕ ' + _('Skill planına ekle'), onclick: add }),
+      el('button', { type: 'button', className: 'ws-btn big', textContent: _('Metin olarak kopyala'), onclick: copy })), said);
   }
 
-  // Fikrin adı ve kısa durum etiketleri.
-  function headline() {
-    const { skill, prep, pay, item, asc: node } = idea;
-    const title = loopStates().length ? _('Döngülü fikir · {0}', skill.name) : prep || pay ? _('Bağlantılı fikir · {0}', skill.name) : _('Fikir · {0}', skill.name);
-    const strong = [item && link(skill, item) && _('Eşya: güçlü bağ ✓'), node && (node === granter(skill) || link(skill, node)) && _('Ascendancy: güçlü bağ ✓')];
+  // Fikrin adı, tek cümlelik özeti ve kısa durum etiketleri.
+  function titleBlock() {
+    const { skill, prep, item, asc: node } = idea;
+    const state = prep && Object.keys(skill.uses || {}).find(k => prep.gives?.[k] === 2);
+    const summary = state ? el('p', { textContent: _('{0} {1} istiyor; {2} bunu sağlar.', skill.name, stateName(state), prep.name) }) : describe(skill);
+    const strong = [item?.grants?.includes(skill.id) && _('Skill\'i eşya veriyor 🎁'), item && !item.grants?.includes(skill.id) && link(skill, item) && _('Eşya: güçlü bağ ✓'),
+      node && (node === granter(skill) || link(skill, node)) && _('Ascendancy: güçlü bağ ✓')];
     const tags = [`${cls} · ${asc}`, ...weapons(skill), ...strong, usual(skill) ? '' : _('Silah sınıfın tipik silahı değil')].filter(Boolean);
-    return el('div', { className: 'ws-bar' }, el('div', {}, el('h2', { textContent: title }),
-      el('div', { className: 'ws-tags' }, ...tags.map(t => el('span', { textContent: t })))),
-      el('button', { type: 'button', className: 'ws-btn gold', textContent: '💡 ' + _('Başka fikir ver'), onclick: () => { roll(); draw(); } }));
+    return el('div', { className: 'ws-title' }, el('div', { className: 'ws-kick', textContent: _('Önerilen fikir') }), el('h2', { textContent: skill.name }), summary,
+      el('div', { className: 'ws-tags' }, ...tags.map(t => el('span', { textContent: t }))),
+      el('div', { className: 'ws-reroll' }, el('button', { type: 'button', className: 'ws-btn big gold', textContent: '💡 ' + _('Başka fikir ver'), onclick: () => { roll(); draw(); } }),
+        el('button', { type: 'button', className: 'ws-btn big' + (isFav() ? ' fav-on' : ''), ariaPressed: String(isFav()), textContent: isFav() ? '★ ' + _('Favoride (çıkar)') : '☆ ' + _('Favoriye ekle'), onclick: toggleFav })));
+  }
+
+  /* ---- favoriler: yalnız bu tarayıcıda (localStorage), en çok 30 ---- */
+  const FAV_KEY = 'poegems.workshopfavs', FAV_MAX = 30;
+  const readFavs = () => { try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const writeFavs = list => { try { localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, FAV_MAX))); } catch { /* kayıt yapılamazsa favori yalnız bu oturumda geçerli olmaz */ } };
+  const favOf = i => ({ cls, asc, skill: i.skill.id, prep: i.prep?.id || '', item: i.item?.name || '', node: i.asc?.node || '' });
+  const sameFav = (a, b) => ['cls', 'asc', 'skill', 'prep', 'item', 'node'].every(k => a[k] === b[k]);
+  const isFav = () => Boolean(idea?.skill) && readFavs().some(f => sameFav(f, favOf(idea)));
+  function toggleFav() {
+    const mine = favOf(idea), list = readFavs();
+    writeFavs(list.some(f => sameFav(f, mine)) ? list.filter(f => !sameFav(f, mine)) : [mine, ...list]);
+    draw();
+  }
+  // Kayıttan fikir kurar; gem, eşya ya da özellik oyun verisinden kalkmışsa null döner.
+  function ideaFromFav(f) {
+    const skill = byId.get(f.skill), prep = f.prep ? byId.get(f.prep) : null;
+    const item = f.item ? data.items.find(i => i.name === f.item) : null;
+    const node = f.node ? data.nodes.find(n => n.cls === f.cls && n.asc === f.asc && n.node === f.node) : null;
+    if (!skill || skill.support || (f.prep && !prep) || (f.item && !item) || (f.node && !node)) return null;
+    return { skill, prep, item, asc: node, start: '' };
+  }
+  function favStrip() {
+    const list = readFavs();
+    if (!list.length) return null;
+    const open = f => {
+      const next = ideaFromFav(f);
+      if (!next) return;
+      cls = f.cls; asc = f.asc; idea = next; openSlot = '';
+      try { localStorage.setItem(CLASS_KEY, cls); localStorage.setItem(ASC_KEY, asc); } catch { /* seçim yalnız bu sayfada kalır */ }
+      draw();
+    };
+    const drop = f => { writeFavs(readFavs().filter(x => !sameFav(x, f))); draw(); };
+    return el('div', { className: 'ws-favs' }, el('h4', { textContent: '★ ' + _('Favorilerim ({0})', list.length) }),
+      el('div', { className: 'ws-favlist' }, ...list.map(f => {
+        const ok = ideaFromFav(f), skill = byId.get(f.skill);
+        return el('div', { className: 'ws-fav' + (ok ? '' : ' old') },
+          el('button', { type: 'button', className: 'ws-favopen', disabled: !ok, onclick: () => open(f) }, skill ? skill.name : f.skill,
+            el('small', { textContent: ' · ' + (ok ? f.item || `${f.cls} · ${f.asc}` : _('eski veri')) })),
+          el('button', { type: 'button', className: 'x', title: _('Favoriden çıkar'), ariaLabel: _('Favoriden çıkar'), textContent: '✕', onclick: () => drop(f) }));
+      })));
   }
 
   function draw() {
@@ -408,14 +467,17 @@
     };
     const starts = el('div', { className: 'ws-seg', role: 'group', ariaLabel: _('Fikir nereden başlasın?') }, ...[['mix', _('Karışık')], ['skill', _('Skill\'den')], ['item', _('Unique eşyadan')]]
       .map(([value, label]) => el('button', { type: 'button', className: start === value ? 'on' : '', textContent: label, ariaPressed: String(start === value), onclick: () => chooseStart(value) })));
-    const picker = el('div', { className: 'ws-pick' }, classes, ascendancies, cls && asc ? el('p', { className: 'sub ws-center', textContent: _('Fikir nereden başlasın?') }) : null, cls && asc ? starts : null);
-    if (!cls || !names.includes(asc)) return put(body, picker, el('h2', { className: 'ws-step ws-center', textContent: cls ? _('Şimdi ascendancy seç') : _('Önce sınıfını seç') }));
+    const picker = el('div', { className: 'ws-pick' }, classes, cls && asc ? el('div', { className: 'ws-row2' }, ascendancies, el('span', { className: 'ws-lab', textContent: _('Fikir nereden başlasın?') }), starts) : ascendancies);
+    const favs = favStrip();
+    if (!cls || !names.includes(asc)) return put(body, picker, favs, el('h2', { className: 'ws-step ws-center', textContent: cls ? _('Şimdi ascendancy seç') : _('Önce sınıfını seç') }));
     if (!idea) roll();
-    if (!idea.skill) return put(body, picker, el('p', { className: 'hint', textContent: _('Uyan bulunamadı') }));
+    if (!idea.skill) return put(body, picker, favs, el('p', { className: 'hint', textContent: _('Uyan bulunamadı') }));
     const ready = supportsFor(idea.skill);
-    put(body, picker, headline(), flow(),
-      el('div', { className: 'ws-cols' }, supportCard(ready), partCard('item', idea.start === 'item' ? _('Unique eşya · fikri bu kuruyor') : _('Unique eşya')), partCard('asc', _('Ascendancy özelliği'))),
-      warnBox(ready), actions(ready),
+    let n = 0;
+    put(body, picker, favs, titleBlock(),
+      el('ol', { className: 'ws-recipe' }, stepItem(++n, itemCard()), idea.prep ? stepItem(++n, skillCard('prep', _('Hazırlık skill\'i'))) : null,
+        stepItem(++n, skillCard('skill', _('Ana skill'))), stepItem(++n, supportCard(ready)), stepItem(++n, ascCard())),
+      actions(ready),
       el('p', { className: 'sub ws-center', textContent: _('Oyunun metinlerinden çıkarılmıştır; güç ya da DPS hesabı değildir. Oyunda veya PoB\'da dene.') }));
   }
 

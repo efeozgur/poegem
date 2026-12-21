@@ -1,13 +1,13 @@
 ---
 baslik: Workshop
-ozet: Sınıfını ve ascendancy'ni seç, birbirine bağlanan bir build fikri al; neyin neyi beslediğini ve nerede tökezlediğini gör.
+ozet: Sınıfını ve ascendancy'ni seç, adım adım bir build fikri al; eşyayı, skill'i ve support'ları neden seçtiğimizi gör. Beğendiğini favoriye al.
 sira: 7
 esdeger: workshop
 ---
 
 ## Ne işe yarar?
 
-[Workshop](/workshop) "ne oynasam" sorusu için bir başlangıç noktasıdır. Bitmiş bir build vermez; denemeye değer **tek bir fikir** verir: bir ana skill, onu hazırlayan ve ondan yararlanan skill'ler, support'lar, bir unique eşya ve bir ascendancy özelliği.
+[Workshop](/workshop) "ne oynasam" sorusu için bir başlangıç noktasıdır. Bitmiş bir build vermez; denemeye değer **tek bir fikir** verir: giyeceğin unique eşya, ana skill (varsa onu hazırlayan bir skill), support'lar ve bir ascendancy özelliği.
 
 ## Nasıl kullanılır?
 
@@ -15,16 +15,25 @@ esdeger: workshop
 2. Ascendancy'ni seç. Fikir hemen gelir.
 3. İstersen **Fikir nereden başlasın?** satırından **Skill'den**, **Unique eşyadan** ya da **Karışık**'ı seç. Eşyadan başlayınca fikri unique'in özel gücü (örneğin verdiği skill) kurar; skill ve diğer parçalar ona göre seçilir.
 4. Beğenmediysen **Başka fikir ver**'e bas.
-5. Bir parçayı beğenmediysen altındaki **Değiştir**'e bas; uyanlar listenin başındadır.
+5. Bir parçayı beğenmediysen o adımdaki **Değiştir**'e bas; uyanlar listenin başındadır.
+6. Beğendiğin fikri **☆ Favoriye ekle** ile sakla. Favorilerin sayfanın üstünde **Favorilerim** şeridinde durur; birine basınca fikir olduğu gibi açılır, ✕ ile çıkarırsın. Favoriler yalnız bu tarayıcıda saklanır (en çok 30), başka bilgisayara geçmez.
 
 ## Fikir nasıl okunur?
 
-- **Hazırla → Vur → Kazan**: ilk adım ana skill'in istediği durumu yaratır, ortadaki ana skill'dir, son adım onun yarattığından yararlanır. **↺** satırı döngü olduğunu söyler: son durum ilk adımı tekrar hazırlar.
-- Sinerji bağı bulunamayan skill'lerde yalnız ana skill görünür; bu sık olur.
-- **Dikkat** kutusu, aynı şeyi tüketen skill'leri ve birbirini engelleyen support'ları söyler.
-- **Skill planına ekle** fikirdeki skill'leri [Skill Planlayıcı](/rehber/kurulum)ya taşır. **Sinerji haritasında aç** ana skill'i [Skill Sinerjisi](/rehber/sinerji) sayfasında gösterir.
-- Eşyadaki **Ticarette ara** resmi ticaret sitesinde o unique eşyayı arar.
+Fikir numaralı adımlardan oluşur, hepsi açıktır:
+
+- **Eşyayı giy**: unique eşyanın özel gücü. Fikre bağlayan satır kalın yazılır; **Neden** çizgisi hangi satırın neyle ilgili olduğunu gösterir. Eşya bir skill veriyorsa onu başka yerden almana gerek yoktur (🎁). Eşya yalnız bir durumun şansını ya da birikimini artırıyor, fikirdeki hiçbir skill o durumu yaratmıyorsa **⚠** uyarısı çıkar.
+- **Hazırlık skill'i**: varsa ana skill'in istediği durumu yaratır.
+- **Ana skill**: açıklaması ve istediği silah.
+- **Support'lar**: Skill Planlayıcı ile aynı seçim. Üzerine gelince açıklaması görünür. Birbirini engelleyen support ve aynı şeyi tüketen skill'ler için uyarı notları bu adımın içinde çıkar.
+- **Ascendancy özelliği**: fikre uyan bir özellik yoksa "Uyan bulunamadı" yazar.
+
+**Skill planına ekle** fikirdeki skill'leri [Skill Planlayıcı](/rehber/kurulum)ya taşır. Eşyadaki **Ticarette ara** resmi ticaret sitesinde o unique eşyayı arar.
+
+## Silahlar
+
+Oyunda sınıflar silaha kilitli değildir; silahı niteliğin şartı sınırlar. Yine de Workshop sınıfın tipik silahına (poe2db sınıf sayfalarına göre; Shadow için Dagger gibi) uyan skill ve eşyaları öne alır. Silahsız bir ana skill'in yanına silah isteyen skill konmaz. Tipik silaha uymayan bir skill çıkarsa başlıkta etiketle gösterilir.
 
 ## Sınırları
 
-Her şey oyunun **metinlerinden** çıkarılır. Güç ya da DPS hesabı yoktur ve oyunda denenmemiştir. Eşya satırlarının Türkçesi makine çevirisidir, bazıları bozuk olabilir. Fikri oyunda ya da Path of Building'de dene.
+Her şey oyunun **metinlerinden** çıkarılır. Güç ya da DPS hesabı yoktur ve oyunda denenmemiştir. Seviye ve nitelik süzgeci yok: bir eşya, fikrin seviyesinden yüksek olabilir. Eşya satırlarının Türkçesi makine çevirisidir, bazıları bozuk olabilir. Fikri oyunda ya da Path of Building'de dene.

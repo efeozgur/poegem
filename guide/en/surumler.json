@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.45",
+    "date": "21 December 2026",
+    "title": "Workshop: a simpler step-by-step recipe, favourites and the item's special power",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Workshop looks simpler: an idea is a list of numbered steps (wear the item, setup skill, main skill, supports, ascendancy), all visible. The \"Another idea\" button is at the top."},
+      {"etiket": "yeni", "metin": "Save an idea you like with \"☆ Add to favourites\". Your favourites sit in a strip at the top of the page; press one to reopen the idea as it was. Stored in this browser only, up to 30."},
+      {"etiket": "iyilestirme", "metin": "A \"Special power\" section on the unique item: the line that ties it to the idea is bold, and the \"Why\" line quotes it. If the item only raises the chance or buildup of a state and nothing in the idea creates it, a warning appears."},
+      {"etiket": "iyilestirme", "metin": "If the selected item grants the skill, the card says so plainly and the description is shown once."},
+      {"etiket": "iyilestirme", "metin": "Workshop favours the class's typical weapon (from the poe2db class pages) when picking skills and items; Shadow no longer gets a Staff or Mace item. Classes are not locked to weapons, so a mismatching skill is flagged with a tag in the title."}
+    ]
+  },
+  {
     "version": "1.44.1",
     "date": "21 December 2026",
     "title": "Workshop: weapon fit",

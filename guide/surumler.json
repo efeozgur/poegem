@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.45",
+    "date": "21 Aralık 2026",
+    "title": "Workshop: sade adım adım tarif, favoriler ve eşyanın özel gücü",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Workshop'un görünümü sadeleşti: fikir numaralı adımlar halinde (eşyayı giy, hazırlık skill'i, ana skill, support'lar, ascendancy), hepsi açık. \"Başka fikir ver\" düğmesi üstte."},
+      {"etiket": "yeni", "metin": "Beğendiğin fikri \"☆ Favoriye ekle\" ile saklayabilirsin. Favorilerin sayfanın üstündeki şeritte durur, birine basınca fikir olduğu gibi açılır. Yalnız bu tarayıcıda saklanır, en çok 30."},
+      {"etiket": "iyilestirme", "metin": "Unique eşyada \"Özel gücü\" bölümü: fikre bağlayan satır kalın, \"Neden\" çizgisi o satırı alıntılıyor. Eşya yalnız bir durumun şansını ya da birikimini artırıyor ve fikirde onu yaratan skill yoksa uyarı çıkıyor."},
+      {"etiket": "iyilestirme", "metin": "Skill'i seçilen eşya veriyorsa kartta açıkça yazıyor ve açıklama tek kez gösteriliyor."},
+      {"etiket": "iyilestirme", "metin": "Workshop sınıfın tipik silahını (poe2db sınıf sayfalarına göre) hem skill hem eşya seçerken öne alıyor; Shadow'a Staff ya da Mace eşyası çıkmıyor. Sınıflar silaha kilitli değil, uymayan skill başlıkta etiketle gösteriliyor."}
+    ]
+  },
+  {
     "version": "1.44.1",
     "date": "21 Aralık 2026",
     "title": "Workshop: silah uyumu",
