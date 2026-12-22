@@ -1,6 +1,31 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 21 Aralık 2026, akşam, ev oturumu)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 23 Aralık 2026, ev oturumu)
 
-## Nerede kaldık
+## Nerede kaldık (23 Aralık): Tetikleme sayfası CANLIDA (1.49)
+
+`/tetikleme` (`/en/triggers`): kendiliğinden çalışan skill, eşya ve düğümler, ne zaman çalıştığına göre gruplu. Pencereler üst üste açılır ve sürüklenir, etiketler aynı etiketlileri listeler, tür rozeti, seviye, "Veren" satırı, eşyalarda "Ticarette ara". Ayrıntı `web/CLAUDE.md` Triggers maddesinde.
+
+**Açık:** 20 verilen skill'in neyin verdiği bilinmiyor (ör. Cast on Melee Kill, Curse on Block, Impaling Blade, Voltaic Barrier); istenirse topluluk wiki'sinden tek tek bakılıp `triggers.py` `KNOWN_SOURCES`'a eklenir. Smash to Smithereens kaydı wiki'den, oyunda doğrulanmadı.
+
+**Dikkat:** Hasar Laboratuvarı hâlâ yayında DEĞİL ve commit edilmedi (yerel sürüm notunda artık 1.50). `server.py`, `web/*` vb. dosyalarda Laboratuvar satırları yalnız yerelde duruyor: commit ederken `git add` ile bütün dosyayı ekleme, yalnız ilgili satırları hazırla.
+
+## Hesaplama sayfası (22 Aralık akşam): önizleme aşaması
+
+Kullanıcı ONAYLADI: ayrı bir Hesaplama sayfası; hasar (damage order), silah DPS ve savunma araçları; değerleri kullanıcı elle yazar (PoB kodu gerekmez), sonuç anında değişir, adımlar açıkta. Örnek: rankedboost.com/path-of-exile-2/calculator/ (yazı/tablo kopyalanmaz).
+
+Sıradaki iş: `Desktop\POE\hesaplama-onizleme.html` (çalışan hesaplar, sitenin .pl stili, sekme/gizli bölüm yok), onaydan sonra uygulama. `savunma-onizleme.html` yanlış anlamaydı.
+
+Formüller (PoB kaynağından bakıldı): zırh azaltması A/(A+10*vuruş), en çok %90; penetration direnci 0 altına indirmez, exposure indirebilir. Chaos ve Energy Shield ilişkisi (CalcDefence chaosESMultiplier) henüz doğrulanmadı.
+
+## Nerede kaldık (22 Aralık): Hasar Laboratuvarı, YAYINDA DEĞİL, kullanıcı memnun değil
+`/laboratuvar` (yerelde 1.50) yalnız yerelde; commit edilmedi (`git status`: `lab.py`, `web/lab.js`, testler, rehber, `tools/audit_lab.py` vb.). Canlıya gönderme, `data/gems.json` değiştiği için `--deploy-only` ister.
+
+**Kullanıcının asıl isteği:** "çılgın (çok yüksek hasarlı) build'ler yapmama yardım et" ve bunu siteye ekle. Sınıf + ascendancy + seviyeye göre yalnız uygun şeyler, eşyalar ticarette aranabilsin, hata olmasın. Son tepki: yapılan sayfayı hiç anlamadı, çok kızgın ("olmuyor") ve "benim anlattığımı sen anlamıyorsun" dedi.
+
+**Önerildi, CEVAP YOK (onaylanmadı):** yalnız sınıf + skill seçilsin, site hazır build versin (silah, kolye, support'lar, 2-3 cümle nasıl oynanır, her parçada tek cümle neden + "Ticarette ara"); kutu/grafik/çarpan ekrandan kalksın. Önce kullanıcıya ne istediğini kendi örneğiyle sordur / küçük bir önizleme göster, onaysız yeniden yazma.
+
+**Hesap tarafı (yapıldı):** hasar türüne göre yeniden yazıldı, her zaman işleyen / şart isteyen support ayrımı, tuzaklarda yalnız Trap silahı; `tools/audit_lab.py` ile PoB karşılaştırması (ayrıntı `web/CLAUDE.md` Damage Lab maddesi). Ayrıca İngilizce ana sayfada Türkçe kalmış yazılar var (canlıda da; dokunulmadı).
+
+## Nerede kaldık (21 Aralık)
 Canlıdaki sürüm **1.48** (kod ve sunucu güncel). Bekleyen iş yok. 1.48: pasif ağaçta sonuç listeli arama (`/agac` ve `/build` haritası, Türkçe sitede Türkçe de aranır; `web/treesearch.js`) ve Workshop'ta karakter seviyesi kaydırıcısı + sınıf niteliğine uymayan kalkan/zırh süzgeci. Aşağıdaki "Açık noktalar"dan kalkan/seviye/nitelik ve canlı, İngilizce, telefon genişliği kontrolü kapandı (telefon yalnız yerelde 375 px çerçeveyle, gerçek cihazda değil).
 
 **21 Aralık'ta (ev) canlıya alınanlar (hepsi Workshop):**

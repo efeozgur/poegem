@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.49",
+    "date": "23 December 2026",
+    "title": "Triggers page",
+    "maddeler": [
+      {
+        "etiket": "yeni",
+        "metin": "New page, Triggers: skills, items and passives that fire on their own on hit, on critical hit or on kill, in groups."
+      },
+      {
+        "etiket": "yeni",
+        "metin": "Click a name to read it in its own window; windows stack and can be dragged. Click a tag to list everything with that tag."
+      },
+      {
+        "etiket": "yeni",
+        "metin": "Windows show the skill kind, level, what grants a granted skill, and a trade search button on items."
+      }
+    ]
+  },
+  {
     "version": "1.48",
     "date": "21 December 2026",
     "title": "Passive tree search list and Workshop level filter",

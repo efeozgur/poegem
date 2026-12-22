@@ -1606,3 +1606,51 @@ a.pl-socket{text-decoration:none;color:inherit}
 .mt-find .mt-search{padding:6px 10px;font-size:13px}.mt-find .ts-results ul{max-height:260px}
 @media (max-width:800px){.mt-find{top:44px}.mt-find .ts-results ul{max-height:200px}#tree-view>.ts-results ul{max-height:200px}}
 .ws-level{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;font-size:13px}.ws-level input{width:200px;accent-color:#c9a44c}.ws-level b{min-width:44px}
+
+/* Tetikleme (/tetikleme) */
+#triggers-body h2{font-family:var(--serif);color:var(--gold2);font-weight:400;text-align:center}
+#triggers-body>.box{width:100%;box-sizing:border-box}
+.tg-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.tg-group{display:block;padding:18px;background:linear-gradient(180deg,#1a150f,#100d09);border:1px solid #6b5a36;text-align:center;text-decoration:none}
+.tg-group:hover{border-color:var(--gold2)}
+.tg-group b{display:block;min-height:2.6em;font-family:var(--serif);font-size:19px;font-weight:400;color:var(--gold2)}
+.tg-group span{color:var(--mute)}
+.tg-group div{display:flex;justify-content:center;gap:6px;height:40px;margin-top:10px}
+.tg-group img{width:40px;height:40px;object-fit:contain}
+.tg-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:12px 0}
+.tg-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.tg-card{padding:14px;border:1px solid var(--line2);background:#100d09}
+.tg-card.open{cursor:pointer}.tg-card.open:hover{border-color:var(--gold2)}
+.tg-card p{margin:0;font-size:14px}
+.tg-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.tg-head img{width:48px;height:48px;object-fit:contain}
+.tg-head b,.tg-name{color:var(--gold2);font-size:17px;font-weight:700}
+.tg-name{background:none;border:0;padding:0;font-family:inherit;cursor:pointer;text-align:left}
+.tg-head i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.tg-ln{background:none;border:0;border-bottom:1px solid var(--gold);padding:0;font:inherit;color:var(--gold2);cursor:pointer}
+.tg-ln.term{color:inherit;border-bottom:1px dotted var(--mute)}
+.tg-dialog{position:fixed;width:min(560px,94vw);max-height:min(80vh,calc(100vh - 40px));margin:0;right:auto;bottom:auto;overflow:auto;padding:0;background:#0f0c09;color:var(--text);border:1px solid #6b5a36}
+.tg-dialog{box-shadow:0 0 0 1px #000,0 20px 50px #000c}
+.tg-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 8px 8px 14px;background:#1b1712;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}.tg-bar b{color:var(--gold2)}
+.tg-item{padding:18px 22px;text-align:center}
+.tg-item img{max-height:180px;max-width:60%}
+.tg-item h3{margin:8px 0 0;font-family:var(--serif);font-size:26px;font-weight:400;color:#e08a3c}
+.tg-item p{white-space:pre-line}
+.tg-item ul{list-style:none;padding:0;margin:14px 0}
+.tg-item li{padding:7px 0;border-top:1px solid var(--line2);color:var(--stat)}
+.tg-item a.chip{display:inline-block;color:var(--gold2);text-decoration:none}
+.tg-item .box{width:100%;box-sizing:border-box}
+.tg-item h4{margin:16px 0 8px;color:var(--gold);font-weight:400;font-family:var(--serif);font-size:17px}
+.tg-members{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;text-align:left}
+.tg-members button{display:flex;align-items:center;gap:8px;padding:5px 7px;background:#14110e;border:1px solid var(--line2);color:var(--text);cursor:pointer;text-align:left}
+.tg-members button:hover{border-color:var(--gold2)}
+.tg-members img,.tg-members i{width:32px;height:32px;max-width:32px;object-fit:contain;flex:none}
+.tg-go{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+.tg-members small{display:block;color:var(--mute);font-size:12px}
+.tg-kind{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:3px;font-size:12px;line-height:18px;color:var(--mute)}
+.tg-kind.skill{color:#7db4f5;border-color:#3987e5;background:#3987e51f}
+.tg-kind.support{color:#7fd08a;border-color:#3f9e52;background:#3f9e521f}
+.tg-kind.given{color:#c6a3f0;border-color:#8b63c9;background:#8b63c91f}
+.tg-kind.item{color:#e8a15a;border-color:#af6025;background:#af60251f}
+.tg-item p.tg-from{color:#c6a3f0}
+.tg-from small{display:block;color:var(--mute);font-size:12px}

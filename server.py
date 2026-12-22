@@ -28,6 +28,7 @@ import pobclean  # noqa: E402
 import synergy  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
+import triggers  # noqa: E402
 import workshop  # noqa: E402
 import catalogfx  # noqa: E402
 import textkey  # noqa: E402
@@ -78,6 +79,7 @@ STATIC = {
     '/i18n.js': ('web/i18n.js', 'text/javascript'),
     '/instill.js': ('web/instill.js', 'text/javascript'),
     '/workshop.js': ('web/workshop.js', 'text/javascript'),
+    '/triggers.js': ('web/triggers.js', 'text/javascript'),
     '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
@@ -248,6 +250,37 @@ def keywords():
 
 ANOINT_FILE = ROOT / 'data' / 'anoints.json'
 anoint_cache = {'stamp': None, 'body': b'', 'etag': ''}
+
+
+trigger_cache = {}  # dil -> (damga, gövde, etag)
+
+
+def triggers_body(lang, tag=None):
+    """/api/triggers: kendiliğinden çalışanlar ve adı geçenlerin açıklaması (triggers.py). Çeviri dosyaları değişince yeniden hazırlanır."""
+    stamp = []
+    for f in (CATALOG_FILE, GLOSSARY_FILE, AI_FILE):
+        try:
+            stamp.append(f.stat().st_mtime_ns)
+        except OSError:
+            stamp.append(0)
+    cached = trigger_cache.get((lang, tag))
+    if not cached or cached[0] != stamp:
+        glossary, done = read_json(GLOSSARY_FILE, {}), ai_translations()
+
+        def turkish(text):
+            template, numbers = textkey.split(text)
+            return glossary.get(text) or (textkey.fill(done[template], numbers) if template in done else text)
+
+        english = lang == 'en'
+        terms = [{**k, 'tr': None} for k in keywords()] if english else keywords()
+        catalog = read_json(CATALOG_FILE, {})
+        needs = {b['name']: b['req'].get('level', 0) for b in catalog.get('bases', [])}    # seviye: Eşyalar sayfasındaki gibi tabandan
+        uniques = [{**u, 'level': u['level'] or needs.get(u['base'], 0)} for u in catalog.get('uniques', [])]
+        data = triggers.data(gems, uniques, TREE, terms, ITEM_ART,
+                             (lambda text: text) if english else turkish, read_json(ROOT / 'web' / 'terimler.json', []), lang, tag, catalog.get('bases', []))
+        body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        cached = trigger_cache[(lang, tag)] = (stamp, body, '"' + hashlib.sha1(body).hexdigest()[:16] + '"')
+    return cached[1], cached[2]
 
 
 def anoints_body():
@@ -560,10 +593,11 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
                                                       "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
     '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
+    '/tetikleme': ('Tetikleme · Exilepedia', "Path of Exile 2'de kendiliğinden çalışan her şey: vurunca, kritik vurunca, öldürünce skill tetikleyen eşya, gem ve düğümler."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
 NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/esyalar', 'Eşyalar'), ('/craft', 'Craft rehberi'), ('/karsilastir', 'Eşya karşılaştır'),
-       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
+       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/tetikleme', 'Tetikleme'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
 def page_meta(path, lang):
@@ -993,6 +1027,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, body, kind, etag)
         if url.path == '/api/dps':
             return self.send(200, {'ok': dps_ready()})
+        if url.path == '/api/triggers':
+            tag = query.get('tag', [None])[0]
+            if tag is not None and not any(tag in g['tags'] for g in gems.values()):   # önbellek yalnız gerçek etiketler için
+                return self.send(404, {'error': 'etiket yok'})
+            body, etag = triggers_body('en' if query.get('lang', [''])[0] == 'en' else 'tr', tag)
+            return self.send(200, body, 'application/json', etag)
         if url.path == '/api/anoints':
             body, etag = anoints_body()
             if body is None:

@@ -944,7 +944,7 @@ function paintHome() {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/esyalar', '/craft', '/karsilastir', '/sinerji', '/instill', '/workshop', '/sozluk', '/rehber']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/esyalar', '/craft', '/karsilastir', '/sinerji', '/instill', '/workshop', '/tetikleme', '/sozluk', '/rehber']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
@@ -978,7 +978,7 @@ function drawShelves() {
   drawShelf($('recents'), _('SON BAKILANLAR'), load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', esyalar: 'catalog', craft: 'craft', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', sozluk: 'terms', rehber: 'guide', b: 'shared' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', esyalar: 'catalog', craft: 'craft', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', tetikleme: 'triggers', sozluk: 'terms', rehber: 'guide', b: 'shared' };
 const TITLES = {
   home: _('Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'),
   gems: _('Gemler · Exilepedia'),
@@ -991,6 +991,7 @@ const TITLES = {
   synergy: _('Skill Sinerjisi · Exilepedia'),
   instill: _('Instilling Hesaplayıcı · Exilepedia'),
   workshop: _('Workshop · Exilepedia'),
+  triggers: _('Tetikleme · Exilepedia'),
   terms: _('Sözlük · Exilepedia'),
   guide: _('Rehber · Exilepedia'),
   shared: _('Build · Exilepedia'),
@@ -1007,7 +1008,7 @@ function reloadStalePage() {
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'craft', 'compare', 'synergy', 'instill', 'workshop', 'terms', 'guide', 'shared']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'craft', 'compare', 'synergy', 'instill', 'workshop', 'triggers', 'terms', 'guide', 'shared']) {
     // Tarayıcı eski index.html'i önbellekten açıp yeni app.js'i yüklerse yeni sayfaların kutusu yoktur: atlanır, sayfa bir kez yenilenir.
     if (!$(id)) { reloadStalePage(); continue; }
     $(id).hidden = view !== id;
@@ -1042,6 +1043,7 @@ async function render() {
     if (view === 'synergy') Synergy.open();
     if (view === 'instill') openInstill();
     if (view === 'workshop') openWorkshop();
+    if (view === 'triggers') openTriggers();
     if (view === 'home') drawShelves();
     if (view === 'terms') openGlossary(rest);
     if (view === 'guide') openGuide(rest);

@@ -29,6 +29,7 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 - [Skill Planlayıcı](/rehber/kurulum): ağaçsız skill ve support planı, Spirit toplamı.
 - [Build Görüntüleyici](/rehber/build): Path of Building koduyla skill, eşya, pasif ağaç ve DPS.
 - [Workshop](/rehber/workshop): sınıfına göre birbirine bağlanan build fikri.
+- [Tetikleme](/rehber/tetikleme): kendiliğinden çalışan skill ve eşyalar.
 - [Eşya karşılaştır](/rehber/karsilastir): iki eşyayı yan yana koy.
 - [Eşyalar](/rehber/esyalar): unique ve taban eşyalar.
 - [Craft rehberi](/rehber/craft): craft eşyaları ve adım adım yollar.

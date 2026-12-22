@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.49",
+    "date": "23 Aralık 2026",
+    "title": "Tetikleme sayfası",
+    "maddeler": [
+      {
+        "etiket": "yeni",
+        "metin": "Yeni sayfa Tetikleme: vurunca, kritik vurunca, öldürünce kendiliğinden çalışan skill, eşya ve düğümler gruplar halinde."
+      },
+      {
+        "etiket": "yeni",
+        "metin": "Adlara basınca açıklaması ayrı bir pencerede açılır; pencereler üst üste kalır ve sürüklenir. Etikete basınca aynı etiketi taşıyanlar listelenir."
+      },
+      {
+        "etiket": "yeni",
+        "metin": "Pencerede skill türü, seviye, verilen skill'i neyin verdiği ve eşyalarda \"Ticarette ara\" düğmesi var."
+      }
+    ]
+  },
+  {
     "version": "1.48",
     "date": "21 Aralık 2026",
     "title": "Pasif ağaçta arama listesi ve Workshop seviye süzgeci",

@@ -214,6 +214,9 @@
       host().replaceChildren(el('p', { className: 'hint', textContent: _('Yükleniyor…') }));
       try { await resources(); } catch { return host().replaceChildren(el('p', { className: 'hint', textContent: _('Veri yüklenemedi, sayfayı yenile.') })); }
     }
+    // /esyalar?ara=<ad>: dışarıdan bir eşyaya doğrudan bağlantı; süzgeçler sıfırlanır ki eşya görünsün.
+    const wanted = new URLSearchParams(location.search).get('ara');
+    if (wanted) { query = wanted; tab = 'uniques'; slot = ''; effect = ''; level = 0; reset(); }
     draw();
   };
 })();
