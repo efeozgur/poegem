@@ -129,7 +129,12 @@ def gem_diff(old, new):
 
 def node_diff(old, new):
     if old.get('s') != new.get('s') or old.get('n') != new.get('n'):
-        return {'old': clip(old.get('s') or []), 'new': clip(new.get('s') or []), 'dir': line_direction(old.get('s') or [], new.get('s') or [])}
+        before, after = old.get('s') or [], new.get('s') or []
+        # Yalnız değişen satırlar gösterilir ve yorumlanır; değişmeyen satır "Önce / Şimdi" kutularını şişirirdi.
+        gone, came = [x for x in before if x not in after], [x for x in after if x not in before]
+        if not gone and not came:
+            gone, came = before, after
+        return {'old': clip(gone), 'new': clip(came), 'dir': line_direction(gone, came)}
     return None
 
 

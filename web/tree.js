@@ -434,6 +434,17 @@ function nodeAt(event) {
 // Herkesin bildiği terimler bilgi kutusunda yer kaplamasın.
 const BASIC_TERMS = /^(Hit Damage|(Fire|Cold|Lightning|Physical|Chaos) Damage|Attacks|Spells|Minions)$/;
 
+// Bu oyun sürümünde yeni gelen ya da değişen node'da "Önce" satırlarını gösterir (data/changes.json, /api/patch).
+function patchNote(id) {
+  const change = typeof PATCH !== 'undefined' && PATCH.changed?.[id];
+  if (!change) return null;
+  const dir = change.fresh ? 'new' : (change.dir || 'changed');
+  return el('div', { className: 'ptnode ' + dir },
+    el('span', { className: 'pbadge inline ' + dir, textContent: PATCH_LABEL[dir]() }), ' ', PATCH_TITLE[dir](PATCH.game || ''),
+    change.old.length ? el('div', { className: 'ptold' }, el('small', { textContent: _('Önce') }),
+      el('ul', { className: 'ptlines old' }, ...change.old.map(x => el('li', { textContent: x })))) : null);
+}
+
 function showInfo(id, event) {
   const box = $('tree-info'), node = info(id), path = Tree.preview;
   const rows = node.s.flatMap(text => {
@@ -449,6 +460,7 @@ function showInfo(id, event) {
   box.replaceChildren(...[
     Tree.pinned ? el('button', { className: 'close', textContent: '✕', title: _('Kapat (Esc)'), onclick: unpin }) : null,
     el('h4', { textContent: node.n }),
+    patchNote(id),
     ...rows,
     ...found.map(k => el('div', { className: 'def' }, el('b', { textContent: k.term }), ': ', termText(k).split('\n')[0])),
     !unlocked(Tree.data.nodes[id], Tree.nodes) ? el('div', { className: 'sub', textContent: _('Kilitli: önce gerekli node alınmalı.') }) : null,
@@ -1123,7 +1135,7 @@ function showPending() {
 
 /* app.js "#agac" rotasında çağırır; veri yalnızca ilk açılışta yüklenir. */
 async function openTree() {
-  if (Tree.data) { showPending(); return draw(); }
+  if (Tree.data) { showPending(); draw(); return showWantedNode(); }
   if (Tree.loading) return;
   Tree.loading = true;
   const response = await fetch('/api/tree');
@@ -1149,4 +1161,30 @@ async function openTree() {
     Tree.wanted = null;
     chooseClass(name);
   }
+  showWantedNode();
+}
+
+/* /agac?n=<node>: Yenilikler sayfasından gelen bağlantı. Node'u bulur ve bilgisini sabitler; build'e eklemez.
+   Ascendancy node'uysa o ascendancy açılır (sınıf ya da başka ascendancy'deki alınmış node'lar için önce sorulur). */
+function showWantedNode() {
+  const id = new URLSearchParams(location.search).get('n');
+  if (id === null) return;
+  history.replaceState(history.state, '', location.pathname);   // adres temiz kalsın, yenilemede tekrar odaklanmasın
+  const node = Tree.data?.nodes[id];
+  if (!node) return say(_('Bu node bu ağaç sürümünde yok.'));
+  if (node.a && node.a !== Tree.asc) {
+    const owner = Tree.data.classes.find(c => c.asc.some(a => a.id === node.a));
+    if (owner && owner.index !== Tree.cls) {
+      switchClass(owner.index);
+      if (Tree.cls !== owner.index) return;       // sınıf değişimi onaylanmadı
+    }
+    if ([...Tree.nodes].some(n => Tree.data.nodes[n].a) && !confirm(_('Ascendancy değişince o ascendancy\'nin node\'ları bırakılacak. Devam edilsin mi?'))) return;
+    Tree.asc = node.a;
+    Tree.nodes.forEach(n => { if (Tree.data.nodes[n].a) Tree.nodes.delete(n); });
+    prune();
+    changed();
+  }
+  goTo(id, 0.16);
+  const view = $('tree-view').getBoundingClientRect();       // kamera node'a ortalandı: bilgi kutusu ortada açılır
+  pin(id, { clientX: view.left + view.width / 2, clientY: view.top + view.height / 2 });
 }

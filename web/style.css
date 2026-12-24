@@ -1711,3 +1711,9 @@ a.pl-socket{text-decoration:none;color:inherit}
 .ptinfo .n.buff{color:#6cbf7b}.ptinfo .n.nerf{color:#ee7b77}
 .nw-dirs{display:flex;gap:16px;margin:6px 0 0;font-weight:700}.nw-dirs .buff{color:#6cbf7b}.nw-dirs .nerf{color:#ee7b77}
 #news .box{width:100%;margin:0 0 4px}
+.ptpair.stack{grid-template-columns:1fr}
+.nw-node .ptpair{margin:8px 0 0}
+.ptnode{margin:6px 0 8px;padding:6px 8px;border:1px solid var(--line);border-left:3px solid #4f9bd6;font-size:12px}
+.ptnode.new{border-left-color:#e8b84a}.ptnode.buff{border-left-color:#4caf6a}.ptnode.nerf{border-left-color:#d9534f}.ptnode.mixed{border-left-color:#e8a23a}
+.ptnode .pbadge{margin-right:4px}.ptold{margin-top:4px}.ptold small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.ptadded small{display:block;margin:6px 0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}

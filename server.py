@@ -856,6 +856,9 @@ def patch_body():
         nodes.append({'id': node_id, 'name': node['n'], 'type': node['t'], 'fresh': bool(change.get('fresh')),
                       'old': change.get('old') or [], 'new': change.get('new') or node.get('s') or [], 'dir': change.get('dir')})
     nodes.sort(key=lambda n: (not n['fresh'], n['name']))
+    # Ağaç sayfasındaki bilgi kutusu için: değişen her node'un (küçükler dahil) eski satırları ve yönü.
+    changed_nodes = {i: {'fresh': bool(c.get('fresh')), 'old': c.get('old') or [], 'dir': c.get('dir')}
+                     for i, c in (CHANGES.get('nodes') or {}).items() if i in tree_nodes}
     listed = [{'id': i, 'fresh': bool(v.get('fresh')), 'dir': v.get('dir'), 'kinds': sorted({c['k'] for c in v.get('c', [])})}
               for i, v in gem_changes.items() if i in gems]
     listed.sort(key=lambda g: (not g['fresh'], gems[g['id']]['name']))
@@ -865,7 +868,7 @@ def patch_body():
                      'buff': sum(1 for v in gem_changes.values() if v.get('dir') == 'buff'),
                      'nerf': sum(1 for v in gem_changes.values() if v.get('dir') == 'nerf'),
                      'mixed': sum(1 for v in gem_changes.values() if v.get('dir') == 'mixed')},
-            'list': listed, 'nodes': nodes, 'items': CHANGES.get('items') or {'new': [], 'changed': []}}
+            'list': listed, 'nodes': nodes, 'changed': changed_nodes, 'items': CHANGES.get('items') or {'new': [], 'changed': []}}
 
 
 class Handler(BaseHTTPRequestHandler):

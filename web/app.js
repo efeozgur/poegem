@@ -1038,9 +1038,11 @@ function currentRoute() {
 }
 
 // Yeni adrese sayfayı yeniden yüklemeden geçer; geri/ileri düğmeleri popstate ile çalışır.
+// path ?sorgu içerebilir (/agac?n=123, /esyalar?ara=ad): sorgu dil önekinden ayrı tutulur ve adreste korunur.
 function navigate(path) {
-  path = L(path);
-  if (path !== location.pathname) history.pushState({}, '', path);
+  const [bare, query = ''] = path.split('?');
+  path = L(bare) + (query ? '?' + query : '');
+  if (path !== location.pathname + location.search) history.pushState({}, '', path);
   render();
 }
 
@@ -1054,7 +1056,7 @@ document.addEventListener('click', e => {
   if (inner === null || !(PAGE_PATHS.has(inner.replace(/(.)\/$/, '$1')) || /^\/(gem|sozluk|rehber|b)\//.test(inner)) || /^\/rehber\/img\//.test(inner)) return;
   if (url.hash && url.pathname === location.pathname) return;   // sayfa içi bağlantı (içindekiler): tarayıcı kaydırsın
   e.preventDefault();
-  navigate(url.pathname);
+  navigate(url.pathname + url.search);
 });
 
 function drawShelves() {

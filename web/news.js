@@ -19,11 +19,16 @@
       patchBadge({ patch: entry.fresh ? 'new' : (entry.dir || 'changed') }, true));
   };
 
-  const nodeRow = node => el('a', { className: 'nw-node', href: L('/agac'), title: _('Pasif ağaçta aç') },
+  const nodeRow = node => el('a', { className: 'nw-node', href: L('/agac') + '?n=' + encodeURIComponent(node.id), title: _('Pasif ağaçta göster') },
     el('b', { textContent: node.name }), ' ', el('span', { className: 'tag t', textContent: node.type === 'keystone' ? 'Keystone' : 'Notable' }),
     patchBadge({ patch: node.fresh ? 'new' : (node.dir || 'changed') }, true),
-    node.old.length ? el('ul', { className: 'ptlines old' }, ...node.old.map(x => el('li', { textContent: x }))) : null,
-    el('ul', { className: 'ptlines now' }, ...node.new.map(x => el('li', { textContent: x }))));
+    node.old.length
+      ? el('div', { className: 'ptpair stack' },
+        el('div', { className: 'old' }, el('small', { textContent: _('Önce') }), el('ul', { className: 'ptlines' }, ...node.old.map(x => el('li', { textContent: x })))),
+        el('div', { className: 'now' + (node.dir ? ' d-' + node.dir : '') }, el('small', { textContent: _('Şimdi') + (ARROW[node.dir] || '') }),
+          el('ul', { className: 'ptlines' }, ...node.new.map(x => el('li', { textContent: x })))))
+      : el('div', { className: 'ptadded' }, node.fresh ? null : el('small', { textContent: _('Eklenen satır') }),
+        el('ul', { className: 'ptlines now' }, ...node.new.map(x => el('li', { textContent: x })))));
 
   const itemRow = item => el('a', { className: 'nw-row', href: L('/esyalar') + '?t=' + (item.kind === 'bases' ? 'bases' : 'uniques') + '&ara=' + encodeURIComponent(item.name) },
     el('span', { className: 'noicon' }), el('span', {}, el('b', { textContent: item.name }),
