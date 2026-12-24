@@ -15,13 +15,13 @@ test('oyundan kopyalanan silah okunur ve DPS hesaplanır', () => {
   assert.strictEqual(Compare.parse('merhaba'), null);
 });
 
-test('silahta hüküm DPS, diğerlerinde öndeki değer sayısı', () => {
+test('hüküm yalnız silahta (kritik dahil DPS), diğer eşyalarda yok', () => {
   const weapon = (damage, mods) => item('Bows', [`Physical Damage: ${damage}`, 'Attacks per Second: 1.00'], mods);
   const one = Compare.compare(weapon('10-30', ['+1 to Level of all Projectile Skills', '+50 to Accuracy Rating']), weapon('40-60', []));
   assert.deepStrictEqual([one.by, one.winner], ['dps', 1]);
   const boots = mods => item('Boots', ['Evasion Rating: 100'], mods);
   const two = Compare.compare(boots(['+80 to maximum Life', '+30% to Cold Resistance', '+10% to all Elemental Resistances']), boots(['+20 to maximum Life']));
-  assert.deepStrictEqual([two.by, two.winner, two.ahead], ['count', 0, [4, 0]]);
+  assert.deepStrictEqual([two.by, two.winner, two.ahead], ['none', -1, [4, 0]]);  // silah dışında hüküm yok, farklar gösterilir
   assert.deepStrictEqual(two.props.map(r => [r.key, ...r.values]), [['evasion', 100, 100], ['res', 60, 0]]);
   assert.strictEqual(Compare.compare(boots(['+10 to maximum Life']), boots(['+10 to maximum Mana'])).winner, -1);
 });
@@ -37,4 +37,41 @@ test('yalnız aynı türden eşyalar kıyaslanır', () => {
   assert.strictEqual(Compare.comparable(bow, trap), true);
   assert.strictEqual(Compare.comparable(item('Quivers', [], []), item('Quivers', [], [])), true);
   assert.strictEqual(Compare.comparable(item('Boots', [], []), item('Helmets', [], [])), false);
+});
+
+test('"reduced/less" ve maliyet gibi kötü yönlü satırlar artı sayılmaz', () => {
+  const ring = mods => item('Rings', [], mods);
+  // hüküm yok: hangisinin daha çok değerde önde olduğuna bakılır (0 = ilk, 1 = ikinci)
+  const front = (a, b) => { const r = Compare.compare(a, b); assert.strictEqual(r.winner, -1); return r.ahead[0] > r.ahead[1] ? 0 : r.ahead[1] > r.ahead[0] ? 1 : -1; };
+  const clean = ring(['+30% to Fire Resistance']), slow = ring(['+30% to Fire Resistance', '10% reduced Movement Speed']);
+  assert.deepStrictEqual(Compare.marks(slow.mods, clean.mods).map(m => m.dir), ['same', 'down']);
+  assert.strictEqual(front(clean, slow), 0);
+  // yüksek olması kötü: pahalı olan geride; "reduced" maliyet iyi, "increased" kötü ve ikisi aynı stat olarak netleşir
+  assert.strictEqual(front(ring(['20% increased Mana Cost of Skills']), ring(['10% increased Mana Cost of Skills'])), 1);
+  assert.strictEqual(front(ring(['20% reduced Mana Cost of Skills']), ring(['10% increased Mana Cost of Skills'])), 0);
+  assert.strictEqual(front(ring(['10% reduced Attribute Requirements']), ring([])), 0);
+  // "Cooldown Recovery Rate" yüksekse iyidir
+  assert.strictEqual(front(ring(['20% increased Cooldown Recovery Rate']), ring(['10% increased Cooldown Recovery Rate'])), 0);
+});
+
+test('silahta kritik şansı ve kritik hasar bonusu hükme girer', () => {
+  const bow = (crit, mods = []) => item('Bows', ['Physical Damage: 50-100', `Critical Hit Chance: ${crit}%`, 'Attacks per Second: 1.20'], mods);
+  const low = bow(5), high = bow(9);
+  assert.strictEqual(low.props.dps, high.props.dps);
+  assert.ok(Math.abs(low.props.cdps - 90 * 1.05) < 1e-9);
+  const r = Compare.compare(low, high);
+  assert.deepStrictEqual([r.by, r.winner], ['dps', 1]);
+  // kritik hasar bonusu çarpanı büyütür; kritik şansı %100'ü geçmez
+  assert.ok(Math.abs(bow(10, ['50% increased Critical Damage Bonus']).props.cdps - 90 * 1.15) < 1e-9);
+  assert.ok(Math.abs(bow(150).props.cdps - 90 * 2) < 1e-9);
+  // kritiği olmayan iki silah eskisi gibi DPS'e bakar
+  const flat = item('Bows', ['Physical Damage: 10-30', 'Attacks per Second: 1.00'], []);
+  assert.strictEqual(flat.props.cdps, flat.props.dps);
+});
+
+test('düz "+N% to Critical Damage Bonus" tabana eklenir, increased onu çarpar', () => {
+  const bow = mods => item('Bows', ['Physical Damage: 50-100', 'Critical Hit Chance: 10%', 'Attacks per Second: 1.00'], mods);
+  assert.ok(Math.abs(bow([]).props.cdps - 75 * 1.1) < 1e-9);
+  assert.ok(Math.abs(bow(['+50% to Critical Damage Bonus']).props.cdps - 75 * 1.15) < 1e-9);
+  assert.ok(Math.abs(bow(['+50% to Critical Damage Bonus', '20% increased Critical Damage Bonus']).props.cdps - 75 * (1 + 0.1 * 1.5 * 1.2)) < 1e-9);
 });

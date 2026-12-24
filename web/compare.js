@@ -48,12 +48,29 @@
       .map(l => l.replace(/\((?:implicit|rune|enchant|crafted|desecrated|fractured)\)/g, '').replace(/\s+— Unscalable Value$/, '')
         .replace(/(\d)\(-?[\d.]+(?:--?[\d.]+)?\)/g, '$1').trim())
       .filter(Boolean);
+    // Kritik dahil DPS: ortalama vuruş = 1 + kritik şansı x kritik hasar bonusu (PoE2'de taban %100).
+    if (props.dps) {
+      // Düz "+N% to Critical Damage Bonus" tabana (%100) eklenir, "increased/reduced" bunun toplamını çarpar.
+      let flat = 0, inc = 0;
+      for (const l of mods) {
+        let m = l.match(/^\+(\d+(?:\.\d+)?)% to Critical Damage Bonus/i);
+        if (m) { flat += Number(m[1]); continue; }
+        m = l.match(/^(\d+(?:\.\d+)?)% (increased|reduced) Critical Damage Bonus/i);
+        if (m) inc += (/reduced/i.test(m[2]) ? -1 : 1) * Number(m[1]);
+      }
+      props.cdps = props.dps * (1 + Math.min(props.crit || 0, 100) / 100 * Math.max((100 + flat) / 100 * (1 + inc / 100), 0));
+    }
     return { itemClass, rarity, name, base, level: need(/Level (\d+)/), str: need(/(\d+) Str/), dex: need(/(\d+) Dex/), int: need(/(\d+) Int/), props, mods };
   }
 
   // Sayıları dışında aynı satır aynı mod'dur; değeri satırdaki sayıların ortalaması ("Adds 1 to 268" = 134,5).
-  const key = line => String(line).replace(NUMBER, '#');
-  const value = line => average((String(line).match(NUMBER) || []).map(Number));
+  // "reduced/less/slower" satırlarında sayı pozitif yazılır ama etkisi tersidir: anahtar "increased/more/faster" ile birleşir
+  // (artı ve eksi birbirini götürür), değer eksi alınır. Yüksek olması kötü olan stat'larda (maliyet, gereksinim, alınan hasar) yön yine ters çevrilir.
+  const LESS = /\b(reduced|less|slower)\b/i;
+  const WORSE_WHEN_HIGHER = /\bcosts?\b(?! efficiency)|requirements?|\btaken\b|\bdelay|charges used|cooldown(?! recovery)/i;
+  const key = line => String(line).replace(NUMBER, '#').replace(/\breduced\b/i, 'increased').replace(/\bless\b/i, 'more').replace(/\bslower\b/i, 'faster');
+  const sign = line => (LESS.test(line) ? -1 : 1) * (WORSE_WHEN_HIGHER.test(line) ? -1 : 1);
+  const value = line => average((String(line).match(NUMBER) || []).map(Number)) * sign(line);
   function totals(mods) {
     const out = new Map();
     for (const line of mods) out.set(key(line), (out.get(key(line)) || 0) + value(line));
@@ -81,7 +98,7 @@
     return sum;
   }
 
-  const PROPS = ['dps', 'pdps', 'edps', 'aps', 'crit', 'armour', 'evasion', 'es', 'block', 'spirit'];
+  const PROPS = ['dps', 'cdps', 'pdps', 'edps', 'aps', 'crit', 'armour', 'evasion', 'es', 'block', 'spirit'];
 
   // İki eşyanın satırları: props [{ key, values }], mods [{ text (etiket için örnek satır), values }] ve hüküm.
   function compare(a, b) {
@@ -93,10 +110,11 @@
     const mods = [...sample].map(([k, text]) => ({ text, values: [mine.get(k) || 0, theirs.get(k) || 0] }));
     const all = [...props, ...mods];
     const ahead = [0, 1].map(i => all.filter(r => r.values[i] > r.values[1 - i]).length);
-    // Silahta hüküm toplam DPS'ten; diğerlerinde kaç değerde önde olduğundan.
-    const dps = a.props.dps && b.props.dps ? b.props.dps / a.props.dps - 1 : null;
-    const by = dps === null ? 'count' : 'dps';
-    const lead = by === 'dps' ? (Math.abs(dps) > THRESHOLD ? Math.sign(dps) : 0) : Math.sign(ahead[1] - ahead[0]);
+    // Hüküm yalnız silahta, kritik dahil DPS'ten.
+    const dps = a.props.cdps && b.props.cdps ? b.props.cdps / a.props.cdps - 1 : null;
+    // Silah dışında hüküm verilmez: değerlerin ağırlığı build'e göre değişir, sayı saymak yanıltır (farklar ▲ ▼ ile gösterilir).
+    const by = dps === null ? 'none' : 'dps';
+    const lead = by === 'dps' && Math.abs(dps) > THRESHOLD ? Math.sign(dps) : 0;
     return { props, mods, ahead, by, dps, winner: lead > 0 ? 1 : lead < 0 ? 0 : -1 };
   }
 
