@@ -1316,5 +1316,7 @@
   "Pasif ağaçta göster": "Show in the passive tree",
   "Bu node bu ağaç sürümünde yok.": "This node is not in this tree version.",
   "Ascendancy değişince o ascendancy'nin node'ları bırakılacak. Devam edilsin mi?": "Switching ascendancy will drop that ascendancy's allocated nodes. Continue?",
-  "Eklenen satır": "Added line"
+  "Eklenen satır": "Added line",
+  "Artık oyunda yok": "No longer in the game",
+  "Bu eski bir sürüm: değerler o günkü haliyle, bağlantılar ise gem ve node'ların şimdiki halini açar.": "This is an older version: values are as they were then, while links open the current state of the gems and nodes."
 }

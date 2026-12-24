@@ -6,6 +6,8 @@
     "maddeler": [
       {"etiket": "yeni", "metin": "Veri oyunun 1.0.1 sürümüne güncellendi. Alt çizgide ve Gemler sayfasının üstünde hangi oyun sürümünün verisi olduğu yazar."},
       {"etiket": "yeni", "metin": "Yeni sayfa Yenilikler: bu sürümle gelen ve değişen gem'ler, pasif ağaç notable'ları ve eşyalar. Her satır kendi sayfasını açar."},
+      {"etiket": "yeni", "metin": "Yenilikler sayfasında sürüm sürüm geçmiş: her oyun sürümünün değişiklikleri saklanır, sayfanın başındaki sürüm düğmeleriyle o sürümün listesi \"önce / şimdi\" değerleriyle açılır. Rozetler ve ana sayfa kartı yalnız en yeni sürümü gösterir."},
+      {"etiket": "yeni", "metin": "Yenilikler sayfasında bir pasif ağaç değişikliğine basınca ağaç o node'a gider; node kartlarında ve ağaçtaki bilgi kutusunda \"önce / şimdi\" gösterilir."},
       {"etiket": "yeni", "metin": "Yenilikler sayfasında arama: gem adı, etiket, pasif ağaç satırı ya da eşya adı yazınca liste anında süzülür."},
       {"etiket": "yeni", "metin": "Ana sayfanın en üstünde \"Yeni sürümde neler değişti?\" kartı: yeni ve değişen gem, notable ve eşya sayıları, gem ikonları ve Yenilikler sayfasına bağlantı."},
       {"etiket": "yeni", "metin": "Gem kutucuklarında ve support listelerinde YENİ ve DEĞİŞTİ rozeti. Gemler sayfasındaki \"Patch'te değişenler\" düğmesi yalnız bunları gösterir."},

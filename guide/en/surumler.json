@@ -6,6 +6,8 @@
     "maddeler": [
       {"etiket": "yeni", "metin": "The data now matches game version 1.0.1. The footer and the top of the Gems page say which game version the data is from."},
       {"etiket": "yeni", "metin": "New page, News: the gems, passive tree notables and items added or changed in this version. Every row opens its own page."},
+      {"etiket": "yeni", "metin": "Version-by-version history on the News page: the changes of every game version are kept, and the version buttons at the top open that version's list with \"before / now\" values. Badges and the home page card show only the newest version."},
+      {"etiket": "yeni", "metin": "On the News page a passive tree change now takes you to that node in the tree; node cards and the tree's info box show \"before / now\"."},
       {"etiket": "yeni", "metin": "Search on the News page: type a gem name, tag, passive tree line or item name and the list filters instantly."},
       {"etiket": "yeni", "metin": "A \"What changed in the new version?\" card at the top of the home page: counts of new and changed gems, notables and items, gem icons and a link to the News page."},
       {"etiket": "yeni", "metin": "NEW and CHANGED badges on gem tiles and support lists. The \"Changed in this patch\" button on the Gems page shows only those."},

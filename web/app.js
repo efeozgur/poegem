@@ -66,10 +66,11 @@ const PATCH_LABEL = { new: () => _('YENİ'), buff: () => '▲ ' + _('BUFF'), ner
 const PATCH_TITLE = { new: game => _('Oyun {0} ile geldi', game), buff: game => _('Oyun {0} ile güçlendi', game), nerf: game => _('Oyun {0} ile zayıfladı', game),
   mixed: game => _('Oyun {0} ile hem güçlendi hem zayıfladı', game), changed: game => _('Oyun {0} ile değişti', game) };
 const ARROW = { buff: ' ▲', nerf: ' ▼' };
-const patchBadge = (g, inline = false) => g.patch ? el('span', {
+// game: rozetin ait olduğu oyun sürümü (Yenilikler sayfasında eski sürüm seçiliyken); verilmezse en yeni sürüm.
+const patchBadge = (g, inline = false, game = PATCH.game) => g.patch ? el('span', {
   className: `pbadge ${g.patch}${inline ? ' inline' : ''}`,
   textContent: PATCH_LABEL[g.patch] ? PATCH_LABEL[g.patch]() : _('DEĞİŞTİ'),
-  title: PATCH_TITLE[g.patch] ? PATCH_TITLE[g.patch](PATCH.game || '') : _('Oyun {0} ile değişti', PATCH.game || '') }) : null;
+  title: PATCH_TITLE[g.patch] ? PATCH_TITLE[g.patch](game || '') : _('Oyun {0} ile değişti', game || '') }) : null;
 // Gem listesinin üstündeki şerit: verinin hangi oyun sürümüne ait olduğu ve PoB'da henüz olmayanlar.
 const patchStrip = () => PATCH.game ? el('div', { className: 'pt-strip' },
   el('b', { textContent: _('Oyun sürümü {0}', PATCH.game) }),

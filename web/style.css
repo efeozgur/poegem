@@ -1717,3 +1717,8 @@ a.pl-socket{text-decoration:none;color:inherit}
 .ptnode.new{border-left-color:#e8b84a}.ptnode.buff{border-left-color:#4caf6a}.ptnode.nerf{border-left-color:#d9534f}.ptnode.mixed{border-left-color:#e8a23a}
 .ptnode .pbadge{margin-right:4px}.ptold{margin-top:4px}.ptold small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
 .ptadded small{display:block;margin:6px 0 2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.nw-vers{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px}.nw-vers small{margin-right:4px;opacity:.7;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+.pt-old{color:var(--mute);font-size:13px}
+.nw-row.gone{opacity:.65;cursor:default}.nw-row.gone:hover{border-color:var(--line)}
+.nw-head{display:block}
+.nw-row.gone span:nth-of-type(2){display:flex;flex-direction:column;min-width:0}

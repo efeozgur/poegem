@@ -844,31 +844,56 @@ def dps(line):
     return 200, reply['result']
 
 
-def patch_body():
-    """/api/patch: oyun sürümü, PoB'da henüz olmayanlar, yeni/değişen gem sayıları, pasif node ve eşya farkları."""
-    gem_changes = CHANGES.get('gems') or {}
+def _game_key(game):
+    """'1.0.10' > '1.0.9': sürüm numarası sayı sayı karşılaştırılır."""
+    return tuple(int(x) if x.isdigit() else 0 for x in re.split(r'[.\-]', game or ''))
+
+
+# Her oyun sürümünün farkı data/changes/<sürüm>.json (tools/patchdiff.py); en yenisi aynı zamanda data/changes.json.
+ARCHIVE = {}
+for _file in (ROOT / 'data' / 'changes').glob('*.json'):
+    _data = read_json(_file, {})
+    if _data.get('game'):
+        ARCHIVE[_data['game']] = _data
+if CHANGES.get('game'):
+    ARCHIVE.setdefault(CHANGES['game'], CHANGES)
+VERSIONS = sorted(ARCHIVE, key=_game_key, reverse=True)
+
+
+def patch_body(game=None):
+    """/api/patch: bir oyun sürümünün (varsayılan en yenisi) farkı: PoB'da henüz olmayanlar, gem/node/eşya listeleri.
+
+    Eski sürümde artık oyunda olmayan gem ya da node da adıyla listelenir ('exists': False)."""
+    changes = ARCHIVE.get(game) if game else CHANGES
+    if changes is None:
+        return None
+    latest = changes.get('game') == CHANGES.get('game')
+    gem_changes = changes.get('gems') or {}
     tree_nodes = TREE.get('nodes', {})
     nodes = []
-    for node_id, change in (CHANGES.get('nodes') or {}).items():
-        node = tree_nodes.get(node_id)
-        if not node or node.get('t') not in ('notable', 'keystone'):
+    for node_id, change in (changes.get('nodes') or {}).items():
+        node = tree_nodes.get(node_id) or {}
+        kind = node.get('t') or change.get('type')
+        if kind not in ('notable', 'keystone'):
             continue      # küçük node'lar listeyi şişirir; yalnız notable/keystone gösterilir
-        nodes.append({'id': node_id, 'name': node['n'], 'type': node['t'], 'fresh': bool(change.get('fresh')),
+        nodes.append({'id': node_id, 'name': node.get('n') or change.get('name') or node_id, 'type': kind, 'fresh': bool(change.get('fresh')),
                       'old': change.get('old') or [], 'new': change.get('new') or node.get('s') or [], 'dir': change.get('dir')})
     nodes.sort(key=lambda n: (not n['fresh'], n['name']))
-    # Ağaç sayfasındaki bilgi kutusu için: değişen her node'un (küçükler dahil) eski satırları ve yönü.
+    # Ağaç sayfasındaki bilgi kutusu için (yalnız en yeni sürüm): değişen her node'un (küçükler dahil) eski satırları ve yönü.
     changed_nodes = {i: {'fresh': bool(c.get('fresh')), 'old': c.get('old') or [], 'dir': c.get('dir')}
-                     for i, c in (CHANGES.get('nodes') or {}).items() if i in tree_nodes}
-    listed = [{'id': i, 'fresh': bool(v.get('fresh')), 'dir': v.get('dir'), 'kinds': sorted({c['k'] for c in v.get('c', [])})}
-              for i, v in gem_changes.items() if i in gems]
-    listed.sort(key=lambda g: (not g['fresh'], gems[g['id']]['name']))
-    return {'game': CHANGES.get('game'), 'date': CHANGES.get('date'), 'pending': CHANGES.get('pending') or [],
-            'gems': {'new': sum(1 for v in gem_changes.values() if v.get('fresh')),
-                     'changed': sum(1 for v in gem_changes.values() if not v.get('fresh')),
+                     for i, c in (changes.get('nodes') or {}).items() if i in tree_nodes} if latest else {}
+    listed = [{'id': i, 'name': gems[i]['name'] if i in gems else v.get('name') or i, 'exists': i in gems, 'fresh': bool(v.get('fresh')),
+               'dir': v.get('dir'), 'kinds': sorted({c['k'] for c in v.get('c', [])})}
+              for i, v in gem_changes.items()]
+    listed.sort(key=lambda g: (not g['fresh'], g['name']))
+    counts = lambda source: {'new': sum(1 for v in source.values() if v.get('fresh')), 'changed': sum(1 for v in source.values() if not v.get('fresh'))}  # noqa: E731
+    return {'game': changes.get('game'), 'date': changes.get('date'), 'pending': (changes.get('pending') or []) if latest else [], 'latest': latest,
+            'versions': [{'game': v, 'date': ARCHIVE[v].get('date'), **counts(ARCHIVE[v].get('gems') or {})} for v in VERSIONS],
+            'gems': {**counts(gem_changes),
                      'buff': sum(1 for v in gem_changes.values() if v.get('dir') == 'buff'),
                      'nerf': sum(1 for v in gem_changes.values() if v.get('dir') == 'nerf'),
                      'mixed': sum(1 for v in gem_changes.values() if v.get('dir') == 'mixed')},
-            'list': listed, 'nodes': nodes, 'changed': changed_nodes, 'items': CHANGES.get('items') or {'new': [], 'changed': []}}
+            'list': listed, 'nodes': nodes, 'changed': changed_nodes, 'items': changes.get('items') or {'new': [], 'changed': []}}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1112,7 +1137,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == '/api/index':
             return self.send(200, INDEX_BODY, 'application/json', INDEX_ETAG)
         if url.path == '/api/patch':
-            return self.send(200, patch_body())
+            body = patch_body(query.get('v', [''])[0] or None)
+            return self.send(200, body) if body else self.send(404, {'error': 'bu sürümün farkı yok'})
         if url.path == '/api/find':
             query = query.get('q', [''])[0].strip()
             if len(query) > 100:

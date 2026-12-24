@@ -259,7 +259,7 @@ def write_changes(before, after, new, args):
     result = patchdiff.build(list(before['gems'].values()), list(after['gems'].values()), before['nodes'], after['nodes'],
                              game_version(new['tree'], args.oyun), {'pending': pending, 'pob': new['pob'][:10], 'tree': new['tree'][:10]},
                              before['catalog'], after['catalog'])
-    patchdiff.write(result)
+    patchdiff.write(result, merge_same_version=True)   # aynı oyun sürümünün ikinci güncellemesi (hotfix) öncekini silmez
     print(f"\nchanges.json yazıldı: oyun {result['game'] or '?'}, {len(result['gems'])} gem, {len(result['nodes'])} node"
           + f", {len(result['items']['new'])} yeni eşya" + (f", PoB'da henüz yok: {', '.join(pending)}" if pending else ''))
 
@@ -370,7 +370,7 @@ def deploy():
     command = os.environ.get('POEGEMS_REMOTE_UPDATE', 'poegems-guncelle')
     key = os.environ.get('POEGEMS_SSH_KEY')
     # ai_translations.json bilerek yok: git ile gider.
-    files = [f for f in [f'data/{n}' for n in BACKUP_FILES] + ['data/icons', 'data/tree'] if (ROOT / f).exists()]
+    files = [f for f in [f'data/{n}' for n in BACKUP_FILES] + ['data/icons', 'data/tree', 'data/changes'] if (ROOT / f).exists()]
     ssh = ['ssh', '-o', 'BatchMode=yes'] + (['-i', key] if key else []) + [target]
     # Videolar büyük (yüzlerce MB) ve nadiren değişir: yalnız sunucuda olmayanlar gönderilir.
     local_videos = sorted(f.name for f in (DATA / 'videos').glob('*.webm'))

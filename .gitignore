@@ -6,6 +6,8 @@
 data/*
 # DeepSeek çevirisi ücretli olduğu için depoda tutulur
 !data/ai_translations.json
+# Sürüm sürüm değişiklik arşivi (tools/patchdiff.py) sonradan yeniden üretilemez; depoda tutulur
+!data/changes/
 
 __pycache__/
 .venv/

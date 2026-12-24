@@ -164,25 +164,55 @@ def build(old_gems, new_gems, old_nodes, new_nodes, game, extra=None, old_catalo
     gems = {}
     for i, g in ng.items():
         if i not in og:
-            gems[i] = {'fresh': True}
+            gems[i] = {'fresh': True, 'name': g['name']}
         else:
             changes = gem_diff(og[i], g)
             if changes:
-                gems[i] = {'c': changes, 'dir': overall(changes)}
+                gems[i] = {'c': changes, 'dir': overall(changes), 'name': g['name']}
     nodes = {}
     for i, n in new_nodes.items():
         if i not in old_nodes:
-            nodes[i] = {'fresh': True}
+            nodes[i] = {'fresh': True, 'name': n.get('n', ''), 'type': n.get('t', '')}
         else:
             d = node_diff(old_nodes[i], n)
             if d:
-                nodes[i] = d
+                nodes[i] = {**d, 'name': n.get('n', ''), 'type': n.get('t', '')}
     items = item_diff(old_catalog or {}, new_catalog or {}) if old_catalog and new_catalog else {'new': [], 'changed': []}
     return {'game': game, 'date': date.today().isoformat(), **(extra or {}), 'gems': gems, 'nodes': nodes, 'items': items}
 
 
-def write(result):
-    (DATA / 'changes.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+def merge(existing, new):
+    """Aynı oyun sürümünde ikinci bir güncelleme (ör. hotfix): önceki fark silinmez, yenisi üstüne eklenir.
+
+    Örtüşen gem/node'da yeni değerler geçerli olur; ilk güncellemede 'yeni' olan, sonra değişse bile 'yeni' kalır."""
+    out = dict(new)
+    out['date'] = existing.get('date', new['date'])
+    for key in ('gems', 'nodes'):
+        merged = dict(existing.get(key) or {})
+        for i, value in (new.get(key) or {}).items():
+            merged[i] = {**value, 'fresh': True} if merged.get(i, {}).get('fresh') else value
+        out[key] = merged
+    items = {'new': [], 'changed': []}
+    for kind in items:
+        seen = set()
+        for item in (existing.get('items') or {}).get(kind, []) + (new.get('items') or {}).get(kind, []):
+            if item['name'] not in seen:
+                seen.add(item['name'])
+                items[kind].append(item)
+    out['items'] = items
+    return out
+
+
+def write(result, merge_same_version=False):
+    """data/changes.json (en yeni) ve data/changes/<sürüm>.json (arşiv, sürüm başına bir dosya)."""
+    archive = DATA / 'changes' / f"{result['game']}.json" if result.get('game') else None
+    if merge_same_version and archive and archive.exists():
+        result = merge(read(archive, {}), result)
+    body = json.dumps(result, ensure_ascii=False, separators=(',', ':'))
+    (DATA / 'changes.json').write_text(body, encoding='utf-8')
+    if archive:
+        archive.parent.mkdir(exist_ok=True)
+        archive.write_text(body, encoding='utf-8')
 
 
 def main():
