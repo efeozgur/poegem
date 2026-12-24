@@ -200,7 +200,7 @@ index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'ico
           **({'gives': {k: v[0] for k, v in g['gives'].items()}} if g.get('gives') else {}),
           **({'uses': {k: v[0] for k, v in g['uses'].items()}} if g.get('uses') else {}),
           **({'blocks': list(g['blocks'])} if g.get('blocks') else {}),
-          **({'patch': 'new' if g['change'].get('fresh') else 'changed'} if g.get('change') else {}),
+          **({'patch': 'new' if g['change'].get('fresh') else (g['change'].get('dir') or 'changed')} if g.get('change') else {}),
           **({'critUse': True} if g.get('critUse') else {}),
           **({'trigger': g['trigger']} if g.get('trigger') else {})}
          for g in gems.values()]
@@ -854,14 +854,17 @@ def patch_body():
         if not node or node.get('t') not in ('notable', 'keystone'):
             continue      # küçük node'lar listeyi şişirir; yalnız notable/keystone gösterilir
         nodes.append({'id': node_id, 'name': node['n'], 'type': node['t'], 'fresh': bool(change.get('fresh')),
-                      'old': change.get('old') or [], 'new': change.get('new') or node.get('s') or []})
+                      'old': change.get('old') or [], 'new': change.get('new') or node.get('s') or [], 'dir': change.get('dir')})
     nodes.sort(key=lambda n: (not n['fresh'], n['name']))
-    listed = [{'id': i, 'fresh': bool(v.get('fresh')), 'kinds': sorted({c['k'] for c in v.get('c', [])})}
+    listed = [{'id': i, 'fresh': bool(v.get('fresh')), 'dir': v.get('dir'), 'kinds': sorted({c['k'] for c in v.get('c', [])})}
               for i, v in gem_changes.items() if i in gems]
     listed.sort(key=lambda g: (not g['fresh'], gems[g['id']]['name']))
     return {'game': CHANGES.get('game'), 'date': CHANGES.get('date'), 'pending': CHANGES.get('pending') or [],
             'gems': {'new': sum(1 for v in gem_changes.values() if v.get('fresh')),
-                     'changed': sum(1 for v in gem_changes.values() if not v.get('fresh'))},
+                     'changed': sum(1 for v in gem_changes.values() if not v.get('fresh')),
+                     'buff': sum(1 for v in gem_changes.values() if v.get('dir') == 'buff'),
+                     'nerf': sum(1 for v in gem_changes.values() if v.get('dir') == 'nerf'),
+                     'mixed': sum(1 for v in gem_changes.values() if v.get('dir') == 'mixed')},
             'list': listed, 'nodes': nodes, 'items': CHANGES.get('items') or {'new': [], 'changed': []}}
 
 

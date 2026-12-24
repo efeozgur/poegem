@@ -1701,3 +1701,12 @@ a.pl-socket{text-decoration:none;color:inherit}
 .hm-patch .pl-hmedal{--s:44px;width:var(--s);height:var(--s)}.hm-patch .pl-hmedal.new{outline:2px solid #e8b84a;outline-offset:2px}
 .hm-patch .go{margin-left:auto;padding:9px 18px;background:var(--gold);color:#140f06;font-weight:700;font-size:14px;white-space:nowrap}
 @media(max-width:640px){.hm-patch{padding:16px}.hm-patch h2{font-size:20px}.hm-patch .go{margin-left:0}}
+
+/* buff / nerf renkleri (yeşil / kırmızı); yön belirsizse mavi "DEĞİŞTİ" kalır */
+.pbadge.buff{background:#4caf6a;color:#06140a}.pbadge.nerf{background:#d9534f;color:#fff}.pbadge.mixed{background:#e8a23a;color:#1a1005}
+.ptsec.buff{border-left-color:#4caf6a}.ptsec.nerf{border-left-color:#d9534f}.ptsec.mixed{border-left-color:#e8a23a}
+.ptpair .now.d-buff{border-color:#4caf6a;background:#4caf6a14}.ptpair .now.d-buff small{color:#6cbf7b;opacity:1}
+.ptpair .now.d-nerf{border-color:#d9534f;background:#d9534f14}.ptpair .now.d-nerf small{color:#ee7b77;opacity:1}
+.ptpair .now.d-mixed{border-color:#e8a23a}
+.ptinfo .n.buff{color:#6cbf7b}.ptinfo .n.nerf{color:#ee7b77}
+.nw-dirs{display:flex;gap:16px;margin:6px 0 0;font-weight:700}.nw-dirs .buff{color:#6cbf7b}.nw-dirs .nerf{color:#ee7b77}

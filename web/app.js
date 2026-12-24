@@ -62,10 +62,14 @@ const href = id => L('/gem/' + byId.get(id).slug);
 const attribute = g => Object.keys(g.req).filter(k => g.req[k] > 0).sort((a, b) => g.req[b] - g.req[a])[0] || '';
 // Son güncellemede (changes.json) yeni gelen ya da değişen gem'lerin rozeti; inline: listede satır içi.
 let PATCH = {};
+const PATCH_LABEL = { new: () => _('YENİ'), buff: () => '▲ ' + _('BUFF'), nerf: () => '▼ ' + _('NERF'), mixed: () => '▲▼ ' + _('KARIŞIK'), changed: () => _('DEĞİŞTİ') };
+const PATCH_TITLE = { new: game => _('Oyun {0} ile geldi', game), buff: game => _('Oyun {0} ile güçlendi', game), nerf: game => _('Oyun {0} ile zayıfladı', game),
+  mixed: game => _('Oyun {0} ile hem güçlendi hem zayıfladı', game), changed: game => _('Oyun {0} ile değişti', game) };
+const ARROW = { buff: ' ▲', nerf: ' ▼' };
 const patchBadge = (g, inline = false) => g.patch ? el('span', {
   className: `pbadge ${g.patch}${inline ? ' inline' : ''}`,
-  textContent: g.patch === 'new' ? _('YENİ') : _('DEĞİŞTİ'),
-  title: g.patch === 'new' ? _('Oyun {0} ile geldi', PATCH.game || '') : _('Oyun {0} ile değişti', PATCH.game || '') }) : null;
+  textContent: PATCH_LABEL[g.patch] ? PATCH_LABEL[g.patch]() : _('DEĞİŞTİ'),
+  title: PATCH_TITLE[g.patch] ? PATCH_TITLE[g.patch](PATCH.game || '') : _('Oyun {0} ile değişti', PATCH.game || '') }) : null;
 // Gem listesinin üstündeki şerit: verinin hangi oyun sürümüne ait olduğu ve PoB'da henüz olmayanlar.
 const patchStrip = () => PATCH.game ? el('div', { className: 'pt-strip' },
   el('b', { textContent: _('Oyun sürümü {0}', PATCH.game) }),
@@ -682,21 +686,21 @@ function patchSection(g) {
       _('Oyun {0} ile geldi', game)));
   }
   const lines = (list, cls) => el('ul', { className: 'ptlines ' + cls }, ...list.map(x => el('li', {}, tx(g, x))));
-  const pair = (oldNode, newNode) => el('div', { className: 'ptpair' },
+  const pair = (oldNode, newNode, dir) => el('div', { className: 'ptpair' },
     el('div', { className: 'old' }, el('small', { textContent: _('Önce') }), oldNode),
-    el('div', { className: 'now' }, el('small', { textContent: _('Şimdi') }), newNode));
+    el('div', { className: 'now' + (dir ? ' d-' + dir : '') }, el('small', { textContent: _('Şimdi') + (ARROW[dir] || '') }), newNode));
   const infoLabel = key => (INFO[key] ? INFO[key][0] : key);
   const infoValue = (key, v) => (v == null ? '—' : (INFO[key] ? INFO[key][1](v) : (key === 'baseMultiplier' ? Math.round(v * 100) + '%' : String(v))));
   const rows = change.c.map(c => {
     switch (c.k) {
-      case 'desc': return pair(tx(g, c.old), tx(g, c.new));
+      case 'desc': return pair(tx(g, c.old), tx(g, c.new), null);
       case 'stat': return el('div', {}, el('small', { className: 'ptwhere', textContent: _('Seviye {0}', c.lvl) }),
-        pair(c.old.length ? lines(c.old, 'old') : el('em', { textContent: _('(yok)') }), c.new.length ? lines(c.new, 'now') : el('em', { textContent: _('(kalktı)') })));
+        pair(c.old.length ? lines(c.old, 'old') : el('em', { textContent: _('(yok)') }), c.new.length ? lines(c.new, 'now') : el('em', { textContent: _('(kalktı)') }), c.dir));
       case 'quality': return el('div', {}, el('small', { className: 'ptwhere', textContent: _('Kalite') }),
-        pair(c.old.length ? lines(c.old, 'old') : el('em', { textContent: _('(yok)') }), c.new.length ? lines(c.new, 'now') : el('em', { textContent: _('(kalktı)') })));
+        pair(c.old.length ? lines(c.old, 'old') : el('em', { textContent: _('(yok)') }), c.new.length ? lines(c.new, 'now') : el('em', { textContent: _('(kalktı)') }), c.dir));
       case 'info': return el('div', { className: 'ptinfo' }, el('small', { className: 'ptwhere', textContent: _('Seviye {0}', c.lvl) }),
         el('b', { textContent: infoLabel(c.stat) }), ' ', el('span', { className: 'o', textContent: infoValue(c.stat, c.old) }), ' → ',
-        el('span', { className: 'n', textContent: infoValue(c.stat, c.new) }));
+        el('span', { className: 'n ' + (c.dir || ''), textContent: infoValue(c.stat, c.new) + (ARROW[c.dir] || '') }));
       case 'tags': return el('div', { className: 'ptinfo' }, el('b', { textContent: _('Etiketler') }), ' ',
         ...c.add.map(x => el('span', { className: 'tag t ptadd', textContent: '+ ' + x })), ...c.del.map(x => el('span', { className: 'tag t ptdel', textContent: '− ' + x })));
       case 'req': return el('div', { className: 'ptinfo' }, el('b', { textContent: _('Gereksinim') }), ' ', _('Nitelik şartı ya da tier değişti'));
@@ -704,8 +708,9 @@ function patchSection(g) {
     }
   }).filter(Boolean);
   if (!rows.length) return null;
-  return el('section', { className: 'ptsec' }, el('h3', {}, el('span', { className: 'pbadge changed inline', textContent: _('DEĞİŞTİ') }),
-    _('Oyun {0} ile değişti', game)), ...rows);
+  const dir = change.dir || 'changed';
+  return el('section', { className: 'ptsec ' + dir }, el('h3', {}, el('span', { className: 'pbadge inline ' + dir, textContent: PATCH_LABEL[dir]() }),
+    PATCH_TITLE[dir](game)), ...rows);
 }
 
 function drawCard(g) {

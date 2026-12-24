@@ -16,12 +16,12 @@
       el('span', {}, el('b', { textContent: g.name }),
         el('small', { textContent: [kind(g), entry.fresh ? '' : entry.kinds.map(k => KIND[k]).filter(Boolean).join(' · ')].filter(Boolean).join(' · ') })),
       g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
-      patchBadge({ patch: entry.fresh ? 'new' : 'changed' }, true));
+      patchBadge({ patch: entry.fresh ? 'new' : (entry.dir || 'changed') }, true));
   };
 
   const nodeRow = node => el('a', { className: 'nw-node', href: L('/agac'), title: _('Pasif ağaçta aç') },
     el('b', { textContent: node.name }), ' ', el('span', { className: 'tag t', textContent: node.type === 'keystone' ? 'Keystone' : 'Notable' }),
-    patchBadge({ patch: node.fresh ? 'new' : 'changed' }, true),
+    patchBadge({ patch: node.fresh ? 'new' : (node.dir || 'changed') }, true),
     node.old.length ? el('ul', { className: 'ptlines old' }, ...node.old.map(x => el('li', { textContent: x }))) : null,
     el('ul', { className: 'ptlines now' }, ...node.new.map(x => el('li', { textContent: x }))));
 
@@ -35,6 +35,8 @@
     host().replaceChildren(
       el('header', { className: 'nw-head' }, el('h1', { textContent: _('Oyun {0} ile gelenler', data.game) }),
         el('p', { className: 'sub', textContent: _('Veri {0} tarihinde güncellendi.', data.date) }),
+        data.gems.buff || data.gems.nerf ? el('p', { className: 'nw-dirs' }, el('span', { className: 'buff', textContent: '▲ ' + _('{0} gem güçlendi', data.gems.buff) }),
+          data.gems.nerf ? el('span', { className: 'nerf', textContent: '▼ ' + _('{0} gem zayıfladı', data.gems.nerf) }) : null) : null,
         data.pending.length
           ? el('p', { className: 'pt-pending', textContent: _('⚠ Henüz veride yok: {0}', data.pending.join(', ')), title: _('Patch notlarında var, ama veri kaynağına (Path of Building) henüz eklenmemiş. Eklenince bir sonraki güncellemede gelir.') })
           : el('p', { className: 'pt-ok', textContent: _('✓ Veri bu sürümle güncel') })),

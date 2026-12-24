@@ -9,6 +9,7 @@ kaymaları yazılmaz. Metinler İngilizce kalır; sunucu/arayüz oyun metni gibi
 """
 import argparse
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -25,6 +26,62 @@ def read(path, default):
         return json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return default
+
+
+NUM = re.compile(r'\d+(?:\.\d+)?')
+# Sayısı artınca oyuncunun aleyhine olan satırlar ("20% less Damage", maliyet, bekleme süresi)
+WORSE_WHEN_UP = re.compile(r'\b(less|reduced|reduction|cost|costs|cooldown|penalty|delay)\b', re.I)
+# info alanları: sayı artınca iyi / kötü olanlar. Listede olmayan alan renklenmez.
+INFO_UP_GOOD = {'baseMultiplier', 'critChance', 'damageEffectiveness', 'storedUses'}
+INFO_UP_BAD = {'costMana', 'costLife', 'costES', 'costWard', 'cooldown', 'manaMultiplier', 'attackTime'}
+
+
+def line_direction(old_lines, new_lines):
+    """Değişen satırların yönü: 'buff', 'nerf', 'mixed' ya da None (emin değilsek renk verilmez).
+
+    Yalnız sayısı değişen eşleşen satırlar (aynı cümle, farklı sayı) yorumlanır; eklenen ya da silinen
+    cümleler belirsiz sayılır. Cümledeki "less/reduced/cost..." gibi sözcükler artışı olumsuz yapar."""
+    if not old_lines or not new_lines or len(old_lines) != len(new_lines):
+        return None
+    came = {}
+    for line in new_lines:
+        came.setdefault(NUM.sub('#', line), []).append(line)
+    found = set()
+    for line in old_lines:
+        bucket = came.get(NUM.sub('#', line))
+        if not bucket:
+            return None
+        other = bucket.pop(0)
+        diff = [float(b) - float(a) for a, b in zip(NUM.findall(line), NUM.findall(other)) if float(a) != float(b)]
+        if not diff or len({d > 0 for d in diff}) > 1:
+            return None
+        found.add('nerf' if (diff[0] > 0) == bool(WORSE_WHEN_UP.search(line)) else 'buff')
+    return found.pop() if len(found) == 1 else 'mixed'
+
+
+def info_direction(stat, old, new):
+    if not isinstance(old, (int, float)) or not isinstance(new, (int, float)) or old == new:
+        return None
+    if stat in INFO_UP_GOOD:
+        return 'buff' if new > old else 'nerf'
+    if stat in INFO_UP_BAD:
+        return 'nerf' if new > old else 'buff'
+    return None
+
+
+def overall(changes):
+    """Gem'in genel yönü. Belirsiz bir stat/değer değişikliği varsa genel renk verilmez."""
+    decided, unsure = set(), False
+    for c in changes:
+        if c['k'] not in ('stat', 'info', 'quality'):
+            continue
+        if c.get('dir'):
+            decided.add(c['dir'])
+        else:
+            unsure = True
+    if unsure or not decided:
+        return None
+    return decided.pop() if len(decided) == 1 else 'mixed'
 
 
 def clip(lines):
@@ -53,26 +110,26 @@ def gem_diff(old, new):
         if a['description'] != b['description']:
             out.append({'k': 'desc', 'old': a['description'], 'new': b['description']})
         if a['quality'] != b['quality']:
-            out.append({'k': 'quality', 'old': clip(a['quality']), 'new': clip(b['quality'])})
+            out.append({'k': 'quality', 'old': clip(a['quality']), 'new': clip(b['quality']), 'dir': line_direction(a['quality'], b['quality'])})
         if len(a['sets']) == len(b['sets']):
             for sa, sb in zip(a['sets'], b['sets']):
                 for lvl in level_pick(None, top):
                     la, lb = sa['lines'].get(lvl, []), sb['lines'].get(lvl, [])
                     if la != lb:
                         gone, came = [x for x in la if x not in lb], [x for x in lb if x not in la]
-                        out.append({'k': 'stat', 'lvl': int(lvl), 'label': sb.get('label', ''), 'old': clip(gone), 'new': clip(came)})
+                        out.append({'k': 'stat', 'lvl': int(lvl), 'label': sb.get('label', ''), 'old': clip(gone), 'new': clip(came), 'dir': line_direction(gone, came)})
                         break
         for lvl in level_pick(None, top):
             ia, ib = a['info'].get(lvl, {}), b['info'].get(lvl, {})
             for key in sorted(set(ia) | set(ib)):
                 if ia.get(key) != ib.get(key) and key != 'levelRequirement':
-                    out.append({'k': 'info', 'lvl': int(lvl), 'stat': key, 'old': ia.get(key), 'new': ib.get(key)})
+                    out.append({'k': 'info', 'lvl': int(lvl), 'stat': key, 'old': ia.get(key), 'new': ib.get(key), 'dir': info_direction(key, ia.get(key), ib.get(key))})
     return out
 
 
 def node_diff(old, new):
     if old.get('s') != new.get('s') or old.get('n') != new.get('n'):
-        return {'old': clip(old.get('s') or []), 'new': clip(new.get('s') or [])}
+        return {'old': clip(old.get('s') or []), 'new': clip(new.get('s') or []), 'dir': line_direction(old.get('s') or [], new.get('s') or [])}
     return None
 
 
@@ -106,7 +163,7 @@ def build(old_gems, new_gems, old_nodes, new_nodes, game, extra=None, old_catalo
         else:
             changes = gem_diff(og[i], g)
             if changes:
-                gems[i] = {'c': changes}
+                gems[i] = {'c': changes, 'dir': overall(changes)}
     nodes = {}
     for i, n in new_nodes.items():
         if i not in old_nodes:

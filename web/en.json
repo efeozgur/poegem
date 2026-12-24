@@ -1301,5 +1301,13 @@
   "değişen gem": "changed gems",
   "pasif ağaç notable'ı": "passive tree notables",
   "eşya": "items",
-  "Hepsini gör →": "See everything →"
+  "Hepsini gör →": "See everything →",
+  "BUFF": "BUFF",
+  "NERF": "NERF",
+  "KARIŞIK": "MIXED",
+  "Oyun {0} ile güçlendi": "Buffed in game version {0}",
+  "Oyun {0} ile zayıfladı": "Nerfed in game version {0}",
+  "Oyun {0} ile hem güçlendi hem zayıfladı": "Both buffed and nerfed in game version {0}",
+  "{0} gem güçlendi": "{0} gems buffed",
+  "{0} gem zayıfladı": "{0} gems nerfed"
 }
