@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.51",
+    "date": "24 December 2026",
+    "title": "Search everything",
+    "maddeler": [
+      {
+        "etiket": "yeni",
+        "metin": "The home page search no longer finds only gems: unique and base items, item mods, passive nodes, crafting items, the glossary and the guide are searched too, grouped by type. Text in quotes is searched exactly."
+      },
+      {
+        "etiket": "yeni",
+        "metin": "Click a result to go to it; item mods have a \"Search on trade\" link."
+      },
+      {
+        "etiket": "duzeltme",
+        "metin": "\"Search on trade\" on base items now looks for Normal (white) items only."
+      }
+    ]
+  },
+  {
     "version": "1.50",
     "date": "24 December 2026",
     "title": "Game 1.0.1 data and \"What's new in this version\"",

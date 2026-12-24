@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.51",
+    "date": "24 Aralık 2026",
+    "title": "Sitede her şeyi ara",
+    "maddeler": [
+      {
+        "etiket": "yeni",
+        "metin": "Ana sayfadaki arama artık yalnız gem değil; unique ve taban eşya, eşya modu, pasif node, craft, sözlük ve rehber de aranıyor. Sonuçlar türlerine göre gruplanır. Tırnak içine yazılan ifade aynen aranır."
+      },
+      {
+        "etiket": "yeni",
+        "metin": "Sonuca basınca kayda gidilir; eşya modlarında \"Ticarette ara\" bağlantısı var."
+      },
+      {
+        "etiket": "duzeltme",
+        "metin": "Taban eşyalarda \"Ticarette ara\" artık yalnız Normal (beyaz) eşyaları arıyor."
+      }
+    ]
+  },
+  {
     "version": "1.50",
     "date": "24 Aralık 2026",
     "title": "Oyun 1.0.1 verisi ve \"Bu sürümle gelenler\"",

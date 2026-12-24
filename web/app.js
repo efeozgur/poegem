@@ -125,6 +125,7 @@ function drawShelf(node, title, ids) {
 
 /* ---- arama ---- */
 function search() {
+  if (view === 'home') { closeSuggestions(); return SiteSearch.refresh(); }
   const q = $('search').value.trim().toLowerCase();
   const rank = g => g.name.toLowerCase().startsWith(q) ? 0 : 1;
   matches = q ? index.filter(g => g.name.toLowerCase().includes(q))
@@ -155,6 +156,11 @@ $('search').oninput = search;
 $('search').onfocus = e => e.target.select();
 $('search').onblur = closeSuggestions;
 $('search').onkeydown = e => {
+  if (view === 'home') {
+    if (e.key === 'Enter') SiteSearch.first()?.click();
+    else if (e.key === 'Escape') SiteSearch.clear();
+    return;
+  }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if (!matches.length) return;
@@ -1133,6 +1139,8 @@ function showView(name) {
   // Ana sayfada büyük başlık, gem listesinde yalnızca arama.
   $('hero').hidden = view !== 'home';
   if (view === 'gems') $('gm-search').append($('searchbox')); else $('hero').insertBefore($('searchbox'), $('hm-hint'));   // gem adı kutusu: Gemler'de başlığın altında
+  $('search').placeholder = view === 'gems' ? _('Gem adı yaz…') : _('Ne arıyorsun?');
+  if (view === 'home') { closeSuggestions(); SiteSearch.refresh(); } else $('sitesearch').hidden = true;
   document.body.classList.toggle('treeview', view === 'tree');
 }
 
@@ -1185,7 +1193,7 @@ async function render() {
   drawCard(g);
   document.title = `${g.name} · Exilepedia`;
   if (view === 'home') drawShelves();
-  $('search').value = '';
+  if (view !== 'home') $('search').value = '';   // ana sayfada arama sonuçları kartın arkasında kalsın
   $('back').hidden = depth < 2;
   document.body.classList.add('modal');
   if (!modal.open) modal.showModal();
@@ -1292,6 +1300,7 @@ Promise.all([...['/api/index', '/api/keywords', '/api/patch'].map(url => fetch(u
   $('gem-total').textContent = _p(gems.length, '{0} gem →');
   paintGemsIntro();
   paintHome();
+  $('hm-hint').after(SiteSearch.examples());
   drawFilters();
   applyFilters();
   // Eski "#..." bağlantıları (önceki sürümde paylaşılanlar) yeni adrese çevrilir.

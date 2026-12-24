@@ -44,10 +44,10 @@
   <p>Path of Exile 2'yi daha kolay öğren: gem'leri bul, build'ini planla, hazır bir build'i anla.</p>
   <div class="hm-gems" id="hm-gems" aria-hidden="true"></div>
   <div id="searchbox">
-    <input id="search" placeholder="Gem adı yaz…" autocomplete="off">
+    <input id="search" placeholder="Ne arıyorsun?" aria-label="Sitede ara" autocomplete="off">
     <ul id="suggest"></ul>
   </div>
-  <p class="hm-hint" id="hm-hint">Adını bilmiyorsan Gemler sayfasında etkiye göre ara (dondurma, zehir, kritik…).</p>
+  <p class="hm-hint" id="hm-hint">Sitede ne varsa ara: gem, unique eşya, mod, pasif node, terim…</p>
   <div class="hm-quick">
     <a class="hm-q primary" href="/gemler">💎 Gem'leri gez</a>
     <a class="hm-q" href="/build">📋 Build kodu yükle</a>
@@ -57,6 +57,7 @@
 
 <main>
 <!--seo-->
+  <div id="sitesearch" hidden></div>
   <div id="home">
     <div id="hm-patch"></div>
     <div class="hm-new" id="hm-new">
@@ -275,6 +276,7 @@
 <script src="/classfit.js"></script>
 <script src="/ninja.js"></script>
 <script src="/treesearch.js"></script>
+<script src="/sitesearch.js"></script>
 <script src="/app.js"></script>
 <script src="/tree.js"></script>
 <script src="/skilleditor.js"></script>

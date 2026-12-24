@@ -159,6 +159,9 @@
       host().replaceChildren(el('p', { className: 'hint', textContent: _('Yükleniyor…') }));
       try { await resources(); } catch { return host().replaceChildren(el('p', { className: 'hint', textContent: _('Veri yüklenemedi, sayfayı yenile.') })); }
     }
+    // /craft?ara=<ad>: aramadan bir craft eşyasına doğrudan bağlantı.
+    const wanted = new URLSearchParams(location.search).get('ara');
+    if (wanted) { tab = 'items'; group = ''; query = wanted; page = 0; }
     draw();
   };
 })();

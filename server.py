@@ -31,6 +31,7 @@ import treecode  # noqa: E402
 import triggers  # noqa: E402
 import workshop  # noqa: E402
 import catalogfx  # noqa: E402
+import sitesearch  # noqa: E402
 import textkey  # noqa: E402
 
 PORT = 8765
@@ -67,6 +68,7 @@ STATIC = {
     '/catalog.js': ('web/catalog.js', 'text/javascript'),
     '/craft.js': ('web/craft.js', 'text/javascript'),
     '/news.js': ('web/news.js', 'text/javascript'),
+    '/sitesearch.js': ('web/sitesearch.js', 'text/javascript'),
     '/crafttext.json': ('web/crafttext.json', 'application/json'),
     '/catalogsearch.js': ('web/catalogsearch.js', 'text/javascript'),
     '/compare-page.js': ('web/compare-page.js', 'text/javascript'),
@@ -583,6 +585,10 @@ TERM_BY_SLUG = {t['slug']: t for t in TERMS}
 GUIDE = guide.Guide()
 _EN_GUIDE = ROOT / 'guide' / 'en'
 GUIDE_BY_LANG = {'tr': GUIDE, 'en': guide.Guide(_EN_GUIDE, 'en') if (_EN_GUIDE / 'surumler.json').exists() else GUIDE}   # guide/en: İngilizce rehber
+# Ana sayfadaki site geneli arama (sitesearch.py, /api/search): kayıtlar açılışta bir kez kurulur.
+SEARCH = sitesearch.build(gems, read_json(ROOT / 'data' / 'catalog.json', {}), read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}),
+                          TREE.get('nodes', {}), ASC_NAMES, TERMS, read_json(ROOT / 'data' / 'craft.json', {}), GUIDE_BY_LANG,
+                          ai_translations(), read_json(GLOSSARY_FILE, {}), fold)
 for _png in sorted((ROOT / 'guide' / 'img').glob('*.webp')) if (ROOT / 'guide' / 'img').is_dir() else []:
     if guide.IMAGE_NAME.fullmatch(_png.name):
         STATIC[f'/rehber/img/{_png.name}'] = (f'guide/img/{_png.name}', 'image/webp')
@@ -1139,6 +1145,12 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == '/api/patch':
             body = patch_body(query.get('v', [''])[0] or None)
             return self.send(200, body) if body else self.send(404, {'error': 'bu sürümün farkı yok'})
+        if url.path == '/api/search':
+            text = query.get('q', [''])[0].strip()
+            if len(text) > 100:
+                return self.send(400, {'error': 'sorgu çok uzun'})
+            code = 'en' if query.get('lang', [''])[0] == 'en' else 'tr'
+            return self.send(200, sitesearch.find(SEARCH, text, code, alternatives, fold, query.get('cat', [''])[0] or None))
         if url.path == '/api/find':
             query = query.get('q', [''])[0].strip()
             if len(query) > 100:

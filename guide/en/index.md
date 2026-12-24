@@ -15,7 +15,7 @@ The site is not an official project; the game's data and images belong to Grindi
 
 ## Get started in 5 minutes
 
-1. Type a gem name in the search box at the top (for example `Arc`), click a result or press Enter, and the gem card opens. To search by an effect (for example `freeze`) use the Gems page. See [Gems](/en/guide/gems) for details.
+1. Type anything in the search box on the home page (a gem, an item, a mod, a passive node or a term) and click a result. To search gems by an effect (for example `freeze`) use the Gems page. See [Gems](/en/guide/gems) for details.
 2. For the passive tree, open **Passive tree** in the **Build** group of the top menu, choose your class and click nodes. See [Passive Tree](/en/guide/tree) for details.
 3. To choose skills and supports without a tree, open **Skill planner**. See [Skill Planner](/en/guide/setup) for details.
 4. To look through a ready-made build, open **Build** and paste a Path of Building code. See [Build Viewer](/en/guide/build) for details.

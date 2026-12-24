@@ -1,5 +1,13 @@
 # Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 24 Aralık 2026, işten çıkış)
 
+## Nerede kaldık (24 Aralık, akşam, ev): sürüm 1.51, site geneli arama
+
+Ana sayfa araması artık her şeyi arıyor (`sitesearch.py`, `/api/search`, `web/sitesearch.js`; ayrıntı `web/CLAUDE.md` Site search maddesi); tırnak içi aynen aranır. Taban eşyada "Ticarette ara" yalnız Normal (beyaz) eşyaları arıyor.
+
+- Ev bilgisayarında pull yapılmadan çalışılmıştı; işyeri işlerinin üstüne elle birleştirildi. **İşe başlarken önce `git pull`.**
+- Hasar Laboratuvarı yalnız evde, `yedek-ev-24aralik` yerel dalında (ve `git stash`) duruyor; çalışma ağacında ve yayında yok.
+- İngilizce ana sayfada "Gem'leri gez" ve "Skill planla" düğmeleri hâlâ Türkçe (eski kusur, dokunulmadı).
+
 ## Nerede kaldık (24 Aralık): sürüm 1.50 CANLIDA, oyun 1.0.1; her şey commit'li ve gönderilmiş
 Canlıdaki sürüm **1.50** (altbilgide "Oyun sürümü 1.0.1"). Son commit'ler: `c117b64` (sürüm arşivi), `5677caf` (Eşya karşılaştır), `b942b49` (yeni menü). Çalışma ağacı temizdi, bekleyen yerel iş yok. Yerel sunucu `python -I server.py --no-browser` ile 8765'te açıktı; `index.html` şablonu açılışta okunduğu için menü/şablon değişince sunucuyu yeniden başlat.
 

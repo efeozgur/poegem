@@ -23,9 +23,15 @@ The menu is split into four groups. Click a heading (on a computer, hovering als
 
 ## Search
 
-The search box at the top searches by **gem name**: suggestions appear as you type, change the selection with the **arrow keys** and press **Enter** to open the gem card. To search by effect ("freeze", "poison", "critical") use the search box on the **Gems** page or the **By effect** buttons: [Gems](/en/guide/gems). That box accepts English or Turkish, and you do not have to type characters like `ı`, `ç`, `ş` (`isik` and `ışık` give the same result).
+The search box on the home page searches **everything on the site**: gems, unique items, base items, item mods, passive nodes (notables and keystones), crafting items, glossary terms and guide pages. After two letters the results appear in place of the home page cards, grouped by type; clear the box (or press **Esc**) to get the home page back. **Enter** opens the first result.
 
-> **Tip:** If you don't know the exact name of the gem you are looking for, type the effect on the Gems page; the gems that carry that effect are listed.
+- The buttons above the results show one type only.
+- Text **in quotes** is searched exactly: `"maximum life"` finds only entries where those two words appear together in that order.
+- Names, descriptions and mod lines are searched; you do not have to type characters like `ı`, `ç`, `ş`.
+- Click a result to go to it: the gem card, the items list, the node on the passive tree, the crafting item.
+- Item mods show the affix type, the level of the top tier and which items can have them; **Search on trade** looks for items with that mod on the official trade site.
+
+The box on the **Gems** page still suggests by **gem name** only; to search by effect see [Gems](/en/guide/gems).
 
 ## Language: EN / TR
 

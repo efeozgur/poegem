@@ -23,9 +23,15 @@ Menü dört gruba ayrılmıştır. Bir başlığa tıklayınca (bilgisayarda üz
 
 ## Arama
 
-Üstteki arama kutusu **gem adıyla** arar: yazdıkça öneriler çıkar, **ok tuşlarıyla** seçimi değiştirip **Enter**'a basınca gem kartı açılır. Etkiye göre ("dondurma", "zehir", "kritik") arama yapmak için **Gemler** sayfasındaki arama kutusunu ya da **Etkiye göre** düğmelerini kullan: [Gemler](/rehber/gemler). O kutu Türkçe ya da İngilizce yazılabilir ve `ı`, `ç`, `ş` gibi karakterleri yazmak zorunda değilsin (`isik` ile `ışık` aynı sonucu verir).
+Ana sayfadaki arama kutusu **sitede ne varsa** arar: gem, unique eşya, taban eşya, eşya modu, pasif node (notable ve keystone), craft eşyası, sözlük terimi ve rehber sayfası. İki harf yazınca sonuçlar, ana sayfa kartlarının yerinde türlerine göre gruplanmış olarak çıkar; kutuyu silince (ya da **Esc**) ana sayfa geri gelir. **Enter** ilk sonucu açar.
 
-> **İpucu:** Aradığın gem'in adını tam bilmiyorsan Gemler sayfasında etkiyi yaz; o etkiyi taşıyan gem'ler listelenir.
+- Üstteki düğmeler yalnız bir türü gösterir.
+- **Tırnak içine** yazdığın ifade aynen aranır: `"maximum life"` yalnız bu iki sözcüğün bu sırayla yan yana geçtiği kayıtları getirir.
+- Ada, açıklamaya ve mod satırlarına bakılır. Türkçe sözcükler de yazılabilir ("donma"); `ı`, `ç`, `ş` yazmak zorunda değilsin.
+- Bir sonuca basınca o kayda gidersin: gem kartı, eşya listesi, pasif ağaçta node, craft eşyası.
+- Eşya modlarında ek türü, en üst kademenin seviyesi ve hangi eşyalarda çıktığı yazar; **Ticarette ara** o modu taşıyan eşyaları resmi ticaret sitesinde arar.
+
+**Gemler** sayfasındaki kutu ise eskisi gibi yalnız **gem adıyla** öneri verir; etkiye göre arama için [Gemler](/rehber/gemler) sayfasına bak.
 
 ## Dil: TR / EN
 

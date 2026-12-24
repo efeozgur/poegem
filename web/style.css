@@ -1747,3 +1747,24 @@ nav .burger{display:none;padding:2px 10px;font-size:20px;color:var(--gold2);back
   nav .dd>button{width:100%;text-align:left;padding:11px 8px;border-bottom:1px solid var(--line2)}
   nav .menu,nav .dd:nth-last-child(-n+2) .menu{position:static;min-width:0;padding:0 0 6px 12px;border:0;box-shadow:none;background:none}
 }
+
+/* Ana sayfa: site geneli arama (web/sitesearch.js) */
+#home.ss-off{display:none}
+.ss-try{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px}
+.ss-try button{background:var(--panel);border:1px solid var(--line2);color:var(--text);padding:4px 12px;border-radius:14px;cursor:pointer;font:inherit;font-size:13px}
+.ss-try button:hover{border-color:var(--gold);color:var(--gold2)}
+.ss-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#sitesearch h2{font:400 22px var(--serif);color:var(--gold2);border-bottom:1px solid var(--line2);padding-bottom:5px;margin:26px 0 10px}
+#sitesearch h2 small{color:var(--mute);font-size:13px}
+.ss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px}
+.ss-item{display:flex;gap:12px;padding:11px 13px;background:var(--panel);border:1px solid var(--line2);text-decoration:none;color:var(--text);min-width:0;overflow-wrap:anywhere}
+a.ss-item:hover{border-color:var(--gold)}
+.ss-item img{width:44px;height:44px;object-fit:contain;flex:none}
+.ss-item b{font:400 17px var(--serif);color:var(--gold2)}
+.ss-item small{display:block;color:var(--mute);font-size:12px}
+.ss-item p{margin:4px 0 0;color:var(--stat);font-size:13px}
+.ss-item mark{background:#c8a45c40;color:var(--gold2)}
+.ss-trade{display:inline-block;margin-top:6px;color:var(--gold);font-size:13px}
+.ss-more{margin-top:8px}
+.ss-none{text-align:center;color:var(--mute)}
+.ss-item p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}

@@ -1338,5 +1338,15 @@
   "Ascendancy değişince o ascendancy'nin node'ları bırakılacak. Devam edilsin mi?": "Switching ascendancy will drop that ascendancy's allocated nodes. Continue?",
   "Eklenen satır": "Added line",
   "Artık oyunda yok": "No longer in the game",
-  "Bu eski bir sürüm: değerler o günkü haliyle, bağlantılar ise gem ve node'ların şimdiki halini açar.": "This is an older version: values are as they were then, while links open the current state of the gems and nodes."
+  "Bu eski bir sürüm: değerler o günkü haliyle, bağlantılar ise gem ve node'ların şimdiki halini açar.": "This is an older version: values are as they were then, while links open the current state of the gems and nodes.",
+"Sitede ara": "Search the site",
+"Sitede ne varsa ara: gem, unique eşya, mod, pasif node, terim…": "Search everything: gems, unique items, mods, passive nodes, terms…",
+"Gem": "Gem",
+"Eşya modu": "Item mods",
+"Pasif node": "Passive nodes",
+"Hepsi {0}": "All {0}",
+"Arama yapılamadı, sayfayı yenile.": "Search failed, reload the page.",
+"Ön ek": "Prefix",
+"Son ek": "Suffix",
+"en üst kademe Sv {0}": "top tier Lv {0}"
 }

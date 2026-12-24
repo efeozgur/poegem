@@ -39,9 +39,10 @@
     return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || 'Standard')}?q=${encodeURIComponent(q)}`;
   }
 
-  /* Unique eşya için ticaret adresi: ad + taban. */
+  /* Unique eşya için ticaret adresi: ad + taban. Ad yoksa taban eşya aranıyor demektir: yalnız Normal (beyaz) olanlar. */
   function uniqueUrl(name, base, league) {
-    const q = JSON.stringify({ query: { status: { option: BUYOUT }, name, type: base }, sort: { price: 'asc' } });
+    const filters = name ? undefined : { type_filters: { filters: { rarity: { option: 'normal' } } } };
+    const q = JSON.stringify({ query: { status: { option: BUYOUT }, name, type: base, filters }, sort: { price: 'asc' } });
     return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || 'Standard')}?q=${encodeURIComponent(q)}`;
   }
 
