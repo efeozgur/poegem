@@ -1309,5 +1309,8 @@
   "Oyun {0} ile zayıfladı": "Nerfed in game version {0}",
   "Oyun {0} ile hem güçlendi hem zayıfladı": "Both buffed and nerfed in game version {0}",
   "{0} gem güçlendi": "{0} gems buffed",
-  "{0} gem zayıfladı": "{0} gems nerfed"
+  "{0} gem zayıfladı": "{0} gems nerfed",
+  "Yeniliklerde ara": "Search what's new",
+  "Yeniliklerde ara: gem, pasif, eşya ya da etiket (örn. trap, cyclone, fire)": "Search what's new: gem, passive, item or tag (e.g. trap, cyclone, fire)",
+  "Aramana uyan bir değişiklik yok.": "No change matches your search."
 }

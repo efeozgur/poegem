@@ -30,8 +30,40 @@
       el('small', { textContent: item.kind === 'bases' ? _('Taban eşya') : _('Unique') })),
     patchBadge({ patch: 'new' }, true));
 
+  // Arama: ad, etiket, tür ve (node'larda) değişen satırlar; harf büyüklüğü ve Türkçe karakter farkı yok sayılır, her sözcük bulunmalı.
+  let query = '';
+  const words = () => foldTr(query).split(/\s+/).filter(Boolean);
+  const hit = text => { const hay = foldTr(text); return words().every(w => hay.includes(w)); };
+  const gemText = e => { const g = byId.get(e.id); return g ? [g.name, kind(g), g.type, ...g.tags, ...e.kinds.map(k => KIND[k])].filter(Boolean).join(' ') : ''; };
+  const nodeText = n => [n.name, n.type, ...n.old, ...n.new].join(' ');
+  const itemText = i => [i.name, i.slot, i.kind === 'bases' ? 'base taban' : 'unique'].join(' ');
+
+  const results = () => {
+    const search = words().length > 0;
+    const fresh = data.list.filter(g => g.fresh && (!search || hit(gemText(g))));
+    const changed = data.list.filter(g => !g.fresh && (!search || hit(gemText(g))));
+    const nodes = data.nodes.filter(n => !search || hit(nodeText(n)));
+    const items = [...data.items.new, ...data.items.changed].filter(i => !search || hit(itemText(i)));
+    return [
+      search && !fresh.length && !changed.length && !nodes.length && !items.length ? empty(_('Aramana uyan bir değişiklik yok.')) : null,
+      fresh.length || !search ? section(_('Yeni gem\'ler'), fresh.length,
+        fresh.length ? el('div', { className: 'nw-grid' }, ...fresh.map(gemRow).filter(Boolean)) : empty(_('Bu sürümde yeni gem yok.'))) : null,
+      changed.length || !search ? section(_('Değişen gem\'ler'), changed.length,
+        el('div', { className: 'nw-grid' }, ...changed.map(gemRow).filter(Boolean))) : null,
+      nodes.length || !search ? section(_('Pasif ağaç'), nodes.length,
+        nodes.length ? el('div', { className: 'nw-nodes' }, ...nodes.map(nodeRow)) : empty(_('Pasif ağaçta değişiklik yok.'))) : null,
+      items.length || !search ? section(_('Eşyalar'), items.length,
+        items.length ? el('div', { className: 'nw-grid' }, ...items.map(itemRow)) : empty(_('Eşyalarda değişiklik yok.'))) : null,
+    ].filter(Boolean);
+  };
+
   const draw = () => {
-    const fresh = data.list.filter(g => g.fresh), changed = data.list.filter(g => !g.fresh);
+    const out = el('div', { id: 'nw-results' });
+    const box = el('input', { type: 'search', className: 'box', value: query, autocomplete: 'off', ariaLabel: _('Yeniliklerde ara'),
+      placeholder: _('Yeniliklerde ara: gem, pasif, eşya ya da etiket (örn. trap, cyclone, fire)') });
+    let typing;
+    box.oninput = () => { clearTimeout(typing); typing = setTimeout(() => { query = box.value; out.replaceChildren(...results()); }, 150); };
+    out.replaceChildren(...results());
     host().replaceChildren(
       el('header', { className: 'nw-head' }, el('h1', { textContent: _('Oyun {0} ile gelenler', data.game) }),
         el('p', { className: 'sub', textContent: _('Veri {0} tarihinde güncellendi.', data.date) }),
@@ -40,16 +72,7 @@
         data.pending.length
           ? el('p', { className: 'pt-pending', textContent: _('⚠ Henüz veride yok: {0}', data.pending.join(', ')), title: _('Patch notlarında var, ama veri kaynağına (Path of Building) henüz eklenmemiş. Eklenince bir sonraki güncellemede gelir.') })
           : el('p', { className: 'pt-ok', textContent: _('✓ Veri bu sürümle güncel') })),
-      section(_('Yeni gem\'ler'), fresh.length,
-        fresh.length ? el('div', { className: 'nw-grid' }, ...fresh.map(gemRow).filter(Boolean)) : empty(_('Bu sürümde yeni gem yok.'))),
-      section(_('Değişen gem\'ler'), changed.length,
-        el('div', { className: 'nw-grid' }, ...changed.map(gemRow).filter(Boolean))),
-      section(_('Pasif ağaç'), data.nodes.length,
-        data.nodes.length ? el('div', { className: 'nw-nodes' }, ...data.nodes.map(nodeRow)) : empty(_('Pasif ağaçta değişiklik yok.'))),
-      section(_('Eşyalar'), data.items.new.length + data.items.changed.length,
-        data.items.new.length + data.items.changed.length
-          ? el('div', { className: 'nw-grid' }, ...[...data.items.new, ...data.items.changed].map(itemRow))
-          : empty(_('Eşyalarda değişiklik yok.'))));
+      box, out);
   };
 
   window.openNews = async () => {
