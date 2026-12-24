@@ -13,15 +13,12 @@ Ana sayfa bir hedef cümlesiyle ve gem madalyonlarıyla açılır; altında üç
 
 ## Üst menü
 
-- **Ana Sayfa**: giriş (telefonda dar ekranda gizlenir; sol üstteki marka adı da ana sayfaya götürür).
-- **Gemler**: tüm skill ve support gem'leri.
-- **Ağaç**: pasif ağaç.
-- **Kurulum**: ağaç olmadan skill ve support planı.
-- **Build**: Path of Building koduyla hazır build inceleme.
-- **Sinerji**: hangi skill ve support'lar birlikte iyi çalışır.
-- **Instilling**: amulet instilling hesaplayıcı.
-- **Sözlük**: oyun terimleri.
-- **Rehber**: şu an okuduğun sayfa.
+Menü dört gruba ayrılmıştır. Bir başlığa tıklayınca (bilgisayarda üzerine gelince de) alt sayfaları açıklamalarıyla açılır. Bulunduğun sayfanın grubu altın renkte yanar. Sol üstteki marka adı ana sayfaya götürür. Telefonda menü **☰** düğmesinin arkasındadır ve gruplar alt alta açılır.
+
+- **Gemler**: Gemler (tüm skill ve support gem'leri), Skill sinerjisi (hangileri birlikte iyi çalışır), Tetikleme.
+- **Build**: Pasif ağaç, Skill planı (ağaç olmadan skill ve support planı), Build görüntüleyici (Path of Building koduyla hazır build inceleme), Workshop.
+- **Eşyalar**: Eşyalar (katalog), Eşya karşılaştır, Craft rehberi, Instilling (amulet instilling hesaplayıcı).
+- **Bilgi**: Yenilikler (oyunun son sürümüyle gelenler), Sözlük (oyun terimleri), Rehber (şu an okuduğun sayfa).
 - **EN | TR**: bütün sitenin dilini değiştirir.
 
 ## Arama

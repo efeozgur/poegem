@@ -16,7 +16,7 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 ## 5 dakikada başla
 
 1. Üstteki arama kutusuna bir gem adı yaz (örneğin `Arc`), sonuca tıkla ya da Enter'a bas, gem kartı açılır. Bir etkiyi (örneğin `dondurma`) aramak için Gemler sayfasını kullan. Ayrıntılar için [Gemler](/rehber/gemler).
-2. Pasif ağaç için üst menüden **Ağaç**'a gir, sınıfını seç ve node'lara tıkla. Ayrıntılar için [Pasif Ağaç](/rehber/agac).
+2. Pasif ağaç için üst menüde **Build** grubundan **Pasif ağaç**'a gir, sınıfını seç ve node'lara tıkla. Ayrıntılar için [Pasif Ağaç](/rehber/agac).
 3. Skill ve support'larını ağaç olmadan seçmek istersen **Skill planı**na gir. Ayrıntılar için [Skill Planlayıcı](/rehber/kurulum).
 4. Hazır bir build'i incelemek için **Build**'e gir ve Path of Building kodunu yapıştır. Ayrıntılar için [Build Görüntüleyici](/rehber/build).
 5. Bilmediğin bir oyun terimi çıkarsa **Sözlük**'e bak: [Sözlük](/rehber/sozluk).

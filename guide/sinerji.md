@@ -11,7 +11,7 @@ Bazı skill'ler bir durum **yaratır** (dondurur, yakar, şoklar, charge kazand�
 
 ## Sinerji sayfası
 
-Üst menüdeki **Sinerji** sayfası ([aç](/sinerji)) şu soruyla açılır: ne yapmak istiyorsun? Üç kart seni doğru sekmeye götürür: **bir gem'in eşlerini bul**, **kombonu kontrol et**, **genel durumu gör**. Dördüncü sekme **Etiket tablosu** gelişmiş kullanım içindir. Her sekmenin altında tek cümlelik "Ne görüyorum?" yazısı vardır. Başlıktaki **ℹ** düğmesi, sayfanın en altındaki **Bu sayfa nasıl okunur?** panelini açar (her açılışta kapalı gelir). Seçimin adres çubuğunda saklanır; **Linki kopyala** ile başkasına gönderebilirsin.
+Üst menüde **Gemler** grubundaki **Skill sinerjisi** sayfası ([aç](/sinerji)) şu soruyla açılır: ne yapmak istiyorsun? Üç kart seni doğru sekmeye götürür: **bir gem'in eşlerini bul**, **kombonu kontrol et**, **genel durumu gör**. Dördüncü sekme **Etiket tablosu** gelişmiş kullanım içindir. Her sekmenin altında tek cümlelik "Ne görüyorum?" yazısı vardır. Başlıktaki **ℹ** düğmesi, sayfanın en altındaki **Bu sayfa nasıl okunur?** panelini açar (her açılışta kapalı gelir). Seçimin adres çubuğunda saklanır; **Linki kopyala** ile başkasına gönderebilirsin.
 
 ### Genel bakış
 

@@ -1093,6 +1093,31 @@ function reloadStalePage() {
   location.reload();
 }
 
+/* Üst menü: gruplar tıklayınca (masaüstünde üzerine gelince de) açılır; dışarı tıklayınca, Esc'ye basınca ya da sayfa değişince kapanır.
+   860 px altında ☰ düğmesi tüm menüyü açar, gruplar akordeon olur (CSS). */
+function closeMenus(except) {
+  document.querySelectorAll('nav .dd').forEach(group => {
+    if (group === except) return;
+    group.classList.remove('open');
+    group.querySelector('button').setAttribute('aria-expanded', 'false');
+  });
+  if (!except) { $('burger')?.setAttribute('aria-expanded', 'false'); document.querySelector('nav')?.classList.remove('show'); }
+}
+document.querySelectorAll('nav .dd > button').forEach(button => button.addEventListener('click', event => {
+  event.stopPropagation();
+  const group = button.parentElement, open = !group.classList.contains('open');
+  closeMenus(group);
+  group.classList.toggle('open', open);
+  button.setAttribute('aria-expanded', String(open));
+}));
+$('burger')?.addEventListener('click', event => {
+  event.stopPropagation();
+  const show = document.querySelector('nav').classList.toggle('show');
+  $('burger').setAttribute('aria-expanded', String(show));
+});
+document.addEventListener('click', () => closeMenus());
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenus(); });
+
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
@@ -1102,6 +1127,9 @@ function showView(name) {
     $(id).hidden = view !== id;
     $('nav-' + id)?.classList.toggle('on', view === id);   // yayınlanan build'in menü sekmesi yok
   }
+  // Açık sayfanın bulunduğu menü grubu da vurgulanır; sayfa değişince açık menüler kapanır.
+  document.querySelectorAll('nav .dd').forEach(group => group.classList.toggle('on', !!group.querySelector('a.on')));
+  closeMenus();
   // Ana sayfada büyük başlık, gem listesinde yalnızca arama.
   $('hero').hidden = view !== 'home';
   if (view === 'gems') $('gm-search').append($('searchbox')); else $('hero').insertBefore($('searchbox'), $('hm-hint'));   // gem adı kutusu: Gemler'de başlığın altında

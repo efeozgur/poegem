@@ -13,15 +13,12 @@ The home page opens with a goal line and gem medallions, followed by three quick
 
 ## Top menu
 
-- **Home**: the entry page (hidden on narrow phone screens; the brand name at the top left also takes you home).
-- **Gems**: all skill and support gems.
-- **Tree**: the passive tree.
-- **Setup**: skill and support planning without a tree.
-- **Build**: look through a ready-made build with a Path of Building code.
-- **Synergy**: which skills and supports work well together.
-- **Instilling**: the amulet instilling calculator.
-- **Glossary**: game terms.
-- **Guide**: the page you are reading now.
+The menu is split into four groups. Click a heading (on a computer, hovering also works) to open its pages with a short description. The group of the page you are on is lit in gold. The brand name at the top left takes you home. On a phone the menu is behind the **☰** button and the groups open one under another.
+
+- **Gems**: Gems (all skill and support gems), Skill synergy (which ones work well together), Triggers.
+- **Build**: Passive tree, Skill planner (skill and support planning without a tree), Build viewer (look through a ready-made build with a Path of Building code), Workshop.
+- **Items**: Items (the catalogue), Compare items, Crafting guide, Instilling (the amulet instilling calculator).
+- **Info**: What's new (what came with the latest game version), Glossary (game terms), Guide (the page you are reading now).
 - **EN | TR**: switches the language of the whole site.
 
 ## Search
