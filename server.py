@@ -588,7 +588,7 @@ GUIDE_BY_LANG = {'tr': GUIDE, 'en': guide.Guide(_EN_GUIDE, 'en') if (_EN_GUIDE /
 # Ana sayfadaki site geneli arama (sitesearch.py, /api/search): kayıtlar açılışta bir kez kurulur.
 SEARCH = sitesearch.build(gems, read_json(ROOT / 'data' / 'catalog.json', {}), read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}),
                           TREE.get('nodes', {}), ASC_NAMES, TERMS, read_json(ROOT / 'data' / 'craft.json', {}), GUIDE_BY_LANG,
-                          ai_translations(), read_json(GLOSSARY_FILE, {}), fold)
+                          ai_translations(), read_json(GLOSSARY_FILE, {}), fold, ITEM_ART)
 for _png in sorted((ROOT / 'guide' / 'img').glob('*.webp')) if (ROOT / 'guide' / 'img').is_dir() else []:
     if guide.IMAGE_NAME.fullmatch(_png.name):
         STATIC[f'/rehber/img/{_png.name}'] = (f'guide/img/{_png.name}', 'image/webp')

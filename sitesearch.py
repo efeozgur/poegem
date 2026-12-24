@@ -16,12 +16,13 @@ TAGS = re.compile(r'<[^>]+>')
 QUOTED = re.compile(r'["“”]([^"“”]*)["“”]?')     # kapanış tırnağı henüz yazılmamış olabilir
 
 
-def build(gems, catalog, slots, nodes, asc_names, terms, craft, guides, done, glossary, fold):
+def build(gems, catalog, slots, nodes, asc_names, terms, craft, guides, done, glossary, fold, art=None):
     """done/glossary: hazır çeviriler; guides: {'tr': Guide, 'en': Guide}."""
     def turkish(line):
         template, numbers = textkey.split(line)
         return glossary.get(line) or (textkey.fill(done[template], numbers) if template in done else '')
 
+    art = art or {}     # server.ITEM_ART: ad -> sunulan resim adresi
     records = []
 
     def add(cat, name, sub, lines, url='', only=None, hidden='', **extra):
@@ -46,11 +47,13 @@ def build(gems, catalog, slots, nodes, asc_names, terms, craft, guides, done, gl
     for u in catalog.get('uniques', []):
         level = u.get('level') or 0
         sub = tuple(u['base'] + (' · ' + i18n.tr('Sv {0}', code, level) if level else '') for code in ('tr', 'en'))
-        add('unique', u['name'], sub, u['lines'], '/esyalar', query={'ara': u['name']})
+        add('unique', u['name'], sub, u['lines'], '/esyalar', query={'ara': u['name']},
+            img=art.get('uniques', {}).get(u['name']) or art.get('bases', {}).get(u['base'], ''))
     for b in catalog.get('bases', []):
         values = [(text, text) for text in (f'{k}: {v:g}' if isinstance(v, (int, float)) else f'{k}: {v}'
                                             for k, v in b.get('values', {}).items())]
-        add('base', b['name'], b['type'], [*b.get('lines', []), *values], '/esyalar', query={'ara': b['name'], 't': 'bases'})
+        add('base', b['name'], b['type'], [*b.get('lines', []), *values], '/esyalar', query={'ara': b['name'], 't': 'bases'},
+            img=art.get('bases', {}).get(b['name'], ''))
 
     mods = {}
     for slot in slots.values():

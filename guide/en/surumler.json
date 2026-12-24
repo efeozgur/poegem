@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.51.1",
+    "date": "25 December 2026",
+    "title": "Item pictures in search",
+    "maddeler": [
+      {
+        "etiket": "duzeltme",
+        "metin": "Unique and base items in the search results now show their pictures."
+      }
+    ]
+  },
+  {
     "version": "1.51",
     "date": "24 December 2026",
     "title": "Search everything",
