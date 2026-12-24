@@ -67,6 +67,16 @@ Skill kartındaki liste **önerilen sırada** gelir:
 
 > **Sınır:** Yüzde bir **DPS ya da verim ölçüsü değildir**. Yalnızca "oyun benzer skill'lerde bunu öneriyor mu" sorusunu cevaplar. Kendi sınamamızda bu yöntem oyunun önerdiği support'ları önermediklerinden ayırmada 0,88 AUC aldı (rastgele seçim 0,50) ve yüzdeler gerçek öneri oranıyla uyumlu çıktı; yine de en güçlü support'u garanti etmez.
 
+## Oyunun yeni sürümüyle gelenler
+
+Gemler sayfasının üstündeki şerit verinin hangi **oyun sürümüne** ait olduğunu söyler (ör. *Oyun sürümü 1.0.1*) ve kaç gem'in yeni ya da değişmiş olduğunu yazar. Sayfa altındaki sürüm numarası da aynı sayfaya gider.
+
+- Yeni gelen gem'de **YENİ**, değişen gem'de **DEĞİŞTİ** rozeti görünür; kutucuklarda ve support listelerinde.
+- **Patch'te değişenler** düğmesi listeyi yalnız bunlarla sınırlar.
+- Değişen gem'in kartının en üstünde **Önce / Şimdi** bölümü vardır: açıklama, stat satırları, maliyet, kalite ve etiket farkları yan yana yazılır. Eski satırlar üstü çizili görünür.
+- **Bu sürümle gelen her şey →** bağlantısı, yeni ve değişen gem'leri, pasif ağaç notable'larını ve eşyaları tek sayfada toplar; her satır kendi sayfasını açar.
+- Patch notunda geçip veri kaynağında (Path of Building) henüz olmayan gem'ler şeritte **⚠ Henüz veride yok** diye sayılır. Kaynağa eklenince bir sonraki güncellemede gelirler.
+
 ## Favoriler ve son bakılanlar
 
 Karttaki yıldıza basarak gem'i favorilere eklersin. **Favoriler** ve **Son bakılanlar** ana sayfada listelenir, **★ Favoriler** filtresiyle de Gemler sayfasında süzebilirsin. Bu liste tarayıcında saklanır.

@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.50",
+    "date": "24 December 2026",
+    "title": "Game 1.0.1 data and \"What's new in this version\"",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "The data now matches game version 1.0.1. The footer and the top of the Gems page say which game version the data is from."},
+      {"etiket": "yeni", "metin": "New page, News: the gems, passive tree notables and items added or changed in this version. Every row opens its own page."},
+      {"etiket": "yeni", "metin": "NEW and CHANGED badges on gem tiles and support lists. The \"Changed in this patch\" button on the Gems page shows only those."},
+      {"etiket": "yeni", "metin": "A changed gem's card starts with a Before / Now section: description, stat lines, cost, quality and tag differences."},
+      {"etiket": "yeni", "metin": "Gems that are in the patch notes but not yet in the data source (Path of Building) are listed as a warning; they arrive with the next update."},
+      {"etiket": "iyilestirme", "metin": "The data update tools gained a manual check that looks for a new game version and updates only after you confirm."}
+    ]
+  },
+  {
     "version": "1.49",
     "date": "23 December 2026",
     "title": "Triggers page",

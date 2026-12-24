@@ -67,6 +67,16 @@ The **Recommended order / A-Z** buttons change the order, and you can search the
 
 > **Limit:** The percentage is **not a DPS or efficiency measure**. It only answers "does the game recommend this on similar skills?". In our own test this method scored 0.88 AUC at telling the game's recommended supports apart from the ones it does not recommend (random choice is 0.50), and the percentages matched the real recommendation rate; still, it does not guarantee the strongest support.
 
+## What came with the latest game version
+
+The strip at the top of the Gems page says which **game version** the data is from (for example *Game version 1.0.1*) and how many gems are new or changed. The version number in the footer opens the same page.
+
+- A newly added gem carries a **NEW** badge and a changed one a **CHANGED** badge, on tiles and in support lists.
+- The **Changed in this patch** button limits the list to those gems.
+- A changed gem's card starts with a **Before / Now** section: description, stat lines, cost, quality and tag differences side by side. Old lines are struck through.
+- The **Everything in this version →** link gathers new and changed gems, passive tree notables and items on one page; each row opens its own page.
+- Gems that are in the patch notes but not yet in the data source (Path of Building) are counted in the strip as **⚠ Not in the data yet**. They arrive with the next update once the source has them.
+
 ## Favourites and recently viewed
 
 Press the star on a card to add the gem to favourites. **Favourites** and **Recently viewed** are listed on the home page, and you can also filter by them on the Gems page with the **★ Favourites** filter. These lists are kept in your browser.

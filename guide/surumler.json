@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.50",
+    "date": "24 Aralık 2026",
+    "title": "Oyun 1.0.1 verisi ve \"Bu sürümle gelenler\"",
+    "maddeler": [
+      {"etiket": "yeni", "metin": "Veri oyunun 1.0.1 sürümüne güncellendi. Alt çizgide ve Gemler sayfasının üstünde hangi oyun sürümünün verisi olduğu yazar."},
+      {"etiket": "yeni", "metin": "Yeni sayfa Yenilikler: bu sürümle gelen ve değişen gem'ler, pasif ağaç notable'ları ve eşyalar. Her satır kendi sayfasını açar."},
+      {"etiket": "yeni", "metin": "Gem kutucuklarında ve support listelerinde YENİ ve DEĞİŞTİ rozeti. Gemler sayfasındaki \"Patch'te değişenler\" düğmesi yalnız bunları gösterir."},
+      {"etiket": "yeni", "metin": "Değişen gem'in kartının üstünde \"Önce / Şimdi\" bölümü: açıklama, stat satırları, maliyet, kalite ve etiket farkları."},
+      {"etiket": "yeni", "metin": "Patch notunda olup veri kaynağına (Path of Building) henüz eklenmemiş gem'ler uyarı olarak yazılır; eklenince sonraki güncellemede gelir."},
+      {"etiket": "iyilestirme", "metin": "Veri güncelleme araçlarına elle çalıştırılan bir kontrol eklendi; yeni oyun sürümü var mı diye bakar ve onay alarak günceller."}
+    ]
+  },
+  {
     "version": "1.49",
     "date": "23 Aralık 2026",
     "title": "Tetikleme sayfası",

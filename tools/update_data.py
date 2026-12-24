@@ -54,7 +54,7 @@ REPOS = {
     'tree': ('grindinggear/poe2-skilltree-export', ROOT / 'tools' / 'build_tree.py'),
 }
 STEPS = ['build_data', 'build_tree', 'build_anoints', 'build_keywords', 'build_lineage', 'build_icons', 'build_items', 'build_uniques', 'build_catalog', 'build_craft', 'build_item_art', 'build_videos']
-BACKUP_FILES = ['gems.json', 'tree.json', 'anoints.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'uniques.json', 'catalog.json', 'craft.json', 'item_art.json', 'videos.json']
+BACKUP_FILES = ['gems.json', 'tree.json', 'anoints.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'uniques.json', 'catalog.json', 'craft.json', 'item_art.json', 'videos.json', 'changes.json']
 KEEP_BACKUPS = 3
 COMMIT_LINE = re.compile(r"^COMMIT = '[0-9a-f]{40}'[^\r\n]*", re.M)
 SHA = re.compile(r'[0-9a-f]{40}')
