@@ -1,4 +1,27 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 23 Aralık 2026, ev oturumu)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 24 Aralık 2026, işten çıkış)
+
+## Nerede kaldık (24 Aralık): sürüm 1.50 CANLIDA, oyun 1.0.1; her şey commit'li ve gönderilmiş
+Canlıdaki sürüm **1.50** (altbilgide "Oyun sürümü 1.0.1"). Son commit'ler: `c117b64` (sürüm arşivi), `5677caf` (Eşya karşılaştır), `b942b49` (yeni menü). Çalışma ağacı temizdi, bekleyen yerel iş yok. Yerel sunucu `python -I server.py --no-browser` ile 8765'te açıktı; `index.html` şablonu açılışta okunduğu için menü/şablon değişince sunucuyu yeniden başlat.
+
+**24 Aralık'ta yapılanlar (sırayla):**
+- **Oyun 1.0.1 yaması:** PoB commit'i `b1c563eee0`, ağaç commit'i `1a72b08b75`; `Scopes.get` PoB'da eksik stat dosyasında (detonate.lua) çökmüyor, uyarı yazıp devam ediyor. `tools/patchdiff.py` farkı üretir (gem, pasif düğüm, eşya; buff/nerf yönü temkinli, emin değilse mavi "DEĞİŞTİ"). **Yenilikler sayfası** (`/yenilikler`, `/en/news`, `web/news.js`): yeni/değişen gem'ler (▶ video rozeti), pasif ağaç, eşyalar; arama; düğüme tıklayınca ağaçta seçer (`?n=`); Önce/Şimdi; **sürüm sürüm arşiv** (`data/changes/<sürüm>.json`, **git'te tutulur**, sürüm seçici `?v=`, `/api/patch?v=`). Ana sayfada "Yeni sürümde neler değişti?" kartı.
+- **Elle güncelleme denetimi:** `Guncelle.bat` → `tools/guncelleme_kontrol.py` (pinli commit'leri HEAD ile karşılaştırır, her adımda onay ister, komutları yazar ama çalıştırmaz). Yeni oyun sürümünde bunu çalıştır; arşiv kendiliğinden büyür, canlıya `--deploy-only`.
+- **Eşya karşılaştır** (`web/compare.js`, `web/compare-page.js`) düzeltildi ve yeniden tasarlandı: (1) "reduced/less/slower" ve maliyet/gereksinim/alınan hasar satırlarının yönü doğru (anahtar birleşir, değer eksi alınır); (2) silah hükmü **kritik dahil DPS** (`cdps` = DPS × (1 + kritik şansı × kritik hasar bonusu), taban bonus %100, `+N% to Critical Damage Bonus` eklenir, `increased` çarpar); (3) **silah dışı eşyada hüküm yok**; (4) arayüz "karşı karşıya" (G): iki yarı + VS, satırlarda iyi taraf yeşil, kötü kırmızı, eşitse gri; CSS `.cm-duel/.cm-d-*`. Testler `tests/compare.test.js` (86 JS testi geçiyor).
+- **Üst menü** 14 bağlantıdan 4 gruba indi (Gemler / Build / Eşyalar / Bilgi, Yenilikler ilk kez menüde): `web/index.html` `.dd/.menu`, `app.js` `closeMenus()` ve `showView` grup vurgusu, CSS "Üst menü" bloğu (860 px altı ☰ akordeon). Eski dar-ekran `nav` kuralları kaldırıldı. Rehberin "Üst menü" bölümü iki dilde güncel.
+- **Oyun ayarları** (kullanıcının laptop'u, repo dışı): `poe2_production_Config.ini` yedeği alındı, yalnız parçacık/arka plan FPS ve Windows GPU tercihi değişti; kalite ayarlarına dokunulmadı.
+
+**Açık noktalar:**
+- **Sürüm notu eklenmedi:** Karşılaştır yenilemesi ve yeni menü 1.50'de yok; "1.51 olarak ekleyeyim mi" diye soruldu, cevap gelmedi (kural: yalnız büyük işte ve onayla).
+- Yama notlarındaki **Toxic Residue** ve **Scattered Fragments** support'ları PoB'da henüz yok; `pending` olarak uyarı çıkıyor, PoB güncellenince bir sonraki güncellemede gelir.
+- Karşılaştır'da **toplam direnç satırı ile tek tek direnç satırları birlikte** görünüyor (çift sayım gibi duruyor); kullanıcı istemediği için dokunulmadı. Türkçe sitede mod adları `+%# Fire Resistance` gibi çeviri kalıbıyla görünüyor (mevcut çeviri sistemi).
+- Kritik hasar tabanı %100 birden çok kaynakta var ama oyunda doğrulanmadı; "Gain as Extra" silah satırına dahil mi bilinmediği için eklenmedi.
+- Yeni menü telefon görünümü yalnız masaüstü tarayıcıda iframe ile denendi, gerçek telefonda bakılmadı.
+- Buff/nerf yönü sezgisel; belirsizler mavi kalır. Oyun metni İngilizce olduğu için Yenilikler aramasında Türkçe sorgu node satırlarını bulmaz.
+- Önizleme dosyaları yalnız geçici klasördeydi (repo'da yok); beğenilmeyen yönler (A, B, C, D, E, F) uygulanmadı.
+
+**Teknik tuzaklar (bu oturumda yine yaşandı):** Bash heredoc'ları ters eğik çizgiyi yer (`\b` → backspace, `\'` kaybolur): regex ve kaçışlı dize için Edit aracı ya da tek tırnaklı betik dosyası kullan, sonra `node --check` ve `grep -c $'\x08'` ile bak. Çalışma ağacı dosyaları CRLF; `en.json`'a anahtarı metin olarak ekle, `json.dumps` ile yeniden yazma. Önizleme sayfalarında sitenin `#hero`, `.half`, `.vs` gibi genel sınıf/kimlikleri stili bozar (ad çakışması). Canlı kontrol için `curl --compressed` kullan (gzip).
+
+**Eski bölümlerle ilgili not:** Aşağıdaki "Hasar Laboratuvarı" notları tarihçedir; o dosyalar (`lab.py`, `web/lab.js`) artık çalışma ağacında yok ve git'te hiç yoktu.
 
 ## Nerede kaldık (23 Aralık): Tetikleme sayfası CANLIDA (1.49)
 
