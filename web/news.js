@@ -15,6 +15,7 @@
     return el('a', { className: 'nw-row', href: href(g.id) }, icon(g.icon),
       el('span', {}, el('b', { textContent: g.name }),
         el('small', { textContent: [kind(g), entry.fresh ? '' : entry.kinds.map(k => KIND[k]).filter(Boolean).join(' · ')].filter(Boolean).join(' · ') })),
+      g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
       patchBadge({ patch: entry.fresh ? 'new' : 'changed' }, true));
   };
 

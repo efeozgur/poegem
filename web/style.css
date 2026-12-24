@@ -1686,3 +1686,5 @@ a.pl-socket{text-decoration:none;color:inherit}
 .nw-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
 .nw-node{display:block;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);text-decoration:none;font-size:13px}
 .nw-node .pbadge.inline{float:right}
+.nw-row .vidbadge{position:static;margin-left:auto;flex:none}
+.nw-row .vidbadge+.pbadge{margin-left:6px}
