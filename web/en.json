@@ -1295,5 +1295,11 @@
   "Bu sürümde yeni gem yok.": "No new gems in this version.",
   "Pasif ağaçta değişiklik yok.": "No passive tree changes.",
   "Eşyalarda değişiklik yok.": "No item changes.",
-  "Bu veri için güncelleme farkı yok.": "No update diff for this data."
+  "Bu veri için güncelleme farkı yok.": "No update diff for this data.",
+  "Yeni sürümde neler değişti?": "What changed in the new version?",
+  "yeni gem": "new gems",
+  "değişen gem": "changed gems",
+  "pasif ağaç notable'ı": "passive tree notables",
+  "eşya": "items",
+  "Hepsini gör →": "See everything →"
 }

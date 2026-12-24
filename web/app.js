@@ -976,11 +976,33 @@ $('classes').replaceChildren(...CLASSES.map(name => {
 
 // Ana sayfa: başlıktaki gem madalyonları, "Yeni misin?" şeridi, yenilikler ve popüler skill'ler.
 const HOME_POPULAR = ['Fireball', 'Arc', 'Spark', 'Ice Nova', 'Freezing Trap', 'Boneshatter', 'Lightning Arrow', 'Contagion'];
+// Ana sayfanın en üstündeki "yeni sürümde neler değişti" kartı: sayılar, yeni/değişen gem'lerin ikonları, Yenilikler sayfasına bağlantı.
+function paintPatchCard() {
+  const host = $('hm-patch');
+  if (!PATCH.game || !PATCH.list) return put(host);
+  const popular = new Set(HOME_POPULAR);
+  const rank = e => (e.fresh ? 0 : popular.has(byId.get(e.id)?.name) ? 1 : 2);
+  const shown = [...PATCH.list].filter(e => byId.get(e.id)?.icon).sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  const stat = (n, label) => n ? el('span', { className: 'st' }, el('b', { textContent: String(n) }), label) : null;
+  const items = (PATCH.items?.new?.length || 0) + (PATCH.items?.changed?.length || 0);
+  put(host, el('a', { className: 'hm-patch', href: L('/yenilikler') },
+    el('div', { className: 'tx' },
+      el('small', { textContent: _('Oyun sürümü {0}', PATCH.game) }),
+      el('h2', { textContent: _('Yeni sürümde neler değişti?') }),
+      el('div', { className: 'stats' }, stat(PATCH.gems.new, _('yeni gem')), stat(PATCH.gems.changed, _('değişen gem')),
+        stat(PATCH.nodes.length, _('pasif ağaç notable\'ı')), stat(items, _('eşya'))),
+      PATCH.pending?.length ? el('p', { className: 'warn', textContent: _('⚠ Henüz veride yok: {0}', PATCH.pending.join(', ')) }) : null),
+    el('div', { className: 'ic' }, ...shown.map(e => el('span', { className: 'pl-hmedal' + (e.fresh ? ' new' : ''), title: byId.get(e.id).name },
+      el('img', { src: byId.get(e.id).icon, alt: '' })))),
+    el('span', { className: 'go', textContent: _('Hepsini gör →') })));
+}
+
 function paintHome() {
   const pick = names => names.map(n => index.find(g => g.name === n)).filter(g => g?.icon);
   const sizes = [44, 56, 72, 56, 44];
   put($('hm-gems'), ...pick(['Ice Nova', 'Arc', 'Fireball', 'Boneshatter', 'Freezing Trap']).map((g, i) =>
     el('span', { className: 'pl-hmedal', style: `--s:${sizes[i]}px` }, el('img', { src: g.icon, alt: '' }))));
+  paintPatchCard();
   const closed = () => { try { return localStorage.getItem('poegems.newhere') === 'closed'; } catch { return false; } };
   $('hm-new').hidden = closed();
   $('hm-new-x').onclick = () => { $('hm-new').hidden = true; try { localStorage.setItem('poegems.newhere', 'closed'); } catch { /* kayıt kapalı olabilir */ } };

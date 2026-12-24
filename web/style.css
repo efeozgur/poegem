@@ -1688,3 +1688,16 @@ a.pl-socket{text-decoration:none;color:inherit}
 .nw-node .pbadge.inline{float:right}
 .nw-row .vidbadge{position:static;margin-left:auto;flex:none}
 .nw-row .vidbadge+.pbadge{margin-left:6px}
+
+/* ---- Ana sayfa: yeni sürüm kartı ---- */
+.hm-patch{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:0 0 22px;padding:20px 24px;border:1px solid var(--gold);border-left:5px solid #e8b84a;background:linear-gradient(100deg,#2a2112,var(--panel) 70%);color:var(--text);text-decoration:none;position:relative}
+.hm-patch:hover{border-color:var(--gold2);box-shadow:0 0 22px #c8a45c33}
+.hm-patch .tx{flex:1 1 320px;min-width:0}
+.hm-patch small{color:#e8b84a;letter-spacing:.14em;text-transform:uppercase;font-size:11px;font-weight:700}
+.hm-patch h2{margin:4px 0 10px;font-size:24px;color:var(--gold2);font-family:var(--serif)}
+.hm-patch .stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}.hm-patch .st b{margin-right:6px;font-size:20px;color:#e8b84a}
+.hm-patch .warn{margin:10px 0 0;font-size:12px;color:#e8a23a}
+.hm-patch .ic{display:flex;flex-wrap:wrap;gap:8px;max-width:340px}
+.hm-patch .pl-hmedal{--s:44px;width:var(--s);height:var(--s)}.hm-patch .pl-hmedal.new{outline:2px solid #e8b84a;outline-offset:2px}
+.hm-patch .go{margin-left:auto;padding:9px 18px;background:var(--gold);color:#140f06;font-weight:700;font-size:14px;white-space:nowrap}
+@media(max-width:640px){.hm-patch{padding:16px}.hm-patch h2{font-size:20px}.hm-patch .go{margin-left:0}}
