@@ -1654,3 +1654,35 @@ a.pl-socket{text-decoration:none;color:inherit}
 .tg-kind.item{color:#e8a15a;border-color:#af6025;background:#af60251f}
 .tg-item p.tg-from{color:#c6a3f0}
 .tg-from small{display:block;color:var(--mute);font-size:12px}
+
+/* ---- Oyun sürümü farkı: rozetler, kart bölümü, durum şeridi, Yenilikler sayfası ---- */
+.pbadge{position:absolute;top:5px;left:5px;z-index:2;padding:1px 6px;border-radius:2px;font:700 9px/1.5 system-ui,sans-serif;letter-spacing:.06em;color:#140f06;background:var(--gold);box-shadow:0 1px 4px #0009}
+.pbadge.new{background:#e8b84a}
+.pbadge.changed{background:#4f9bd6;color:#06121c}
+.pbadge.inline{position:static;margin-left:auto;flex:none;box-shadow:none}
+.ptsec{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-left:3px solid #4f9bd6;background:var(--panel)}
+.ptsec.new{border-left-color:#e8b84a}
+.ptsec h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:14px}
+.ptpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+.ptpair>div{padding:6px 9px;border:1px solid var(--line);font-size:13px}
+.ptpair small{display:block;margin-bottom:3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.ptpair .old{opacity:.75}.ptpair .now{border-color:#4f9bd688}
+.ptlines{margin:0;padding-left:16px}
+.ptlines.old li{text-decoration:line-through;opacity:.75}
+.ptwhere{display:inline-block;margin:4px 8px 0 0;font-size:11px;opacity:.7}
+.ptinfo{margin:6px 0;font-size:13px}.ptinfo .o{text-decoration:line-through;opacity:.7}.ptinfo .n{color:#e8b84a;font-weight:700}
+.ptadd{border-color:#3f8f4a}.ptdel{border-color:#a8443a;text-decoration:line-through}
+@media(max-width:560px){.ptpair{grid-template-columns:1fr}}
+.pt-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:9px 14px;border:1px solid var(--line);background:var(--panel);font-size:13px}
+.pt-strip b{color:var(--gold2)}.pt-more{margin-left:auto;color:var(--gold2)}
+.pt-pending{color:#e8a23a}.pt-ok{color:#6cbf7b}
+.nw-head{margin-bottom:18px}.nw-head h1{margin:0 0 4px}
+.nw-sec{margin:26px 0}.nw-sec h2{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;font-size:18px}.nw-sec h2 small{opacity:.6;font-size:13px}
+.nw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.nw-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);background:var(--panel);color:var(--text);text-decoration:none}
+.nw-row:hover,.nw-node:hover{border-color:var(--gold)}
+.nw-row img,.nw-row .noicon{width:32px;height:32px;flex:none}
+.nw-row span:nth-of-type(1){display:flex;flex-direction:column;min-width:0}.nw-row small{opacity:.65;font-size:11px}
+.nw-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.nw-node{display:block;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);text-decoration:none;font-size:13px}
+.nw-node .pbadge.inline{float:right}

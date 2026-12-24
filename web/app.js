@@ -60,13 +60,29 @@ const kind = g => g.support ? 'Support Gem' : 'Skill Gem';
 const href = id => L('/gem/' + byId.get(id).slug);
 // Alt kenar rengi gem'in ana özelliğini gösterir (Str / Dex / Int).
 const attribute = g => Object.keys(g.req).filter(k => g.req[k] > 0).sort((a, b) => g.req[b] - g.req[a])[0] || '';
+// Son güncellemede (changes.json) yeni gelen ya da değişen gem'lerin rozeti; inline: listede satır içi.
+let PATCH = {};
+const patchBadge = (g, inline = false) => g.patch ? el('span', {
+  className: `pbadge ${g.patch}${inline ? ' inline' : ''}`,
+  textContent: g.patch === 'new' ? _('YENİ') : _('DEĞİŞTİ'),
+  title: g.patch === 'new' ? _('Oyun {0} ile geldi', PATCH.game || '') : _('Oyun {0} ile değişti', PATCH.game || '') }) : null;
+// Gem listesinin üstündeki şerit: verinin hangi oyun sürümüne ait olduğu ve PoB'da henüz olmayanlar.
+const patchStrip = () => PATCH.game ? el('div', { className: 'pt-strip' },
+  el('b', { textContent: _('Oyun sürümü {0}', PATCH.game) }),
+  el('span', { textContent: _('{0} yeni, {1} değişen gem', PATCH.gems.new, PATCH.gems.changed) }),
+  chip(_('Patch\'te değişenler'), () => filter.patch, () => { filter.patch = !filter.patch; }),
+  el('a', { className: 'pt-more', href: L('/yenilikler'), textContent: _('Bu sürümle gelen her şey →') }),
+  PATCH.pending?.length
+    ? el('span', { className: 'pt-pending', textContent: _('⚠ Henüz veride yok: {0}', PATCH.pending.join(', ')), title: _('Patch notlarında var, ama veri kaynağına (Path of Building) henüz eklenmemiş. Eklenince bir sonraki güncellemede gelir.') })
+    : el('span', { className: 'pt-ok', textContent: _('✓ Veri bu sürümle güncel') })) : null;
 const tile = g => {
   const node = el('a', { className: `tile ${attribute(g)}${g.drop ? ' lineage' : ''}`, href: href(g.id) },
     icon(g.icon), g.name,
     el('span', { className: 'gm-meta' }, el('i', { className: 'k ' + (g.support ? 'sup' : 'skl'), textContent: g.support ? 'Support' : 'Skill' }),
       g.tier ? el('i', { className: 't', textContent: 'T' + g.tier, title: 'Tier ' + g.tier }) : null),
     g.drop ? el('small', { textContent: '◆ Lineage' }) : null,
-    g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null);
+    g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
+    patchBadge(g));
   node.onmouseenter = () => schedulePreview(g.id, node);
   node.onmouseleave = scheduleClose;
   return node;
@@ -147,7 +163,7 @@ $('search').onkeydown = e => {
 };
 
 /* ---- galeri ve filtreler ---- */
-const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null, cls: '', fit: 'easy' };
+const filter = { kind: '', attrs: new Set(), tags: new Set(), weapon: '', tier: '', sort: '', favs: false, video: false, patch: false, text: '', textRank: null, cls: '', fit: 'easy' };
 const PAGE_SIZE = 60;
 let filtered = [], page = 1;
 
@@ -195,6 +211,7 @@ function applyFilters() {
     (!filter.textRank || filter.textRank.has(g.id)) &&
     (!filter.favs || favs.has(g.id)) &&
     (!filter.video || g.video) &&
+    (!filter.patch || g.patch) &&
     (!filter.cls || ClassFit.matches(g, filter.cls, filter.fit)) &&
     // "Lineage" etiketi seçiliyse gizleme uygulanmaz.
     (!hidden(g) || filter.tags.has('Lineage')) &&
@@ -254,7 +271,7 @@ const EFFECT_ICON = { freeze: '🧊', ignite: '🔥', shock: '⚡', poison: '☠
 
 // Tüm filtreleri sıfırlar (Temizle düğmesi, boş sonuç mesajı ve etkin filtre çubuğu kullanır).
 function clearFilters() {
-  Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, text: '', textRank: null, cls: '', fit: 'easy' });
+  Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, patch: false, text: '', textRank: null, cls: '', fit: 'easy' });
   findCall++;
   filter.attrs.clear();
   filter.tags.clear();
@@ -275,6 +292,7 @@ function activeFilters() {
   if (filter.sort) out.push([_('Sırala: tier\'a göre'), drop(() => { filter.sort = ''; })]);
   if (filter.favs) out.push([_('★ Favoriler'), drop(() => { filter.favs = false; })]);
   if (filter.video) out.push([_('▶ Videolu'), drop(() => { filter.video = false; })]);
+  if (filter.patch) out.push([_('Patch\'te değişenler'), drop(() => { filter.patch = false; })]);
   for (const t of filter.tags) out.push([t, drop(() => filter.tags.delete(t))]);
   return out;
 }
@@ -334,6 +352,7 @@ function drawFilters() {
     el('h3', {}, el('span', { className: 'n', textContent: String(n) }), title, hintText ? el('small', { textContent: hintText }) : null), ...children);
   const moreOpen = Boolean(wasOpen || filter.weapon || filter.tier || filter.sort || filter.favs || filter.video || filter.tags.size);
   $('filters').replaceChildren(
+    ...[patchStrip()].filter(Boolean),
     card(1, _('Ne arıyorsun?'), '', el('div', { className: 'row' },
       kindChip('', _('Hepsi')), kindChip('skill', 'Skill', _('saldırı, büyü')), kindChip('support', 'Support', _('skill\'e takılır')))),
     card(2, _('Etkiye göre'), '', box, el('div', { className: 'row eff' },
@@ -520,6 +539,7 @@ function gemPanel(gems, kindName, warn = {}, detail = null) {
       el('span', {}, g.name, dropLine(g), note ? el('small', { textContent: note }) : null,
         g.once ? el('small', { textContent: _('Karakterde tek skill\'e takılır') }) : null),
       g.video ? el('span', { className: 'vidbadge', textContent: '▶', title: _('Skill önizleme videosu var') }) : null,
+      patchBadge(g, true),
       fitChip(g.id, detail));
     row.onmouseenter = () => schedulePreview(g.id, row);
     row.onmouseleave = scheduleClose;
@@ -652,6 +672,42 @@ function classSection(g) {
     host);
 }
 
+// "Bu patch'te ne değişti": changes.json farkı, kartın en üstünde. Eski satırlar üstü çizili, yeniler vurgulu.
+function patchSection(g) {
+  const change = g.change;
+  if (!change) return null;
+  const game = change.game || PATCH.game || '';
+  if (change.fresh) {
+    return el('section', { className: 'ptsec new' }, el('h3', {}, el('span', { className: 'pbadge new inline', textContent: _('YENİ') }),
+      _('Oyun {0} ile geldi', game)));
+  }
+  const lines = (list, cls) => el('ul', { className: 'ptlines ' + cls }, ...list.map(x => el('li', {}, tx(g, x))));
+  const pair = (oldNode, newNode) => el('div', { className: 'ptpair' },
+    el('div', { className: 'old' }, el('small', { textContent: _('Önce') }), oldNode),
+    el('div', { className: 'now' }, el('small', { textContent: _('Şimdi') }), newNode));
+  const infoLabel = key => (INFO[key] ? INFO[key][0] : key);
+  const infoValue = (key, v) => (v == null ? '—' : (INFO[key] ? INFO[key][1](v) : (key === 'baseMultiplier' ? Math.round(v * 100) + '%' : String(v))));
+  const rows = change.c.map(c => {
+    switch (c.k) {
+      case 'desc': return pair(tx(g, c.old), tx(g, c.new));
+      case 'stat': return el('div', {}, el('small', { className: 'ptwhere', textContent: _('Seviye {0}', c.lvl) }),
+        pair(c.old.length ? lines(c.old, 'old') : el('em', { textContent: _('(yok)') }), c.new.length ? lines(c.new, 'now') : el('em', { textContent: _('(kalktı)') })));
+      case 'quality': return el('div', {}, el('small', { className: 'ptwhere', textContent: _('Kalite') }),
+        pair(c.old.length ? lines(c.old, 'old') : el('em', { textContent: _('(yok)') }), c.new.length ? lines(c.new, 'now') : el('em', { textContent: _('(kalktı)') })));
+      case 'info': return el('div', { className: 'ptinfo' }, el('small', { className: 'ptwhere', textContent: _('Seviye {0}', c.lvl) }),
+        el('b', { textContent: infoLabel(c.stat) }), ' ', el('span', { className: 'o', textContent: infoValue(c.stat, c.old) }), ' → ',
+        el('span', { className: 'n', textContent: infoValue(c.stat, c.new) }));
+      case 'tags': return el('div', { className: 'ptinfo' }, el('b', { textContent: _('Etiketler') }), ' ',
+        ...c.add.map(x => el('span', { className: 'tag t ptadd', textContent: '+ ' + x })), ...c.del.map(x => el('span', { className: 'tag t ptdel', textContent: '− ' + x })));
+      case 'req': return el('div', { className: 'ptinfo' }, el('b', { textContent: _('Gereksinim') }), ' ', _('Nitelik şartı ya da tier değişti'));
+      default: return null;
+    }
+  }).filter(Boolean);
+  if (!rows.length) return null;
+  return el('section', { className: 'ptsec' }, el('h3', {}, el('span', { className: 'pbadge changed inline', textContent: _('DEĞİŞTİ') }),
+    _('Oyun {0} ile değişti', game)), ...rows);
+}
+
 function drawCard(g) {
   const req = Object.entries(g.req).filter(([, v]) => v > 0).map(([k]) => k);
   const extra = [
@@ -664,6 +720,7 @@ function drawCard(g) {
   paint();
   const info = el('div', { className: 'info' }, ...[
     gemHeader(g, starButton(g)),
+    patchSection(g),
     videoSection(g),
     tagSection(g),
     setupAdd(g),
@@ -944,7 +1001,7 @@ function paintHome() {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/esyalar', '/craft', '/karsilastir', '/sinerji', '/instill', '/workshop', '/tetikleme', '/sozluk', '/rehber']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/esyalar', '/craft', '/karsilastir', '/sinerji', '/instill', '/workshop', '/tetikleme', '/yenilikler', '/sozluk', '/rehber']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
@@ -978,7 +1035,7 @@ function drawShelves() {
   drawShelf($('recents'), _('SON BAKILANLAR'), load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', esyalar: 'catalog', craft: 'craft', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', tetikleme: 'triggers', sozluk: 'terms', rehber: 'guide', b: 'shared' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', esyalar: 'catalog', craft: 'craft', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', tetikleme: 'triggers', yenilikler: 'news', sozluk: 'terms', rehber: 'guide', b: 'shared' };
 const TITLES = {
   home: _('Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'),
   gems: _('Gemler · Exilepedia'),
@@ -988,6 +1045,7 @@ const TITLES = {
   compare: _('Eşya Karşılaştır · Exilepedia'),
   catalog: _('Eşyalar · Exilepedia'),
   craft: _('Craft Rehberi · Exilepedia'),
+  news: _('Oyunun Son Sürümüyle Gelenler · Exilepedia'),
   synergy: _('Skill Sinerjisi · Exilepedia'),
   instill: _('Instilling Hesaplayıcı · Exilepedia'),
   workshop: _('Workshop · Exilepedia'),
@@ -1008,7 +1066,7 @@ function reloadStalePage() {
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'craft', 'compare', 'synergy', 'instill', 'workshop', 'triggers', 'terms', 'guide', 'shared']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'craft', 'compare', 'synergy', 'instill', 'workshop', 'triggers', 'news', 'terms', 'guide', 'shared']) {
     // Tarayıcı eski index.html'i önbellekten açıp yeni app.js'i yüklerse yeni sayfaların kutusu yoktur: atlanır, sayfa bir kez yenilenir.
     if (!$(id)) { reloadStalePage(); continue; }
     $(id).hidden = view !== id;
@@ -1040,6 +1098,7 @@ async function render() {
     if (view === 'compare') openCompare();
     if (view === 'catalog') openCatalog();
     if (view === 'craft') openCraft();
+    if (view === 'news') openNews();
     if (view === 'synergy') Synergy.open();
     if (view === 'instill') openInstill();
     if (view === 'workshop') openWorkshop();
@@ -1166,8 +1225,9 @@ document.addEventListener('scroll', hideTip, { passive: true, capture: true });
 history.scrollRestoration = 'manual';
 // İlk çizimden önce sonraki betikler (tree.js) de yüklenmiş olmalı.
 const scriptsReady = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
-Promise.all([...['/api/index', '/api/keywords'].map(url => fetch(url).then(r => r.json())), scriptsReady]).then(([gems, words]) => {
+Promise.all([...['/api/index', '/api/keywords', '/api/patch'].map(url => fetch(url).then(r => r.json()).catch(() => url === '/api/patch' ? {} : Promise.reject())), scriptsReady]).then(([gems, words, patch]) => {
   setKeywords(words);
+  PATCH = patch || {};
   index = gems;
   byId = new Map(gems.map(g => [g.id, g]));
   bySlug = new Map(gems.map(g => [g.slug, g]));

@@ -66,6 +66,7 @@ STATIC = {
     '/compare.js': ('web/compare.js', 'text/javascript'),
     '/catalog.js': ('web/catalog.js', 'text/javascript'),
     '/craft.js': ('web/craft.js', 'text/javascript'),
+    '/news.js': ('web/news.js', 'text/javascript'),
     '/crafttext.json': ('web/crafttext.json', 'application/json'),
     '/catalogsearch.js': ('web/catalogsearch.js', 'text/javascript'),
     '/compare-page.js': ('web/compare-page.js', 'text/javascript'),
@@ -149,6 +150,11 @@ drops = read_json(ROOT / 'data' / 'lineage.json', {})
 for gem in gems.values():
     if gem['support'] and 'Lineage' in gem['tags']:
         gem['drop'] = drops.get(gem['name']) or {'level': None, 'from': []}
+# Son güncellemenin farkı (tools/patchdiff.py): oyun sürümü, yeni/değişen gem ve node'lar, PoB'da henüz olmayanlar.
+CHANGES = read_json(ROOT / 'data' / 'changes.json', {})
+for _id, _change in (CHANGES.get('gems') or {}).items():
+    if _id in gems:
+        gems[_id]['change'] = _change
 # Karakterde yalnız bir skill'e takılabilen support'lar: Lineage olanlar ve kendisi Spirit rezerve edenler
 # (Clarity, Vitality, Precision ...). Diğer support'lar birden çok skill'e takılabilir (0.3'ten beri).
 for gem in gems.values():
@@ -194,6 +200,7 @@ index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'ico
           **({'gives': {k: v[0] for k, v in g['gives'].items()}} if g.get('gives') else {}),
           **({'uses': {k: v[0] for k, v in g['uses'].items()}} if g.get('uses') else {}),
           **({'blocks': list(g['blocks'])} if g.get('blocks') else {}),
+          **({'patch': 'new' if g['change'].get('fresh') else 'changed'} if g.get('change') else {}),
           **({'critUse': True} if g.get('critUse') else {}),
           **({'trigger': g['trigger']} if g.get('trigger') else {})}
          for g in gems.values()]
@@ -488,6 +495,14 @@ def attach_turkish():
             for part in effect['sets']:
                 texts += [line for rows in part['lines'].values() for line in rows]
             texts += effect['quality']
+            # Patch farkındaki eski/yeni satırlar da çevrilsin ("Önce / Şimdi" bölümü).
+            for change in (g.get('change') or {}).get('c', []):
+                for side in ('old', 'new'):
+                    value = change.get(side)
+                    if isinstance(value, str):
+                        texts.append(value)
+                    elif isinstance(value, list):
+                        texts += [x for x in value if isinstance(x, str)]
             for text in texts:
                 template = textkey.split(text)[0]
                 turkish = (glossary.get(text) if template == text else None) or done.get(template)
@@ -587,6 +602,7 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/sinerji': ('Skill Sinerjisi · Exilepedia', "Path of Exile 2 skill sinerjisi: hangi skill dondurur, yakar ya da charge kazandırır, hangisi bunu kullanır. Birbirini tamamlayan skill'ler."),
     '/kurulum': ('Skill Planlayıcı · Exilepedia', "Path of Exile 2 skill ve support planlayıcı: skill'lerini ve support'larını seç, Spirit toplamını ve boşa giden support uyarılarını gör, kayıtlı planlar tut, bağlantıyla paylaş."),
     '/build': ('Build Görüntüleyici · Exilepedia', "Path of Exile 2 build görüntüleyici: Path of Building kodunu yapıştır; skill'leri, eşyaları, pasif ağacı ve DPS'i tek sayfada gör."),
+    '/yenilikler': ('Oyunun Son Sürümüyle Gelenler · Exilepedia', "Path of Exile 2'nin son sürümüyle gelen yeni ve değişen gem'ler, pasif ağaç notable'ları ve eşyalar."),
     '/craft': ('Craft Rehberi · Exilepedia', "Path of Exile 2 craft rehberi: orb, essence, omen, abyss, catalyst, rune ve diğerleri; adım adım craft yolları."),
     '/esyalar': ('Eşyalar · Exilepedia', "Path of Exile 2 eşyaları: tüm unique eşyalar ve taban eşyalar, mod'ları, gereken seviyeleri ve ticaret araması."),
     '/karsilastir': ('Eşya Karşılaştır · Exilepedia', "Path of Exile 2 eşya karşılaştırma: oyundan kopyaladığın iki eşyayı yan yana koy; silah DPS'ini, savunmayı ve mod farklarını gör."),
@@ -648,6 +664,9 @@ def render_page(base, path, title, description, seo, image=None, noindex=False, 
     guide = GUIDE_BY_LANG[lang] if 'GUIDE_BY_LANG' in globals() else None
     version = (f'<a href="{i18n.to_lang_path("/rehber/surumler", lang) if lang == "tr" else "/en/guide/release-notes"}">'
                f'{i18n.tr("Sürüm", lang)} {html.escape(guide.version)}</a>') if guide else ''
+    if CHANGES.get('game'):
+        news = i18n.to_lang_path('/yenilikler', lang)
+        version += f' · <a href="{news}">' + html.escape(i18n.tr('Oyun sürümü {0}', lang, CHANGES['game'])) + '</a>'
     text = i18n.template_for(lang, page_template())
     return (text.replace('<!--head-->', chr(10).join(tags)).replace('<!--seo-->', seo).replace('<!--surum-->', version)
             .replace('<!--i18n-->', '<script src="/en.js"></script>' if lang == 'en' else '')
@@ -823,6 +842,27 @@ def dps(line):
         DPS_CACHE.pop(next(iter(DPS_CACHE)), None)
     DPS_CACHE[key] = reply['result']
     return 200, reply['result']
+
+
+def patch_body():
+    """/api/patch: oyun sürümü, PoB'da henüz olmayanlar, yeni/değişen gem sayıları, pasif node ve eşya farkları."""
+    gem_changes = CHANGES.get('gems') or {}
+    tree_nodes = TREE.get('nodes', {})
+    nodes = []
+    for node_id, change in (CHANGES.get('nodes') or {}).items():
+        node = tree_nodes.get(node_id)
+        if not node or node.get('t') not in ('notable', 'keystone'):
+            continue      # küçük node'lar listeyi şişirir; yalnız notable/keystone gösterilir
+        nodes.append({'id': node_id, 'name': node['n'], 'type': node['t'], 'fresh': bool(change.get('fresh')),
+                      'old': change.get('old') or [], 'new': change.get('new') or node.get('s') or []})
+    nodes.sort(key=lambda n: (not n['fresh'], n['name']))
+    listed = [{'id': i, 'fresh': bool(v.get('fresh')), 'kinds': sorted({c['k'] for c in v.get('c', [])})}
+              for i, v in gem_changes.items() if i in gems]
+    listed.sort(key=lambda g: (not g['fresh'], gems[g['id']]['name']))
+    return {'game': CHANGES.get('game'), 'date': CHANGES.get('date'), 'pending': CHANGES.get('pending') or [],
+            'gems': {'new': sum(1 for v in gem_changes.values() if v.get('fresh')),
+                     'changed': sum(1 for v in gem_changes.values() if not v.get('fresh'))},
+            'list': listed, 'nodes': nodes, 'items': CHANGES.get('items') or {'new': [], 'changed': []}}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1065,6 +1105,8 @@ class Handler(BaseHTTPRequestHandler):
                                    for c in TREE.get('classes', [])])
         if url.path == '/api/index':
             return self.send(200, INDEX_BODY, 'application/json', INDEX_ETAG)
+        if url.path == '/api/patch':
+            return self.send(200, patch_body())
         if url.path == '/api/find':
             query = query.get('q', [''])[0].strip()
             if len(query) > 100:

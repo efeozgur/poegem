@@ -3,7 +3,7 @@
    _p(n, kaynak): çoğul; İngilizce değer 'tek|çoğul' biçimindedir. Karşılığı yoksa kaynak gösterilir ve konsola i18n:missing yazılır.
    Varsayılan dil İngilizce: seçim yapmamış ziyaretçi Türkçe adreslerden /en/'e geçer (bkz. aşağıda). L(yol): iç yolu (rota anahtarı Türkçe: /gemler) mevcut dilin adresine çevirir; stripLang() tersi. Dil değiştirme normal bağlantıdır (tam yükleme). */
 (() => {
-  const ROUTE_EN = { gemler: 'gems', agac: 'tree', kurulum: 'setup', sinerji: 'synergy', sozluk: 'glossary', rehber: 'guide', karsilastir: 'compare', esyalar: 'items', tetikleme: 'triggers' };
+  const ROUTE_EN = { gemler: 'gems', agac: 'tree', kurulum: 'setup', sinerji: 'synergy', sozluk: 'glossary', rehber: 'guide', karsilastir: 'compare', esyalar: 'items', tetikleme: 'triggers', yenilikler: 'news' };
   const ROUTE_TR = Object.fromEntries(Object.entries(ROUTE_EN).map(([k, v]) => [v, k]));
   const SAME = new Set(['build', 'instill', 'workshop', 'craft', 'gem', 'b']);
   const KEY = 'poegems.site';

@@ -16,7 +16,7 @@ import describe as D  # noqa: E402
 from compat import can_support  # noqa: E402
 from luadata import load_assignments, load_return, seq  # noqa: E402
 
-COMMIT = 'fe64d19f40608af7595d4a737441c7651aa33e2f'  # fe64d19f40
+COMMIT = 'b1c563eee0bd08f10cd74a63ae7aa23cafd4dc9f'  # b1c563eee0
 POB = f'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/{COMMIT}/src/'
 REPOE = 'https://repoe-fork.github.io/poe2/'
 
@@ -53,7 +53,14 @@ class Scopes:
                 try:  # dosya adları küçük harfli olabiliyor (ör. Skewer -> skewer.lua)
                     src = pob(f'Data/StatDescriptions/Specific_Skill_Stat_Descriptions/{short.lower()}.lua')
                 except urllib.error.HTTPError:
-                    src = pob(f'Data/StatDescriptions/{short}.lua')
+                    try:
+                        src = pob(f'Data/StatDescriptions/{short}.lua')
+                    except urllib.error.HTTPError:
+                        # PoB bazen yeni bir skill'in açıklama dosyasını henüz eklemeden
+                        # kapsamı kullanıyor (ör. 1.0.1'de Detonate): boş kapsam, derleme sürsün
+                        print(f'UYARI: stat açıklama dosyası PoB\'da yok: {short}', file=sys.stderr)
+                        self.cache[name] = [{}]
+                        return self.cache[name]
             table = load_return(src)
             parent = table.get('parent')
             self.cache[name] = [table] + (self.get(parent) if parent else [])

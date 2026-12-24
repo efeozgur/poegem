@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from describe import clean  # noqa: E402
 
-COMMIT = '73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18'  # 1.0.0
+COMMIT = '1a72b08b75823aae3110523a81f164a99511e7e7'  # 1a72b08b75
 BASE = f'https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/{COMMIT}/'
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / 'data' / 'raw' / ('tree-' + COMMIT[:10])

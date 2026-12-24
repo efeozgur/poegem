@@ -217,6 +217,7 @@
     // /esyalar?ara=<ad>: dışarıdan bir eşyaya doğrudan bağlantı; süzgeçler sıfırlanır ki eşya görünsün.
     const wanted = new URLSearchParams(location.search).get('ara');
     if (wanted) { query = wanted; tab = 'uniques'; slot = ''; effect = ''; level = 0; reset(); }
+    if (new URLSearchParams(location.search).get('t') === 'bases') tab = 'bases';
     draw();
   };
 })();

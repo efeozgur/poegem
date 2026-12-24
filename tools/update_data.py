@@ -46,6 +46,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
 sys.path.insert(0, str(ROOT))
 import slugs  # noqa: E402
+sys.path.insert(0, str(ROOT / 'tools'))
+import patchdiff  # noqa: E402
 
 REPOS = {
     'pob': ('PathOfBuildingCommunity/PathOfBuilding-PoE2', ROOT / 'tools' / 'build_data.py'),
@@ -102,7 +104,7 @@ def check():
         head = github(f'/repos/{repo}/commits/HEAD')
         tags = github(f'/repos/{repo}/tags?per_page=3')
         info = github(f'/repos/{repo}/commits/{pinned}')
-        newest = {head['sha']} | {t['commit']['sha'] for t in tags[:1]}
+        newest = {head['sha']}   # etiket beklenmez: GGG ağaç deposunda sürüm etiketi commit'ten sonra gelebiliyor
         print(f'\n{repo}')
         print(f'  kullandığımız: {pinned[:10]}  ({info["commit"]["committer"]["date"][:10]})')
         print(f'  en yeni commit: {head["sha"][:10]}  ({head["commit"]["committer"]["date"][:10]})  '
@@ -129,6 +131,7 @@ def snapshot():
     gems = {g['id']: g for g in load('gems.json', [])}
     return {
         'gems': gems,
+        'catalog': load('catalog.json', {}),
         'slugs': slugs.assign(gems.values()),
         'nodes': load('tree.json', {}).get('nodes', {}),
         'keywords': len(load('keywords.json', [])),
@@ -239,6 +242,28 @@ def report(before, after, old_commits, new_commits):
 
 # ---------------------------------------------------------------- yedek, çalıştırma, geri alma
 
+def game_version(sha, given):
+    """Oyun sürümü: --oyun, yoksa ağaç deposunun commit mesajı ('1.0.1' gibi), o da yoksa eskisi."""
+    if given:
+        return given
+    try:
+        message = github(f'/repos/{REPOS["tree"][0]}/commits/{sha}')['commit']['message'].strip().splitlines()[0]
+    except (StepFailed, urllib.error.URLError, KeyError, IndexError):
+        message = ''
+    return message if re.fullmatch(r'\d+(\.\d+)+\S*', message) else load('changes.json', {}).get('game', '')
+
+
+def write_changes(before, after, new, args):
+    """Sitede 'Yeni/Değişti' rozetleri ve oyun sürümü için data/changes.json (tools/patchdiff.py)."""
+    pending = [x.strip() for x in args.bekleyen.split(',') if x.strip()]
+    result = patchdiff.build(list(before['gems'].values()), list(after['gems'].values()), before['nodes'], after['nodes'],
+                             game_version(new['tree'], args.oyun), {'pending': pending, 'pob': new['pob'][:10], 'tree': new['tree'][:10]},
+                             before['catalog'], after['catalog'])
+    patchdiff.write(result)
+    print(f"\nchanges.json yazıldı: oyun {result['game'] or '?'}, {len(result['gems'])} gem, {len(result['nodes'])} node"
+          + f", {len(result['items']['new'])} yeni eşya" + (f", PoB'da henüz yok: {', '.join(pending)}" if pending else ''))
+
+
 def make_backup():
     folder = DATA / 'yedek' / datetime.now().strftime('%Y%m%d-%H%M%S')
     folder.mkdir(parents=True)
@@ -308,7 +333,10 @@ def update(args):
         print(f'\nHATA: {e}\nYedekten geri yükleniyor…')
         restore(backup, originals)
         sys.exit('Geri yüklendi, hiçbir şey değişmedi.')
-    missing, any_change = report(before, snapshot(), old, new)
+    after = snapshot()
+    missing, any_change = report(before, after, old, new)
+    if any(new[w] != old[w] for w in REPOS):
+        write_changes(before, after, new, args)
     prune_backups()
 
     print('\nSonraki adımlar:')
@@ -372,6 +400,8 @@ def main():
     parser.add_argument('--pob', help='PoB-PoE2 etiketi, dalı ya da commit\'i')
     parser.add_argument('--tree', help='poe2-skilltree-export etiketi, dalı ya da commit\'i')
     parser.add_argument('--lineage-full', action='store_true')
+    parser.add_argument('--oyun', help='oyun sürümü (ör. 1.0.1); verilmezse ağaç deposunun commit mesajından okunur')
+    parser.add_argument('--bekleyen', default='', help="patch notunda olup PoB'da henüz bulunmayan gem adları, virgülle (sitede uyarı olarak görünür)")
     parser.add_argument('--deploy', action='store_true')
     parser.add_argument('--deploy-only', action='store_true')
     parser.add_argument('-v', '--verbose', action='store_true')
