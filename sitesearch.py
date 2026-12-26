@@ -14,6 +14,13 @@ CATS = ('gem', 'unique', 'mod', 'node', 'base', 'craft', 'term', 'guide')
 PER_GROUP, ONE_GROUP = 6, 60
 TAGS = re.compile(r'<[^>]+>')
 QUOTED = re.compile(r'["“”]([^"“”]*)["“”]?')     # kapanış tırnağı henüz yazılmamış olabilir
+# Mod kartındaki eşya türü resimleri: items.json yuvası -> item_art.json eşya sınıfı (jewel'larda taban adı).
+SLOT_CLASS = {'helmet': 'Helmet', 'body': 'Body Armour', 'gloves': 'Gloves', 'boots': 'Boots', 'belt': 'Belt', 'ring': 'Ring',
+              'amulet': 'Amulet', 'w_bow': 'Bow', 'w_crossbow': 'Crossbow', 'w_wand': 'Wand', 'w_sceptre': 'Sceptre',
+              'w_staff': 'Staff', 'w_warstaff': 'Warstaff', 'w_spear': 'Spear', 'w_sword1': 'One Hand Sword',
+              'w_sword2': 'Two Hand Sword', 'w_axe1': 'One Hand Axe', 'w_axe2': 'Two Hand Axe', 'w_mace1': 'One Hand Mace',
+              'w_mace2': 'Two Hand Mace', 'w_dagger': 'Dagger', 'w_claw': 'Claw', 'w_flail': 'Flail',
+              'w_talisman': 'Talisman', 'w_trap': 'TrapTool', 'o_focus': 'Focus', 'o_shield': 'TowerShield', 'o_quiver': 'Quiver'}
 
 
 def build(gems, catalog, slots, nodes, asc_names, terms, craft, guides, done, glossary, fold, art=None):
@@ -55,19 +62,32 @@ def build(gems, catalog, slots, nodes, asc_names, terms, craft, guides, done, gl
         add('base', b['name'], b['type'], [*b.get('lines', []), *values], '/esyalar', query={'ara': b['name'], 't': 'bases'},
             img=art.get('bases', {}).get(b['name'], ''))
 
+    # Her eşya sınıfını, resmi olan en yüksek seviyeli tabanı temsil eder.
+    levels, pictures = art.get('levels', {}), {}
+    for name, item_class in sorted(art.get('classes', {}).items(), key=lambda row: levels.get(row[0], 0)):
+        if name in art.get('bases', {}):
+            pictures[item_class] = art['bases'][name]
+
     mods = {}
-    for slot in slots.values():
+    for key, slot in slots.items():
+        picture = art.get('bases', {}).get(slot.get('type')) if slot.get('type') else pictures.get(SLOT_CLASS.get(key))
         for mod in slot['mods']:
             top = mod['tiers'][-1]
             row = mods.setdefault(textkey.split(top['text'])[0], {'text': top['text'], 'level': top['lvl'], 'slots': [],
-                                                                 'prefix': mod['k'] == 'p', 'trade': top.get('trade') or []})
+                                                                 'prefix': mod['k'] == 'p', 'trade': top.get('trade') or [],
+                                                                 'icons': {}})
             if slot['name'] not in row['slots']:
                 row['slots'].append(slot['name'])
+            if picture:
+                # aynı resim bir kez; kategori, taban (jewel) ve modun o yuvadaki ticaret kimliği: simgeye tıklayınca arama açılır
+                row['icons'].setdefault(picture, (slot['name'], slot.get('cat', ''), slot.get('type', ''),
+                                                  (mod['tiers'][-1].get('trade') or [''])[0]))
     for row in mods.values():
         sub = tuple(' · '.join([i18n.tr('Ön ek', code) if row['prefix'] else i18n.tr('Son ek', code),
                                 i18n.tr('en üst kademe Sv {0}', code, row['level']),
                                 ', '.join(i18n.tr(name, code) for name in row['slots'])]) for code in ('tr', 'en'))
-        add('mod', row['text'], sub, [row['text']], weight=len(row['slots']), trade=row['trade'][:1])
+        icons = {code: [[url, i18n.tr(name, code), *search] for url, (name, *search) in row['icons'].items()] for code in ('tr', 'en')}
+        add('mod', row['text'], sub, [row['text']], weight=len(row['slots']), trade=row['trade'][:1], icons=icons)
 
     seen = set()
     for node_id, node in nodes.items():
@@ -137,6 +157,8 @@ def public(r, lang, words):
     if r['cat'] == 'mod':      # başlık zaten İngilizce satır; altında yalnız Türkçesi
         lines = [tr for _, tr in r['lines'] if tr] if lang == 'tr' else []
     out = {'name': r['name'], 'sub': r['sub'][lang], 'lines': lines, 'url': r['url']}
+    if r.get('icons'):
+        out['icons'] = r['icons'][lang]
     for key in ('query', 'img', 'trade'):
         if r.get(key):
             out[key] = r[key]

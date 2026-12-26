@@ -1,4 +1,5 @@
 [
+  {"version": "1.53.1", "date": "26 December 2026", "title": "Item pictures on mod results", "maddeler": [{"etiket": "iyilestirme", "metin": "In the homepage search, every item mod card now shows pictures of the item types the mod can roll on. Click a picture to open items of that type with the mod on the trade site."}]},
   {"version": "1.53", "date": "26 December 2026", "title": "The Build page shows only the author's build", "maddeler": [
     {"etiket": "iyilestirme", "metin": "The keystone and notable list beside the passive tree now shows the game icons."},
     {"etiket": "yeni", "metin": "The Build page has a new Character stats section next to the gear: attributes, defences, resistances, EHP and max hit taken (calculated by Path of Building)."},

@@ -21,11 +21,20 @@
     return [text];
   }
 
-  function tradeLink(ids) {
+  function tradeUrl(ids, cat, type) {
     let league = 'Conquerors of Wraeclast';
     try { league = JSON.parse(localStorage.getItem('poegems.league')) || league; } catch { /* varsayılan lig */ }
-    const rec = { prefixes: ids.map(id => ({ trade: [id] })), suffixes: [] };
-    return el('a', { className: 'ss-trade', href: Items.tradeUrl(rec, league), target: '_blank', rel: 'noopener', textContent: _('Ticarette ara') });
+    return Items.tradeUrl({ prefixes: ids.map(id => ({ trade: [id] })), suffixes: [], cat, type }, league);
+  }
+
+  const tradeLink = ids => el('a', { className: 'chip ss-trade', href: tradeUrl(ids), target: '_blank', rel: 'noopener', textContent: _('Ticarette ara') });
+
+  // Eşya türü simgesi: tıklayınca ticaret sitesinde o türde, bu modu taşıyan eşyalar açılır.
+  function slotIcon([src, name, cat, type, id]) {
+    const img = el('img', { src, alt: name, loading: 'lazy' });
+    if (!id) { img.title = name; return img; }
+    const text = _('{0}: ticarette ara', name);
+    return el('a', { href: tradeUrl([id], cat, type || undefined), target: '_blank', rel: 'noopener', title: text, ariaLabel: text }, img);
   }
 
   function result(item, cat, words) {
@@ -34,6 +43,7 @@
       item.img ? el('img', { src: item.img, alt: '', loading: 'lazy' }) : null,
       el('div', {}, el('b', {}, ...marked(item.name, words)), el('small', { textContent: item.sub }),
         ...item.lines.map(line => el('p', {}, ...marked(line, words))),
+        item.icons ? el('span', { className: 'ss-slots' }, ...item.icons.map(slotIcon)) : null,
         cat === 'mod' && item.trade ? tradeLink(item.trade) : null));
     if (item.url) node.href = L(item.url) + params;
     return node;

@@ -1774,11 +1774,13 @@ nav .burger{display:none;padding:2px 10px;font-size:20px;color:var(--gold2);back
 .ss-item{display:flex;gap:12px;padding:11px 13px;background:var(--panel);border:1px solid var(--line2);text-decoration:none;color:var(--text);min-width:0;overflow-wrap:anywhere}
 a.ss-item:hover{border-color:var(--gold)}
 .ss-item img{width:44px;height:44px;object-fit:contain;flex:none}
+.ss-slots{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ss-item .ss-slots img{width:32px;height:32px;padding:2px;box-sizing:border-box;border:1px solid var(--line2);border-radius:5px;background:#0b0907;display:block}
+.ss-slots a:hover img,.ss-slots a:focus-visible img{border-color:var(--gold2);box-shadow:0 0 8px #c9a44c88}
 .ss-item b{font:400 17px var(--serif);color:var(--gold2)}
 .ss-item small{display:block;color:var(--mute);font-size:12px}
 .ss-item p{margin:4px 0 0;color:var(--stat);font-size:13px}
 .ss-item mark{background:#c8a45c40;color:var(--gold2)}
-.ss-trade{display:inline-block;margin-top:6px;color:var(--gold);font-size:13px}
+.ss-trade,.ss-trade:visited{display:inline-block;margin-top:8px;text-decoration:none;color:var(--gold2)}
 .ss-more{margin-top:8px}
 .ss-none{text-align:center;color:var(--mute)}
 .ss-item p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}

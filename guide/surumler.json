@@ -1,4 +1,5 @@
 [
+  {"version": "1.53.1", "date": "26 Aralık 2026", "title": "Aramada eşya modlarına resim", "maddeler": [{"etiket": "iyilestirme", "metin": "Ana sayfadaki aramada her eşya modu kartı, modun çıkabildiği eşya türlerinin resimlerini gösteriyor. Bir resme tıklayınca ticaret sitesinde o türde, bu modu taşıyan eşyalar açılıyor."}]},
   {"version": "1.53", "date": "26 Aralık 2026", "title": "Build sayfasında yalnız yazarın build'i", "maddeler": [
     {"etiket": "iyilestirme", "metin": "Pasif ağacın yanındaki keystone ve notable listesinde artık oyun simgeleri var."},
     {"etiket": "yeni", "metin": "Build sayfasında ekipmanın yanında yeni Karakter değerleri bölümü: nitelikler, savunma, dirençler, EHP ve tek vuruşta dayanılan en yüksek hasar (Path of Building hesabı)."},
