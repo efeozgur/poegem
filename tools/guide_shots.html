@@ -81,8 +81,8 @@ const SHOTS = {
     Win().scrollTo(0, 0); await sleep(800);
   },
   'build-ozet': async () => { await openViewer(); },
-  'build-pasif': async () => { await openViewer(); qsa(D(), '.bv-block')[2].scrollIntoView(); Win().scrollBy(0, -70); await sleep(1200); },
-  'build-ekipman': async () => { await openViewer(); qsa(D(), '.bv-block')[1].scrollIntoView(); Win().scrollBy(0, -70); await sleep(600); },
+  'build-pasif': async () => { await openViewer(); D().querySelector('.bv-tree').closest('.bv-block').scrollIntoView(); Win().scrollBy(0, -70); await sleep(1200); },
+  'build-ekipman': async () => { await openViewer(); D().querySelector('.bv-gear').closest('.bv-block').scrollIntoView(); Win().scrollBy(0, -70); await sleep(600); },
   'sozluk': async () => { await load('/sozluk'); await until(() => qsa(D(), '#termgrid > *').length > 5); await sleep(1200); },
 };
 (async () => {

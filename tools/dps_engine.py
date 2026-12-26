@@ -49,10 +49,27 @@ return {
     local minion = o.Minion
     return o.CombinedDPS or 0, main and main.skillData.showAverage and true or false,
       minion and (minion.CombinedDPS or minion.TotalDPS) or -1, main and main.disableReason or "",
-      o.Life or 0, o.EnergyShield or 0
+      o.Life or 0, o.EnergyShield or 0, o.Speed or 0, o.CritChance or 0
+  end,
+  -- Son hesaplanan grubun karakter değerleri; sıra STATS ile aynıdır.
+  stats = function()
+    local o = build.calcsTab.mainOutput
+    return o.Str or 0, o.Dex or 0, o.Int or 0, ((o.EffectiveMovementSpeedMod or 1) - 1) * 100,
+      o.Life or 0, o.EnergyShield or 0, o.Ward or 0, o.Mana or 0, o.Spirit or 0, o.Armour or 0, o.Evasion or 0,
+      o.EffectiveBlockChance or o.BlockChance or 0, o.FireResist or 0, o.ColdResist or 0, o.LightningResist or 0, o.ChaosResist or 0, o.TotalEHP or 0,
+      o.PhysicalMaximumHitTaken or 0, o.FireMaximumHitTaken or 0, o.ColdMaximumHitTaken or 0, o.LightningMaximumHitTaken or 0, o.ChaosMaximumHitTaken or 0
   end,
 }
 '''
+
+
+STATS = ('str', 'dex', 'int', 'move', 'life', 'es', 'ward', 'mana', 'spirit', 'armour', 'evasion',
+         'block', 'fire', 'cold', 'lightning', 'chaos', 'ehp', 'hitPhysical', 'hitFire', 'hitCold', 'hitLightning', 'hitChaos')
+
+
+def number(value):
+    """PoB sonsuz ya da tanımsız değer verebilir (ör. hasar alınmayan tür): JSON'a yazılamaz, None olur."""
+    return round(value) if value == value and abs(value) != float('inf') else None
 
 
 class BadRequest(ValueError):
@@ -79,12 +96,17 @@ class Engine:
         if not isinstance(xml, str) or not 1 <= len(groups) <= 20:
             raise BadRequest('xml')
         self.lua['load'](xml)
-        skills, life, shield = [], 0, 0
+        skills, life, shield, stats = [], 0, 0, None
         for group in groups:
-            dps, average, minion, why, life, shield = self.lua['calc'](int(group['index']))
+            dps, average, minion, why, life, shield, speed, crit = self.lua['calc'](int(group['index']))
             skills.append({'name': str(group['name']), 'main': bool(group['main']), 'dps': round(dps), 'average': bool(average),
-                           'minion': round(minion) if minion >= 0 else None, 'why': why})
-        return {'skills': skills, 'life': round(life), 'energyShield': round(shield), 'seconds': round(time.perf_counter() - started, 2)}
+                           'minion': round(minion) if minion >= 0 else None, 'why': why,
+                           'speed': round(speed, 2), 'crit': round(crit, 1)})
+            # Karakter değerleri ana skill seçiliyken okunur; ana skill yoksa ilk grupta.
+            if stats is None or group['main']:
+                stats = dict(zip(STATS, map(number, self.lua['stats']())))
+        return {'skills': skills, 'life': round(life), 'energyShield': round(shield), 'stats': stats,
+                'seconds': round(time.perf_counter() - started, 2)}
 
 
 def main():

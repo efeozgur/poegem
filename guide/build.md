@@ -21,11 +21,13 @@ Bağlantı (link) değil, **kodun kendisi** gerekir. Exilepedia poe.ninja'dan ve
 
 ## Sayfada neler var?
 
-- **Bu build nasıl çalışıyor:** ana saldırının türü ve hasarı, skill'lerin birbirini nasıl beslediği (ör. biri Frenzy Charge kazandırır, diğeri harcar), yardımcı skill'ler, savunma, keystone'lar, unique'ler ve varsa yazarın notu. Oyun verisinden kurallarla çıkarılır; yapay zekâ kullanılmaz, güç ya da DPS yorumu yapılmaz.
+- **Takma sırası:** ekipmanın altında eşyalar gereken seviyeye göre sıralanır; birine tıklayınca kartı açılır.
+- **Yazarın notu:** koddaki PoB notu varsa aşama düğmelerinin altında açılır bir kutuda durur.
 - **Özet:** ascendancy, seviye, ana skill'in DPS'i, Life, Energy Shield ve pasif puan sayısı.
-- **Skill'ler:** her skill'in support'ları ve DPS'i. Bir gem'in ya da support'un üzerine gelince bilgi penceresi (build'deki gem seviyesiyle) açılır, tıklayınca kartı.
+- **Karakter değerleri (ekipmanın yanında):** ana skill'in DPS'i, hızı ve kritik şansı; Strength, Dexterity, Intelligence, hareket hızı, Life, Energy Shield, Runic Ward, Mana, Spirit, Armour, Evasion, block şansı, dirençler, EHP ve tek vuruşta dayanılan en yüksek hasar. Path of Building hesaplar; PoB motoru o an kapalıysa bölüm görünmez.
+- **Skill'ler:** her skill'in koddaki seviyesi, support'ları ve DPS'i; gereken nitelik üstte yazar. Bir gem'in ya da support'un üzerine gelince bilgi penceresi açılır, tıklayınca kartı.
 - **Ekipman:** bir eşyaya tıklayınca modları ve **Ticarette ara** bağlantısı görünür. Unique eşyalar adıyla aranır; diğerlerinde eşleşen modların yarısı tutan eşyalar gelir. Aramaya eklenemeyen mod sayısı yazılır. Lig adı kod ekranından değiştirilir. Yuvaya göre ayarlanabilen arama için aşağıdaki **Benzerini ara** bölümüne bak.
-- **Pasif ağaç:** solda küçük ağaç haritası (alınan node'lar altın, ascendancy sol altta), sağda keystone ve notable listesi. Node'lar gerçek simgeleriyle çizilir. Haritayı sürükle, **fare tekerleğiyle** (ya da **+ / −** ile) yakınlaştır, **Tüm ağaç** ile bütününü gör, **⛶** ile büyük ekrana geç (Esc ile çık); ascendancy penceresini adının yazdığı düğmeyle açıp kapatabilirsin; listedeki bir satıra tıklayınca node haritada işaretlenir. Haritanın sol üstündeki **arama kutusu** [pasif ağaçtaki arama](/rehber/agac) gibi çalışır. Yakınlaştırdığın ya da kaydırdığın görünüm, seviye değişse de yerinde kalır. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
+- **Pasif ağaç:** solda küçük ağaç haritası (alınan node'lar altın, ascendancy sol altta), sağda keystone ve notable listesi. Node'lar gerçek simgeleriyle çizilir. Haritayı sürükle, **fare tekerleğiyle** (ya da **+ / −** ile) yakınlaştır, **Tüm ağaç** ile bütününü gör, **⛶** ile büyük ekrana geç (Esc ile çık); ascendancy penceresini adının yazdığı düğmeyle açıp kapatabilirsin; listedeki bir satıra tıklayınca node haritada işaretlenir. Haritanın sol üstündeki **arama kutusu** [pasif ağaçtaki arama](/rehber/agac) gibi çalışır. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
 
 ![Ekipman bölümü](build-ekipman.webp)
 
@@ -33,13 +35,13 @@ Bağlantı (link) değil, **kodun kendisi** gerekir. Exilepedia poe.ninja'dan ve
 
 ## Sayfada gezinme
 
-Sağ kenardaki **bölüm rayı** Özet, Skill'ler, Ekipman ve Pasif ağaç bölümlerine tek tıkla götürür (telefonda alttaki çubuk). Aşağı kaydırınca DPS, Life, Energy Shield ve seviye ayarı üst menünün altında kalır.
+Sağ kenardaki **bölüm rayı** Özet, Skill'ler, Ekipman ve Pasif ağaç bölümlerine tek tıkla götürür (telefonda alttaki çubuk). Aşağı kaydırınca DPS, Life ve Energy Shield üst menünün altında kalır.
 
-## Seviyeye göre eşya
+## Aşamalar
 
-Üstteki **Seviye** kaydırıcısı skill'leri, ekipmanı ve pasif ağacı birlikte yönetir. Skill kartlarında gem'in o seviyede çıkabileceği en yüksek seviye görünür; henüz alınamayan skill soluktur ve yaklaşık açılma seviyesi yazar (Tier'a göre tahmin). Kartta yalnız o seviyede takılabilen support'lar görünür. Seviyeler, Uncut Support Gem'in o tier için düşmeye başladığı seviyedir (I: 1, II: 16, III: 33, IV: 45, V: 55; Lineage'lar düşme seviyesiyle). Üst sürüm henüz açılmadıysa alt sürüm **↓** ile gösterilir; hiç sürümü yoksa oyunun önerdiklerinden uyumlu bir yedek **öneri** rozetiyle konur (güç hesabı değildir). Son build'deki support'lar kartın altında seviyeleriyle yazar.
+Sayfa yalnız kodda ne varsa onu gösterir: skill'ler, support'lar, eşyalar ve pasif ağaç yazarın koyduğu gibidir. Exilepedia yedek support, alınma sırası ya da seviyeye göre tahmin **önermez**.
 
-Seviyeyi kaydırıcıdan ya da **− / +** düğmeleriyle değiştirirsin. Boss ve görev ödülünden aldığın pasif puanı **Boss'lardan aldığım pasif puan** kutusuna yazarsan ağaç o kadar fazla node gösterir. Seviye ve puan build başına hatırlanır. Ara seviyede skill başına 2 support soketi vardır; fazlası gereken **Jeweller's Orb** adının altında soluk görünür. Yalnız sınıfının niteliğine uyan support'lar gösterilir ve gereken nitelik yazılır.
+Bazı rehber kodlarında birden çok **aşama** bulunur. O zaman üstte aşama düğmeleri çıkar ve sayfanın tamamı (DPS dahil) seçtiğin aşamayı gösterir; en son baktığın aşama build başına hatırlanır. Aşamaları olmayan kodlar (poe.ninja kodları gibi) karakterin yalnız bir anını taşır: ara seviyelerde kullanılanlar kodda yoktur.
 
 ## Gem kuralları
 
@@ -47,20 +49,16 @@ Skill başına aynı kategoriden tek support takılır. Lineage ve Spirit ayıra
 
 ## Benzerini ara
 
-Mücevher, flask ve charm dışındaki eşyalarda **⚙ Sv .. için benzerini ara** düğmesi bir panel açar:
+Mücevher, flask ve charm dışındaki eşyalarda **⚙ Benzerini ara** düğmesi bir panel açar:
 
 - Eşyanın hangi özellikleri aransın (kutuyu işaretle) ve istersen en az değeri.
 - İşaretlilerden en az kaçı tutsun.
 - **+ Özellik ekle**: o eşya türünde çıkabilen özellikler ve **toplam direnç, Life, Mana, Energy Shield** aramaları. Eklediklerin her sonuçta bulunur.
 - **En fazla fiyat:** bu fiyata kadar olan ilanlar. Yanındaki listeden para birimini seç (başta **Exalted Orb** seçilidir); **Fark etmez** seçiliyken sayı Exalted karşılığı sayılır. Bir para birimi seçersen yalnız onunla satılanlar gelir.
 - **Unique eşyada** panel, sıradan özellikleriyle **unique olmayan** bir benzerini arar; unique'e özel etkiler aramaya eklenemez.
-- Yalnız o seviyede takılabilen eşyalar mı gelsin.
+- **Gereken seviyesi en fazla:** kutuya yazdığın seviyeyle takılabilen eşyalar gelir; işareti kaldırırsan seviye sınırı olmaz. Kutu, aşama adında seviye aralığı varsa onun üstüyle, yoksa koddaki karakter seviyesiyle dolu gelir.
 
 **Ticarette ara** aramayı ticaret sitesinde açar. Implicit ve rune özellikleri aramaya girmez; en ucuz eşya önce gelir.
-
-Bir PoB kodu karakterin yalnız bir anını taşır: ara seviyelerde takılan eşyalar kodda yoktur. Rehber yazanların hazırladığı bazı kodlarda birden çok **aşama** bulunur; o zaman üstte aşama düğmeleri çıkar ve sayfanın tamamı (DPS dahil) seçtiğin aşamayı gösterir. poe.ninja kodları tek aşamalıdır.
-
-Aşama adlarında seviye aralığı yazıyorsa ("Level 1–10" gibi) **Seviye** çubuğu aşamayı da seçer; sürüklerken yalnız sayı değişir, bırakınca aşama açılır. Aşama düğmesine basınca seviye o aralığın üst sınırına gelir. Aşamalı buildlerde skill ve support'lar yazarın koyduğu gibi gösterilir, öneri yapılmaz; o seviyede henüz açılmamış olabilecek support'un yanında **~Sv** yazar.
 
 ## DPS nasıl hesaplanır?
 
@@ -68,7 +66,7 @@ Path of Building'in hesap motoru, kodun içindeki eşyalar, ağaç, mücevherler
 
 ## Sınırlar
 
-> Kodda pasiflerin alınma sırası yoktur: **Seviye** kaydırıcısındaki node sırası yalnız bir tahmindir. İkinci silah setine özel pasifler gösterilmez.
+> Kodda pasiflerin alınma sırası yoktur: ağaç haritası ve liste node'ların tamamını gösterir. İkinci silah setine özel pasifler gösterilmez.
 
 Açtığın son build tarayıcında saklanır. **Başka build aç** ile yenisini yapıştırırsın.
 

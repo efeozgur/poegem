@@ -1,4 +1,10 @@
 [
+  {"version": "1.53", "date": "26 December 2026", "title": "The Build page shows only the author's build", "maddeler": [
+    {"etiket": "iyilestirme", "metin": "The keystone and notable list beside the passive tree now shows the game icons."},
+    {"etiket": "yeni", "metin": "The Build page has a new Character stats section next to the gear: attributes, defences, resistances, EHP and max hit taken (calculated by Path of Building)."},
+    {"etiket": "iyilestirme", "metin": "The build viewer now shows only what is in the code: the level slider, stand-in support suggestions, the estimated passive order and the \"How this build works\" card are gone. Stage buttons for staged codes and the author's note remain."},
+    {"etiket": "iyilestirme", "metin": "In the \"Find similar\" panel you now type the level limit yourself."}
+  ]},
   {"version": "1.52", "date": "26 December 2026", "title": "A new look", "maddeler": [
     {"etiket": "yeni", "metin": "The site has a new old-fantasy look: a carved top menu with an emblem in the middle, brass-cornered cards, ornate section headings and new fonts."},
     {"etiket": "iyilestirme", "metin": "The home page cards and the class picker now show large art."},

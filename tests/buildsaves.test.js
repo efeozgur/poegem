@@ -28,11 +28,12 @@ test('sınır ve bozuk kayıt', () => {
   assert.strictEqual(S.parse(JSON.stringify([null, { id: 'q' }, { id: 'q', code: 'k' }])).length, 1);
 });
 
-test('kalınan seviye ve puan build başına saklanır; yeniden kaydetmek silmez', () => {
+test('kalınan aşama build başına saklanır; yeniden kaydetmek silmez', () => {
   let r = S.add(S.add([], data('a'), 1).list, data('b'), 2);
-  let list = S.progress(r.list, 'a', 11, 2);
-  assert.deepStrictEqual(list.map(e => [e.code, e.at, e.points, e.date]), [['b', 0, 0, 2], ['a', 11, 2, 1]]);
+  let list = S.progress(r.list, 'a', 0);
+  assert.deepStrictEqual(list.map(e => [e.code, e.stage, e.date]), [['b', null, 2], ['a', 0, 1]]);
   list = S.add(list, data('a', 'ad'), 3).list;                 // veri vermeden güncelleme: korunur
-  assert.deepStrictEqual([list[0].at, list[0].points], [11, 2]);
-  assert.strictEqual(S.parse(JSON.stringify(list))[0].at, 11);
+  assert.strictEqual(list[0].stage, 0);
+  assert.strictEqual(S.parse(JSON.stringify(list))[0].stage, 0);
+  assert.strictEqual(S.parse(JSON.stringify([{ id: 'q', code: 'k', stage: -1, at: 11 }]))[0].stage, null);
 });
