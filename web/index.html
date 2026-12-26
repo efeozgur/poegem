@@ -7,10 +7,11 @@
 <meta name="theme-color" content="#14110f">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <nav>
-  <a class="brand" href="/">EXILE<b>◆</b>PEDIA</a>
+  <a class="brand" href="/"><img src="/orn/emblem.svg" alt="" width="300" height="184"><span lang="en">EXILEPEDIA</span></a>
   <button type="button" class="burger" id="burger" aria-label="Menü" aria-expanded="false">☰</button>
   <div class="links">
     <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false">Gemler</button><div class="menu">
@@ -18,7 +19,7 @@
       <a id="nav-synergy" href="/sinerji">Skill sinerjisi<small>Hangi skill hangi duruma bağlanır</small></a>
       <a id="nav-triggers" href="/tetikleme">Tetikleme<small>Kendiliğinden tetiklenen her şey</small></a>
     </div></div>
-    <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false">Build</button><div class="menu">
+    <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false" lang="en">Build</button><div class="menu">
       <a id="nav-tree" href="/agac">Pasif ağaç<small>Planlayıcı, arama, PoB koduyla yükleme</small></a>
       <a id="nav-setup" href="/kurulum">Skill planı<small>Skill ve support dizilimi, Spirit hesabı</small></a>
       <a id="nav-build" href="/build">Build görüntüleyici<small>PoB kodunu tek sayfada oku</small></a>
@@ -40,8 +41,9 @@
 </nav>
 
 <div id="hero">
-  <h1>EXILEPEDIA</h1>
+  <h1>Sürgünün el kitabı</h1>
   <p>Path of Exile 2'yi daha kolay öğren: gem'leri bul, build'ini planla, hazır bir build'i anla.</p>
+  <img class="seal" src="/orn/seal.svg" alt="" width="150" height="54">
   <div class="hm-gems" id="hm-gems" aria-hidden="true"></div>
   <div id="searchbox">
     <input id="search" placeholder="Ne arıyorsun?" aria-label="Sitede ara" autocomplete="off">
@@ -69,17 +71,17 @@
     </div>
     <h2 class="hm-sec">Keşfet</h2>
     <div class="hm-tools">
-      <a class="hm-tool" href="/gemler"><span class="ic">🔎</span><div><b>Gemler</b><p>Skill ve support gem'ler: ara, süz, kartını aç</p><em id="gem-total">Gemlere bak →</em></div></a>
-      <a class="hm-tool" href="/sinerji"><span class="ic">🔗</span><div><b>Sinerji</b><p>Hangi skill hangisini tamamlıyor: donduran, yakan, kullanan</p><em>Kombolara bak →</em></div></a>
-      <a class="hm-tool" href="/sozluk"><span class="ic">📖</span><div><b>Sözlük</b><p>Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri</p><em>Terimlere bak →</em></div></a>
-      <a class="hm-tool" href="/rehber"><span class="ic">🧭</span><div><b>Rehber</b><p>Sitenin her bölümü adım adım anlatılır</p><em>Rehbere git →</em></div></a>
+      <a class="hm-tool" href="/gemler" style="--art:url(/art/sorceress.webp)"><span class="ic">🔎</span><div><b>Gemler</b><p>Skill ve support gem'ler: ara, süz, kartını aç</p><em id="gem-total">Gemlere bak →</em></div></a>
+      <a class="hm-tool" href="/sinerji" style="--art:url(/art/witch.webp)"><span class="ic">🔗</span><div><b>Sinerji</b><p>Hangi skill hangisini tamamlıyor: donduran, yakan, kullanan</p><em>Kombolara bak →</em></div></a>
+      <a class="hm-tool" href="/sozluk" style="--art:url(/art/monk.webp)"><span class="ic">📖</span><div><b>Sözlük</b><p>Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri</p><em>Terimlere bak →</em></div></a>
+      <a class="hm-tool" href="/rehber" style="--art:url(/art/ranger.webp)"><span class="ic">🧭</span><div><b>Rehber</b><p>Sitenin her bölümü adım adım anlatılır</p><em>Rehbere git →</em></div></a>
     </div>
     <h2 class="hm-sec">Build'ini kur</h2>
     <div class="hm-tools">
-      <a class="hm-tool" href="/build"><span class="ic">📋</span><div><b>Build görüntüleyici</b><p>Path of Building kodunu yapıştır: özet, DPS, ekipman, pasif ağaç</p><em>Kodu yükle →</em></div></a>
-      <a class="hm-tool" href="/kurulum"><span class="ic">🧩</span><div><b>Skill planlayıcı</b><p>Skill ve support'larını dene; Spirit'ini ve uyarıları gör</p><em>Planı kur →</em></div></a>
-      <a class="hm-tool" href="/agac"><span class="ic">🌳</span><div><b>Pasif ağaç</b><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><em>10 sınıf →</em></div></a>
-      <a class="hm-tool" href="/instill"><span class="ic">💎</span><div><b>Instilling</b><p>Amulet anoint tariflerini ve maliyetini hesapla</p><em>Hesapla →</em></div></a>
+      <a class="hm-tool" href="/build" style="--art:url(/art/warrior.webp)"><span class="ic">📋</span><div><b>Build görüntüleyici</b><p>Path of Building kodunu yapıştır: özet, DPS, ekipman, pasif ağaç</p><em>Kodu yükle →</em></div></a>
+      <a class="hm-tool" href="/kurulum" style="--art:url(/art/huntress.webp)"><span class="ic">🧩</span><div><b>Skill planlayıcı</b><p>Skill ve support'larını dene; Spirit'ini ve uyarıları gör</p><em>Planı kur →</em></div></a>
+      <a class="hm-tool" href="/agac" style="--art:url(/art/druid.webp)"><span class="ic">🌳</span><div><b>Pasif ağaç</b><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><em>10 sınıf →</em></div></a>
+      <a class="hm-tool" href="/instill" style="--art:url(/art/shadow.webp)"><span class="ic">💎</span><div><b lang="en">Instilling</b><p>Amulet anoint tariflerini ve maliyetini hesapla</p><em>Hesapla →</em></div></a>
     </div>
     <h2 class="hm-sec">Sınıfını seç</h2>
     <p class="hm-hint2">Bir sınıfa tıkla: poe.ninja'da o sınıfın build'lerini ara. Alt çizgi rengi sınıfın ana niteliğidir (Str kırmızı, Dex yeşil, Int mavi).</p>

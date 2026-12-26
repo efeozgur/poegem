@@ -1,4 +1,9 @@
 [
+  {"version": "1.52", "date": "26 Aralık 2026", "title": "Yeni görünüm", "maddeler": [
+    {"etiket": "yeni", "metin": "Site yeni, eski fantastik bir görünüme kavuştu: ortasında amblem olan oymalı üst menü, pirinç işlemeli kartlar, süslü bölüm başlıkları ve yeni yazı tipleri."},
+    {"etiket": "iyilestirme", "metin": "Ana sayfadaki kartlarda ve sınıf seçiminde büyük resimler var."},
+    {"etiket": "duzeltme", "metin": "İngilizce sitede Türkçe kalan birkaç düğme ve menü adı çevrildi."}
+  ]},
   {
     "version": "1.51.1",
     "date": "25 Aralık 2026",

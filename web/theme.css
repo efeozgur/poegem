@@ -1,0 +1,148 @@
+/* Eski fantastik tema (style.css üstüne biner). Süsler: tools/make_ornaments.py; yazı tipleri: Cinzel ve Alegreya Sans (SIL OFL 1.1). */
+@font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(/fonts/alegreya-sans-400-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(/fonts/alegreya-sans-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(/fonts/alegreya-sans-500-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(/fonts/alegreya-sans-500-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(/fonts/alegreya-sans-700-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(/fonts/alegreya-sans-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Cinzel';font-weight:500 800;font-display:swap;src:url(/fonts/cinzel-500-800-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Cinzel';font-weight:500 800;font-display:swap;src:url(/fonts/cinzel-500-800-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+
+:root{--bg:#0b0908;--panel:#15120e;--panel2:#1c1813;--line:#53421f;--line2:#2d2517;--gold:#c2a064;--gold2:#ecd395;--cream:#ede2c9;--gold-d:#6e5830;
+  --serif:'Cinzel','Palatino Linotype','Book Antiqua',Georgia,serif;--body:'Alegreya Sans','Segoe UI',sans-serif;--noise:url(/orn/noise.svg)}
+body{font:16px/1.55 var(--body);background:var(--noise),radial-gradient(ellipse at top,#1d1510 0,var(--bg) 55%) fixed,var(--bg)}
+h1,h2,h3,h4{font-weight:700}
+
+/* ---------- üst menü: taş bant, ortada amblem ---------- */
+body>nav{justify-content:center;height:62px;padding:0 64px;border-block:2px solid var(--gold-d);box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000,0 10px 26px #000b;
+  background:var(--noise),linear-gradient(#2a251d,#14110d 45%,#0c0a08 55%,#1c1812)}
+body>nav::before,body>nav::after{content:"";position:absolute;top:0;width:42px;height:58px;background:url(/orn/cap-l.svg) center/contain no-repeat;pointer-events:none}
+body>nav::before{left:2px}body>nav::after{right:2px;background-image:url(/orn/cap-r.svg)}
+body>nav .dd>button{font-weight:700;font-size:15px;color:var(--gold);text-shadow:0 2px 3px #000;padding:6px clamp(10px,2.4vw,38px)}
+body>nav .dd>button:hover,body>nav .dd.open>button{color:var(--cream)}
+body>nav .dd.on>button{color:var(--cream)}
+body>nav .menu{top:58px;background:var(--noise),linear-gradient(#1d1913,#0f0c09);border:1px solid var(--gold-d);box-shadow:0 0 0 2px #000,0 18px 40px #000d}
+body>nav .menu a small{font-family:var(--body);font-size:13px}
+body>nav .menu a.new::after{font-family:var(--body)}
+body>nav a.brand{position:relative;display:block;flex:none;width:200px;height:123px;margin:0;padding:0;border:0;align-self:flex-start;transition:width .2s,height .2s;
+  filter:drop-shadow(0 8px 10px #000c)}
+body>nav .brand img{display:block;width:100%;height:100%}
+body>nav .brand span{position:absolute;left:0;right:0;top:70.7%;transform:translateY(-50%);text-align:center;font:800 16px/1 var(--serif);letter-spacing:.06em;color:#f3dfa9;
+  text-shadow:0 1px 0 #000,0 0 4px #000;transition:font-size .2s}
+body>nav .langnav{position:absolute;right:62px;top:50%;transform:translateY(-50%);margin:0;background:#000a}
+@media (min-width:861px){
+  body>nav .dd{order:1}body>nav .dd:nth-of-type(n+3){order:3}body>nav a.brand{order:2}
+  /* büyük amblem yalnız ana sayfanın tepesinde; kaydırınca ve diğer sayfalarda küçülür */
+  body>nav a.brand{width:96px;height:59px;align-self:center}
+  body>nav .brand span{font-size:9px;letter-spacing:0}
+  body:has(#hero:not([hidden]):not(.compact)):not(.scrolled)>nav a.brand{width:216px;height:133px;align-self:flex-start;margin-top:-2px}
+  body:has(#hero:not([hidden]):not(.compact)):not(.scrolled)>nav .brand span{font-size:17px;letter-spacing:.06em}
+}
+@media (min-width:861px) and (max-width:1100px){body>nav .langnav{right:40px}body>nav{padding:0 40px}body>nav::before,body>nav::after{display:none}
+  body>nav .dd>button{padding:6px 10px;font-size:14px}}
+@media (max-width:860px){
+  body>nav{justify-content:flex-start;padding:6px 12px;height:auto}
+  body>nav::before,body>nav::after{display:none}
+  body>nav a.brand{width:112px;height:69px;align-self:center;margin:-4px 0}
+  body>nav .brand span{font-size:10px;letter-spacing:0}
+  body>nav .langnav{position:static;transform:none;margin-left:auto;margin-right:10px}
+  body>nav .menu{top:auto;background:none;box-shadow:none;border:0}
+  body>nav .dd>button{padding:11px 8px}
+}
+
+/* ---------- giriş ---------- */
+#hero{padding:96px 16px 66px;border-bottom:0;isolation:isolate}
+#hero::before{opacity:1;background:url(/art/hero.webp) center 28%/cover;filter:sepia(.5) saturate(1.15) brightness(.42)}
+#hero::after{background:radial-gradient(ellipse at 50% 45%,#5a0b1055,transparent 45%),radial-gradient(ellipse at center,transparent 20%,var(--bg) 78%),
+  linear-gradient(transparent 70%,var(--bg) 96%)}
+#hero h1{font-size:clamp(28px,4.4vw,52px);letter-spacing:.08em;color:var(--cream);text-shadow:0 3px 0 #000,0 0 34px #000}
+#hero>p:first-of-type{font:400 18px var(--body);color:var(--text);text-shadow:0 2px 6px #000}
+#hero>.seal{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);z-index:2;width:180px;height:65px;pointer-events:none}
+#hero+main{position:relative}
+#hero:not([hidden]):not(.compact){margin-bottom:22px;background:linear-gradient(#000,#3a352a 12%,#1d1a14 45%,#2c271e 70%,#000) bottom/100% 22px no-repeat}
+#hero:not([hidden]):not(.compact)::before,#hero:not([hidden]):not(.compact)::after{bottom:22px}
+#hero.compact .seal{display:none}
+#hero.compact{padding:18px 16px}
+.hm-gems{gap:16px}
+.hm-gems>*{box-shadow:0 0 0 2px #000,0 0 0 4px var(--gold-d),0 0 0 5px #000,0 0 0 6px var(--gold),0 8px 18px #000;border-radius:50%}
+
+/* arama kutusu: sivri uçlu pirinç çerçeve (öneri listesi kırpılmasın diye çerçeve ayrı katman) */
+#searchbox{position:relative;display:flow-root}
+#searchbox::before{content:"";position:absolute;left:0;right:0;top:0;height:58px;background:linear-gradient(#d8bd80,#5d4a28 40%,#3a2d17 60%,#a98c55);
+  clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%)}
+#searchbox #search{position:relative;display:block;width:calc(100% - 6px);height:52px;margin:3px;padding:0 30px;border:0;box-shadow:inset 0 0 18px #000;background:#0a0807;
+  font-size:18px;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%)}
+#searchbox:focus-within::before{filter:brightness(1.35)}
+#suggest{top:100%}
+
+/* sivri uçlu düğmeler */
+.hm-q,.hm-patch .go{--tip:18px;position:relative;isolation:isolate;padding:12px 38px;border:0;background:linear-gradient(#d8bd80,#6a5430 45%,#46361c 55%,#b3955a);
+  color:var(--cream);font:700 15px var(--serif);text-shadow:0 2px 2px #000;box-shadow:none;clip-path:polygon(var(--tip) 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,var(--tip) 100%,0 50%)}
+.hm-q::before,.hm-patch .go::before{content:"";position:absolute;inset:2px;z-index:-1;background:var(--noise),linear-gradient(#2e271c,#15110c);
+  clip-path:polygon(calc(var(--tip) - 1px) 0,calc(100% - var(--tip) + 1px) 0,100% 50%,calc(100% - var(--tip) + 1px) 100%,calc(var(--tip) - 1px) 100%,0 50%)}
+.hm-q.primary{background:linear-gradient(#d8bd80,#6a5430 45%,#46361c 55%,#b3955a);color:var(--cream);box-shadow:none}
+.hm-q.primary::before{background:var(--noise),linear-gradient(#a3171f,#5c0a10 60%,#7a1017)}
+.hm-q:hover,.hm-patch:hover .go{filter:brightness(1.2)}
+.hm-quick{gap:18px}
+
+/* ---------- başlık plaketleri (iki yanında kıvrımlı süs) ---------- */
+main .title:not(.pl-hero .title),.hm-sec{display:block;position:relative;width:fit-content;min-width:min(300px,100%);max-width:calc(100% - 250px);margin:46px auto 28px;padding:9px 40px;
+  text-align:center;font:700 21px/1.4 var(--serif);letter-spacing:.08em;color:var(--gold);text-shadow:0 2px 3px #000;border-block:2px solid var(--gold-d);
+  background:var(--noise),linear-gradient(#211c15,#0e0c09);box-shadow:0 0 0 2px #000,inset 0 0 18px #000}
+main .title:not(.pl-hero .title)::before,main .title:not(.pl-hero .title)::after,.hm-sec::before,.hm-sec::after{content:"";display:block;position:absolute;top:50%;width:112px;height:41px;
+  margin-top:-20px;background:url(/orn/wing-l.svg) center/contain no-repeat}
+main .title:not(.pl-hero .title)::before,.hm-sec::before{right:100%}
+main .title:not(.pl-hero .title)::after,.hm-sec::after{left:100%;background-image:url(/orn/wing-r.svg)}
+
+/* ---------- köşeleri pirinç işlemeli çerçeveler ---------- */
+.frame,.hm-tool,.hm-box,.hm-new,.hm-patch,.termdef,.gm-card{position:relative;border:1px solid #574527;
+  background:url(/orn/corner-tl.svg) left -1px top -1px/24px no-repeat,url(/orn/corner-tr.svg) right -1px top -1px/24px no-repeat,
+    url(/orn/corner-bl.svg) left -1px bottom -1px/24px no-repeat,url(/orn/corner-br.svg) right -1px bottom -1px/24px no-repeat,
+    var(--noise),linear-gradient(#1b1813,#100e0b);
+  box-shadow:0 0 0 3px #0a0806,0 0 0 4px #382d1b,0 14px 28px #000b,inset 0 0 40px #0009}
+.hm-patch{background:url(/orn/corner-tl.svg) left -1px top -1px/28px no-repeat,url(/orn/corner-tr.svg) right -1px top -1px/28px no-repeat,
+    url(/orn/corner-bl.svg) left -1px bottom -1px/28px no-repeat,url(/orn/corner-br.svg) right -1px bottom -1px/28px no-repeat,
+    var(--noise),linear-gradient(100deg,#3a0a0e,#160c0a 55%,#100e0b);padding:26px 34px}
+.hm-patch h2{color:var(--cream)}
+.hm-tool::before,.hm-tool::after{display:none}
+.hm-new .x{right:26px}
+
+/* ana sayfa kartları: üstte resim */
+.hm-tools{gap:18px}
+.hm-tool{flex-direction:column;gap:0;padding:6px 6px 16px}
+.hm-tool::before{display:block;content:"";position:static;width:auto;height:118px;align-self:stretch;border:0;border-bottom:2px solid var(--gold-d);
+  background:var(--art,none) center 30%/cover;box-shadow:inset 0 0 36px 8px #000c}
+.hm-tool .ic{display:none}
+.hm-tool>div{padding:12px 12px 0}
+.hm-tool b{font-weight:700;color:var(--cream)}
+.hm-tool p{font-size:15px;color:#a89e8b}
+.hm-tool em{font:700 13px var(--serif)}
+.hm-tool:hover{transform:translateY(-3px)}
+.hm-tool:hover b{color:#f6dd9b}
+
+/* sınıf kartları */
+#classes{gap:20px}
+.class{padding:6px 6px 12px;font-weight:700;color:var(--gold)}
+.class img{width:100%;aspect-ratio:4/3;object-fit:cover;border:0;border-radius:0;margin-bottom:8px;box-shadow:inset 0 0 30px #000}
+.class:hover img{box-shadow:none;filter:brightness(1.2)}
+.class::after{left:30px;right:30px}
+.class small{font-family:var(--body);font-size:13px}
+
+/* ---------- genel parçalar ---------- */
+.chip{background:linear-gradient(#211c14,#120f0b);box-shadow:inset 0 1px 0 #ffffff12}
+.chip.on{background:linear-gradient(#e2c483,#a88743);box-shadow:none}
+dialog{border-color:var(--gold-d);box-shadow:0 0 0 3px #000,0 0 0 4px var(--line),0 30px 80px #000}
+header,#modalbar{background-color:var(--panel2)}
+.pl-hero{box-shadow:0 0 0 3px #0a0806,0 0 0 4px #382d1b,0 14px 30px #000b}
+.hm-stp .n,.hm-stp small,.hm-popgrid a,.class small{font-family:var(--body)}
+/* Cinzel'in italiği yok; uzun cümleler gövde yazısıyla */
+.pl-tag{font:italic 17px var(--body)}
+footer{font-size:14px}
+.sitever{margin-top:48px;padding:22px 0 0;text-align:center;border-top:2px solid #3a3020}
+@media (max-width:860px){
+  main .title:not(.pl-hero .title),.hm-sec{max-width:calc(100% - 104px);min-width:0;padding:8px 14px;font-size:17px}
+  main .title:not(.pl-hero .title)::before,main .title:not(.pl-hero .title)::after,.hm-sec::before,.hm-sec::after{width:48px;height:18px;margin-top:-9px}
+  #hero{padding-top:40px}
+}
+@media (max-width:560px){#hero{padding:34px 12px 52px}.hm-q{padding:11px 26px}.hm-tool::before{height:104px}}
+body.treeview .treemain{height:calc(100vh - 171px)}

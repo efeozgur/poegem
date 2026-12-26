@@ -362,7 +362,7 @@
       meta?.icon ? el('div', { className: 'pl-bg', style: `background-image:url("${meta.icon}")` }) : null, el('div', { className: 'pl-shade' }),
       el('i', { className: 'pl-corner tl' }), el('i', { className: 'pl-corner tr' }), el('i', { className: 'pl-corner bl' }), el('i', { className: 'pl-corner br' }),
       el('div', { className: 'pl-head' },
-        el('div', { className: 'pl-title' }, el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }), el('small', { className: 'sub', textContent: tagLine })),
+        el('div', { className: 'pl-title', lang: 'en' }, el('a', { href: href(skill.gem), textContent: meta?.name || skill.gem }), el('small', { className: 'sub', textContent: tagLine })),
         el('div', { className: 'pl-ctrls' },
           labelled(_('Gem seviyesi'), _('Gem seviyesi'), level), labelled(_('Açık slot'), _('Bu skill\'de açık support slotu sayısı (ekipman ve pasiflerle değişir)'), slots),
           opts.roles ? roleSelect(skill) : null,

@@ -47,7 +47,7 @@
   function itemCard(i, open = !!words().length) {
     const details = i.details.length ? el('details', { className: 'cr-more', open }, el('summary', { textContent: i.group === 'delirium' ? _('Jewel\'da ne verir?') : _('Neye ne verir?') }),
       ...i.details.map(d => el('div', { className: 'cr-detail' }, el('b', { textContent: d.slots.map(slotName).join(', ') }), ...d.lines.map((en, n) => el('p', {}, ...line(en, d.tr?.[n])))))) : null;
-    return el('article', { className: 'cr-card' }, picture(i), el('div', {}, el('b', { textContent: i.name }),
+    return el('article', { className: 'cr-card' }, picture(i), el('div', {}, el('b', { textContent: i.name, lang: 'en' }),
       ...i.text.map((en, n) => el('p', {}, ...line(en, i.tr?.[n]))),
       i.community ? el('em', { className: 'cr-community', textContent: _('Mod listesi topluluk kaynağından') }) : null, details));
   }
@@ -81,7 +81,7 @@
   }
   addEventListener('click', e => { if (!e.target.closest?.('.cr-item')) closeFloating(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeFloating(); });
-  const itemRow = i => el('article', { className: 'cr-item' }, ...expander(`item:${i.name}`, i, 'cr-row', el('div', {}, el('b', { textContent: i.name }))));
+  const itemRow = i => el('article', { className: 'cr-item' }, ...expander(`item:${i.name}`, i, 'cr-row', el('div', {}, el('b', { textContent: i.name, lang: 'en' }))));
 
   function itemsTab() {
     const list = el('div', { className: 'cr-grid' }), count = el('p', { className: 'sub' });

@@ -37,7 +37,7 @@
         el('ul', { className: 'ptlines now' }, ...node.new.map(x => el('li', { textContent: x })))));
 
   const itemRow = item => el('a', { className: 'nw-row', href: L('/esyalar') + '?t=' + (item.kind === 'bases' ? 'bases' : 'uniques') + '&ara=' + encodeURIComponent(item.name) },
-    el('span', { className: 'noicon' }), el('span', {}, el('b', { textContent: item.name }),
+    el('span', { className: 'noicon' }), el('span', {}, el('b', { textContent: item.name, lang: 'en' }),
       el('small', { textContent: item.kind === 'bases' ? _('Taban eşya') : _('Unique') })),
     badge('new', data.game));
 

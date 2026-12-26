@@ -94,7 +94,7 @@
       el('div', { className: 'bvd-in' },
         el('div', { className: 'bvd-ribbon', textContent: item.level ? _('Sv {0}', item.level) : _('Her seviye') }),
         el('div', { className: 'bvd-art' }, item.img ? el('img', { src: item.img, alt: '', loading: 'lazy' }) : el('span', { className: 'ct-glyph', textContent: '💎' })),
-        el('div', { className: 'bvd-name', textContent: item.name }),
+        el('div', { className: 'bvd-name', lang: 'en', textContent: item.name }),
         el('div', { className: 'bvd-base', textContent: unique ? item.base : item.type }),
         badges(item),
         needs ? el('div', { className: 'ct-needs', textContent: needs }) : null,

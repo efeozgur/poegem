@@ -51,6 +51,7 @@ ai = {'mtime': None, 'data': {}}
 STATIC = {
     '/app.js': ('web/app.js', 'text/javascript'),
     '/style.css': ('web/style.css', 'text/css'),
+    '/theme.css': ('web/theme.css', 'text/css'),
     '/terimler.json': ('web/terimler.json', 'application/json'),
     '/tree.js': ('web/tree.js', 'text/javascript'),
     '/skilleditor.js': ('web/skilleditor.js', 'text/javascript'),
@@ -104,6 +105,13 @@ def read_json(path, default):
 # Sınıf resimleri
 for name in ('witch', 'ranger', 'duelist', 'shadow', 'warrior', 'sorceress', 'huntress', 'mercenary', 'monk', 'druid'):
     STATIC[f'/tree/background-{name}.webp'] = (f'data/tree/background-{name}.webp', 'image/webp')
+
+
+# Tema: yazı tipleri (SIL OFL) ve kabartmalı süsler (tools/make_ornaments.py)
+for path in (ROOT / 'web' / 'fonts').glob('*.woff2'):
+    STATIC[f'/fonts/{path.name}'] = (f'web/fonts/{path.name}', 'font/woff2')
+for path in (ROOT / 'web' / 'orn').glob('*.svg'):
+    STATIC[f'/orn/{path.name}'] = (f'web/orn/{path.name}', 'image/svg+xml')
 
 
 # Ana sayfanın küçük sınıf resimleri
@@ -914,7 +922,7 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, bytes):
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
-        self.send_header('Content-Type', kind if kind.startswith('image/') else f'{kind}; charset=utf-8')
+        self.send_header('Content-Type', kind if kind.startswith(('image/', 'font/')) else f'{kind}; charset=utf-8')
         if len(body) > 1024 and kind.startswith(COMPRESSIBLE) and 'gzip' in self.headers.get('Accept-Encoding', ''):
             body = gzipped(body, etag)
             self.send_header('Content-Encoding', 'gzip')

@@ -323,7 +323,7 @@ function paintStart() {
   const idle = !activeFilters().length && page === 1;
   const list = GEM_STARTERS.map(name => index.find(g => g.name === name && !g.support && g.tier !== 0)).filter(Boolean);
   put($('gm-start'), ...(idle && list.length ? [el('section', { className: 'gm-start' }, el('h2', { textContent: _('Buradan başla') }),
-    el('div', { className: 'strip' }, ...list.map(g => el('a', { className: 'st', href: href(g.id) }, icon(g.icon), el('b', { textContent: g.name }))),
+    el('div', { className: 'strip' }, ...list.map(g => el('a', { className: 'st', href: href(g.id) }, icon(g.icon), el('b', { textContent: g.name, lang: 'en' }))),
       el('button', { type: 'button', className: 'chip', textContent: _('🎲 Rastgele bir gem'), onclick: () => {
         const pool = index.filter(g => g.tier !== 0 && !hidden(g));
         navigate(href(pool[Math.floor(Math.random() * pool.length)].id));
@@ -483,7 +483,7 @@ const effects = (g, level, redraw = null) => g.effects.flatMap((effect, i) => [
 
 const metaLine = g => [kind(g), !g.support && g.type, g.tier ? 'Tier ' + g.tier : null].filter(Boolean).join(' · ');
 const gemHeader = (g, ...extra) => el('header', {}, icon(g.icon),
-  el('div', {}, el('h1', { textContent: g.name }), el('div', { className: 'sub', textContent: metaLine(g) })), ...extra);
+  el('div', {}, el('h1', { textContent: g.name, lang: 'en' }), el('div', { className: 'sub', textContent: metaLine(g) })), ...extra);
 const tagSection = g => g.tags.length
   ? el('section', {}, ...g.tags.map(tag => el('span', { className: 'tag t', textContent: tag }))) : null;
 
@@ -914,7 +914,7 @@ function drawTermPage(t) {
   const badge = (text, extra = {}) => el('span', { className: 'badge', textContent: text, ...extra });
   put($('termpage'),
     el('div', { className: 'crumbs' }, el('a', { href: L('/sozluk'), textContent: _('Sözlük') }), ' › ', _(t.group), ' › ', t.term),
-    el('h1', { textContent: t.term }),
+    el('h1', { textContent: t.term, lang: 'en' }),
     el('div', { className: 'badges' },
       badge(_(t.group), { style: `--dot:${dotOf(t)}` }),
       t.gems ? badge(_('{0} gem\'de geçer', t.gems), { className: 'badge plain' }) : null,
@@ -977,10 +977,10 @@ const ATTR_COLOR = { Str: '#a8443a', Dex: '#3f8f4a', Int: '#3f6fb5' };
 $('classes').replaceChildren(...CLASSES.map(name => {
   const attrs = CLASS_ATTR[name];
   const card = el('button', {
-    className: 'frame class',
+    className: 'frame class', lang: 'en',
     onclick: () => { window.ninjaClass = name; navigate('/build'); },   // /build'in poe.ninja arama bölümünde sınıf seçili açılır
   }, el('img', { src: `/art/${name.toLowerCase()}.webp`, alt: '' }), name,
-  el('small', { textContent: attrs.join(' · ') + ' · ' + _('Build\'leri ara →') }));
+  el('small', { textContent: attrs.join(' · ') + ' · ' + _('Build\'leri ara →'), lang: SITE_LANG }));
   card.style.setProperty('--c1', ATTR_COLOR[attrs[0]]);
   card.style.setProperty('--c2', ATTR_COLOR[attrs[attrs.length - 1]]);
   return card;
@@ -1116,6 +1116,8 @@ document.querySelectorAll('nav .dd > button').forEach(button => button.addEventL
   group.classList.toggle('open', open);
   button.setAttribute('aria-expanded', String(open));
 }));
+// Ana sayfadaki büyük amblem kaydırınca küçülür (theme.css).
+addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 40), { passive: true });
 $('burger')?.addEventListener('click', event => {
   event.stopPropagation();
   const show = document.querySelector('nav').classList.toggle('show');

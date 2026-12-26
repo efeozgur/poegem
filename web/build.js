@@ -413,7 +413,7 @@
       r?.energyShield ? stat(number(r.energyShield), 'Energy Shield') : null];
     const head = el('header', { className: 'bv-head' },
       el('img', { src: `/art/${view.cls.name.toLowerCase()}.webp`, alt: '' }),
-      el('div', { className: 'bv-who' }, el('h2', { textContent: view.asc?.name || view.cls.name }),
+      el('div', { className: 'bv-who' }, el('h2', { textContent: view.asc?.name || view.cls.name, lang: 'en' }),
         el('span', { className: 'sub', textContent: [view.asc ? view.cls.name : '', _('Sv {0}', view.level), main?.name].filter(Boolean).join(' · ') })),
       el('div', { className: 'bv-stats' }, ...stats(),
         stat(view.ascOrder.length ? `${view.main.length} + ${view.ascOrder.length}` : String(view.main.length), _('pasif puan'))),
@@ -713,7 +713,7 @@
       el('div', { className: 'bvd-in' },
         el('div', { className: 'bvd-ribbon', textContent: limbIcon(item) ? _('Uzuvlar (Temple)') : `${RARITY_NAME[item.rarity] || item.rarity} · ${slotName(item)}` }),
         el('div', { className: 'bvd-art' }, pic ? el('img', { src: pic, alt: '' }) : limbIcon(item) ? el('span', { className: 'bv-emoji big', textContent: limbIcon(item) }) : null),
-        el('div', { className: 'bvd-name', textContent: item.name }),
+        el('div', { className: 'bvd-name', lang: 'en', textContent: item.name }),
         item.base && item.base !== item.name ? el('div', { className: 'bvd-base', textContent: item.base }) : null,
         item.runes.length ? el('div', { className: 'bvd-runes' }, ...item.runes.map(r => el('span', { textContent: r }))) : null,
         panel(item.implicits.map(m => line(m, '')), 'implicit'),

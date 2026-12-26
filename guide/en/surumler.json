@@ -1,4 +1,9 @@
 [
+  {"version": "1.52", "date": "26 December 2026", "title": "A new look", "maddeler": [
+    {"etiket": "yeni", "metin": "The site has a new old-fantasy look: a carved top menu with an emblem in the middle, brass-cornered cards, ornate section headings and new fonts."},
+    {"etiket": "iyilestirme", "metin": "The home page cards and the class picker now show large art."},
+    {"etiket": "duzeltme", "metin": "A few buttons and menu names that stayed Turkish on the English site are now translated."}
+  ]},
   {
     "version": "1.51.1",
     "date": "25 December 2026",
