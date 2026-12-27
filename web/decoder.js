@@ -14,7 +14,7 @@
     luxury: [_('Lüks yükseltme'), _('Yalnız sayıları büyütüyor.')], redundant: [_('İşe yaramıyor'), _('Okuyabildiğimiz hiçbir satırı bu build\'de çalışmıyor.')], uncertain: [_('Belirsiz'), _('Satırları okunamadı ya da bağ ağı eksik.')] });
   const CONFIG = () => ({ supported: _('Build destekliyor'), conditional: _('Koşullu olarak mümkün'), none: _('Kaynağı bulunamadı'), unverified: _('Doğrulanamıyor'), conflict: _('Çelişkili'), setting: _('Hesap ayarı') });
   const LINE = () => ({ works: _('Çalışıyor'), conditional: _('Koşullu'), idle: _('Bu build\'de etkisiz'), cost: _('Bedel'), unread: _('Okunamadı') });
-  const FIT = () => ({ works: _('Çalışıyor'), part: _('Bir bölümünde çalışıyor'), if: _('Koşullu'), wasted: _('Boşa gidiyor'), no: _('Takılamaz'), unsure: _('Belirsiz: takılıp takılmadığını kesin söyleyemiyoruz'), open: _('Takılabilir; işlediğini doğrulayamıyoruz') });
+  const FIT = () => ({ works: _('Çalışıyor'), part: _('Bir bölümünde çalışıyor'), if: _('Koşullu'), wasted: _('Boşa gidiyor'), no: _('Takılamaz'), unsure: _('Belirsiz: takılıp takılmadığını kesin söyleyemiyoruz'), open: _('Takılabilir; işlediğini doğrulayamıyoruz'), off: _('Şu an aktif değil: skill\'i kapalı') });
   const TABS = () => [['over', _('Genel bakış')], ['dna', _('Build DNA')], ['mech', _('Mekanikler')], ['gear', _('Ekipman')], ['skills', _('Skill\'ler')], ['tree', _('Pasif ağaç')], ['damage', _('Hasar')], ['guard', _('Savunma')], ['config', _('Configuration')], ['loop', _('Oynanış')], ['if', _('Ya şöyle olsa?')]];
   // Başlangıç görünümü yalnız öğrenmeye yarayan sekmeleri gösterir; sayı, savunma ve Configuration ayrıntısı uzman işidir.
   const EXPERT = ['dna', 'damage', 'guard', 'config'];
@@ -95,7 +95,7 @@
     try { next = await ask(body(pack)); } catch { /* aşağıda söylenir */ }
     if (mine !== turn) return;
     busy = false;
-    out = next || out;
+    out = next ? withShut(next) : out;
     if (next) save();
     failed = next ? '' : _('Çözümleme yapılamadı. Bağlantını kontrol edip tekrar dene; kodun kayıtlı, kaybolmadı.');
     paintAll();
@@ -139,6 +139,8 @@
   const number = (value, digits = 0, unit = '') => (unit === '×' ? '×' : '') + value.toLocaleString(SITE_LANG === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: digits }) + (unit === '%' ? '%' : '');
   // Bütün skill satırları: atölyenin dokuz yuvası + sığmayanlar + eşya ve ağacın verdikleri. Meta gem'in içindekiler `inside` alanındadır.
   const allSkills = p => [...p.build.skills, ...(p.more || []), ...(p.granted || [])];
+  // Kuralın kapattığı skill'in bir görevi yoktur, ama listede durur: kodda var, şu an çalışmıyor.
+  const withShut = r => { for (const s of r.skills.filter(x => x.status === 'shut' && !r.roles.some(y => y.name === x.name))) r.roles.push({ name: s.name, gem: s.gemId, host: s.host || '', by: s.by || '', roles: [{ key: 'off', name: _('Kullanılamaz'), why: s.off.why }] }); return r; };
   const hostOf = r => allSkills(pack).find(s => s.inside?.some(i => i.gem === r.gem) && out.roles.some(x => !x.host && x.gem === s.gem && x.name === r.host));
   // Ana hasar sonucu tek yerden okunur (out.source): sol panel, DNA, grafik, genel bakış ve özet aynı cevabı gösterir.
   const mains = () => (out.source.state === 'open' ? out.source.candidates.filter(c => c.close) : out.source.candidates.filter(c => c.name === out.source.main));
@@ -388,8 +390,9 @@
     };
     info.addEventListener('pick', paintInfo);
     paintInfo();
-    const p = out.passives;
-    return [el('p', {}, el('b', { textContent: _('{0} pasif, {1} ascendancy puanı', p.points, p.ascPoints) })), p.loose.length ? el('p', { className: 'wb-note warn', textContent: _('{0} node başlangıca bağlı görünmüyor: bir jewel ya da eşya sayesinde alınmış olabilir, ya da kod eksiktir.', p.loose.length) }) : null,
+    const p = out.passives, stones = el('div', {}), lost = pack.unknown.find(u => u.code === 'tree');
+    BenchStones.report({ payload: () => D.payload(X.full(pack), SITE_LANG), build: () => ({}), post: K.post }, stones, { sets: pack.sets, lost: lost && lost.args });
+    return [stones, el('p', {}, el('b', { textContent: _('{0} pasif, {1} ascendancy puanı', p.points, p.ascPoints) })), p.loose.length ? el('p', { className: 'wb-note warn', textContent: _('{0} node başlangıca bağlı görünmüyor: bir jewel ya da eşya sayesinde alınmış olabilir, ya da kod eksiktir.', p.loose.length) }) : null,
       el('div', { className: 'wb-chips' }, ...p.groups.map(g => button(`${g.name} (${g.count})`, () => { group = group === g.key ? '' : g.key; paintTab(); }, 'wb-chip' + (group === g.key ? ' on' : ''), { ariaPressed: String(group === g.key) }))),
       el('div', { className: 'wb-treegrid' }, el('div', {}, map.node, info), el('div', { className: 'dc-nodes' }, el('h3', { textContent: group ? p.groups.find(g => g.key === group).name : _('Keystone ve notable\'lar') }), ...shown.map(r => el('button', { type: 'button', className: 'wb-mini', onclick: () => { nodePick = r.id; map.mark(r.id); paintInfo(); inspect({ kind: 'node', id: r.id }, false); } }, K.nodeIcon(r.id), el('span', {}, el('b', { lang: 'en', textContent: r.name }), el('small', { textContent: r.why })))))),
       note(_('Kod node\'ların hangi sırayla alındığını taşımaz; seviye atlama sırası söylemiyoruz.'))];

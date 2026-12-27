@@ -8,6 +8,7 @@ import re
 import linerules
 import mechanics
 import mechrules as rules
+import relevance
 
 VERDICTS = ('incompatible', 'experimental', 'missing', 'conditional', 'meets')      # ağırdan hafife
 AMOUNT = re.compile(r'Requires (\d+) Glory')
@@ -23,6 +24,14 @@ def cost(gem):
         if row.get('costManaPerMinute'):
             return round(row['costManaPerMinute'] / 60, 1), 'second'
     return None
+
+
+# Mana ya da Life bedelini değiştiren satırlar. Kapsamı yazan satır ("of Attacks") yalnız o türe uygulanır; koşullu ya da aralıklı satır uygulanmaz, "hesaba katılmadı" diye söylenir.
+_COSTS = re.compile(r'\bCosts?\b|to Level of (?:all|Supported)\b')
+_NOT_COST = re.compile(r'^Grants Skill|per (?:# |\d+ )?Life Cost|equal to \S+ of their Life Cost|^Take \S+ of Mana Costs|Reservation|paid by you|Runic Ward|cost no Mana Flask|Upfront', re.I)
+_EFF = re.compile(r'^(?:Supported Skills have )?(\d+)% (increased|reduced) (?:Mana )?Cost Efficiency(?: of (Attacks|Spells|Curses|Marks|Channelling Skills))?$')
+_MORE = re.compile(r'^(?:Supported Skills have )?(\d+)% (increased|reduced|more|less) (?:Mana )?Cost(?: of Skills)?$')
+_TO_LIFE = re.compile(r'^(?:(\d+)% of )?(?:Supported Skills have )?(Skill|Spell|)\s?Mana Costs? Converted to Life Costs?$')
 
 
 def reach(edges):
@@ -47,15 +56,29 @@ class Loop:
 
     def own(self, load):
         """[(eşya, satır)]: seni etkileyen satırlar. "Allies in your Presence ..." sana işlemez, dayanıklılık sayılmaz."""
-        return [(i['name'], line) for i, line in self.d.gear.rows(load, ('main', 'off')) if not line.startswith('Allies')]
+        return [(i['name'], line) for i, line in self.d.gear.rows(load, ('main', 'off')) if not line.startswith('Allies') and not (i['slot'] == 'amulet' and self.d.handed(load))]
 
     def sustain(self, load, pool, types, lang):
         """Kaynağı ('Mana' | 'Life') neler geri veriyor; harita ve tek boss ayrı: {'state', 'text', 'fights', 'sources'}. Miktar hesaplanmaz, hiçbiri 'ok' olmaz."""
         en = lang == 'en'
         t = lambda tr, english: english if en else tr
-        sources, waste = [], []
+        sources, waste, dead, laws = [], [], [], self.d.laws(load)
+        gone = next(((name, law) for name, law in laws if re.search(rf'^You have no {pool}$|^Maximum {pool} is 1$', law)), None)
+        if gone:                                                 # havuz kuralla yok: "yenileyen satır yok" eksik değildir, ama Mana bedelini kimin ödediği söylenmeli
+            swap = next((name for name, line in self.own(load) if (turn := linerules.converts(line)) and turn['kind'] == 'cost' and turn['from'] == pool.lower() and '%' not in line), '')
+            other = linerules.converts(next((line for _, line in self.own(load) if (turn := linerules.converts(line)) and turn['kind'] == 'cost' and turn['from'] == pool.lower() and '%' not in line), '')) or {'to': ''}
+            text = t(f'{gone[0]} yüzünden {pool} havuzun yok ya da sabit ("{gone[1]}"); doldurulacak bir şey yok.', f'{gone[0]} removes or fixes your {pool} pool ("{gone[1]}"); there is nothing to refill.')
+            if pool == 'Mana':
+                text += t(f' Skill bedellerini {other["to"].title()} öder ({swap}); onu yenileyebilmen gerekir.', f' {other["to"].title()} pays the skill costs ({swap}); you need a way to recover it.') if swap else \
+                    t(' Mana bedeli olan skill\'ler kullanılamaz.', ' Skills with a Mana cost cannot be used.')
+            state = 'conditional' if pool != 'Mana' or swap else 'missing'
+            return {'state': state, 'text': text, 'more': '', 'fights': [{'key': k, 'name': name, 'state': state, 'text': text} for k, name in (('map', t('Harita', 'Maps')), ('boss', t('Tek boss', 'Lone boss')))], 'sources': []}
         for name, line in [*self.own(load), *load.get('sockets', [])]:
             kind = linerules.sustain(line, pool)
+            law = kind and kind != 'cost' and next((row for row in laws if linerules.stops(row[1], line)), None)
+            if law:
+                dead.append((name, law))
+                continue
             if not kind or any(row['line'][0] == line and row['line'][2] == name for row in sources):
                 continue
             only = re.search(r'(Physical|Fire|Cold|Lightning|Chaos) (?:Attack )?Damage as', line)
@@ -77,6 +100,8 @@ class Loop:
         head = len(text)
         if waste:
             text += t(f' {waste[0][0]} yalnız {waste[0][1]} hasardan emer, sen {waste[0][1]} vurmuyorsun.', f' {waste[0][0]} leeches from {waste[0][1]} damage only and you do not deal any.')
+        if dead:
+            text += t(f' {", ".join(dict.fromkeys(name for name, _ in dead))} satırları {dead[0][1][0]} yüzünden durur: "{dead[0][1][1]}".', f' Lines of {", ".join(dict.fromkeys(name for name, _ in dead))} stop because of {dead[0][1][0]}: "{dead[0][1][1]}".')
         if less:
             text += t(f' Bedeli azaltan: {", ".join(dict.fromkeys(r["by"] for r in less))}.', f' Lowers the cost: {", ".join(dict.fromkeys(r["by"] for r in less))}.')
         return {'state': 'missing' if any(f['state'] == 'missing' for f in fights) else 'conditional', 'text': text, 'more': text[head:].strip(), 'fights': fights, 'sources': sources}
@@ -261,13 +286,111 @@ class Loop:
             boss += t(' Metni Unique\'lerden daha az Glory verdiğini söylüyor.', ' Its text gives less Glory from Uniques.')
         answers.append({'q': t('Boss\'a karşı işliyor mu?', 'Does it work against a boss?'), 'a': boss, 'state': 'conditional' if made else 'missing', 'line': None})
 
+    # --- skill'in bedeli ---
+    def price(self, pick, load, extra=(), without=''):
+        """Skill'in şu anki bedeli ya da None (bedeli yok / verimizde yok).
+        {state: 'calc' hesaplandı | 'about' tahmin (sayılamayan satır var) | 'unknown' (gem seviyesi bilinmiyor), value, per: 'use' | 'second', unit: 'Mana' | 'Life' | 'both', level, base, by: [(kim, ne)], open: [(kim, satır)]}.
+        Gem seviyesi yazılmadan sayı verilmez: bütün seviyelerin aralığı şu anki bedel değildir. extra: henüz alınmamış bir kuralın satırları (deneme)."""
+        s, gem = pick['s'], self.d.gems[pick['s']['gem']]
+        effect = next((e for e in gem['effects'] if any(r.get('costMana') or r.get('costManaPerMinute') for r in (e.get('info') or {}).values())), None)
+        if not effect or s.get('host'):
+            return None
+        plugs = [i for i in pick.get('supports', ()) if i in s['supports'] and i in self.d.gems]
+        supported = [(self.d.gems[i]['name'], line) for i in plugs for line in relevance.lines(self.d.gems[i])]
+        lines, by, open_, mult, inc, eff, life, unit = [*dict.fromkeys(x for x in self.d.lines(load) if x[0] != without), *extra], [], [], 1.0, 0, 0, 0, 'Mana'
+        both = False
+        for i in plugs:
+            info = self.d.gems[i]['effects'][0].get('info') or {}
+            row = info.get(str(pick.get('levels', {}).get(i) or 1)) or next(iter(info.values()), {})
+            if row.get('manaMultiplier'):
+                mult *= 1 + row['manaMultiplier'] / 100
+                by.append((self.d.gems[i]['name'], f'×{1 + row["manaMultiplier"] / 100:g}'))
+        for name, line in [*lines, *supported]:
+            if not _COSTS.search(line) or _NOT_COST.search(line) or line.startswith('Cost') and name == s['name']:
+                continue
+            hit = _EFF.match(line)
+            if hit:
+                kind = hit.group(3)
+                if kind and not {'Attacks': s['type'] == 'Attack', 'Spells': s['type'] == 'Spell', 'Curses': 'Curse' in s['tags'], 'Marks': 'Mark' in s['tags'], 'Channelling Skills': 'Channelling' in s['tags']}[kind]:
+                    continue
+                eff += int(hit.group(1)) * (1 if hit.group(2) == 'increased' else -1)
+                by.append((name, line))
+                continue
+            hit = _MORE.match(line)
+            if hit:
+                part = int(hit.group(1)) / 100 * (1 if hit.group(2) in ('increased', 'more') else -1)
+                if hit.group(2) in ('more', 'less'):
+                    mult *= 1 + part
+                else:
+                    inc += part
+                by.append((name, line))
+                continue
+            if line == 'Mana Costs are Doubled':
+                mult *= 2
+                by.append((name, '×2'))
+                continue
+            hit = _TO_LIFE.match(line)
+            if hit and (hit.group(2) != 'Spell' or s['type'] == 'Spell'):
+                life += int(hit.group(1) or 100)
+                by.append((name, line))
+                continue
+            if hit:
+                continue
+            if line == 'Skills gain a Base Life Cost equal to Base Mana Cost':
+                both = True
+                by.append((name, line))
+                continue
+            if re.search(r'\b(?:Totems?|Minions?|Command)\b', line) or re.search(r'to Level of all', line) and not linerules.fits(line, s['type'], s):
+                continue
+            open_.append((name, line))
+        unit = 'both' if both or 0 < life < 100 else 'Life' if life >= 100 else 'Mana'
+        level = pick.get('level')
+        row = (effect['info'].get(str(level)) or {}) if level else {}
+        raw = row.get('costMana') or row.get('costManaPerMinute')
+        out = {'state': 'unknown', 'value': None, 'per': 'use' if any(r.get('costMana') for r in effect['info'].values()) else 'second', 'unit': unit, 'level': level, 'base': None, 'by': by, 'open': open_[:6]}
+        if not raw:
+            return out
+        base = raw if row.get('costMana') else raw / 60
+        value = base * mult * (1 + inc) / max(0.01, 1 + eff / 100)
+        return {**out, 'state': 'about' if open_ or eff or inc or unit == 'both' else 'calc', 'value': round(value) if out['per'] == 'use' else round(value, 1), 'base': base if out['per'] == 'use' else round(base, 1)}
+
+    @staticmethod
+    def price_say(name, price, lang):
+        """Bedelin cümlesi: neye göre hesaplandığı ve neyin sayılmadığı."""
+        t = lambda tr, en: en if lang == 'en' else tr
+        unit = t('Mana ve Life', 'Mana and Life') if price['unit'] == 'both' else price['unit']
+        if price['state'] == 'unknown':
+            return t(f'{name} {unit} harcar; gem seviyesini yazmadığın için bedeli hesaplanamıyor.', f'{name} costs {unit}; its cost cannot be worked out because you did not enter the gem level.')
+        steps = ', '.join(f'{who} {what}' if what[0] == '×' else f'{who} ("{what}")' for who, what in price['by'])
+        per = t('her kullanımda' if price['per'] == 'use' else 'saniyede', 'per use' if price['per'] == 'use' else 'per second')
+        text = t(f'{name} (gem seviyesi {price["level"]}) {per} {"yaklaşık " if price["state"] == "about" else ""}{price["value"]} {unit} ister: taban {price["base"]}' + (f', {steps}' if steps else ', maliyet çarpanı yok') + '.',
+                 f'{name} (gem level {price["level"]}) costs {"about " if price["state"] == "about" else ""}{price["value"]} {unit} {per}: base {price["base"]}' + (f', {steps}' if steps else ', no cost multiplier') + '.')
+        if price['open']:
+            text += t(' Tahmindir; hesaba katamadığımız satırlar: ', ' This is an estimate; lines we could not count: ') + '; '.join(f'{who}: {line}' for who, line in price['open'][:3]) + '.'
+        elif price['state'] == 'about':
+            text += t(' Tahmindir: oyundaki yuvarlama küçük fark yaratabilir.', ' This is an estimate: rounding in the game may differ a little.')
+        return text
+
+    @staticmethod
+    def price_uses(price, have, lang):
+        """Havuz kaç kullanıma yeter; kesinleşmeyen bedelde sayı yok."""
+        t = lambda tr, en: en if lang == 'en' else tr
+        if price['state'] == 'unknown':
+            return t('Gem seviyesi ve maliyet çarpanları kesinleşmediği için kullanım sayısı hesaplanamıyor.', 'The number of uses cannot be worked out because the gem level and the cost multipliers are not settled.')
+        if not have or price['per'] != 'use' or price['unit'] == 'both' or not price['value']:
+            return ''
+        if have < price['value']:
+            return t(f'Yazdığın {have} {price["unit"]} tek kullanıma yetmiyor' + (' görünüyor (tahmin).' if price['state'] == 'about' else '.'), f'The {have} {price["unit"]} you entered ' + ('does not seem to cover one use (estimate).' if price['state'] == 'about' else 'does not cover one use.'))
+        return t(f'Yazdığın {have} {price["unit"]}, yenilenme sayılmadan yaklaşık {have // price["value"]} kullanıma yeter (tahmin).', f'The {have} {price["unit"]} you entered covers about {have // price["value"]} uses without recovery (estimate).')
+
     def mana(self, load, char, s, lang):
         en = lang == 'en'
         t = lambda tr, english: english if en else tr
         price, found = cost(self.d.gems[s['gem']]), self.sustain(load, 'Mana', self.d.damage(s, load, char)['types'], lang)
         if not price:
             return [{'q': t('Mana bedeli nasıl karşılanıyor?', 'How do I pay the Mana cost?'), 'a': t(f'{s["name"]} için verimizde Mana bedeli yok.', f'Our data has no Mana cost for {s["name"]}.'), 'state': 'unknown', 'line': None}]
-        text = t(f'{s["name"]} (gem seviyesi 20) {"kullanım" if price[1] == "use" else "saniye"} başına {price[0]} Mana ister; support\'lar bunu artırabilir. ', f'{s["name"]} (gem level 20) costs {price[0]} Mana per {price[1]}; supports can raise it. ')
+        now = (load.get('prices') or {}).get(s['id']) or self.price({'s': s}, load)
+        text = self.price_say(s['name'], now, lang) + ' ' if now else ''
         text += found['text']
         if found['sources']:
             text += t(' Kaynağın olması bedelin tamamen karşılandığı anlamına gelmez; miktarını hesaplamıyoruz.', ' Having a source does not mean the cost is fully covered; we do not calculate the amount.')

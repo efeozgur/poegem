@@ -23,6 +23,12 @@ On an empty build you choose where to start: your weapon, your skill, your play 
 
 With a rule such as Chaos Inoculation, the Overview collects the maximum Life lines that do nothing in a separate warning and does not count them as defence.
 
+A card has two separate verdicts. **Mechanical compatibility** says whether the Keystone works together with your build. **What it adds to your build** says whether it really gives you anything. They are not the same: with a single Curse, room for one more is compatible but brings no benefit.
+
+When you take a Keystone, the skills it turns off are not deleted; they are marked **Cannot be used right now** and their supports count as idle. Drop the Keystone and everything returns. The **Result of your last change** box on the right sums up what came, what went and which item priorities moved.
+
+To see a skill's cost, enter its **Gem level** on the Skills tab. Without a level, neither the cost nor the number of uses is worked out; the "≈" sign marks an estimate.
+
 Drag the line between panels to change their width, or close them with the arrows. On a phone the three panels become three tabs.
 
 The **Beginner** view tells you the next step and shows less. The **Expert** view opens the original game text, the stages of damage conversion and what each link rests on. Switching views does not change your build.
@@ -77,6 +83,26 @@ The symbol on an arrow tells the kind of link: produces, consumes, boosts, conve
 Tap a mechanic above the map (such as Maximum Mana); nodes that touch it get a green ring. Distance is measured from your class start and the nodes you have taken. Suggestions come in four groups: helps right away, needs another mechanic, another build direction, and not for this build. The order depends on the useful lines and the points you would spend.
 
 **Take** takes the shortest path; dropping a node also drops the ones that hung only from it.
+
+## Keystone Advisor
+
+In the Passive tree tab, switch to **Keystone Advisor**. A Keystone is a large passive that changes one of the rules of your build: it gives something and asks a price. Each card shows what you gain, the price, any missing condition and how many extra points it needs.
+
+- **Directly compatible:** its important conditions are met and it keeps the core mechanics of your build.
+- **Conditional:** could be useful, but a condition is missing or unverified, or its effect is generic.
+- **Another direction:** you would have to rebuild around it; it is not a simple upgrade.
+- **Conflicting:** it stops something your build relies on.
+- **Not enough data:** the information needed to decide is not in your build. The card says what is missing.
+
+Using a mechanic is not enough by itself. Wearing armour with Energy Shield, for example, does not make Chaos Inoculation a fit: until you enter the amount, the Keystone stays **Conditional**. Enter your Life, Energy Shield and Mana in the left panel for a firmer answer.
+
+The details sort the conditions under five headings: **Required** (what the text asks for), **Suggested investment** (the resource you need enough of), **Possible supporting mechanic** (none is required), **Alternative solution** and **Forbidden mechanic**.
+
+**Try in my build** shows, before you add anything, what you gain, what stops, which skills and supports turn off, which links break as a result, which item lines and passives do nothing, and which problems you have to solve; your build stays the same. **Add to plan** marks the Keystone: it is saved and shared, but counts for nothing until you really take the passive. **Show in the passive tree** marks the way on the map; next to the shortest way you also get one that passes more useful passives for a few extra points, if there is one.
+
+**Create a build around this Keystone** answers ten questions (mechanic, skills, weapons, uniques, Rare mods, Ascendancies, notables, resources, defence, obstacles) and opens a separate build with your picks. Your open build is not touched.
+
+> Once you take a Keystone, the mod priorities in the Gear Advisor change too. Items you locked are left alone; you are only told about a conflict. No DPS or toughness numbers are calculated.
 
 ## Saving and sharing
 

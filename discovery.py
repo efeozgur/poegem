@@ -93,7 +93,7 @@ def usable(need, main, off='', dual=False):
 
 
 CATEGORIES = {     # anahtar -> (Türkçe, İngilizce); sıra ekrandaki sıradır
-    'main': ('Ana saldırı', 'Main attack'), 'granted': ('Silahın / eşyanın verdiği', 'Granted by your gear'), 'burst': ('Kaynak ya da cooldown bekleyen', 'Waits for a resource or cooldown'),
+    'main': ('Ana saldırı', 'Main attack'), 'granted': ('Eşyanın verdiği', 'Granted by your gear'), 'burst': ('Kaynak ya da cooldown bekleyen', 'Waits for a resource or cooldown'),
     'payoff': ('Sonucu toplayan', 'Payoff'), 'producer': ('Kaynak üreten', 'Resource producer'), 'prep': ('Hazırlayıcı', 'Setup'), 'movement': ('Hareket', 'Movement'), 'defence': ('Savunma', 'Defence'),
     'spirit': ('Spirit skill\'i', 'Spirit skill'), 'buff': ('Buff', 'Buff'), 'curse': ('Curse / Mark', 'Curse / Mark'),
     'free': ('Silahtan bağımsız', 'Does not use your weapon'), 'conditional': ('Ek parça isteyen', 'Needs another piece'),
@@ -147,6 +147,7 @@ ITEM_CONVERT = (re.compile(rf'\(?([\d.-]+)\)?% of (?:({ANY}|Elemental) )?[Dd]ama
                 re.compile(rf'Converts? \(?([\d.-]+)\)?% of (?:({ANY}|Elemental) )?Damage (?:with (\w+) Skills )?to ({ANY})', re.I))
 SPELL_CONVERT = re.compile(rf'({ANY}) Spells Convert (\d+)% of ({ANY}) Damage to ({ANY})')
 EXTRA = re.compile(rf'^(?:Attacks with this Weapon )?Gain \(?([\d.-]+)\)?% of (?:({ANY}|Elemental) )?[Dd]amage as Extra ({ANY}) [Dd]amage(.*)$', re.I)
+ONLY_DEAL = re.compile(rf'^(?:You )?[Dd]eal no Non-({ANY}) Damage$')
 EACH = re.compile(r'Gain \(?([\d.-]+)\)?% of Physical damage as extra damage of each Element', re.I)
 LOCAL_ADD = re.compile(rf'^Adds (.+?) to (.+?) ({ANY}) Damage(?: to Attacks)?$')
 
@@ -251,6 +252,21 @@ def ailments(types, struck, parts, texts, lines, attack):
     return out
 
 
+# "Convert" yazan ama hasarı değiştirmeyen satırlar: linerules.converts türünü söyler, metin o türe göredir.
+TURNS = {
+    'leech': (('Leech\'in neyi doldurduğunu değiştirir. Hasarının türüne dokunmaz.', 'Leech miktarını artıran satırlar ve dolan havuzun büyüklüğü.', 'Leech yoksa ya da dolan havuz sende yoksa hiçbir şey yapmaz.', 'Leech ile başka bir havuzu doldurmak.'),
+              ('Changes what your Leech refills. It does not touch your damage type.', 'Lines that raise the amount leeched, and the size of the pool it refills.', 'Does nothing without Leech, or without the pool it refills.', 'Refilling another pool with Leech.')),
+    'cost': (('Skill bedelini başka bir kaynakla ödetir. Hasarının türüne dokunmaz.', 'Ödenen kaynağın havuzu ve geri kazanımı.', 'O kaynağı geri kazanamıyorsan seni zayıflatır.', 'Eski kaynağa yatırım yapmamak.'),
+             ('Makes you pay skill costs with another resource. It does not touch your damage type.', 'The pool and the recovery of the resource you pay with.', 'It weakens you if you cannot recover that resource.', 'Not investing in the old resource.')),
+    'recovery': (('Geri kazanımı başka bir havuza çevirir. Hasarının türüne dokunmaz.', 'O geri kazanımın kaynakları.', 'Geri kazanımın yoksa hiçbir şey yapmaz.', 'Bir yenilenmeyle başka bir havuzu doldurmak.'),
+                 ('Turns one kind of recovery into another. It does not touch your damage type.', 'The sources of that recovery.', 'Does nothing without that recovery.', 'Refilling another pool with one kind of recovery.')),
+    'pool': (('Bir havuzu ya da savunmayı başkasına çevirir: biri azalırken öteki büyür. Hasarının türüne dokunmaz.', 'Çevrilen değeri veren satırlar.', 'Çevrilen değer sende yoksa hiçbir şey yapmaz.', 'Bir savunmanın satırlarıyla ötekini büyütmek.'),
+             ('Turns one pool or defence into another: one shrinks while the other grows. It does not touch your damage type.', 'Lines that give the value being converted.', 'Does nothing if you do not have that value.', 'Growing one defence with the lines of another.')),
+    '': (('Bir şeyi başka bir şeye çevirir; hasarının türünü değiştirdiği yazmıyor.', 'Satırda yazan şeyi artırmak.', 'Satırda yazan şey sende yoksa işlemez.', '—'),
+         ('Turns one thing into another; it does not say it changes your damage type.', 'Raising what the line names.', 'Does nothing if you do not have what the line names.', '—')),
+}
+
+
 def convert(gem, weapon, lines, mana=0):
     """Skill'in son hasar türleri. Sıra: (1) skill'in kendi dönüşümü, (2) eşya/pasif dönüşümü ile 'ek hasar' aynı anda.
     lines: [(kaynak adı, satır)] kuşanılanların satırları. Etiketler ayrı döner: dönüşüm etiketi değiştirmiş sayılmaz.
@@ -288,6 +304,8 @@ def convert(gem, weapon, lines, mana=0):
         if found and attack:
             extra += [([('Physical', to, numbers(found.group(1))[0])], name, line, '') for to in ELEMENTAL]
             used.append((name, line))
+    # "Deal no Non-Fire Damage": dönüşümden sonra geriye kalan öteki türler hiç verilmez.
+    only = {m.group(1) for _, line in lines for m in [ONLY_DEAL.search(line)] if m}
     parts, every = [], []
     for effect in gem['effects']:
         for part in effect['sets']:
@@ -300,6 +318,8 @@ def convert(gem, weapon, lines, mana=0):
             for gains, _, _, _ in extra:                # ek hasar, 2. adımdan önceki miktardan gelir ve o adımda dönüşmez
                 for source, to, share in gains:
                     final[to] += first[source] * share / 100
+            if only:
+                final = {kind: amount if only == {kind} else 0 for kind, amount in final.items()}
             row = {'label': part.get('label') or gem['name'], 'own': [[k, t, s] for k, t, s in own], 'base': shares(base), 'first': shares(first), 'final': shares(final)}
             if row['final']:
                 every.append({'label': row['label'], 'types': list(row['final']), 'text': rows, 'hits': hit})
@@ -308,7 +328,7 @@ def convert(gem, weapon, lines, mana=0):
         # Metni olmayan ama vuran bileşen (Poisonburst Arrow'un oku): türü skill'in ilk hali gibidir.
         if every and effect['sets'] and 'Hit' in (effect.get('kinds') or ()):
             named = {p.get('label') for p in effect['sets']}
-            every += [{'label': label, 'types': list(shares(shift(base, moves))), 'text': [], 'hits': True} for label, hit in effect.get('parts') or () if hit and label not in named]
+            every += [{'label': label, 'types': [k for k in shares(shift(base, moves)) if not only or only == {k}], 'text': [], 'hits': True} for label, hit in effect.get('parts') or () if hit and label not in named]
     types = [kind for kind in DAMAGE if any(kind in p['final'] for p in parts)]
     struck = [kind for kind in DAMAGE if any(p['hits'] and kind in p['types'] for p in every)]
     if moves and extra:
@@ -567,10 +587,13 @@ class Discovery:
         """[(veren, satır)]: build'deki keystone ve eşyaların mutlak kuralları ("Maximum Life is 1", "Immune to Chaos Damage")."""
         out = []
         for name, line in self.lines(load):
-            for x in self.ix.keystones[line]['text'] if line in self.ix.keystones else [line]:
-                if LAW.search(x) or IMMUNE.search(x):
-                    out.append((line if line in self.ix.keystones else name, x))
+            if LAW.search(line) or IMMUNE.search(line) or linerules.ban(line):
+                out.append((name, line))
         return list(dict.fromkeys(out))
+
+    def flows(self, load):
+        """[(veren, satır, {'from','to','how'})]: build'de bir havuzu ya da geri kazanımı başka yere akıtan kurallar."""
+        return [(name, line, found) for name, line in dict.fromkeys(self.lines(load)) for found in [linerules.flow(line)] if found]
 
     @staticmethod
     def outlawed(line, aim, laws):
@@ -582,13 +605,29 @@ class Discovery:
             pool = fixed and (fixed.group(1) or fixed.group(3))
             if pool and re.search(rf'\b(?:to|increased|more) (?:\w+ )?maximum {pool}\b', line):
                 return name, law
+            if linerules.stops(law, line):
+                return name, law
             named = {k for k in DAMAGE if re.search(rf'\b{k}\b', line)}
             if immune and aim in ('resist', 'maxres') and len(named) == 1 and 'Elemental' not in line and re.search(rf'\b{next(iter(named))} Damage\b', law) and re.search(r'Resistance$', line):
                 return name, law
         return None
 
     def lines(self, load, second=False):
-        return [(i['name'], line) for i in self.worn(load, second) for line in i['lines']]
+        """[(parça, satır)]. Eşyanın verdiği keystone'un kuralları da keystone'un kendi adıyla eklenir; ağaçtan ayrıca alınmışsa iki kez yazılmaz."""
+        out, seen = [], {i['name'] for i in self.worn(load, second) if i['slot'] == 'tree'}
+        mine = not self.handed(load)
+        for i in self.worn(load, second):
+            for line in i['lines'] if mine or i['slot'] != 'amulet' else ():
+                out.append((i['name'], line))
+                if line in self.ix.keystones and line not in seen:
+                    seen.add(line)
+                    out += [(line, x) for x in self.ix.keystones[line]['text']]
+        return out
+
+    def handed(self, load):
+        """Kolyenin satırları sana değil minion'larına mı gidiyor: (veren, satır) ya da None."""
+        found = self.gear.effects(load, ('main', 'off')).get('to_minions')
+        return found and (found[0]['name'], found[1])
 
     def wearing(self, load, lang):
         """Yuvalarda ne var: {'main': {name, img, unique}, ..., 'items': [...]}."""
@@ -672,7 +711,7 @@ class Discovery:
         main, off = load['main'], load['off']
         kind, side = (main or {}).get('type', ''), (off or {}).get('type', '')
         kind2, side2 = (load['main2'] or {}).get('type', ''), (load['off2'] or {}).get('type', '')
-        grants, out = self.grants(load), []
+        grants, out, on = self.grants(load), [], self.gear.effects(load, ('main', 'off'))
         given = {}                              # aynı adda birkaç skill olabilir (Spark ve kendiliğinden tetiklenen Spark): eşya elle kullanılanı verir
         auto = {name for name in grants for i in self.worn(load) for line in i['lines'] if re.search(rf'\bTriggers? (?:Level \d+ )?{re.escape(name)}\b', line)}      # "Trigger Decompose every 1.2 metres travelled"
         for s in sorted((s for s in self.rows if s['name'] in grants), key=lambda s: ((s['use'] == 'triggered') != (s['name'] in auto), not s['tier'])):
@@ -684,6 +723,8 @@ class Discovery:
             if not s['tier']:
                 continue
             status = usable(s['weapon'], kind, side, self.gear.martial(off))
+            if status != 'yes' and s['weapon'] and ('any_grenade' in on and 'Grenade' in s['tags'] and self.gear.martial(main) or 'palm' in on and not main and not off and 'Quarterstaff' in s['weapon']):
+                status = 'yes'                                          # silah şartını kaldıran bir kural var (keystone ya da eşya)
             if status != 'yes' and kind2 and usable(s['weapon'], kind2, side2, self.gear.martial(load['off2'])) == 'yes':
                 status = 'set2'
             if status != 'no' and status != 'unarmed':
@@ -709,6 +750,14 @@ class Discovery:
             elif who == 'attack':
                 names = [s['name'] for s in pool]
             text = row[4 if n else 3]
+            turn = linerules.converts(line) if row[0] == 'convert' else None
+            if row[0] == 'convert' and (turn or {'kind': ''})['kind'] != 'damage':           # Leech, bedel, havuz ve geri kazanım dönüşümü hasar dönüşümü değildir
+                kind = turn['kind'] if turn else ''
+                out.append({'line': self.ix.row(line, lang), 'cls': 'recovery' if kind in ('leech', 'recovery') else 'resource', 'mech': 'turn_' + (kind or 'other'), 'rank': 0, 'name': gearrules.MECHANISMS['turn_' + (kind or 'other')][n], 'skills': [], 'count': 0,
+                            'text': dict(zip(('what', 'scales', 'fails', 'opens'), TURNS[kind][n]))})
+                continue
+            if row[0] == 'granted' and item['type'] not in WEAPONS:                          # zırhın ya da takının verdiği skill "silahın verdiği" değildir
+                text = [x.replace('Silah bu', 'Bu eşya').replace('Silahı', 'Eşyayı').replace('The weapon itself', 'This item itself').replace('the weapon', 'the item') for x in text]
             key, rank = gearrules.mechanism(row[0], line, pools)
             feed = gearrules.POOL_ADD.search(line)
             if key == 'scale':

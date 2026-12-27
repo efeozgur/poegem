@@ -114,3 +114,33 @@ test('Keşfet hedefleri birleşir: açık build\'in hedefi silinmez', () => {
   assert.deepEqual(B.mergeGoal({ styles: ['A'], weapon: 'Yay' }, { styles: ['B', 'A'], events: ['E'] }), { styles: ['A', 'B'], events: ['E'], weapon: 'Yay' });
   assert.equal(B.mergeGoal(undefined, {}), null);
 });
+
+test('planlanan Keystone: kaydedilir ve paylaşılır, hesaba gönderilmez, alınınca plandan düşer', async () => {
+  const b = B.clean({ char: { cls: 'Witch' }, stones: ['51749', '51749', 'x', 7], nodes: ['7'] });
+  assert.deepEqual(b.stones, ['51749']);
+  assert.equal(JSON.stringify(B.payload(b, 'tr')).includes('51749'), false);
+  assert.deepEqual((await B.decode(await B.encode(b))).stones, ['51749']);
+  assert.equal(B.isEmpty(B.clean({ stones: ['51749'] })), false);
+  assert.equal('stones' in B.clean({ ...b, nodes: ['51749'] }), false);
+});
+
+test('eski kayıt: stones alanı olmayan build aynen okunur', () => {
+  const old = { id: 'a', name: 'Eski', updated: 5, char: { cls: 'Witch' }, slots: {}, skills: [], nodes: ['1', '2'], style: '' };
+  assert.deepEqual(B.clean(old), old);
+});
+
+test('etkinleşen ve kalkan Keystone\'lar iki cevabın farkından okunur; planlanan sayılmaz', () => {
+  const a = { stones: [{ id: '1', name: 'A' }] }, b = { stones: [{ id: '2', name: 'B' }] };
+  assert.deepEqual(B.stoneMoves(a, b), [{ id: '2', name: 'B', on: true }, { id: '1', name: 'A', on: false }]);
+  assert.deepEqual(B.stoneMoves(a, a), []);
+  assert.deepEqual(B.stoneMoves({}, a).map(s => s.on), [true]);
+});
+
+test('Keystone kapatsa da skill, support ve gem seviyesi kayıtta kalır: kaydetme, çoğaltma, paylaşma', async () => {
+  const build = B.clean({ char: { cls: 'Huntress' }, nodes: ['14793'], skills: [{ gem: 'a', role: 'main', level: 12, supports: ['s1'] }, { gem: 'herald', supports: ['s2'] }] });
+  const saved = JSON.parse(JSON.stringify(B.save([], { ...build, id: 'x' }).list[0]));
+  for (const b of [B.clean(saved), B.copy(build, 'kopya'), await B.decode(await B.encode(build))]) assert.deepEqual([b.skills, b.nodes], [build.skills, build.nodes]);
+  assert.equal(B.payload(build, 'tr').skills[0].level, 12);
+  const off = { ...build, nodes: [] };
+  assert.deepEqual(B.payload(off, 'tr').skills, B.payload(build, 'tr').skills);
+});

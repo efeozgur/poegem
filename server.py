@@ -33,6 +33,7 @@ import triggers  # noqa: E402
 import bench  # noqa: E402
 import decoder  # noqa: E402
 import explore  # noqa: E402
+import keystones
 import mechanics  # noqa: E402
 import discovery  # noqa: E402
 import workshop  # noqa: E402
@@ -101,6 +102,8 @@ STATIC = {
     '/geardata.js': ('web/geardata.js', 'text/javascript'),
     '/gear.js': ('web/gear.js', 'text/javascript'),
     '/gear.css': ('web/gear.css', 'text/css'),
+    '/keystone.js': ('web/keystone.js', 'text/javascript'),
+    '/keystone.css': ('web/keystone.css', 'text/css'),
     '/bench.js': ('web/bench.js', 'text/javascript'),
     '/decodedata.js': ('web/decodedata.js', 'text/javascript'),
     '/decoder.js': ('web/decoder.js', 'text/javascript'),
@@ -633,7 +636,7 @@ MECHANICS = mechanics.Index(gems, _CATALOG.get('uniques', []), TREE, read_json(R
                             mechanic_tr, discovery.kinds(ITEM_ART['classes'], _CATALOG.get('bases', [])))
 DISCOVERY = discovery.Discovery(MECHANICS, gems, _CATALOG, TREE, FIT, ITEM_ART)   # silahtan / tarzdan başlayan akış (POST /api/discover)
 BENCH = bench.Bench(DISCOVERY, read_json(ROOT / 'data' / 'opens.json', {}), read_json(ROOT / 'data' / 'fitrules.json', {}))                                                     # Build Atölyesi (POST /api/bench)
-EXPLORER = explore.Explorer(DISCOVERY, BENCH, fold, read_json(ROOT / 'data' / 'keywords.json', []), read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}))      # Keşfet (/mekanik)
+EXPLORER = explore.Explorer(DISCOVERY, BENCH, fold, read_json(ROOT / 'data' / 'keywords.json', []), read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}), read_json(ROOT / 'keystoneadlari.json', {}))      # Keşfet (/mekanik)
 DECODER = decoder.Decoder(BENCH, decoder.TREE_VERSION)                              # Build Çözümleyici (POST /api/decode)
 
 
@@ -649,6 +652,8 @@ def mod_tr(line):
 
 GEAR = gearadvisor.Advisor(BENCH, EXPLORER, read_json(ROOT / 'data' / 'items.json', {}), read_json(ROOT / 'data' / 'craft.json', {}), mod_tr,
                            lambda request: bench_body(json.dumps(request)), lambda request: DECODER.clean(request, mine=True))      # Atölyenin eşya danışmanı
+STONES = keystones.Keystones(BENCH, GEAR, DECODER)          # Atölyenin Keystone danışmanı
+EXPLORER.stones = STONES                                    # Keşfet, Keystone ilişkilerini aynı yerden okur
 discover_cache, bench_cache, decode_cache, explore_cache = {}, {}, {}, {}
 MAX_DISCOVER, MAX_BENCH, DISCOVER_KEEP, MAX_DECODE = 16 * 1024, 64 * 1024, 200, 256 * 1024
 
@@ -663,7 +668,7 @@ def bench_body(raw):
         if len(bench_cache) >= DISCOVER_KEEP:
             bench_cache.clear()
         whole = DECODER.workshop if request.get('full') else BENCH.analyse          # içe aktarılmış build: alt skill'ler, verilen skill'ler ve jewel'lar çözümleyiciyle aynı biçimde okunur
-        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus'), GEAR.handle)}.get(str(request.get('op')), whole)(request)
+        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus'), GEAR.handle), **dict.fromkeys(keystones.OPS, STONES.handle)}.get(str(request.get('op')), whole)(request)
         bench_cache[key] = answer
         return answer
     return bench_cache[key]
@@ -1434,6 +1439,8 @@ class Server(ThreadingHTTPServer):
     # Windows'ta SO_REUSEADDR aynı porta ikinci sunucunun bağlanmasına izin verir; Linux'ta ise
     # kapalı olunca yeniden başlatma TIME_WAIT yüzünden bir dakika kadar 'port dolu' hatası verir.
     allow_reuse_address = os.name != 'nt'
+    # Varsayılan bekleme kuyruğu 5'tir: sayfa 40'tan çok dosyayı birden isteyince taşar ve tarayıcı 1, 3, 7 saniye sonra yeniden dener.
+    request_queue_size = 256
 
 
 def main():
@@ -1447,6 +1454,8 @@ def main():
     print(f'Exilepedia: {address}  ({len(gems)} gem). Kapatmak için bu pencereyi kapat.')
     if '--no-browser' not in sys.argv:
         webbrowser.open(address)
+    # Ana sayfa önizlemesi birkaç saniye sürer: ilk ziyaretçi beklemesin diye açılışta hazırlanır.
+    threading.Thread(target=lambda: [home_body(lang) for lang in ('tr', 'en')], daemon=True).start()
     server.serve_forever()
 
 

@@ -44,7 +44,7 @@ def role(line):
         return ''
     if FOE.search(line) and not re.search(r'^Your Armour|Break(?:s)? your', line):
         return 'pierce'
-    if not GUARD.search(line) or ASIDE.search(line) or WORSE.search(line):
+    if not GUARD.search(line) or ASIDE.search(line) or WORSE.search(line) or (converts(line) or {}).get('kind') == 'leech':      # Leech'in hedefini değiştirmek savunma vermez
         return ''
     return 'guard'
 
@@ -471,6 +471,103 @@ def unmet(line, own):
     return out
 
 
+# ---------- dönüşüm: neyi neye ----------
+# "Convert" sözcüğü tek başına hasar dönüşümü demek değildir: Leech, bedel, havuz ve savunma dönüşümü ayrı şeylerdir. Bu ayrımı yapan tek yer converts().
+_TO = re.compile(r'^(?:\S+ of |All )?(.+?) (?:is |are )?[Cc]onverted to (.+?)\.?$')
+_INTO = re.compile(r'\b[Cc]onverts? (?:[\d().-]+% of |all |All )(.+?) to (.+?)\.?$')
+POOL_WORDS = (('es', 'Energy Shield'), ('mana', 'Mana'), ('life', 'Life'), ('armour', 'Armour'), ('evasion', 'Evasion'), ('spirit', 'Spirit'))
+
+
+def pool(text):
+    """Metinde ilk geçen havuz ya da savunma: 'es' | 'mana' | 'life' | 'armour' | 'evasion' | 'spirit' | ''."""
+    found = [(m.start(), key) for key, word in POOL_WORDS for m in [re.search(rf'\b{word}\b', text)] if m]
+    return min(found)[1] if found else ''
+
+
+@functools.lru_cache(maxsize=20000)
+def converts(line):
+    """{'kind', 'from', 'to'} ya da None. kind: 'damage' hasar türü, 'leech' / 'recovery' geri kazanım, 'cost' bedel, 'pool' havuz ya da savunma; '' tanınmadı (Ground, Darkness ...)."""
+    found = _INTO.search(line) or _TO.search(line)
+    if not found:
+        return None
+    a, b = found.groups()
+    kind = 'leech' if 'Leech' in a else 'cost' if re.search(r'\bCosts?\b', a) else 'damage' if re.search(r'[Dd]amage', a) else 'recovery' if re.search(r'Recover|Regenerat|Recharge|Recoup', a) else 'pool' if pool(a) and pool(b) else ''
+    return {'kind': kind, 'from': pool(a) if kind != 'damage' else a, 'to': pool(b) if kind != 'damage' else b}
+
+
+def clauses(lines):
+    """[tam cümle]: "X:" başlığı ile altındaki "• ..." satırları birleşir; tek başına "• cost 50% less" neyin ucuzladığını söylemez."""
+    out, head = [], ''
+    for line in lines:
+        if line.startswith('•'):
+            rest = line.lstrip('• ').strip()
+            out.append(f'{head} {rest}' if head else rest)
+        elif line.endswith(':'):
+            head = line[:-1]
+        else:
+            head = ''
+            out.append(line)
+    return out
+
+
+def flow(line):
+    """Bir havuzun ya da geri kazanımın tümüyle başka yere akması: {'from', 'to', 'how'} ya da None. how: 'pool' havuz, 'regen' yenilenmenin fazlası, 'cost' bedel, 'before' hasarın önce gittiği havuz."""
+    turn = converts(line)
+    if turn and turn['kind'] == 'pool' and re.search(r'100%|\b[Aa]ll\b', line) or turn and turn['kind'] == 'cost' and re.match(r'^Skill ', line):
+        return {'from': turn['from'], 'to': turn['to'], 'how': turn['kind']}
+    if re.search(r'^Excess Life Recovery from Regeneration is applied to Energy Shield$', line):
+        return {'from': 'life', 'to': 'es', 'how': 'regen'}
+    if re.search(r'Damage is taken from Mana before Life$', line):
+        return {'from': 'life', 'to': 'mana', 'how': 'before'}
+    return None
+
+
+# ---------- yasaklar ----------
+# (kural, o kural varken boşa giden satır). Kural bir keystone'dan da eşyadan da gelebilir; ad yoktur. Kapsamlı yasaklar ("with Spells") buraya girmez: hangi satırı öldürdükleri kesin değildir.
+_BACK = {'Life': re.compile(r'Life (?:Regeneration|Recovery) [Rr]ate|Life Recovery from Flasks'), 'Mana': re.compile(r'Mana (?:Regeneration|Recovery) [Rr]ate|Mana Recovery from Flasks')}
+_back = lambda line, pool_, keep=(): bool(_BACK[pool_].search(line)) or sustain(line, pool_) not in ('', 'cost', *keep)
+_BANS = (
+    (re.compile(r'^(?:You |Your Hits )?(?:[Nn]ever|[Cc]annot) deal Critical(?:ly)? Hits?$'), lambda line, m: 'against you' not in line and bool(re.search(r'\bCritical (?:Hit Chance|Damage Bonus|Hits?\b)', line))),
+    (re.compile(r'^(?:Your )?Energy Shield (?:does not|cannot) Recharge$'), lambda line, m: 'Energy Shield Recharge' in line),
+    (re.compile(r'[Cc]annot (?:Recover Energy Shield from Regeneration|Regenerate Energy Shield)'), lambda line, m: bool(re.search(r'\bRegenerate[^.]*Energy Shield|Energy Shield Regeneration', line))),
+    (re.compile(r'^(?:You )?[Cc]annot Recover Life other than from Leech$'), lambda line, m: _back(line, 'Life', ('leech',))),
+    (re.compile(r'^(?:You )?[Cc]annot Regenerate (Life|Mana)$'), lambda line, m: sustain(line, m.group(1)) == 'regen' or f'{m.group(1)} Regeneration' in line),
+    (re.compile(r'^You have no Mana$'), lambda line, m: _back(line, 'Mana')),
+    (re.compile(r'^You have no Spirit$'), lambda line, m: bool(re.search(r'\bto Spirit$|(?:increased|more) Spirit$', line))),
+    (re.compile(r'^Maximum Life is 1$'), lambda line, m: _back(line, 'Life', ('leech', 'regen')) and not re.search(r'Regeneration|Energy Shield', line)),
+    (re.compile(r'^(?:You )?[Cc]annot use (Charm|Flask)s$'), lambda line, m: bool(re.search(rf'\b{m.group(1)}s?\b', line))),
+    (re.compile(r'^(?:You )?[Dd]eal no Damage over Time$'), lambda line, m: bool(re.search(r'(?:increased|more) (?:Magnitude of (?:Bleed|Poison|Ignite|Damaging)|Damage over Time\b|(?:Bleeding|Poison|Ignite|Burning) Damage)|Damaging Ailments deal|Damage over Time Multiplier', line)) and 'taken' not in line),
+    (re.compile(r'^Converts all Evasion Rating to Armour$'), lambda line, m: bool(re.search(r'Deflection Rating equal to[^.]*Evasion', line))),
+    (re.compile(r'^Convert 100% of maximum Energy Shield to '), lambda line, m: bool(re.search(r'Energy Shield Recharge|\bRegenerate[^.]*Energy Shield|Leech[^.]*Energy Shield', line))),
+)
+
+
+def ban(line):
+    """Satır başka satırları tümden boşa çıkaran bir yasak mı."""
+    return any(law.search(line) for law, _ in _BANS)
+
+
+@functools.lru_cache(maxsize=40000)
+def stops(law, line):
+    """law kuralı varken bu satır hiçbir şey yapmaz mı. Kesin olmayan hiçbir durumda True dönmez."""
+    return law != line and not drawback(line) and any(m and test(line, m) for pattern, test in _BANS for m in [pattern.search(law)])
+
+
+# Skill'i tümden kapatan kurallar: (kural, neden anahtarı, skill'e uyar mı). s: Index kaydı; worn: skill'i takılı bir eşya mı veriyor. Ad yoktur, yalnız verideki tür ve bedel.
+_SHUTS = (
+    (re.compile(r'^You have no Spirit$'), 'spirit', lambda s, worn: bool(s.get('spirit'))),
+    (re.compile(r'^(?:You )?[Cc]annot use Skills granted by Equipment$'), 'granted', lambda s, worn: worn),
+    (re.compile(r'^(?:You )?[Cc]annot use Projectile Attacks$'), 'type', lambda s, worn: s['type'] == 'Attack' and 'Projectile' in s['tags']),
+    (re.compile(r'^(?:You )?[Cc]annot use Warcries$'), 'type', lambda s, worn: 'Warcry' in (s['type'], *s['tags'])),
+    (re.compile(r'^(?:You )?[Cc]annot use Shield Skills$'), 'type', lambda s, worn: 'Shield' in (s.get('weapon') or '') or 'Shield' in s['tags']),
+)
+
+
+def shuts(law, skill, worn=False):
+    """law kuralı varken bu skill hiç kullanılamaz mı: 'spirit' | 'granted' | 'type' | ''. Başka birinin (minion, totem) kullandığı skill senin yasağına girmez; onu çağıranla birlikte kapanır."""
+    return next((why for pattern, why, test in _SHUTS if pattern.search(law) and test(skill, worn)), '') if not skill.get('host') else ''
+
+
 # ---------- satırın amacı ----------
 # Tek satırın hangi işe ait olduğu (Build Çözümleyici: eşya, pasif ve support açıklaması). Sıra önemlidir: ilk uyan geçerlidir. Build'e uyup uymadığı ayrı sorudur (unmet / fits).
 AIMS = [(key, re.compile(p)) for key, p in (
@@ -543,7 +640,10 @@ def effect(line):
 @functools.lru_cache(maxsize=40000)
 def purpose(line):
     """Satırın işi: AIMS anahtarı ya da '' (okunamadı). Leech / regen gibi geri kazanım satırları hasar türünü ansa da kaynak sayılır."""
-    pool = next((p for p in ('Mana', 'Life') if sustain(line, p)), '')
-    if pool and not re.match(r'^Grants|.*\bTrigger', line):
-        return pool.lower()
+    back = next((p for p in ('Mana', 'Life') if sustain(line, p)), '')
+    if back and not re.match(r'^Grants|.*\bTrigger', line):
+        return back.lower()
+    turn = converts(line)
+    if turn and turn['kind'] not in ('', 'damage') and turn['to'] and not OTHERS.match(line):
+        return turn['to']
     return next((key for key, pattern in AIMS if pattern.search(line)), '')

@@ -78,6 +78,32 @@ Okun üstündeki simge bağın türünü söyler: üretir, tüketir, güçlendir
 
 **Al** en kısa yolu alır; bir düğümü bırakırsan yalnız ona bağlı kalanlar da gider.
 
+## Keystone Danışmanı
+
+Pasif ağaç sekmesinde **Keystone Danışmanı**'na geç. Keystone, build'inin bir kuralını değiştiren büyük pasiftir: bir şey verir, bedelini de ister. Her kartta kazancı, bedeli, eksik şartı ve kaç ek puan istediği yazar.
+
+- **Doğrudan uyumlu:** önemli koşulları karşılanıyor ve build'inin temel mekaniklerini koruyor.
+- **Koşullu:** yararlı olabilir, ama bir şartı eksik, doğrulanamıyor ya da etkisi genel.
+- **Alternatif yön:** build'ini onun etrafında yeniden kurman gerekir; basit bir güçlendirme değildir.
+- **Çelişen:** build'inin dayandığı bir şeyi durdurur.
+- **Yetersiz veri:** karar için gereken bilgi build'inde yok. Neyin eksik olduğu yazar.
+
+Bir mekaniği kullanman tek başına yetmez. Örneğin Energy Shield'lı bir zırh giymen Chaos Inoculation için yeterli sayılmaz: miktarını yazmadıysan Keystone **Koşullu** kalır. Life, Energy Shield ve Mana'nı sol panele yazarsan karar kesinleşir.
+
+Kartta iki ayrı hüküm var. **Mekanik uyumluluk**, Keystone'un build'inle birlikte çalışıp çalışmadığını söyler. **Build'e katkısı**, sana gerçekten bir şey verip vermediğini söyler. İkisi aynı şey değildir: tek Curse kullanıyorsan ek Curse hakkı uyumludur ama fayda sağlamaz.
+
+Keystone'u aldığında kapattığı skill'ler silinmez; **Şu an kullanılamaz** diye işaretlenir ve support'ları boşta sayılır. Keystone'u bırakınca hepsi eski haline döner. Sağdaki **Son değişikliğin sonucu** kutusu neyin geldiğini, neyin gittiğini ve hangi eşya önceliklerinin değiştiğini özetler.
+
+Skill bedelini görmek için Skill'ler sekmesinde **Gem seviyesi**ni yaz. Seviye yoksa bedel ve kullanım sayısı hesaplanmaz; "≈" işareti sonucun tahmin olduğunu söyler.
+
+Ayrıntıda koşullar beş başlıktadır: **Zorunlu koşul** (metnin istediği), **Önerilen yatırım** (yetmesi gereken kaynak), **Olası destekleyici mekanik** (hiçbiri zorunlu değil), **Alternatif çözüm** ve **Yasaklanan mekanik**.
+
+**Build'de dene**, eklemeden önce neyin geleceğini, neyin duracağını, hangi skill ve support'ların kapanacağını, buna bağlı hangi bağların kopacağını, hangi eşya satırlarının ve pasiflerin boşa gideceğini, çözmen gereken sorunları gösterir; build'in değişmez. **Plana ekle** Keystone'u işaretler: kaydedilir ve paylaşılır, ama pasifi gerçekten alana kadar hiçbir hesaba girmez. **Pasif ağaçta göster** yolu haritada işaretler; en kısa yolun yanında, az fazla puanla işine yarayan pasiflerden geçen bir yol da varsa yazılır.
+
+**Keystone merkezli build oluştur** on soruyu cevaplar (mekanik, skill, silah, unique, Rare modları, Ascendancy, notable, kaynak, savunma, engeller) ve seçtiklerinle ayrı bir build açar. Açık build'ine dokunulmaz.
+
+> Keystone'u aldığında eşya danışmanındaki mod öncelikleri de değişir. Kilitlediğin eşyalara dokunulmaz, yalnız çelişki varsa söylenir. DPS ve dayanıklılık sayısı hesaplanmaz.
+
 ## Kaydetmek ve paylaşmak
 
 Build'in kendiliğinden kaydedilir, ama **yalnız bu tarayıcıda** (en çok 30 build). Tarayıcı verilerini silersen ya da cihaz değiştirirsen gelmez. **Paylaş** düğmesi build'i bağlantının içine koyar; sunucuya bir şey kaydedilmez. **Karşılaştır** iki build'ini yan yana gösterir.

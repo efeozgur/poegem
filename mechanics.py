@@ -101,7 +101,7 @@ class Index:
             if key not in seen:
                 seen.add(key)
                 unique.append(fact)
-        if not unique and kind == 'passive':
+        if not unique and kind == 'passive' and not extra.get('keystone'):          # keystone, kural tablosunda olgusu olmasa da kaynaktır: eşya onu verebilir, yasası okunur
             return None
         for name_ in extra.get('grants', ()):
             self.granters.setdefault(name_, []).append(sid)

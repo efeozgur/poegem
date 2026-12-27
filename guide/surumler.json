@@ -1,4 +1,26 @@
 [
+  {"version": "1.55", "date": "27 Aralık 2026", "title": "Keystone Danışmanı", "maddeler": [
+    {"etiket": "yeni", "metin": "Atölyenin Pasif ağaç sekmesinde Keystone Danışmanı: 38 Keystone'un her biri için kazancı, bedeli, şartları ve build'inle ilişkisi. Uygun, koşullu, alternatif yön ve çelişen diye ayrılıyor."},
+    {"etiket": "yeni", "metin": "Eklemeden önce dene: hangi mekanik geliyor, hangisi duruyor, hangi eşya satırın boşa gidiyor. Build'in değişmiyor."},
+    {"etiket": "yeni", "metin": "Keystone planla: kaydediliyor ve paylaşılıyor, ama pasifi alana kadar hesaba girmiyor. En kısa yol ve işine daha çok yarayan yol haritada görünüyor."},
+    {"etiket": "yeni", "metin": "Keystone merkezli build: on soruda skill, silah, unique, mod, Ascendancy ve notable seçenekleri; seçtiklerinle ayrı bir build açılıyor."},
+    {"etiket": "yeni", "metin": "Keşfet'te Keystone'ların ilişkileri; Çözümle'de koddaki Keystone'lar, silah seti bilgisi ve ağaç sürümümüzde olmayan node numaraları."},
+    {"etiket": "duzeltme", "metin": "Eşya danışmanı: Life Leech'i Energy Shield Leech'e çeviren satır artık hasar dönüşümü sayılmıyor."},
+    {"etiket": "duzeltme", "metin": "Eşya danışmanı: niteliklerin ya da eşyanın gereksinimi bilinmiyorsa \"takılabilir\" yerine \"belli değil\" yazıyor."},
+    {"etiket": "duzeltme", "metin": "Eşya danışmanı: eksik Chaos Resistance da direnç dağılımına giriyor."},
+    {"etiket": "iyilestirme", "metin": "Site açılışı daha hızlı: ana sayfanın örnekleri sunucu açılırken hazırlanıyor."},
+    {"etiket": "iyilestirme", "metin": "Keystone kararı artık yalnız ilişkiye bakmıyor: kaynağın yetiyor mu, neyi kaybediyorsun, Ascendancy'n ve hedefinle çakışıyor mu. Bilinmeyen bir şart karşılanmış sayılmıyor; \"Yetersiz veri\" ayrı bir grup."},
+    {"etiket": "iyilestirme", "metin": "Keystone denemesi tam: devre dışı kalan skill'ler, kopan bağlar, kullanılamayan support'lar, çalışmayan eşya satırları ve pasifler, kaynak ve savunma değişimleri, çözülmesi gereken sorunlar."},
+    {"etiket": "iyilestirme", "metin": "Zorunlu koşul, önerilen yatırım, olası destek, alternatif çözüm ve yasaklanan mekanik ayrı başlıklarda. Blood Magic için Life Leech zorunlu değil."},
+    {"etiket": "yeni", "metin": "Keşfet Keystone'ları adıyla tanıyor: tam ad, CI gibi kısaltmalar, Türkçe karşılık ya da adın bir parçası. Fikirler, grafik, parçalar, karşılaştırma ve atölyeye aktarım bunlarla çalışıyor."},
+    {"etiket": "duzeltme", "metin": "Eşya kartı Leech, bedel ve kaynak dönüşümünü hasar dönüşümü diye anlatmıyor; zırhın verdiği skill için \"silahın verdiği\" demiyor. Niteliğin bilinmiyorsa \"Kuşanılabilirliği doğrulanamadı\" yazıyor."},
+    {"etiket": "duzeltme", "metin": "Keystone'u gerçekten aldığında build'in durumu denemeyle aynı: kapattığı skill'ler \"şu an kullanılamaz\" diye işaretleniyor, support'ları boşta sayılıyor, Spirit hesabı, eşya önerileri ve Çözümle buna uyuyor. Seçimlerin silinmiyor; Keystone kalkınca hepsi geri geliyor."},
+    {"etiket": "duzeltme", "metin": "Skill bedeli artık yazdığın gem seviyesine, support çarpanlarına ve Keystone'lara göre hesaplanıyor. Seviye yazmadıysan sayı ve kullanım tahmini verilmiyor."},
+    {"etiket": "yeni", "metin": "Keystone kartında iki ayrı hüküm: birlikte çalışır mı (mekanik uyumluluk) ve build'ine bir şey katar mı (katkısı). Örneğin tek Curse'lü bir build'de ek Curse hakkı \"fayda sağlamıyor\" yazıyor."},
+    {"etiket": "iyilestirme", "metin": "Eşya danışmanı, Keystone yüzünden önemi değişen modlarda ve unique satırlarında nedenini yazıyor. Tek bir ters satır eşyanın öteki faydalarını yok saydırmıyor."},
+    {"etiket": "iyilestirme", "metin": "Son değişikliğin özeti: Keystone aldığında ya da bıraktığında kazanılan ve kaybedilen mekanikler, kapanan skill'ler, yeni gereksinimler, çelişkiler ve eşya öncelikleri."},
+    {"etiket": "duzeltme", "metin": "Açıklama kutularının yazısı koyu arka planda okunmuyordu; artık açık renk."}
+  ]},
   {"version": "1.54", "date": "27 Aralık 2026", "title": "Keşfet, Çözümle, Atölye: yeni düzen", "maddeler": [
     {"etiket": "yeni", "metin": "Atölyede eşya danışmanı: bir yuvaya dokununca unique önerileri, Rare eşya rehberi, eşya karşılaştırma ve ticaret araması açılıyor. Her önerinin nedeni oyun satırıyla yazıyor."},
     {"etiket": "yeni", "metin": "Rare eşya rehberi: o eşyada çıkabilen bütün modlar build'ine göre altı sınıfta; kademeler, eşya seviyesi ve gerçek bir eşyada olabilecek hedef şablon."},

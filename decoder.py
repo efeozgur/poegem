@@ -126,6 +126,7 @@ class Decoder(decoderoles.Roles):
         loop = self.loop.plan(load, char, main, skills, lang, also) if main else None
         st = {'load': load, 'char': char, 'ids': ids, 'picks': picks, 'skills': skills, 'given': given, 'rows': rows, 'main': main, 'loop': loop, 'equip': self.d.gear.check(load, char, lang), 'lang': lang, 'minion': bool(main and self.owner(main, load, char) == 'minion'), 'assumed': request.get('assumed') or '',
                 'kinds': {'Charm' if x.get('kind') == 'charm' else 'Flask' for x in request.get('extras') or [] if isinstance(x, dict) and x.get('kind') in ('flask', 'charm')}}
+        st['dark'] = [self.b.dark(x, load, char, skills, lang) for x in load['shut']]          # kuralın kapattıkları: gösterilir, hiçbir mekaniğe katılmaz
         st['laws'] = self.laws(st)
         return st
 
@@ -155,7 +156,7 @@ class Decoder(decoderoles.Roles):
                 put('keystone:' + i['name'], 'keystone', i['name'], t('Pasif ağaçtan alınmış.', 'Taken on the passive tree.'), t('Pasif ağaç', 'Passive tree'), self.ix.row((i['lines'] or [''])[0], lang, i['name']))
         for name, line in st['laws']:
             immune = decoderoles.IMMUNE.search(line)
-            put(('immune:' if immune else 'law:') + line, 'immune' if immune else 'law', self.ix.row(line, lang)[1] or line, t('Bağışıklık: bu etki sana hiç işlemez.', 'Immunity: this does nothing to you at all.') if immune else t('Mutlak kural: başka satırlar bu değeri değiştiremez.', 'Absolute rule: other lines cannot change this value.'), name, self.ix.row(line, lang, name))
+            put(('immune:' if immune else 'law:') + line, 'immune' if immune else 'law', self.ix.row(line, lang)[1] or line, t('Bağışıklık: bu etki sana hiç işlemez.', 'Immunity: this does nothing to you at all.') if immune else t('Kural değişimi: bu değer başka bir değere dönüşür; eskisine bağlı satırlar durur.', 'Changed rule: this value turns into another one; lines that depend on the old one stop.') if linerules.flow(line) else t('Mutlak yasak: ona bağlı satırlar bu kural varken hiçbir şey yapmaz.', 'Absolute ban: lines that depend on it do nothing while this rule holds.') if linerules.ban(line) and not decoderoles.LAW.search(line) else t('Mutlak kural: başka satırlar bu değeri değiştiremez.', 'Absolute rule: other lines cannot change this value.'), name, self.ix.row(line, lang, name))
         for source, line, kind, pool in self.d.scaling(load):
             put(f'scale:{pool}>{kind}', 'scale', t(f'Maksimum {pool} → {kind or ""} hasar', f'Maximum {pool} → {kind or ""} damage').replace('  ', ' '), t(f'Maksimum {pool} büyüdükçe hasar büyür.', f'The more maximum {pool}, the more damage.'), source, self.ix.row(line, lang, source))
         for p, row in zip(all_, st['rows']):
@@ -495,7 +496,7 @@ class Decoder(decoderoles.Roles):
 
     def supports(self, st, lang):
         t, out = (lambda tr, en: en if lang == 'en' else tr), []
-        for p, row in zip(st['picks'], st['rows']):
+        for p, row in [*zip(st['picks'], st['rows']), *((x['pick'], row) for x, row in zip(st['load']['shut'], st['dark']))]:
             for sup in row['supports']:
                 g = self.d.gems[sup['gem']]
                 lines = relevance.lines(g)
@@ -853,7 +854,7 @@ class Decoder(decoderoles.Roles):
         source = st['source'] = self.sourcing(st, {**request, 'skills': request['asked']}, lang)
         roles, snap = self.roles(st, source, lang), self.snapshot(st)
         items, supports = self.items(request, st, snap, lang), self.supports(st, lang)
-        out = {k: base[k] for k in ('verdict', 'sets', 'notes', 'warnings', 'skills', 'main', 'loop', 'checks', 'graph', 'rotations', 'directions', 'style', 'title', 'overview', 'needs', 'damage')}
+        out = {k: base[k] for k in ('stones', 'verdict', 'sets', 'notes', 'warnings', 'skills', 'main', 'loop', 'checks', 'graph', 'rotations', 'directions', 'style', 'title', 'overview', 'needs', 'damage')}
         for e in out['graph']['edges']:
             e['trust'] = {'conflict': 'conflict', 'unverified': 'verify', 'conditional': 'conditional', 'missing': 'unknown'}.get(e['cls'], OF_CONF.get(e['conf'], 'rule'))
         kept = [self.d.item({'name': x} if isinstance(x, str) else x) for x in request['loadout']['items']]
@@ -917,7 +918,7 @@ class Decoder(decoderoles.Roles):
                 able += self.b.opened(g, sups, able)
             left = [i for i in sups if not any(i in able for able in takes.values())]
             role = r.get('role') if isinstance(r.get('role'), str) else ''
-            out.append({'gem': r['gem'], 'role': role, 'supports': [i for i in sups if not inside or i in takes.get(r['gem'], ()) or i in left], 'unsure': left if loose else [], **extra})
+            out.append({'gem': r['gem'], 'role': role, 'supports': [i for i in sups if not inside or i in takes.get(r['gem'], ()) or i in left], 'unsure': left if loose else [], **extra, **{k: r[k] for k in ('level', 'supportLevels') if k in r}})
             out += [{'gem': g, 'host': r['gem'], 'role': '', 'supports': [i for i in sups if i in takes[g]], **extra} for g in inside]
         return out
 
@@ -939,6 +940,8 @@ class Decoder(decoderoles.Roles):
         found = self.sourcing({'load': load, 'char': char, 'picks': picks, 'given': given, 'skills': skills}, request, 'en')
         if mine and (own := next((c for c in found['candidates'] if c['named']), None)):
             found = {**found, 'main': own['name'], 'state': 'sure', 'candidates': [own]}
+        if any(x['pick']['role'] == 'main' for x in load['shut']):                                 # seçilen ana skill kapalı: yerine başkası geçirilmez
+            return {**request, 'asked': request['skills'], 'assumed': ''}
         asked, rows = request['skills'], [{**r, 'role': ''} for r in request['skills']]
         top = next((p for p in picks + given if p['s']['name'] == found['main']), None)
         if top:
@@ -1015,7 +1018,11 @@ class Decoder(decoderoles.Roles):
         gone = {p['s']['name']: p for p in was['picks'] + was['given'] if p['s']['name'] not in here}
         out = {'names': set(gone), 'off': [], 'lost': {}, 'chain': [], 'hosts': {}}
         row = lambda name, text, by, **more: {'key': 'gone:' + name, 'kind': 'skill', 'name': name, 'text': text, 'line': None, 'by': by, 'conf': 'rule', 'giver': '', **more}
+        dark = {r['name']: r['off'] for r in now['dark']}
         for name, p in gone.items():
+            if name in dark:                                       # çıkarılmadı: yeni bir kural kapattı
+                out['chain'].append(row(name, t('Build\'de duruyor ama artık kullanılamaz: ', 'Still in the build, but no longer usable: ') + dark[name]['why'], [dark[name]['by']]))
+                continue
             host, by = p.get('host') or '', p.get('by') or ''
             if host and host in gone:
                 plain, giver = p['s']['plain'], gone[host].get('by') or ''

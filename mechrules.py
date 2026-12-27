@@ -267,7 +267,9 @@ TERMS = {
 # Eşyanın verdiği keystone'un satırları da okunur; bu yüzden eşya adı geçmez (Treefingers yalnız "Giant's Blood" veren eşyalardan biridir).
 EQUIP = {key: re.compile(pattern) for key, pattern in {
     'one_hand': r'wield Two-Handed Axes, Maces and Swords in one hand', 'triple': r'Triple Attribute requirements', 'double': r'Double Attribute requirements',
-    'no_str': r'Ignore Strength Requirements of main hand', 'half_life': r'Life granted by Strength is halved', 'spirit': r'(\d+)% reduced Spirit\b'}.items()}
+    'no_str': r'Ignore Strength Requirements of main hand', 'half_life': r'Life granted by Strength is halved', 'spirit': r'(\d+)% (?:reduced|less) Spirit\b',
+    'bow_wand': r'equip a Wand while wielding a Bow', 'talisman_sceptre': r'equip a non-Unique Sceptre while wielding a Talisman', 'any_grenade': r'use Grenade Skills with any Main Hand Martial Weapon',
+    'palm': r'Attack as though using a Quarterstaff while both', 'to_minions': r'^All bonuses from Equipped Amulet apply to your Minions instead of you$'}.items()}
 
 # Oyun sözlüğü: "Traps are Two-Handed ranged weapons"; tuzak skill'i o silahı fırlatır. PoB verisinde bu şart boş gelir.
 TRAP_SKILL = re.compile(r'^Throws? (?:a Trap|all Socketed Traps)\b')

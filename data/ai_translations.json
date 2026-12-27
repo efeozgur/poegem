@@ -6889,7 +6889,7 @@
 "({0}-{1})% increased Energy Shield": "(%{0}-{1}) artırılmış Energy Shield",
 "-{0}% to Fire Resistance": "Fire Resistance'a -%{0}",
 "Increases and Reductions to Spell damage also apply to Attacks": "Spell hasarına yapılan artırma ve azaltmalar Attacks için de geçerlidir",
-"+({0}-{1}) to maximum Energy Shield": "+(%{0}-{1}) maksimum Energy Shield",
+"+({0}-{1}) to maximum Energy Shield": "+({0}-{1}) maksimum Energy Shield",
 "Lose {0} Life when you use a Skill": "Bir Skill kullandığında {0} Life kaybet",
 "({0}-{1}) to ({2}-{3}) Physical Thorns damage": "({0}-{1}) ile ({2}-{3}) arasında Physical Thorns hasarı",
 "Pain Attunement": "Pain Attunement",

@@ -76,8 +76,13 @@ class Bench:
             # Takılamaz demek için oyun verisinde açık bir kural gerekir; yoksa support 'belirsiz' sayılır.
             unsure = {i for i in supports if i not in s['supports'] and (i in (row.get('unsure') or ()) and full or not fitrules.refusal(self.fits, s['gem'], i))}
             out.append({'s': s, 'role': row.get('role') if row.get('role') in ROLES else '', 'supports': supports, 'owned': bool(row.get('owned')), 'via': via, 'unsure': unsure,
+                        'level': self.level(row.get('level')), 'levels': {str(k): n for k, v in row['supportLevels'].items() for n in [self.level(v.get('level') if isinstance(v, dict) else v)] if n} if isinstance(row.get('supportLevels'), dict) else {},
                         **({'host': host['name'] if host else '', 'by': str(row.get('by') or '')[:80]} if full else {})})
         return out
+
+    @staticmethod
+    def level(value):
+        return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and 1 <= value <= 40 else None
 
     def opened(self, gem, supports, able):
         """{support: [adlar]}: tek başına takılamayan ama yanındaki support skill'e bir tür eklediği için takılabilenler (Path of Building'in kendi kuralı)."""
@@ -137,7 +142,38 @@ class Bench:
         picks, skills, grants = self.picks(request), self.d.skills(load), self.d.grants(load)
         own = {p['s']['id'] for p in picks if not p.get('host')}
         given = [{'s': s, 'role': '', 'supports': [], 'by': grants[s['name']]} for s, _, cat in skills if cat == 'granted' and s['id'] not in own]
-        return load, char, ids, picks, skills, given
+        return self.shut(load, char, ids, picks, skills, given)
+
+    def shut(self, load, char, ids, picks, skills, given):
+        """Build'in kendi kurallarının (Keystone, eşya) kapattığı skill'ler ayrılır: load['shut'] = [{pick, why, by, line, host}]. Bütün ekranlar yalnız geri kalanı "kullanılıyor" sayar; hiçbir şey silinmez,
+        kural kalkınca istek aynı kaldığı için skill kendiliğinden geri gelir."""
+        worn, everyone = {i['name'] for i in self.d.worn(load) + self.d.worn(load, True) if i['slot'] != 'tree'}, picks + given
+        for at, p in enumerate(everyone):
+            p['at'] = at
+        laws, off = list(dict.fromkeys(self.d.lines(load))), {}
+        stop = lambda s, by: next(((why, name, law) for name, law in laws for why in [linerules.shuts(law, s, by in worn)] if why), None)
+        for p in everyone:
+            hit = stop(p['s'], p.get('by') or '')
+            if hit:
+                off[p['at']] = {'pick': p, 'why': hit[0], 'by': hit[1], 'line': hit[2], 'host': ''}
+        names = {x['pick']['s']['name']: x for x in off.values()}
+        for p in everyone:                                      # içindeki skill, onu kullanan gem'le birlikte durur
+            if p.get('host') in names:
+                off[p['at']] = {**names[p['host']], 'pick': p, 'why': 'host', 'host': p['host']}
+        load['shut'] = [off[k] for k in sorted(off)]
+        load['nospirit'] = next(((name, law) for name, law in laws if re.search(r'^You have no Spirit$', law)), None)
+        keep = lambda rows: [p for p in rows if p['at'] not in off]
+        return load, char, ids, keep(picks), [row for row in skills if not stop(row[0], '')] if laws else skills, keep(given)
+
+    def dark(self, x, load, char, skills, lang):
+        """Kapalı skill'in satırı: seçimin ve support'ları durur, ama şu an hiçbiri işlemez."""
+        t, row = (lambda tr, en: en if lang == 'en' else tr), self.skill(x['pick'], load, char, skills, lang, light=True)
+        name, by = row['name'], x['by']
+        why = {'spirit': t(f'{x["pick"]["s"].get("spirit")} Spirit ayırır; {by} yüzünden Spirit\'in yok.', f'It reserves {x["pick"]["s"].get("spirit")} Spirit, and {by} leaves you with none.'),
+               'granted': t(f'Onu bir eşya veriyor; {by} eşyaların verdiği skill\'leri yasaklıyor.', f'An item grants it, and {by} forbids skills granted by equipment.'),
+               'type': t(f'{by} bu tür skill\'leri yasaklıyor.', f'{by} forbids this kind of skill.'), 'host': t(f'Onu kullanan {x["host"]} kapalı.', f'{x["host"]}, which uses it, is off.')}[x['why']]
+        idle = t(f'{name} kapalı olduğu için şu an aktif bir fayda sağlamıyor.', f'It gives no active benefit now, because {name} is off.')
+        return {**row, 'status': 'shut', 'carries': [], 'wasted': {}, 'off': {'by': by, 'why': why, 'line': self.ix.row(x['line'], lang, by), 'kind': x['why']}, 'supports': [{**s, 'fit': 'no' if s['bad'] else 'off', 'fitWhy': idle, 'weak': '' if s['bad'] else idle} for s in row['supports']]}
 
     def extras(self, request):
         """Atölyede yuvası olmayan ama satırları seni etkileyen parçalar (Build Çözümleyici: jewel, üçüncü yüzük, elle yazılmış satırlar). Flask ve charm sürekli açık değildir, buraya girmez."""
@@ -164,6 +200,7 @@ class Bench:
         load, char, ids, picks, skills, given = self.setup(request, lang)
         worn = self.d.wearing({**load, 'items': [i for i in load['items'] if i['slot'] != 'tree']}, lang)
         rows = [self.skill(p, load, char, skills, lang) for p in picks + given]
+        dark = [self.dark(x, load, char, skills, lang) for x in load['shut']]
         main = self.main(picks, given, rows, load)
         load['sockets'] = self.sockets(main, picks)
         equip = self.d.gear.check(load, char, lang)
@@ -173,16 +210,17 @@ class Bench:
         sources = [i['source'] for i in self.d.worn(load) if i['source'] and i is not load['off']] + [p['s']['id'] for p in picks + given] + ['gem:' + i for p in picks for i in p['supports']]
         warnings = self.ix.localize([w for w in self.ix.check(sources, char) if w['code'] not in ('slot', 'level', 'spirit', 'spirit_total', 'weapon')], lang == 'en')
         notes = self.d.interactions(load, char, lang)
-        notes += self.unusable(rows, lang)
+        notes += self.unusable(rows + dark, lang)
         loop = self.loop.plan(load, char, main, skills, lang, [p['s'] for p in picks + given if p['s']['id'] != main['id']]) if main else None
         if loop and main['id'] not in {p['s']['id'] for p in picks}:
             loop['assumed'] = next((p['by'] for p in given if p['s']['id'] == main['id']), '')
         notes += self.drawbacks(load, main, lang)
         checks = self.checks(load, char, main, picks, given, rows, skills, loop, equip, warnings, lang)
         strong = self.strong(load, main, picks + given, rows, loop, lang)
-        verdict = self.verdict(load, picks, notes, warnings, checks, loop)
-        out = {'verdict': verdict, 'worn': worn, 'sets': [{k: p[k] for k in ('set', 'main', 'off', 'ok', 'state', 'needs')} for p in equip], 'notes': notes, 'warnings': warnings,
-               'skills': rows, 'main': main and main['id'], 'damage': self.d.damage(main, load, char) if main else None, 'loop': loop, 'checks': checks, 'strong': strong,
+        verdict = self.verdict(load, picks or dark, notes, warnings, checks, loop)
+        taken = [(str(x), (self.d.tree.get('nodes') or {}).get(str(x)) or {}) for x in dict.fromkeys(request.get('nodes') or [])]
+        out = {'stones': [{'id': i, 'name': n['n']} for i, n in taken if n.get('t') == 'keystone'], 'verdict': verdict, 'worn': worn, 'sets': [{k: p[k] for k in ('set', 'main', 'off', 'ok', 'state', 'wear', 'needs')} for p in equip], 'notes': notes, 'warnings': warnings,
+               'skills': [row for _, row in sorted([*((p['at'], row) for p, row in zip(picks + given, rows)), *((x['pick']['at'], row) for x, row in zip(load['shut'], dark))], key=lambda r: r[0])], 'main': main and main['id'], 'damage': self.d.damage(main, load, char) if main else None, 'loop': loop, 'checks': checks, 'strong': strong,
                'graph': self.graph(load, char, main, picks + given, loop, notes, warnings, lang), 'rotations': self.rotations(main, picks + given, rows, loop, load, lang) if main else [],
                'directions': [{k: d[k] for k in ('key', 'name', 'say', 'cls', 'img', 'why')} for d in directions], 'style': used, 'styleChosen': bool(style),
                'mods': self.d.mods(load, skills, lang) if load['main'] else [], 'nodes': ids, 'title': self.d.title(used, main, load, char) if main else ''}
@@ -196,6 +234,8 @@ class Bench:
         """Ana skill: kullanıcı 'Ana hasar' dediyse o; yoksa seçtiklerinden kendisinin kullandığı ilk hasar skill'i. Eşyanın verdiği skill yalnız başka hasar skill'i yoksa,
         elle kullanılıyorsa (tetiklenen ve sürekli açık duranlar değil) ve silahın hasarını boşa bırakmıyorsa sayılır; o zaman da 'sen seçmedin' denir (loop.assumed)."""
         named = next((p['s'] for p in picks if p['role'] == 'main'), None)
+        if any(x['pick']['role'] == 'main' for x in load['shut']):          # seçtiğin ana skill kapalıysa yerine sessizce başkası geçmez
+            return None
         hits = [(p, row) for p, row in zip(picks + given, rows) if row['types'] and not self.d.hexes(p['s']) and row['role'] not in ('mobility', 'utility', 'defence')]
         martial = self.d.gear.martial(load['main'])
         return named or next((p['s'] for p, _ in hits if not p.get('by') or not martial or self.d.uses_weapon(p['s'])), None)
@@ -256,7 +296,8 @@ class Bench:
         if status == 'giver' and pick.get('owned'):                 # içe aktarılan kodda yazarın kendi skill'i: vereni ayrıca sormayız
             status = 'yes'
         damage = self.d.damage(s, load, char) if s['type'] in ('Attack', 'Spell') else {'types': [], 'moved': {}, 'parts': [], 'lines': []}
-        mana = playloop.cost(gem)
+        mana, price = playloop.cost(gem), self.loop.price(pick, load)
+        load.setdefault('prices', {})[s['id']] = price
         role = pick['role'] or self.role(s, cat)
         if not pick['role'] and role == 'burst' and s['type'] in ('Attack', 'Spell') and not damage['types']:        # cooldown'u var diye kendi hasarı olmayan skill büyük vuruş sayılmaz
             role = 'utility'
@@ -277,6 +318,9 @@ class Bench:
                 why = (f'{clash} ile aynı kategoride; oyun ikisini birden kabul etmez.', f'Same category as {clash}; the game does not allow both.')[n]
             if i in pick.get('via', {}) and not why:
                 fit = {**fit, 'why': (fit['why'] + ' ' + (f'Tek başına takılmazdı: {", ".join(pick["via"][i][:3])} skill\'e gereken türü ekliyor.', f'It would not fit alone: {", ".join(pick["via"][i][:3])} adds the type it needs.')[n]).strip()}
+            held = (self.ix.sources.get('gem:' + i) or {}).get('spirit')
+            if held and load['nospirit'] and not why:
+                fit = {'state': 'wasted', 'why': (f'Kendisi {held} Spirit ayırır; {load["nospirit"][0]} yüzünden Spirit\'in yok.', f'It reserves {held} Spirit itself, and {load["nospirit"][0]} leaves you with none.')[n]}
             supports.append({**self.ix.card('gem:' + i, lang), 'gem': i, 'colour': COLOURS.get(sup.get('color'), ''), 'bad': why, 'fit': 'no' if why else fit['state'], 'fitWhy': fit['why'], 'weak': fit['why'] if fit['state'] == 'wasted' and not why else '', 'line': self.ix.row((relevance.lines(sup) or [''])[0], lang)})
         carries = self.d.carries(s, load, damage, lang) if load['main'] and damage['types'] and s.get('who') != 'minion' else []
         when = list(dict.fromkeys(text for f in s['facts'] if f['rel'] in ('requires', 'consumes') and f['event'] not in rules.BROAD and f['conf'] != 'possible' for text in [self.ix.name(f['event'], lang)]))
@@ -285,7 +329,7 @@ class Bench:
             when = [f'{" ya da ".join(apart)} (ayrı etkiler, biri yeter)' if lang == 'tr' else f'{" or ".join(apart)} (separate effects, one is enough)', *(w for w in when if w not in apart)]
         # Uyumlu ama bu haliyle boşa giden support'lar: seçici listedeki ⚠ da bu cevabı kullanır (gem kartındaki eşyasız tahmin değil).
         wasted = {i: f['why'] for i in s['supports'] if i in self.d.gems and (f := self.support_fit(s, self.d.gems[i], damage, pick['supports'], load, lang))['state'] == 'wasted'} if damage['types'] and not light else {}
-        return {**self.ix.card(s['id'], lang), 'name': s['name'], **({'host': s['host'], 'who': s['who']} if s.get('host') else {}), 'use': s['use'], 'wasted': wasted, 'gemId': s['gem'], 'role': role, 'status': status, 'cat': cat, 'by': pick.get('by', ''), 'types': damage['types'], 'moved': damage['moved'], 'mana': mana and list(mana),
+        return {**self.ix.card(s['id'], lang), 'name': s['name'], **({'host': s['host'], 'who': s['who']} if s.get('host') else {}), 'use': s['use'], 'wasted': wasted, 'gemId': s['gem'], 'role': role, 'status': status, 'cat': cat, 'by': pick.get('by', ''), 'types': damage['types'], 'moved': damage['moved'], 'mana': mana and list(mana), 'cost': price and {**price, 'say': self.loop.price_say(s['name'], price, lang)}, 'level': pick.get('level'),
                 'attr': max(((v, k) for k, v in (gem.get('req') or {}).items() if v), default=(0, ''))[1], 'supports': supports, 'carries': carries, 'when': when[:4], 'text': [self.ix.row(line, lang) for line in s['text'][:12]],
                 'area': any(AREA.search(line) for line in s['text']), 'waits': discovery.waits(s)}
 
@@ -369,7 +413,9 @@ class Bench:
         say = lambda level, *text: out.append({'level': level, 'text': text[n], 'line': None})
         for row in rows:
             name, need = row['name'], row.get('weapon', '')
-            if row['status'] == 'noweapon':
+            if row['status'] == 'shut':
+                say('block', f'{name} şu an kullanılamaz. {row["off"]["why"]} Seçimin silinmedi: {row["off"]["by"]} kalkınca geri gelir.', f'{name} cannot be used now. {row["off"]["why"]} Your pick is kept: it returns when {row["off"]["by"]} is gone.')
+            elif row['status'] == 'noweapon':
                 say('conditional', f'{name} için silah seçmelisin: {need}.', f'{name} needs a weapon: {need}.')
             elif row['status'] == 'no':
                 say('block', f'{name} bu silahla kullanılamaz; istediği: {need}.', f'{name} cannot be used with this weapon; it needs: {need}.')
@@ -387,7 +433,9 @@ class Bench:
 
     # --- eksikler ---
     def spirit(self, load, char, picks, given):
-        """(gereken, elde kalan ya da None, azaltan satır): support'ların Spirit'i dahil."""
+        """(gereken, elde kalan ya da None, azaltan satır): support'ların Spirit'i dahil. Yalnız gerçekten açılabilen skill'ler sayılır; Spirit'i yok eden kural varsa havuz 0'dır."""
+        if load.get('nospirit'):
+            return 0, 0, None
         need = sum(p['s'].get('spirit') or 0 for p in picks + given if not p.get('host')) + sum(self.ix.sources['gem:' + i].get('spirit') or 0 for i in self.plugs(picks))
         have, on = char.get('spirit'), self.d.gear.effects(load, ('main', 'off'))
         if have is not None and 'spirit' in on:
@@ -408,7 +456,7 @@ class Bench:
             for key, _ in gearrules.ATTRIBUTES:
                 ask(key, i['req'].get(key, 0), i['name'])
         total = {}
-        for i in self.plugs(picks):
+        for i in self.plugs(picks + [x['pick'] for x in load.get('shut', ()) if x['pick']['supports']]):          # kapalı skill'in support'u da takılı durur: niteliğini ister
             key = COLOURS.get(self.d.gems[i].get('color'))
             if key:
                 total[key] = total.get(key, 0) + 5
@@ -432,7 +480,10 @@ class Bench:
             put('weapon', t('Silah uyumu', 'Weapon match'), 'missing', ', '.join(f'{row["name"]} ({row.get("weapon", "")})' for row in rows if row['status'] in ('no', 'Shield', 'Buckler', 'dual')))
         need, have, less = self.spirit(load, char, picks, given)
         half = '' if not less else t(f' ({less[0]["name"]} azalttıktan sonra)', f' (after {less[0]["name"]} lowers it)')
-        if not need:
+        if load['nospirit']:
+            by, held = load['nospirit'][0], [x['pick']['s']['name'] for x in load['shut'] if x['why'] == 'spirit']
+            put('spirit', 'Spirit', 'missing' if held else 'ok', t(f'{by} yüzünden Spirit\'in yok. ', f'{by} leaves you with no Spirit. ') + (t(f'Bu yüzden kapalı olanlar: {", ".join(held)}.', f'Off because of it: {", ".join(held)}.') if held else t('Spirit ayıran bir skill\'in de yok.', 'You use no skill that reserves Spirit either.')), self.ix.row(load['nospirit'][1], lang, by))
+        elif not need:
             put('spirit', 'Spirit', 'ok', t('Seçtiklerin Spirit ayırmıyor.', 'Your picks reserve no Spirit.'))
         elif have is None:
             put('spirit', 'Spirit', 'unknown', t(f'{need} Spirit gerekiyor; seninkini yazmadın.', f'You need {need} Spirit; you did not enter yours.'))
@@ -443,9 +494,10 @@ class Bench:
         short = [k for k, v in wants.items() if v['have'] is not None and v['have'] < v['need']]
         open_ = [k for k, v in wants.items() if v['have'] is None]
         say = lambda keys: ', '.join(f'{wants[k]["need"]} {label[k]} ({t(wants[k]["who"], wants[k]["who"].replace("Support" + chr(39) + "lar", "Supports"))})' + (t(f', sende {wants[k]["have"]}', f', you have {wants[k]["have"]}') if wants[k]['have'] is not None else '') for k in keys)
-        blind = [part for part in equip if part['state'] == 'conditional']
+        blind = [part for part in equip if part['wear'] == 'unknown']
         put('attribute', t('Nitelik gereksinimleri', 'Attribute requirements'), 'missing' if short else 'unknown' if open_ or blind else 'ok',
             say(short) if short else say(open_) + t(' gerekiyor; niteliğini yazmadın.', ' needed; you did not enter your attributes.') if open_ else
+            t('Silahın seviye gereksinimi doğrulanamadı; seviyeni yazmadın.', 'The level requirement of the weapon could not be verified; you did not enter your level.') if blind and not char.get('level') else
             t('Silahın gereksinimi verimizde yok, oyunda bak.', 'We have no requirement for this weapon, check in game.') if blind else
             t('Bilinenler karşılanıyor. Skill gem\'lerin seviyeye bağlı gereksinimi verimizde yok.', 'The known ones are met. We do not have the level based requirement of skill gems.') if wants else t('Eşya ve support\'lar nitelik istemiyor.', 'Items and supports need no attributes.'))
         moves = [row['name'] for row in rows if row['role'] == 'mobility']
@@ -459,7 +511,7 @@ class Bench:
         if guard and main:
             out['defence'] = {**out['defence'], 'state': 'conditional', 'text': ', '.join(guard) + '. ' + (out['defence']['text'] if out['defence']['state'] != 'missing' else '')}
         for row in out.values():
-            if row['state'] in ('missing', 'unknown') and (row['key'] != 'boss' or loop and loop['missing']):
+            if row['state'] in ('missing', 'unknown') and not (row['key'] == 'spirit' and load['nospirit']) and (row['key'] != 'boss' or loop and loop['missing']):
                 row['solve'] = list(SOLVE.get(row['key'], ()))
         order = {'missing': 0, 'unknown': 1, 'conditional': 2, 'ok': 3}
         return sorted(out.values(), key=lambda row: order[row['state']])

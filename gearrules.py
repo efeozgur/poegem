@@ -65,6 +65,9 @@ class Gear:
                 say('info', (f'{giver} sayesinde {main["name"]} tek elde taşınır; diğer elin boşta kalır.', f'{giver} lets you hold {main["name"]} in one hand, so your other hand is free.'), 'one_hand')
                 if "Giant's Blood" in on['one_hand'][0]['lines']:
                     say('info', ("Giant's Blood'ı eşya veriyor; ağaçtan ayrıca almana gerek yok.", "The item already gives Giant's Blood; do not take it on the tree as well."))
+            elif two and off and (main['type'] == 'Bow' and off['type'] == 'Wand' and 'bow_wand' in on or main['type'] == 'Talisman' and off['type'] == 'Sceptre' and not off.get('source') and 'talisman_sceptre' in on):
+                key = 'bow_wand' if main['type'] == 'Bow' else 'talisman_sceptre'
+                say('info', (f'{on[key][0]["name"]} sayesinde {off["name"]} ikinci ele takılabiliyor.', f'{on[key][0]["name"]} lets you hold {off["name"]} in your off hand.'), key)
             elif two and off and not (main['type'] == 'Bow' and off['type'] == 'Quiver'):
                 hint = main['type'] in ONE_HANDED
                 say('block', (f'{main["name"]} iki el ister; {off["name"]} aynı anda takılamaz' + (" (Giant's Blood olmadan)." if hint else '.'),
@@ -110,7 +113,9 @@ class Gear:
             if unknown:
                 say('uncertain', (f'{", ".join(unknown)}: tabanının nitelik gereksinimi verimizde yok, oyunda bak.', f'{", ".join(unknown)}: we have no attribute requirement for its base, check it in game.'))
             blocked = any(note['level'] == 'block' for note in notes)
-            out.append({'set': number, 'main': main and main['name'], 'off': off and off['name'], 'ok': not blocked, 'state': 'incompatible' if blocked else 'conditional' if unknown else 'meets', 'notes': notes, 'needs': needs})
+            open_ = any(row['ok'] is None for row in needs) or any(i and i['level'] and ('level' not in char or char.get('about') and i['level'] > char['level']) for i in (main, off))      # yazılmamış nitelik ya da seviye "karşılanıyor" demek değildir
+            late = not char.get('about') and any(i and i['level'] and i['level'] > char.get('level', 100) for i in (main, off))
+            out.append({'wear': 'no' if blocked or late else 'unknown' if open_ or unknown else 'yes', 'set': number, 'main': main and main['name'], 'off': off and off['name'], 'ok': not blocked, 'state': 'incompatible' if blocked else 'conditional' if unknown or open_ else 'meets', 'notes': notes, 'needs': needs})
         return out
 
     def remains(self, item, hand, on):
@@ -139,7 +144,8 @@ class Gear:
 
 # ---------- silahın mekanizmaları ----------
 MECHANISMS = {     # sıra ekrandaki sıradır
-    'scale': ('Ölçeklendirme mekanizması', 'Scaling mechanism'), 'convert': ('Hasar dönüşümü', 'Damage conversion'), 'granted': ('Verdiği özel skill', 'Granted skill'),
+    'scale': ('Ölçeklendirme mekanizması', 'Scaling mechanism'), 'convert': ('Hasar dönüşümü', 'Damage conversion'), 'turn_leech': ('Leech dönüşümü', 'Leech conversion'), 'turn_cost': ('Bedel dönüşümü', 'Cost conversion'), 'turn_recovery': ('Geri kazanım dönüşümü', 'Recovery conversion'), 'turn_pool': ('Kaynak ya da savunma dönüşümü', 'Resource or defence conversion'), 'turn_other': ('Dönüşüm', 'Conversion'),
+    'granted': ('Verdiği özel skill', 'Granted skill'),
     'rule': ('Özel kural', 'Special rule'), 'base': ('Temel hasar mekanizması', 'Base damage mechanism'), 'defence': ('Savunma mekanizması', 'Defence mechanism'),
     'resource': ('Kaynak yönetimi', 'Resource management'), 'need': ('Gereksinimler', 'Requirements'), 'drawback': ('Dezavantajlar', 'Drawbacks'),
 }

@@ -264,7 +264,7 @@ def write_changes(before, after, new, args):
           + f", {len(result['items']['new'])} yeni eşya" + (f", PoB'da henüz yok: {', '.join(pending)}" if pending else ''))
 
 
-MECHANIC_TESTS = ['tests.test_conditions', 'tests.test_direction', 'tests.test_mechanics', 'tests.test_explore', 'tests.test_gear']
+MECHANIC_TESTS = ['tests.test_conditions', 'tests.test_direction', 'tests.test_mechanics', 'tests.test_explore', 'tests.test_gear', 'tests.test_keystone']
 
 
 def relations(*args):

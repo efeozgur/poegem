@@ -15,6 +15,7 @@ import i18n
 import linerules
 
 CLASSES = ('must', 'high', 'useful', 'maybe', 'none', 'clash')
+CLASS_NAME = {'must': ('Zorunlu', 'Required'), 'high': ('Yüksek öncelik', 'High priority'), 'useful': ('Faydalı', 'Useful'), 'maybe': ('Duruma bağlı', 'Situational'), 'none': ('Gereksiz', 'Not needed'), 'clash': ('Çelişkili', 'Contradictory')}
 ATTRS = (('str', 'Strength'), ('dex', 'Dexterity'), ('int', 'Intelligence'))
 ELEMENTS = ('fire', 'cold', 'lightning', 'chaos')
 RES_TARGET = 75                     # oyun sözlüğü, "Maximum Resistances": "The default maximum for Elemental or Chaos resistances is 75%"
@@ -136,11 +137,11 @@ class Advisor:
         return {kind, 'Weapon', 'Martial Weapon', 'Two Hand Weapon' if two else 'One Hand Weapon', kind.split()[-1]} if two is not None else set()
 
     # ---------- build'in okunması ----------
-    def look(self, request, empty='', item=None):
+    def look(self, request, empty='', item=None, report=None):
         """Build bağlamı. empty: bu yuva boşken (yerine item konarak) okunur; böylece öneri, değişecek eşyanın kendisine dayanmaz."""
         lang = 'en' if request.get('lang') == 'en' else 'tr'
         base = {k: v for k, v in request.items() if k not in ('op', 'slot', 'item', 'gear', 'ilvl', 'kind', 'base')}
-        report = self.answer(base)
+        report = report or self.answer(base)
         work = self.prepare(base) if base.get('full') else base
         load0 = work.get('loadout') if isinstance(work.get('loadout'), dict) else {}
         was = None
@@ -177,6 +178,8 @@ class Advisor:
         c['lines'] = self.d.lines(load)
         c['pools'] = self.d.scaling(load)
         c['laws'] = self.d.laws(load)
+        c['flows'] = self.d.flows(load)
+        c['handed'] = self.d.handed(load)
         c['text'] = '\n'.join([line for _, line in c['lines']] + [line for s in ([main] if main else []) + crew for line in s['text']] + [' '.join([*s['tags'], s['weapon'] or '']) for s in ([main] if main else []) + crew] + [i['type'] for i in (load['main'], load['off'], load['main2'], load['off2']) if i] + [line for _, line in self.b.socket_lines(picks)])
         c['need'] = self.needs(c)
         c['res'] = self.resistance(c)
@@ -224,7 +227,8 @@ class Advisor:
             target = int(target) if isinstance(target, (int, float)) and 0 <= target <= 90 else RES_TARGET
             known = el in c['char']
             have = round(c['char'][el] - was[el]) if known else round(gear[el])
-            out[el] = {'name': el.title(), 'target': target, 'have': have, 'from': 'char' if known else 'gear', 'short': max(0, target - have)}
+            free = self.d.outlawed(f'+1% to {el.title()} Resistance', 'resist', c['laws'])                  # o hasara bağışıksan direncinin eksiği yoktur
+            out[el] = {'name': el.title(), 'target': target, 'have': have, 'from': 'char' if known else 'gear', 'short': 0 if free else max(0, target - have), 'immune': free[0] if free else ''}
         return out
 
     def guards(self, c):
@@ -234,6 +238,35 @@ class Advisor:
         found = {k for i in c['load']['items'] + [c['load']['off']] if i for k, key in (('armour', 'Armour'), ('evasion', 'Evasion'), ('es', 'EnergyShield')) if (i.get('values') or {}).get(key)}
         found |= {'es'} if any(pool == 'Life' and re.search(r'maximum Life is 1\b', law) for _, law in c['laws'] for pool in ['Life']) else set()
         return (found, 'worn') if found else (set(), '')
+
+    def shift(self, request, c, slot='', item=None):
+        """Alınmış Keystone'lar bir satırın önemini değiştirdi mi: (satır, yuva, yerel) -> {was, by, text} ya da None. Aynı hüküm (judge) Keystone'suz build'de yeniden sorulur; ayrı kural yoktur."""
+        nodes = self.d.tree.get('nodes') or {}
+        taken = [str(x) for x in request.get('nodes') or []]
+        stones = [i for i in dict.fromkeys(taken) if (nodes.get(i) or {}).get('t') == 'keystone']
+        if not stones:
+            return lambda line, key, local=False: None
+        seen, n, t = {}, 1 if c['lang'] == 'en' else 0, c['t']
+        def bare(*gone):
+            if gone not in seen:
+                seen[gone] = self.look({**request, 'nodes': [i for i in taken if i not in gone]}, slot, item)
+            return seen[gone]
+        def moved(line, key, local=False):
+            now, was = self.judge(line, c, key, local)['cls'], self.judge(line, bare(*stones), key, local)['cls']
+            if now == was:
+                return None
+            by = [i for i in stones if len(stones) == 1 or self.judge(line, bare(i), key, local)['cls'] != now] or stones
+            names = ', '.join(nodes[i]['n'] for i in by)
+            up = CLASSES.index(now) < CLASSES.index(was) if now in CLASSES and was in CLASSES else was == 'clash'
+            return {'was': was, 'by': [nodes[i]['n'] for i in by], 'up': up, 'text': t(f'{names} yüzünden {"önemi arttı" if up else "önemi düştü"}: {CLASS_NAME[was][0]} → {CLASS_NAME[now][0]}.', f'{names} {"raises" if up else "lowers"} its importance: {CLASS_NAME[was][1]} → {CLASS_NAME[now][1]}.')}
+        return moved
+
+    def closed(self, line, c):
+        """Eşyanın verdiği skill bu build'de kapalı mı: neden ya da ''. (Örnek: Spirit ayıran skill, Spirit'in yokken.)"""
+        found = re.match(r'^Grants Skill: (?:Level \([\d-]+\) |Level \d+ )?(.+)$', line)
+        s = found and next((x for x in self.ix.sources.values() if x['kind'] == 'skill' and x['name'] == found.group(1)), None)
+        by = s and next(((name, law) for name, law in c['lines'] if linerules.shuts(law, s, True)), None)
+        return c['t'](f'Verdiği {s["name"]} kullanılamaz: {by[0]} ("{by[1]}").', f'The {s["name"]} it grants cannot be used: {by[0]} ("{by[1]}").') if by else ''
 
     # ---------- tek satırın sınıfı ----------
     def judge(self, line, c, key='', local=False):
@@ -261,7 +294,13 @@ class Advisor:
         law = self.d.outlawed(line, aim, c['laws'])
         if law:
             return out('none', 'text', 'defence', t(f'{law[0]} yüzünden boşa gider: "{law[1]}".', f'Wasted because of {law[0]}: "{law[1]}".'), [law[0]])
-        for step in (self._requirement, self._resist, self._guard, self._pool):
+        if key == 'amulet' and c['handed'] and not linerules.OTHERS.match(line):
+            helpers = [s['name'] for s in ([c['main']] if main else []) + c['crew'] if {'Minion', 'Companion'} & {*s['tags'], s['type']}]
+            said = f' {c["handed"][0]}: "{c["handed"][1]}".'
+            if not helpers or re.search(r'Attribute|Strength|Dexterity|Intelligence|\bMana\b|Spirit|Rarity|Flask|Charm', line):
+                return out('none', 'text', 'other', t('Kolyenin satırları sana değil minion\'larına gider; bu satır onlara yaramaz.', 'The lines of your amulet go to your minions, not to you; this one does nothing for them.') + said, [c['handed'][0]])
+            return out('useful', 'cond', 'offence', t(f'Sana değil minion\'larına işler: {", ".join(helpers[:3])}.', f'It works for your minions, not for you: {", ".join(helpers[:3])}.') + said, helpers[:3])
+        for step in (self._requirement, self._resist, self._flow, self._guard, self._pool):
             row = step(line, aim, c, out)
             if row:
                 return row
@@ -316,6 +355,27 @@ class Advisor:
                 out('none', 'rule', 'need', t('Spirit eksiğin yok; yalnız yeni bir kalıcı skill eklersen işe yarar.', 'You are not short of Spirit; only useful if you add another persistent skill.'))
         return None
 
+    def _flow(self, line, aim, c, out):
+        """Havuzu ya da geri kazanımı başka yere akıtan bir kural varsa satırın değeri gittiği yerdedir (Energy Shield -> Mana, Evasion -> Armour, Life yenilenmesi -> Energy Shield, bedel -> Life)."""
+        t = c['t']
+        if linerules.OTHERS.match(line) or linerules.drawback(line):
+            return None
+        name = {'armour': 'Armour', 'evasion': 'Evasion', 'es': 'Energy Shield', 'mana': 'Mana', 'life': 'Life', 'divinity': 'Divinity'}
+        for giver, said, f in c['flows']:
+            src, dst = name.get(f['from'], f['from']), name.get(f['to'], f['to'])
+            quote = t(f' {giver}: "{said}".', f' {giver}: "{said}".')
+            if f['how'] == 'pool' and re.search(rf'^\+\S+ to (?:maximum )?{src}(?: Rating)?$|increased (?:maximum )?(?:[\w ]+ and )?{src}(?: Rating)?(?: and [\w ]+)?$', line):
+                fed = next(((n, x) for n, x, _, p in c['pools'] if p == dst), None)
+                guard = f['to'] in ('armour', 'evasion', 'es', 'life') or any(g['how'] == 'before' and g['to'] == f['to'] for _, _, g in c['flows'])
+                return out('high' if fed or guard else 'useful', 'text', 'offence' if fed else 'defence' if guard else 'resource', t(f'{src} sende {dst} olur; bu satır {dst} değerini büyütür.', f'Your {src} becomes {dst}; this line raises your {dst}.') + quote + (t(f' {fed[0]} de {dst} değerini hasara çeviriyor.', f' {fed[0]} also turns {dst} into damage.') if fed else ''), [giver, dst])
+            if f['how'] == 'regen' and linerules.sustain(line, 'Life') == 'regen':
+                return out('high' if 'es' in c['guards'] else 'maybe', 'text' if 'es' in c['guards'] else 'cond', 'defence', t('Life\'ın doluyken yenilenmenin fazlası Energy Shield\'ını doldurur.', 'While your Life is full, the extra regeneration refills your Energy Shield.') + quote, [giver, 'Energy Shield'])
+            if f['how'] == 'cost' and f['to'] == 'life' and (how := linerules.sustain(line, 'Life')) not in ('', 'cost', 'flask', 'kill'):
+                if how == 'leech' and not (c['nature'].get('attack') and c['nature'].get('hits')):      # leech'in sana işleyip işlemediğini _pool söyler
+                    continue
+                return out('high', 'text', 'resource', t('Skill\'lerini Life ile ödüyorsun; harcadığını geri kazandıran satır artık öncelikli.', 'You pay for skills with Life; lines that give it back come first now.') + quote, [giver, 'Life'])
+        return None
+
     def _resist(self, line, aim, c, out):
         t = c['t']
         if aim not in ('resist', 'maxres') or not re.search(r'^\+', line):
@@ -349,6 +409,9 @@ class Advisor:
         if re.search(r'Block chance', line):
             return out('high' if c['style'] == 'block' else 'useful', 'text', 'defence', t('Kalkanın bloklama şansını artırır.', 'Raises the block chance of your shield.') + ('' if c['style'] != 'block' else t(' Savunma tarzın Block.', ' Your defence style is Block.')), ['Block'])
         if kinds and re.search(r'^\+\S+ to|increased|applies to|equal to', line) and not linerules.drawback(line) and aim in ('es', 'evasion', 'armour', 'deflect', 'damage'):
+            alone = next((law for law in c['laws'] if re.search(r'maximum Life is 1\b', law[1], re.I)), None)
+            if alone and 'es' in kinds:                                                            # Life kalktı: seni ayakta tutan tek havuz bu
+                return out('high', 'text', 'defence', t(f'{alone[0]} yüzünden Life\'ın 1: seni ayakta tutan havuz Energy Shield. "{alone[1]}".', f'{alone[0]} leaves you with 1 Life: Energy Shield is the pool that keeps you alive. "{alone[1]}".'), ['Energy Shield', alone[0]])
             if re.search(r'applies to|equal to|Recharge|^\S+ increased maximum', line):         # başka bir savunmanın üstüne biner
                 has = kinds & c['guards']
                 return out('useful', 'cond', 'defence', t(f'{name[sorted(has)[0]]} üstünden çalışır; o savunman ne kadar yüksekse o kadar iş görür.', f'It works on top of {name[sorted(has)[0]]}; the more you have, the more it does.'), [name[k] for k in sorted(has)]) if has else \
@@ -472,7 +535,7 @@ class Advisor:
             return out('clash', 'clash', 'offence', t(f'Build\'inin kullandığı {x["event"]} mekaniğini bozar.', f'It breaks {x["event"]}, which your build uses.'), [x['event']])
         if hard:
             return out('clash', 'clash', 'offence', t(f'{row["why"]} Ama {hard[0]["event"]} gider.', f'{row["why"]} But you lose {hard[0]["event"]}.'), [hard[0]['event']])
-        if re.search(r'\bConvert(?:ed)?\b', line) and row['damage'] and row['helps'] == 'direct':      # tür değiştirmek kendi başına artış değildir: eski türü büyüten satırlar dönüşen kısma işlemez
+        if (linerules.converts(line) or {}).get('kind') == 'damage' and row['damage'] and row['helps'] == 'direct':      # tür değiştirmek kendi başına artış değildir: eski türü büyüten satırlar dönüşen kısma işlemez
             return out('maybe', 'cond', 'offence', row['why'] + t(' Bu bir artış değil: eski türü artıran satırların dönüşen kısma işlemez; ancak eşyaların yeni türü büyütüyorsa kazandırır.', ' This is not an increase: lines that raise the old type do not apply to the converted part; it pays off only if your gear raises the new type.'), [s['name']])
         if row['helps'] == 'waits':
             return out('maybe', 'cond', 'offence', row['why'], [s['name']], row['needs'])
@@ -597,13 +660,13 @@ class Advisor:
         on = self.armour_kind(base) if base else ''
         shut = set(self.limits.get(base['name'], ())) if base else set()
         cap = info.get('cap', 3)
-        rows = []
+        rows, moved = [], self.shift(request, c, slot, blank)
         for mod in info['mods']:
             tiers = [x for x in mod['tiers'] if (not x['on'] or not on or on in x['on'])]
             if not tiers or set(mod.get('not', ())) & shut:
                 continue
             open_ = [x for x in tiers if ilvl is None or x['lvl'] <= ilvl]
-            rows.append(self.row(mod, tiers, open_, c, key, info))
+            rows.append({**self.row(mod, tiers, open_, c, key, info), 'shift': moved(tiers[-1]['text'].split('\n')[0], key, mod.get('local', False))})
         rank, order = {k: i for i, k in enumerate(('must', 'high', 'useful', 'maybe', 'clash', 'none'))}, self.focus(slot, key, c['goal'])
         rows.sort(key=lambda r: (rank[r['cls']], not (c['goal'] == 'fast' and r['kind'] == 'move' and r['cls'] == 'high'), not (r['kind'] == 'offence' and r['trust'] == 'text' and r['cls'] == 'high'), order.get(r['kind'], 9), r['trust'] in ('cond', 'open'), r['locked']))
         bases = self.base_rows(key, c, on) if slot else []
@@ -616,9 +679,10 @@ class Advisor:
         lang, top = c['lang'], (open_ or tiers)[-1]
         lines = [part for text in (top['text'], *top.get('more', ())) for part in text.split('\n')]
         judged = [self.judge(line, c, key, mod.get('local', False)) for line in lines]
-        best = min(judged, key=lambda j: {'clash': -1}.get(j['cls'], CLASSES.index(j['cls'])))
+        helps = any(j['cls'] in ('must', 'high', 'useful') for j in judged)          # tek bir ters satır, işe yarayan öteki satırı geçersiz kılmaz
+        best = min(judged, key=lambda j: {'clash': 9 if helps else -1}.get(j['cls'], CLASSES.index(j['cls'])))
         if len(judged) > 1 and best['cls'] != 'clash':
-            dead = [line for line, j in zip(lines, judged) if j['cls'] == 'none']
+            dead = [line for line, j in zip(lines, judged) if j['cls'] in ('none', 'clash')]
             if dead:
                 best = {**best, 'why': best['why'] + c['t'](f' İkinci satırı sana yaramaz: "{dead[0]}".', f' Its other line does nothing for you: "{dead[0]}".')}
         if len(judged) > 1 and best['cls'] == 'high' and any(j['kind'] == 'defence' and j['cls'] != 'high' for j in judged):
@@ -681,7 +745,7 @@ class Advisor:
         out = []
         for line in was['lines']:
             grant = re.match(r'^Grants Skill: (?:Level \([\d-]+\) |Level \d+ )?(.+)$', line)
-            if gearrules.scaling([(was['name'], line)]) or re.search(r'Convert(?:ed)? ', line) or line in self.ix.keystones or grant:
+            if gearrules.scaling([(was['name'], line)]) or linerules.converts(line) or line in self.ix.keystones or grant:
                 out.append({'line': self.text(line, c['lang']), 'why': t('Verdiği skill gider.', 'You lose the skill it grants.') if grant else t('Bu mekanizma Rare bir eşyada bu haliyle çıkmaz.', 'A Rare item cannot roll this mechanism.') if shape(line) not in self.where else ''})
         gone = [k for k in full['damage']['types'] if k not in c['damage']['types']]
         if gone:
@@ -742,7 +806,7 @@ class Advisor:
         t = full['t']
         worn = [i['name'] for part, i in [*((p, full['load'][p]) for p in HANDS)] if i] + [i['name'] for i in full['load']['items']]
         kinds = {k: ok for k, _, ok, _ in self.kinds(slot, request, full)} if slot in HANDS else {}
-        contexts, rows, off = {}, [], []
+        contexts, moves, rows, off = {}, {}, [], []
         pool = self.by_slot.get(WORN.get(slot) or HANDS.get(slot), []) + (self.by_slot.get('weapon', []) if HANDS.get(slot) == 'offhand' else [])
         for u in pool:
             item = self.d.item({'name': u['name']})
@@ -755,7 +819,8 @@ class Advisor:
             c = contexts.get(key) or contexts.setdefault(key, self.look(request, slot, {'name': SLOT_TYPE[key], 'type': SLOT_TYPE[key]} if slot in HANDS else None))
             row = self.unique(u, item, slot, key, c)
             if row:
-                rows.append({**row, 'on': item['name'] in worn and c['was'] is not None and c['was']['name'] == item['name']})
+                moved = moves.get(key) or moves.setdefault(key, self.shift(request, c, slot, {'name': SLOT_TYPE[key], 'type': SLOT_TYPE[key]} if slot in HANDS else None))
+                rows.append({**row, 'shifts': [{'line': self.text(line, full['lang']), **x} for line in u['lines'] if not self.cost(line, c, key) and not line.startswith('Grants Skill') and line not in self.ix.keystones for x in [moved(line, key)] if x][:4], 'on': item['name'] in worn and c['was'] is not None and c['was']['name'] == item['name']})
         order = {'engine': 0, 'gap': 1, 'damage': 2, 'guard': 3}
         rows.sort(key=lambda r: (not r['on'], not r['wear'], bool(r['clash']), order[r['job']], r['open'], -len(r['pros'])))
         return {'slot': slot, 'locked': slot in full['locks'], 'main': full['main'] and full['main']['name'], 'rows': rows[:16], 'total': len(rows), 'banned': off}
@@ -772,6 +837,10 @@ class Advisor:
             toll = self.cost(line, c, key)
             if toll:
                 cons.append({'line': view, 'why': toll['why']})
+                continue
+            stop = self.closed(line, c)
+            if stop:
+                cons.append({'line': view, 'why': stop})
                 continue
             if re.match(r'^Grants Skill', line):
                 conds.append({'line': view, 'why': t('Ek bir skill verir; kullanırsan işe yarar.', 'Gives an extra skill; it matters only if you use it.'), 'special': True})
@@ -791,6 +860,8 @@ class Advisor:
                 job = min((x for x in (job, rank) if x), key=('engine', 'gap', 'damage', 'guard').index, default='')
             elif j['cls'] == 'maybe':
                 conds.append(row)
+            elif self.d.outlawed(line, linerules.purpose(line), c['laws']):          # bir kural yüzünden boşa giden satır yazılır; eşyanın öteki satırları yine değerlendirilir
+                cons.append({'line': view, 'why': j['why']})
         if not job or not any(p['cls'] in ('must', 'high') or p['special'] for p in pros):
             return None
         wear = self.wear(item, slot, c)
@@ -805,7 +876,7 @@ class Advisor:
             t(f'Rare bir {SLOT_TYPE.get(key, self.slots[key]["name"])} üzerinde şunlar çıkabilir, bunda yok: {"; ".join(offer)}. Bunlara daha çok ihtiyacın varsa Rare\'e geç.', f'A Rare {SLOT_TYPE.get(key, self.slots[key]["name"])} can roll these, this one cannot: {"; ".join(offer)}. If you need them more, take a Rare.') if offer and slot in HANDS else \
             t('Artıları build\'inde karşılık bulmaz olursa (ana skill ya da silah değişirse) Rare\'e geç.', 'Go back to a Rare when its strengths stop working for you (a new main skill or weapon).')
         art = self.ix.sources.get(item['source'], {})
-        return {'name': u['name'], 'base': u['base'], 'img': art.get('img') or '', 'level': item['level'], 'req': item['req'], 'job': job, 'pros': pros[:6], 'cons': cons[:4], 'conds': conds[:4], 'clash': clash[:3], 'wear': wear['ok'] is not False, 'open': wear['ok'] is None or bool(conds and not own), 'wearSay': wear['say'],
+        return {'name': u['name'], 'base': u['base'], 'img': art.get('img') or '', 'level': item['level'], 'req': item['req'], 'job': job, 'pros': pros[:6], 'cons': cons[:4], 'conds': conds[:4], 'clash': clash[:3], 'wear': wear['ok'] is not False, 'fit': {True: 'yes', False: 'no', None: 'unknown'}[wear['ok']], 'open': wear['ok'] is None or bool(conds and not own), 'wearSay': wear['say'],
                 'why': why, 'own': own[:4], 'rare': back, 'trust': 'clash' if clash else 'text' if any(p['trust'] == 'text' for p in pros) else 'cond' if all(p['trust'] == 'cond' for p in pros) else 'rule'}
 
     def offers(self, key, c, have):
@@ -838,6 +909,9 @@ class Advisor:
                     say.append(t(f'{need} {word} istiyor, bu yuvasız sende {c["need"][key]["have"]} var.', f'Needs {need} {word}, you have {c["need"][key]["have"]} without this slot.') + (t(' Eşyanın kendi niteliği onu takmaya yetmez.', ' The attribute on the item itself does not count for wearing it.') if own[key] else ''))
                 elif need and c['need'][key]['have'] is None:
                     blind.append(t(f'{need} {word} istiyor; seninkini yazmadın.', f'Needs {need} {word}; you have not entered yours.'))
+        # Tabanın nitelik gereksinimi verimizde yoksa "yok" demek değildir; takı ve kemerin nitelik gereksinimi olmaz.
+        if WORN.get(slot) not in ('ring', 'amulet', 'belt') and item['base'] and not item['req'] and not item['pasted']:
+            blind.append(t(f'{item["base"]}: tabanının nitelik gereksinimi verimizde yok, oyunda bak.', f'{item["base"]}: we have no attribute requirement for its base, check it in game.'))
         return {'ok': False if say else None if blind else True, 'say': say or blind}
 
     # ---------- iki eşya ----------
@@ -853,7 +927,7 @@ class Advisor:
         blank = {'name': item['type'], 'type': item['type']} if slot in HANDS else None
         bare, now, then = self.look(request, slot, blank), self.look(request), self.look(request, slot, request['item'])
         then['need'] = self.after(bare['need'], item)
-        then['res'] = {el: {**r, 'have': round(r['have'] + resists(item['lines'])[el]), 'short': max(0, round(r['target'] - r['have'] - resists(item['lines'])[el]))} for el, r in bare['res'].items()}
+        then['res'] = {el: {**r, 'have': round(r['have'] + resists(item['lines'])[el]), 'short': 0 if r['immune'] else max(0, round(r['target'] - r['have'] - resists(item['lines'])[el]))} for el, r in bare['res'].items()}
         t, lang, was = bare['t'], bare['lang'], bare['was']
         view = lambda line, c, it: {'line': self.text(line, lang), **self.judge(line, c, key, self.is_local(line, key)), 'known': self.known.get(shape(line), 'unknown') if it is item else ''}
         old_lines, new_lines = [view(line, bare if not gearrules.scaling([('', line)]) else now, was) for line in (was['lines'] if was else [])], [view(line, bare, item) for line in item['lines']]
@@ -912,7 +986,7 @@ class Advisor:
                 numbers.append({'key': 'base_' + k.lower(), 'name': name + t(' (taban)', ' (base)'), 'from': a, 'to': b})
         ranged = any(re.search(r'\(-?[\d.]+--?[\d.]+\)', line) for it in (was, item) if it for line in it['lines'])
         short = [{'name': r['name'], 'short': r['short'], 'who': r['who']} for r in then['need'].values() if r['short'] and not (now_ := now['need'][next(k for k, v in then['need'].items() if v is r)])['short']]
-        open_ = [f'{r["name"]} Resistance' for el, r in then['res'].items() if el != 'chaos' and r['short'] and not now['res'][el]['short']]
+        open_ = [f'{r["name"]} Resistance' for el, r in then['res'].items() if r['short'] and not now['res'][el]['short']]
         unread = [r['line'] for r in new_lines if r['known'] == 'unknown']
         verdict = self.verdict(c=bare, wear=wear, usable=usable, clash=clash, broken=broken, grants=grants and bool(bare['main']) and bare['main']['name'] in grants, gained=gained, lost=lost, moved=moved, weapon=weapon, short=short, unread=unread, was=was, relief=relief, worse=worse, stuck=stuck)
         stops = (wear['say'] if wear['ok'] is False else []) + ([t(f'{bare["main"]["name"]} bu silah türüyle kullanılamaz.', f'{bare["main"]["name"]} cannot be used with this weapon type.')] if not usable else []) \
@@ -1060,7 +1134,7 @@ class Advisor:
                 return line
             if item['name'] in self.d.uniques and j['kind'] == 'offence' and j['trust'] in ('text', 'rule') and j['cls'] in ('must', 'high', 'useful') and shape(line) not in self.where and not re.match(r'^(?:[+-]|\S+ (?:increased|reduced|more|less) |Adds )', line):
                 return line
-        turn = next((line for line, j in judged if j['cls'] != 'none' and re.search(r'\bConvert(?:ed)?\b', line)), '')
+        turn = next((line for line, j in judged if j['cls'] != 'none' and (linerules.converts(line) or {}).get('kind') == 'damage'), '')
         if turn and c['main']:
             bare = self.look(request, slot, {'name': item['type'], 'type': item['type']} if slot in HANDS else None)
             return turn if set(bare['damage']['types']) != set(c['damage']['types']) else ''
@@ -1073,8 +1147,8 @@ class Advisor:
         line = SEQUENCE.get(c['goal'], SEQUENCE[''])
         free = [r for r in rows if not r['locked'] and not r['core'] and r['slot'] in WORN]
         free.sort(key=lambda r: (0 if r['open'] else 1 if r['rank'] <= 5 else 2, line.index(r['slot'])))
-        left = {el: r['short'] for el, r in c['res'].items() if el != 'chaos'}
-        asks = [('need', k, r['name'], r['short'], rf'^\+\S+ to {r["name"]}$') for k, r in c['need'].items() if r['short']] + [('res', el, c['res'][el]['name'], left[el], rf'^\+\S+% to {el.title()} Resistance$') for el in sorted(left, key=left.get, reverse=True) if left[el] > 0]
+        left = {el: r['short'] for el, r in c['res'].items()}
+        asks = [('need', k, r['name'], r['short'], rf'^\+\S+ to {r["name"]}$') for k, r in c['need'].items() if r['short']] + [('res', el, c['res'][el]['name'], left[el], rf'^\+\S+% to {el.title()} Resistance$') for el in sorted(left, key=lambda el: (el == 'chaos', -left[el])) if left[el] > 0]          # Chaos plana girer ama önce üç element kapanır
         for what, el, name, short, pattern in asks:
             for r in free:
                 if short <= 0:
@@ -1092,7 +1166,7 @@ class Advisor:
                 left[el] = short
             elif short > 0:
                 wants.append({'name': name, 'short': short})
-        return {'rows': out, 'left': {el: v for el, v in left.items() if v > 0}, 'needs': wants, 'empty': sum(r['open'] for r in free), 'sure': all(r['from'] == 'char' for el, r in c['res'].items() if el != 'chaos')}
+        return {'rows': out, 'left': {el: v for el, v in left.items() if v > 0}, 'needs': wants, 'empty': sum(r['open'] for r in free), 'sure': all(r['from'] == 'char' for r in c['res'].values())}
 
     def order(self, c, rows, spread):
         """Dağılımı yuvaların nedenine yazar ve sırayı kurar: çalışmayan parça, eksik şart, boş yuva, sonra zayıf eşya; temel ve kilitli eşya en sonda."""

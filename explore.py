@@ -4,6 +4,7 @@
 olarak anlatmak ve her bağın dayanağını (oyun metni / kural / dolaylı / doğrulanmamış / uyumsuz) yazmaktır. DPS, puan ya da fiyat üretilmez; bilinmeyen
 'bilinmiyor' olarak döner. POST /api/explore {op, lang, ...}; istek önbelleğe alınır, hiçbir şey saklanmaz.
 """
+import itertools
 import re
 
 import conditions as rule
@@ -40,7 +41,7 @@ def texts(value, count=12, limit=120):
 
 
 class Explorer:
-    def __init__(self, engine, bench, fold, terms, slots=None):
+    def __init__(self, engine, bench, fold, terms, slots=None, nicks=None):
         self.slots = slots or {}            # data/items.json: yuva -> çıkabilen modlar (can_have)
         self.d, self.ix, self.bench, self.fold = engine, engine.ix, bench, fold
         self.terms = {t['term']: t.get('text') or '' for t in terms if t.get('term')}
@@ -56,7 +57,10 @@ class Explorer:
         self.auto = {s['id']: found for s in self.rows if (found := self.behaviours(s))}
         # Ada göre bulma: yalnız eşya, skill ve support (pasif adları gündelik sözcüklerdir).
         events = {self.fold(w) for row in rules.EVENTS.values() for w in (row[1], row[2])}
-        self.names = sorted(((self.fold(s['name']), s['id']) for s in self.rows if s['kind'] in ('unique', 'skill', 'support') and len(s['name']) > 4 and self.fold(s['name']) not in events), key=lambda r: -len(r[0]))
+        # Sıra: tam ad (uzun olan önce), sonra Keystone'un öteki adları ve Türkçe karşılıkları (keystoneadlari.json); kısmi ad en sonda, understand() içinde.
+        whole = [(self.fold(s['name']), s['id']) for s in self.rows if s.get('keystone') or s['kind'] in ('unique', 'skill', 'support') and len(s['name']) > 4 and self.fold(s['name']) not in events]
+        other = [(self.fold(w), s['id']) for s in self.rows if s.get('keystone') for w in (nicks or {}).get(s['name'], ())]
+        self.names = [r for rows in (whole, other) for r in sorted(rows, key=lambda r: -len(r[0]))]
         self.styled = {}
         self.walls = {}                                  # kaynak -> [(savunma türü, satır)]
         for s in self.rows:
@@ -352,6 +356,21 @@ class Explorer:
 
     # ---------- cümle ----------
     def understand(self, query, lang):
+        """Cümleyi okur; tanınmayan sözcük kaldıysa bir Keystone adının parçası mı diye bakar ('eldritch', 'resolute tech'). Ad bulununca sözcükleri ayrıca mekanik diye okunmaz."""
+        got = self.read_words(query, lang)
+        if got['names'] or not got['unknown']:
+            return got
+        words = re.sub(r'[^\w\' -]', ' ', self.fold(query)[:200]).split()
+        spans = sorted(((a, b) for a in range(len(words)) for b in range(a + 1, len(words) + 1) if set(words[a:b]) & set(got['unknown'])), key=lambda r: r[0] - r[1])
+        for a, b in spans:
+            part = ' ' + ' '.join(words[a:b])
+            found = [s['id'] for s in self.rows if s.get('keystone') and part in ' ' + self.fold(s['name'])] if len(part) > 4 else []
+            if 0 < len(found) <= 3:
+                rest = self.read_words(' '.join(words[:a] + words[b:]), lang)
+                return {**rest, 'names': [*found, *rest['names']], 'partial': True}
+        return got
+
+    def read_words(self, query, lang):
         """Yazılandan süzgeç, mekanik zinciri ve parça adı çıkarır; anlamadığı sözcükleri söyler."""
         text = ' ' + ' '.join(re.sub(r'[^\w\' &-]', ' ', self.fold(query)[:200]).split()) + ' '
         read, used, names = [], [], []
@@ -465,6 +484,8 @@ class Explorer:
     def parts(self, raw):
         """İlgili Parçalar: süzgeçlere kanıtıyla uyanlar, türe göre sayfalı. bad: uymayan skill'ler nedeniyle birlikte."""
         lang, f, q = self.scope(raw)
+        if self.asked_stones(q):
+            return self.stone_parts(raw, lang, f, q)
         kind = raw.get('kind') if raw.get('kind') in KINDS else ''
         at = raw.get('offset') if isinstance(raw.get('offset'), int) and raw['offset'] >= 0 else 0
         rows, hidden = self.ranked(f, q)
@@ -666,9 +687,13 @@ class Explorer:
         """Build Fikirleri: her biri bir mekanik zinciri. Eksikler gizlenmez, 'missing' olarak döner."""
         lang, f, q = self.scope(raw)
         at = raw.get('offset') if isinstance(raw.get('offset'), int) and raw['offset'] >= 0 else 0
-        rows = [] if q['unknown'] and self.empty(f, q) else self.chains(f, q)      # hiçbir sözcüğü anlaşılmayan cümleye rastgele fikir gösterilmez
+        stones = self.asked_stones(q)
+        bare = self.empty(f, {**q, 'names': [i for i in q['names'] if i not in stones]})
+        own = self.stone_ideas(stones, f, lang)                                     # adı yazılan Keystone'un kendi fikirleri önce gelir
+        rows = [] if (q['unknown'] or stones) and bare else self.chains(f, q)      # hiçbir sözcüğü anlaşılmayan cümleye rastgele fikir gösterilmez
         size = 8
-        out = {'total': len(rows), 'offset': at, 'list': [self.story(row, f, lang) for row in rows[at:at + size]], **self.readout(f, q, lang)}
+        page = [*own, *rows][at:at + size]
+        out = {'total': len(own) + len(rows), 'offset': at, 'list': [row if 'pieces' in row else self.story(row, f, lang) for row in page], 'stones': [self.ix.card(i, lang) for i in stones], **self.readout(f, q, lang)}
         if self.empty(f, q) and rows:
             by = {}
             for row in rows:
@@ -1187,12 +1212,86 @@ class Explorer:
         """Tek fikrin ayrıntısı (kart açılınca): kartın kendisi + güçlendirme ve savunma seçenekleri."""
         lang, f, q = self.scope(raw)
         ids = str(raw.get('id') or '')[:240].split('~')
+        if self.ix.sources.get(ids[-1], {}).get('keystone') and self.stones:
+            return next((x for x in self.stone_ideas([ids[-1]], f, lang) if x['id'] == '~'.join(ids)), None)
         x = next((x for x in self.chains(f, q) if x['ids'] == ids), None)
         if not x:
             return None
         return {**self.story(x, f, lang), 'scaling': self.growth(x, f, lang), 'defence': self.guard(x, f, lang)}
 
+    # ---------- adı yazılan Keystone'lar ----------
+    def asked_stones(self, q):
+        return [i for i in q['names'] if self.ix.sources[i].get('keystone')] if self.stones else []
+
+    def stone_feeds(self, stone, f):
+        """{ihtiyaç: [(kimlik, satır)]}: Keystone'un şartını, dayandığı kaynağı ya da olası desteğini kendi satırıyla veren parçalar. Keystone'un durdurduğu satır sayılmaz."""
+        out, loads = {}, self.loads(f)
+        for x in self.stones.feeders(stone):
+            s = self.ix.sources[x['id']]
+            if self.ix.offered(x['id']) and not self.blocked(s, f, loads) and (not s.get('asc') or s['asc'] == f['asc']):
+                out.setdefault(x['for'], []).append((x['id'], x['line']))
+        for rows in out.values():
+            rows.sort(key=lambda r: (KINDS.index(self.ix.sources[r[0]]['kind']), bool(re.search(r'\b(?:if|while|when)\b', r[1])), self.ix.sources[r[0]]['name']))
+        return out
+
+    def stone_ideas(self, ids, f, lang):
+        """Keystone'un kendisi, sonra her ihtiyacı için onu veren bir parça. Yeterlilik build'e bağlıdır: burada en çok 'koşullu' denir."""
+        out, n, t = [], 1 if lang == 'en' else 0, lambda tr, en: en if lang == 'en' else tr
+        for sid in ids:
+            stone = self.stones.all.get(self.ix.sources[sid]['node'])
+            if not stone:
+                continue
+            name, feeds = stone['name'], self.stone_feeds(stone, f)
+            good = [r for r in stone['rules'] if r['sign'] not in ('price', '')] or stone['rules'][:1]
+            price = [r for r in stone['rules'] if r['sign'] == 'price' or r['swap']]
+            role = {k: 'must' for r in stone['rules'] if r['sign'] != 'price' for a in r['asks'] for k in a}
+            for key, new in (('rests', 'rest'), ('helps', 'help')):       # önce metnin istediği, sonra build'in dayanacağı, en son olası destek
+                role.update({k: new for r in stone['rules'] for k in r[key] if new == 'rest' or k not in role})
+            say = {'must': t('Metni bunu ister', 'Its text asks for it'), 'rest': t('Build bunun üstünde duracak; miktarı yetmeli', 'The build will rest on it; you need enough'), 'help': t('Olası destek; zorunlu değildir', 'Possible support; not required')}
+            word = lambda k: self.stones.token(k, lang)
+            hole = lambda k: {'code': 'stone', 'name': word(k), 'text': f'{word(k)}. {say[role[k]]}.', 'give': [self.ix.card(i, lang) for i, _ in feeds.get(k, [])[:4]], **({'optional': True} if role[k] == 'help' else {})}
+            cost = [{'level': 'risk', 'text': f'{name}: {r["say"][n]}'} for r in price]
+            def make(piece, k, line, alt):
+                pieces = [piece, sid] if piece else [sid]
+                edges = [self.edge(piece, 'x:' + word(k), 'produces', 'text', line, lang), self.edge('x:' + word(k), sid, 'requires' if role[k] == 'must' else 'enhances', 'rule', next((r['said'] for r in stone['rules'] if k in r['rests'] + r['helps'] or any(k in a for a in r['asks'])), ''), lang)] if piece else \
+                    [self.edge(sid, 'x:' + r['say'][n], 'produces', 'text', r['said'], lang) for r in good[:3]]
+                nodes = [self.node(i, lang) for i in dict.fromkeys(y for e in edges for y in (e['from'], e['to']))]
+                gives = self.ix.sources[piece]['name'] if piece else ''
+                return {'id': '~'.join(pieces), 'stone': True, 'title': f'{gives} + {name}' if piece else name, 'logic': t(f'{gives} şunu verir: {word(k)}. {say[role[k]]}.', f'{gives} gives {word(k)}. {say[role[k]]}.') if piece else ' '.join(r['say'][n] for r in good[:2]),
+                        'trust': 'text', 'state': 'supporting' if piece and role[k] == 'help' else 'conditional' if role or price else 'verified', 'turned': None, 'when': [], 'damage': {'types': [], 'by': '', 'text': ''}, 'start': ' '.join(r['say'][n] for r in good), 'then': ' '.join(r['say'][n] for r in price), 'opens': False,
+                        'pieces': [self.ix.card(i, lang) for i in pieces], 'alt': alt, 'altFor': gives, 'flow': {'nodes': nodes, 'edges': edges}, 'missing': [hole(x) for x in role if x != k], 'warnings': cost[:5], 'guard': [],
+                        'resource': {'spirit': 0, 'needs': [], 'eats': [], 'weapon': []}, 'boss': 'some', 'bossText': t('Metinde bir boss farkı yazmıyor.', 'The text states no difference on bosses.'), 'mapText': t('Metinde bir harita farkı yazmıyor.', 'The text states no difference in maps.'),
+                        'answers': [], 'lines': [self.ix.row(r['said'], lang, name) for r in stone['rules']] + ([self.ix.row(line, lang, gives)] if piece else []), 'style': '', 'scaling': [], 'defence': []}
+            out.append(make('', '', '', []))
+            for k in role:
+                rows = [r for r in feeds.get(k, []) if r[0] != sid]
+                for piece, line in rows[:3]:
+                    out.append(make(piece, k, line, [self.ix.card(i, lang) for i, _ in rows[3:9]]))
+        return out
+
+    def stone_parts(self, raw, lang, f, q):
+        """Adı yazılan Keystone'un parçaları: kendisi, onu veren eşyalar ve ihtiyacını kendi satırıyla karşılayanlar."""
+        rows, seen = [], set()
+        for sid in self.asked_stones(q):
+            stone = self.stones.all.get(self.ix.sources[sid]['node'])
+            if not stone:
+                continue
+            found = [(sid, '', stone['lines'][0] if stone['lines'] else '')] + [(u['id'], stone['name'], next((x for x in u['text'] if stone['name'] in x), '')) for u in self.stones.grants.get(stone['name'], [])]
+            feeds = [[(i, self.stones.token(k, lang), line) for i, line in found_] for k, found_ in self.stone_feeds(stone, f).items()]
+            for i, name, line in [*found, *(r for group in itertools.zip_longest(*feeds) for r in group if r)]:
+                if i not in seen:
+                    seen.add(i)
+                    rows.append((i, name, line))
+        kind = raw.get('kind') if raw.get('kind') in KINDS else ''
+        at = raw.get('offset') if isinstance(raw.get('offset'), int) and raw['offset'] >= 0 else 0
+        counts = {k: sum(1 for r in rows if self.ix.sources[r[0]]['kind'] == k) for k in KINDS}
+        rows = [r for r in rows if not kind or self.ix.sources[r[0]]['kind'] == kind]
+        return {'total': len(rows), 'counts': counts, 'offset': at, 'hidden': 0, **self.readout(f, q, lang),
+                'list': [{**self.ix.card(i, lang), 'why': [{'kind': 'stone', 'value': '', 'name': name, 'line': self.ix.row(line, lang)}], 'auto': ''} for i, name, line in rows[at:at + PAGE]]}
+
     # ---------- bağlar ----------
+    stones = None                                                # sunucu bağlar (keystones.Keystones)
+
     def edge(self, a, b, rel, trust, line='', lang='tr', when=(), clash='', via=''):
         return {'from': a, 'to': b, 'rel': rel, 'trust': trust, 'line': self.row(line, lang, via) if line else ['', '', ''], 'when': [w for w in when if w], 'clash': clash}
 
@@ -1388,6 +1487,7 @@ class Explorer:
         if s['kind'] == 'support':
             hosts = [x['id'] for x in self.rows if x['kind'] == 'skill' and s['gem'] in x['supports']]
             out += [self.edge(sid, h, 'supports', 'rule', (s['text'] or [''])[0], lang) for h in hosts]
+        out += self.stone_links(s, lang) if self.stones else []
         needs = {y['event'] for y in s['facts'] if y['rel'] in mechanics.DRIVES}
         made = {y['event']: y['line'] for y in s['facts'] if y['rel'] == 'produces' and y['conf'] in ('text', 'data')}
         for e in dict.fromkeys([*needs, *made]):
@@ -1401,6 +1501,23 @@ class Explorer:
                 elif e in needs or facts[0]['rel'] == 'diverts':
                     out.append(self.edge(other, sid, 'conflicts', 'conflict', facts[0]['line'], lang, clash=self.say((f'{self.label(e, lang)} artık {" / ".join(facts[0]["by"]) + " Hit" if facts[0].get("by") else "bu yolla"} ile oluşmaz; başka bir kaynağı varsa o etkilenmeyebilir.', f'{self.label(e, lang)} no longer comes from {" / ".join(facts[0]["by"]) + " Hits" if facts[0].get("by") else "this"}; another source of it may still work.') if facts[0]['rel'] == 'diverts' else (f'{self.label(e, lang)} engellenir; bu parça onu istiyor.', f'It prevents {self.label(e, lang)}, which this piece needs.'), lang)))
         return [x for x in out if x and 'e:auto' not in (x['from'], x['to'])]          # 'auto' iç işarettir; nasıl çalıştığını behaviours anlatır
+
+    def stone_links(self, s, lang):
+        """Keystone'un bağları (keystones.py): veren eşya, şartını sağlayan parçalar, öteki Keystone'larla çelişki ve destek. Keystone değilse: bu eşyanın verdiği Keystone'lar."""
+        sid, out = s['id'], []
+        if not s.get('keystone'):
+            return [self.edge(sid, 'node:' + self.stones.by_name[name]['id'], 'grants', 'text', name, lang) for name in s.get('grants') or () if name in self.stones.by_name]
+        stone = self.stones.all.get(s['node'])
+        if not stone:
+            return out
+        out += [self.edge(u['id'], sid, 'grants', 'text', s['name'], lang) for u in self.stones.grants.get(s['name'], [])]
+        for other in self.stones.all.values():
+            for x in self.stones.pair(stone, other, lang)[:1] if other is not stone else ():
+                if x['kind'] != 'share':
+                    out.append(self.edge('node:' + other['id'], sid, 'conflicts' if x['kind'] == 'clash' else 'enhances', 'conflict' if x['kind'] == 'clash' else 'rule', (x['lines'] or [['']])[0][0], lang, [] if x['kind'] == 'clash' else [x['text']], clash=x['text'] if x['kind'] == 'clash' else ''))
+        for x in self.stones.feeders(stone):
+            out.append(self.edge(x['id'], sid, 'enhances', 'rule', x['line'], lang, [self.say((f'Şunu sağlıyor: {self.stones.token(x["for"], "tr")}', f'Provides: {self.stones.token(x["for"], "en")}'), lang)]))
+        return out
 
     def fact_edge(self, sid, y, lang, trust):
         """Olgudan ok. Yön, işin akışıdır: yaratan → olay → kullanan."""
@@ -1543,6 +1660,25 @@ class Explorer:
         touch = [{y for x in self.links(i, lang) for y in (x['from'], x['to']) if y.startswith('e:') and y != i and not y.startswith('e:dmg_')} for i in ids]
         both = [self.node(e, lang) for e in sorted(touch[0] & touch[1])]
         bond, warn = [], []
+        pair = [self.stones.all.get(self.ix.sources[i].get('node')) if not i.startswith('e:') and self.ix.sources[i].get('keystone') and self.stones else None for i in ids]
+        for i, stone in zip(ids, pair):                           # Keystone sütunu kendi satırlarından okunur (keyrules)
+            if stone:
+                en, col = int(lang == 'en'), cols[ids.index(i)]
+                said = lambda *signs: ' '.join(r['say'][en] for r in stone['rules'] if r['sign'] in signs)
+                need = list(dict.fromkeys(self.stones.token(k, lang) for r in stone['rules'] if r['sign'] != 'price' for k in [*(k for a in r['asks'] for k in a), *r['rests']]))
+                col.update(kind='Keystone', start=t('Alındığı sürece işler', 'Works as long as you have it'), makes=said('gain', 'perm', 'guard') or col['makes'], uses=', '.join(need) or t('Yazmıyor', 'Not stated'), cost=said('price', 'swap') or t('Yazmıyor', 'Not stated'))
+        if all(pair):
+            for x in self.stones.pair(*pair, lang):
+                bond.append({'from': pair[0]['name'], 'to': pair[1]['name'], 'event': '', 'say': x['text'], 'trust': 'conflict' if x['kind'] == 'clash' else 'rule', 'state': 'incompatible' if x['kind'] == 'clash' else 'supporting', 'record': {'missing': []}})
+        elif any(pair):
+            stone, other = next(x for x in pair if x), next(i for i, x in zip(ids, pair) if not x)
+            for x in self.stones.feeders(stone):
+                if x['id'] == other:
+                    bond.append({'from': self.ix.sources[other]['name'], 'to': stone['name'], 'event': '', 'say': t(f'{self.ix.sources[other]["name"]} şunu veriyor: {self.stones.token(x["for"], lang)}. {stone["name"]} buna dayanıyor.', f'{self.ix.sources[other]["name"]} gives {self.stones.token(x["for"], lang)}, which {stone["name"]} relies on.'), 'trust': 'rule', 'state': 'supporting', 'record': {'missing': []}})
+            for line in [] if other.startswith('e:') else self.ix.sources[other]['text']:
+                law = not linerules.drawback(line) and self.stones.dies(stone, line)
+                if law:
+                    bond.append({'from': stone['name'], 'to': self.ix.sources[other]['name'], 'event': '', 'say': t(f'{stone["name"]} şu satırı boşa düşürür: "{line}"', f'{stone["name"]} makes this line do nothing: "{line}"'), 'trust': 'conflict', 'state': 'incompatible', 'record': {'missing': []}})
         if not any(i.startswith('e:') for i in ids):
             for a, b in (ids, ids[::-1]):
                 x = self.ix.link(a, b, loose=True)
@@ -1853,7 +1989,7 @@ class Explorer:
         known = [i for i in dict.fromkeys(texts(raw.get('ids'), 24)) if i in self.ix.sources or i.startswith('e:') and self.known(i[2:])]
         ids = list(dict.fromkeys([*known, *('unique:' + u for u in f['unique']), *('gem:' + g for g in f['skill'])]))
         pieces = [self.ix.sources[i] for i in ids if not i.startswith('e:')]
-        out, slots, skills, nodes = [], {}, [], []
+        out, slots, skills, nodes, stones = [], {}, [], [], []
         leave = lambda s, why: out.append({'card': self.ix.card(s['id'], lang), 'why': why})
         ascs = list(dict.fromkeys([f['asc']] * bool(f['asc']) + [s['asc'] for s in pieces if s.get('asc')]))
         asc = ascs[0] if ascs else ''
@@ -1890,7 +2026,7 @@ class Explorer:
             if s.get('asc') and s['asc'] != asc:
                 leave(s, t('Karakterde tek Ascendancy olur.', 'A character has one Ascendancy.'))
             else:
-                nodes.append(s['name'])
+                (stones if s.get('keystone') and self.stones else nodes).append(s['node'] if s.get('keystone') and self.stones else s['name'])
         fit = {**f, 'asc': asc, 'cls': char['cls'], 'unique': list(slots.values())}
         loads, warn = self.loads(fit), []
         for k in skills:
@@ -1903,7 +2039,7 @@ class Explorer:
         arms = [WEAPONS[w][n] for w in f['weapon']] if 'main' not in slots else []
         if arms:
             shelf['missing'].insert(0, {'text': t(f'Silah seçilmedi. İstenen tür: {", ".join(arms)}', f'No weapon chosen yet. Wanted type: {", ".join(arms)}')})
-        return {'char': char, 'slots': slots, 'skills': skills, 'out': out, 'warnings': warn[:12], 'cards': [self.ix.card(i, lang) for i in ids if not i.startswith('e:')],
+        return {'char': char, 'slots': slots, 'skills': skills, 'stones': [{'id': i, 'name': self.stones.all[i]['name']} for i in stones[:12]], 'out': out, 'warnings': warn[:12], 'cards': [self.ix.card(i, lang) for i in ids if not i.startswith('e:')],
                 'style': next((book.STYLES[k]['as'] for k in f['style'] if book.STYLES[k]['as']), ''),
                 'goal': {'styles': [book.STYLES[k]['name'][n] for k in f['style']], 'events': [self.label(i[2:], lang) for i in ids if i.startswith('e:')] + [f'{k} Damage' for k in f['damage']], 'weapon': ', '.join(arms), 'nodes': nodes[:12], 'gaps': [m['text'] for m in shelf['missing']][:8]}}
 

@@ -81,7 +81,7 @@
     if (!got.nodes.length) miss('nodes');
     const named = d.groups.flatMap(g => g.gems).filter(g => !g.id).map(g => g.name).filter(Boolean);
     if (named.length) miss('gems', [...new Set(named)].join(', '));
-    if (got.report.missing) miss('tree', got.report.missing);
+    if (got.report.missing) miss('tree', got.report.missing, (got.report.missingIds || []).join(', '));
     if (d.borrowed?.length) miss('borrowed', stageName, d.borrowed);
     if (d.configFrom === 'none') miss('stageconfig', stageName);
     // Taşınamayanlar: atölyenin modeli bunları tutmaz. Taşınan her şey Data.clean'in `extra` alanındadır (full).

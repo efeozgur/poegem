@@ -186,7 +186,7 @@
 
     return { cls, asc, nodes, attrs, skills, skillsDropped: false, level: +build.getAttribute('level') || 0, mainGem, weaponSet2, items,
       stages: stages.names, stage: stages.current,
-      notes: (doc.querySelector('Notes')?.textContent || '').replace(/\^x[0-9a-fA-F]{6}|\^\d/g, '').trim().slice(0, 3000), report: { missing: listed.filter(id => !exists(id)).length, unknownGems, cut },
+      notes: (doc.querySelector('Notes')?.textContent || '').replace(/\^x[0-9a-fA-F]{6}|\^\d/g, '').trim().slice(0, 3000), report: { missing: listed.filter(id => !exists(id)).length, missingIds: listed.filter(id => !exists(id)).slice(0, 60), unknownGems, cut },
       ...(detail && { detail: details(doc, build, spec, groups, find, itemSets[itemsAt] || itemSets[0], stages, stagePicks(lists, opened, null), lists) }) };
   }
 

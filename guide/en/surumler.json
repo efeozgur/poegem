@@ -1,4 +1,26 @@
 [
+  {"version": "1.55", "date": "27 December 2026", "title": "Keystone Advisor", "maddeler": [
+    {"etiket": "yeni", "metin": "Keystone Advisor in the Passive tree tab of the workshop: what each of the 38 Keystones gives, its price, its conditions and how it relates to your build. Sorted into fitting, conditional, another direction and conflicting."},
+    {"etiket": "yeni", "metin": "Try before you add: which mechanic you gain, which one stops, which item line is wasted. Your build does not change."},
+    {"etiket": "yeni", "metin": "Plan a Keystone: it is saved and shared but does not count until you take the passive. The shortest way and a more useful way are shown on the map."},
+    {"etiket": "yeni", "metin": "A build around a Keystone: ten questions with skill, weapon, unique, mod, Ascendancy and notable options; your picks open as a separate build."},
+    {"etiket": "yeni", "metin": "Keystone relations in Explore; in Decode, the Keystones of the code, weapon set information and the numbers of nodes missing from our tree version."},
+    {"etiket": "duzeltme", "metin": "Gear Advisor: a line that turns Life Leech into Energy Shield Leech is no longer read as damage conversion."},
+    {"etiket": "duzeltme", "metin": "Gear Advisor: when your attributes or the item's requirement are unknown it says \"not clear\" instead of \"you can wear it\"."},
+    {"etiket": "duzeltme", "metin": "Gear Advisor: missing Chaos Resistance is now part of the resistance plan."},
+    {"etiket": "iyilestirme", "metin": "The site opens faster: the home page samples are prepared when the server starts."},
+    {"etiket": "iyilestirme", "metin": "A Keystone is no longer judged by a shared mechanic alone: is the resource enough, what do you lose, does it conflict with your Ascendancy or goal. An unknown condition never counts as met; \"Not enough data\" is its own group."},
+    {"etiket": "iyilestirme", "metin": "The Keystone trial is complete: skills that turn off, links that break, supports you cannot use, item lines and passives that do nothing, changes in costs and defence, and the problems to solve."},
+    {"etiket": "iyilestirme", "metin": "Required conditions, suggested investments, possible support, alternatives and forbidden mechanics have their own headings. Blood Magic does not require Life Leech."},
+    {"etiket": "yeni", "metin": "Explore knows Keystones by name: the full name, short forms such as CI, or part of the name. Ideas, graph, pieces, comparison and the transfer to the workshop work with them."},
+    {"etiket": "duzeltme", "metin": "The item card no longer explains Leech, cost and resource conversion as damage conversion, nor calls a skill granted by armour \"granted by the weapon\". When your attribute is unknown it says \"Wearability could not be verified\"."},
+    {"etiket": "duzeltme", "metin": "When you really take a Keystone, your build now matches the trial: skills it turns off are marked \"cannot be used right now\", their supports count as idle, and the Spirit total, item suggestions and Decode follow. Your choices are not deleted; they all return when the Keystone goes."},
+    {"etiket": "duzeltme", "metin": "Skill costs now use the gem level you enter, support multipliers and your Keystones. With no level entered, no number and no estimate of uses is given."},
+    {"etiket": "yeni", "metin": "Two separate verdicts on a Keystone card: does it work together (mechanical compatibility) and does it add anything (what it adds to your build). For example, an extra Curse in a build with one Curse says \"No benefit\"."},
+    {"etiket": "iyilestirme", "metin": "The gear advisor explains why a Keystone changed the importance of a mod or a unique's line. One line that does not work no longer cancels an item's other benefits."},
+    {"etiket": "iyilestirme", "metin": "Summary of the last change: when you take or drop a Keystone you see gained and lost mechanics, skills turned off, new requirements, conflicts and item priorities."},
+    {"etiket": "duzeltme", "metin": "Text in the explanation boxes was unreadable on the dark background; it is now light."}
+  ]},
   {"version": "1.54", "date": "27 December 2026", "title": "Explore, Decode, Workshop: a new layout", "maddeler": [
     {"etiket": "yeni", "metin": "Gear Advisor in the Workshop: clicking a slot opens unique suggestions, a Rare item guide, item comparison and a trade search. Every suggestion gives its reason with the game line."},
     {"etiket": "yeni", "metin": "Rare item guide: every mod that can appear on the item, in six classes for your build, with tiers, item levels and a target template that can exist on a real item."},

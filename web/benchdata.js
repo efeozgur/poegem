@@ -86,6 +86,7 @@
     return Object.keys(out).length ? out : null;
   }
   const mergeGoal = (a, b) => cleanGoal({ weapon: b?.weapon || a?.weapon, ...Object.fromEntries(Object.keys(GOAL).map(k => [k, [...(a?.[k] || []), ...(b?.[k] || [])]])) });
+  const MAX_STONES = 12, ids = list => [...new Set((Array.isArray(list) ? list : []).map(String).filter(id => /^\d{1,7}$/.test(id)))];
   function clean(raw) {
     const from = raw && typeof raw === 'object' ? raw : {}, char = {}, slots = {}, c = from.char || {};
     if (text(c.cls, 30)) char.cls = text(c.cls, 30);
@@ -101,9 +102,10 @@
       seen.add(row.gem);
       skills.push(row);
     }
-    const extra = cleanExtra(from.extra), goal = cleanGoal(from.goal), gear = Gear.clean(from.gear);
+    const extra = cleanExtra(from.extra), goal = cleanGoal(from.goal), gear = Gear.clean(from.gear), nodes = ids(from.nodes).slice(0, MAX_NODES);
+    const stones = ids(from.stones).filter(id => !nodes.includes(id)).slice(0, MAX_STONES);      // planlanan Keystone: alınınca plandan düşer, hesaba girmez
     return { id: text(from.id, 40) || uid(), name: text(from.name, 60), updated: Number(from.updated) || 0, char, slots, skills,
-      nodes: [...new Set((Array.isArray(from.nodes) ? from.nodes : []).map(String).filter(id => /^\d{1,7}$/.test(id)))].slice(0, MAX_NODES), style: text(from.style, 20), ...(extra && { extra }), ...(goal && { goal }), ...(gear && { gear }) };
+      nodes, style: text(from.style, 20), ...(stones.length && { stones }), ...(extra && { extra }), ...(goal && { goal }), ...(gear && { gear }) };
   }
 
   /* ---- kayıtlar (liste, en yeni üstte) ---- */
@@ -115,7 +117,7 @@
     return rest.length >= MAX_BUILDS ? { list, full: true } : { list: [next, ...rest], build: next };
   };
   const copy = (build, name) => ({ ...clean(JSON.parse(JSON.stringify(build))), id: uid(), name: text(name, 60) });
-  const isEmpty = b => !b.skills.length && !Object.keys(b.slots).length && !b.nodes.length && !b.char.cls && !b.goal;
+  const isEmpty = b => !b.skills.length && !Object.keys(b.slots).length && !b.nodes.length && !b.char.cls && !b.goal && !b.stones;
 
   /* ---- sunucuya giden gövde ---- */
   function payload(build, lang) {
@@ -178,6 +180,9 @@
       risks, warned: fresh(warns(before), warns(after), idOf), solved: fresh(warns(after), warns(before), idOf), needs };
   }
 
+  // İki değerlendirme arasında etkinleşen (on) ya da kalkan Keystone'lar; eşyanın verdikleri de sayılır. Planlanan burada görünmez.
+  const stoneMoves = (before, after) => { const was = before.stones || [], now = after.stones || [], lacks = (list, s) => !list.some(x => x.id === s.id); return [...now.filter(s => lacks(was, s)).map(s => ({ ...s, on: true })), ...was.filter(s => lacks(now, s)).map(s => ({ ...s, on: false }))]; };
+
   // Değişiklikten etkilenen skill'ler: gelen, giden, hasar türü ya da kullanılabilirliği değişen, ana skill'i devralan.
   function touched(before, after) {
     const was = new Map(before.skills.map(s => [s.id, s])), now = new Map(after.skills.map(s => [s.id, s])), out = [];
@@ -187,6 +192,8 @@
       if (!old) { out.push({ kind: 'new', name: s.name }); continue; }
       if (old.status !== s.status) out.push({ kind: 'status', name: s.name, from: old.status, to: s.status });
       if (old.types.join() !== s.types.join()) out.push({ kind: 'types', name: s.name, from: old.types, to: s.types });
+      const price = r => (r.cost ? (r.cost.value === null ? '?' : (r.cost.state === 'about' ? '≈ ' : '') + r.cost.value) + ' ' + (r.cost.unit === 'both' ? 'Mana + Life' : r.cost.unit) : '–');
+      if (s.status !== 'shut' && old.status !== 'shut' && price(old) !== price(s)) out.push({ kind: 'cost', name: s.name, from: price(old), to: price(s) });
       if (after.main === id && before.main !== id && before.main) out.push({ kind: 'main', name: s.name, from: was.get(before.main)?.name || '' });
     }
     return out;
@@ -253,6 +260,6 @@
   /* Adım listesinde bir sonrakine geçiş: ok yalnız gerçek bağımlılıkta çizilir; 'or' seçenek, 'also' birbirinden bağımsız. Dönen değer li'ye eklenen sınıftır. */
   const arrow = next => { const how = next?.link || (next?.joined === false ? 'also' : 'then'); return how === 'then' ? '' : ' n-' + how; };
 
-  const api = { mergeGoal, MAX_BUILDS, MAX_SKILLS, MAX_SUPPORTS, HANDS, SLOTS, ROLES, NUMBERS, RESISTS, kindOf, clean, cleanItem, parse, save, copy, isEmpty, payload, cleanSkill, cleanExtra, encode, decode, diff, touched, layout, route, fit, arrow };
+  const api = { mergeGoal, MAX_BUILDS, MAX_SKILLS, MAX_SUPPORTS, HANDS, SLOTS, ROLES, NUMBERS, RESISTS, kindOf, clean, cleanItem, parse, save, copy, isEmpty, payload, cleanSkill, cleanExtra, encode, decode, diff, stoneMoves, touched, layout, route, fit, arrow };
   if (typeof module !== 'undefined') module.exports = api; else window.BenchData = api;
 })();

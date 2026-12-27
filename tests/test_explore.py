@@ -240,5 +240,54 @@ class ExploreRequests(Real):
         self.assertEqual(bad, [])
 
 
+class Keystones(Real):
+    """Keşfet'te Keystone adı: tam ad > öteki ad > Türkçe karşılık > kısmi ad > mekanik sözcük."""
+    def names(self, q):
+        got = self.e.handle({'op': 'ideas', 'lang': 'tr', 'q': q})
+        return [c['name'] for c in got['names']], got
+
+    def test_every_full_name(self):
+        for s in (s for s in self.e.rows if s.get('keystone')):
+            names, got = self.names(s['name'])
+            self.assertEqual((names, got['read'], got['unknown'], got['events'] if 'events' in got else []), ([s['name']], [], [], []))
+            self.assertEqual(got['list'][0]['id'], s['id'])
+
+    def test_other_names_and_parts(self):
+        for q, name in {'CI': 'Chaos Inoculation', 'kan büyüsü': 'Blood Magic', 'demir refleksler': 'Iron Reflexes', 'inoculation': 'Chaos Inoculation', 'eldritch': 'Eldritch Battery', 'resolute tech': 'Resolute Technique', 'chaos inoc': 'Chaos Inoculation'}.items():
+            self.assertEqual(self.names(q)[0], [name], q)
+
+    def test_mechanic_words_stay_mechanics(self):
+        for q in ('chaos', 'zehir', 'kritik'):
+            names, got = self.names(q)
+            self.assertFalse(names)
+            self.assertTrue(got['read'])
+
+    def test_name_file_is_current(self):
+        rows = json.loads((ROOT / 'keystoneadlari.json').read_text(encoding='utf-8'))
+        self.assertEqual({k for k in rows if k != '_not'}, {s['name'] for s in self.e.rows if s.get('keystone')})
+        words = [self.e.fold(w) for k, v in rows.items() if k != '_not' for w in v]
+        self.assertEqual(len(words), len(set(words)))
+
+    def test_no_invented_link(self):
+        lone = self.names('Resolute Technique')[1]
+        self.assertEqual(lone['total'], 1)                                    # onu besleyen bir satır yok: uydurulmaz
+        for x in self.names('Chaos Inoculation')[1]['list'][1:]:
+            line = x['flow']['edges'][0]['line'][0]
+            self.assertIn(line, self.e.ix.sources[x['pieces'][0]['id']]['text'])
+
+    def test_detail_parts_compare_and_transfer(self):
+        x = self.names('Chaos Inoculation')[1]['list'][1]
+        d = self.e.handle({'op': 'idea', 'lang': 'tr', 'q': 'Chaos Inoculation', 'id': x['id']})
+        self.assertTrue(d['lines'] and d['flow']['edges'] and d['stone'])
+        parts = self.e.handle({'op': 'parts', 'lang': 'tr', 'q': 'Chaos Inoculation'})
+        self.assertEqual(parts['list'][0]['name'], 'Chaos Inoculation')
+        self.assertTrue(all(p['why'][0]['line'][0] for p in parts['list']))
+        ids = [x['pieces'][-1]['id'], next(s['id'] for s in self.e.rows if s['name'] == 'Blood Magic' and s.get('keystone'))]
+        self.assertEqual(self.e.handle({'op': 'compare', 'lang': 'tr', 'ids': ids})['bond'][0]['state'], 'incompatible')
+        sent = self.e.handle({'op': 'transfer', 'lang': 'tr', 'ids': [c['id'] for c in x['pieces']]})
+        self.assertEqual([s['name'] for s in sent['stones']], ['Chaos Inoculation'])
+        self.assertTrue(sent['slots'])
+
+
 if __name__ == '__main__':
     unittest.main()

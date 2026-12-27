@@ -90,7 +90,7 @@ class Scenarios(Real):
         self.assertIn('high', self.cls(self.ask(open_, 'rare', 'ring1'), 'to Fire Resistance'))
         shut = self.build('Ice Nova', char=full)
         self.assertFalse(self.cls(self.ask(shut, 'rare', 'ring1'), 'to Fire Resistance') & {'must', 'high'})
-        self.assertFalse(self.ask(shut, 'gear')['spread']['rows'])
+        self.assertEqual({r['element'] for r in self.ask(shut, 'gear')['spread']['rows']}, {'chaos'})          # üç element hedefte; 30/75 Chaos eksiği plana girer
         ring = {'name': 'R', 'type': 'Rings', 'slot': 'ring', 'part': 'ring1', 'lines': ['+45% to Fire Resistance']}
         a, b = (self.ask(self.build('Ice Nova', items=i), 'gear')['res']['fire']['short'] for i in ([], [ring]))
         self.assertEqual(a - b, 45)
