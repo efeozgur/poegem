@@ -872,12 +872,12 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     const part = (key, title, ...inside) => { const node = fold(title, open.has(key), ...inside); node.dataset.k = key; return node; };
     const stoneBox = el('div', {});
     // Önce acil olan: engeller, sonra eksikler ve çözümleri. Gerisi kapalı durur.
-    put(shell.right, lastChange(), el('div', { className: 'wb-status' }, VERDICT_OF(result.verdict), el('p', { textContent: VERDICT_SAY()[result.verdict] })),
+    put(shell.right, lastChange(), el('div', { className: 'wb-status' }, VERDICT_OF(result.verdict), el('p', { textContent: VERDICT_SAY()[result.verdict] })), directionBox(),
       empty ? null : el('section', { className: 'wb-urgent' }, el('h3', { textContent: stops.length + gaps.length ? _('Önce bunları çöz ({0})', stops.length + gaps.length) : _('Acil bir sorun yok') }), stops.length ? el('ul', { className: 'wb-notes' }, ...stops.map(notice)) : null, ...gaps.map(gapRow)),
       unknown.length ? part('unknown', _('Bilmediklerimiz ({0})', unknown.length), ...unknown.map(gapRow)) : null,
       maybe.length ? part('maybe', _('Şarta bağlı olanlar ({0})', maybe.length), ...maybe.map(gapRow)) : null,
       empty ? null : part('strong', _('Güçlü yönler ({0})', strong.length), strong.length ? el('ul', { className: 'wb-strong' }, ...strong.slice(0, easy ? 4 : 12)) : note(_('Seçtiklerin arasında metinle kanıtlanan bir bağ henüz yok.'))),
-      stoneBox, ...ideasView(easy), directionBox());
+      stoneBox, ...ideasView(easy));
     if (!empty || build.stones) BenchStones.side(stoneCtx(), stoneBox);
     shell.right.scrollTop = last && last !== paintRight.seen ? 0 : top;
     paintRight.seen = last;

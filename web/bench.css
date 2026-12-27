@@ -115,7 +115,7 @@ dialog.wb-mech:modal{position:fixed;inset:0;width:100vw;height:100dvh;padding:12
 
 /* sağ */
 .wb-status{display:grid;gap:8px;justify-items:start}.wb-status .wb-notes li{grid-template-columns:1fr;gap:0}.wb-strong{display:grid;gap:8px}.wb-strong li{padding-left:9px;border-left:3px solid var(--c);font-size:15px}:is(#bench,#decode,#explore) .wb-ideatitle{margin-top:4px;padding-top:10px;border-top:2px solid var(--w-gold)}
-.wb-dir{display:grid;gap:5px;font-size:15px;color:var(--w-dim)}
+.wb-dir{display:grid;gap:5px;font-size:15px;color:var(--w-dim)}#bench .wb-dir select{width:100%;max-width:none}
 
 /* pencereler */
 .wb-dialog{width:min(1080px,calc(100vw - 20px));max-width:none;max-height:calc(100vh - 30px);padding:0 16px 16px;border:1px solid var(--line3);border-radius:var(--r2);background:var(--w-panel);overflow:auto}.wb-dialog.small{width:min(560px,calc(100vw - 20px))}.wb-dialog::backdrop{background:#000a}

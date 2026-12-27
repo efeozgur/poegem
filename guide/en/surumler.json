@@ -1,4 +1,7 @@
 [
+  {"version": "1.55.1", "date": "27 December 2026", "title": "Suggestion style moved up", "maddeler": [
+    {"etiket": "iyilestirme", "metin": "In the workshop's live analysis, the choice of which style the suggestions follow moved from the bottom to the top, right under the status."}
+  ]},
   {"version": "1.55", "date": "27 December 2026", "title": "Keystone Advisor", "maddeler": [
     {"etiket": "yeni", "metin": "Keystone Advisor in the Passive tree tab of the workshop: what each of the 38 Keystones gives, its price, its conditions and how it relates to your build. Sorted into fitting, conditional, another direction and conflicting."},
     {"etiket": "yeni", "metin": "Try before you add: which mechanic you gain, which one stops, which item line is wasted. Your build does not change."},

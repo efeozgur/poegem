@@ -1,4 +1,7 @@
 [
+  {"version": "1.55.1", "date": "27 Aralık 2026", "title": "Öneri tarzı seçimi yukarıda", "maddeler": [
+    {"etiket": "iyilestirme", "metin": "Atölyenin canlı analizinde \"Öneriler hangi tarza göre gelsin?\" seçimi en alttan yukarı, durum satırının hemen altına alındı."}
+  ]},
   {"version": "1.55", "date": "27 Aralık 2026", "title": "Keystone Danışmanı", "maddeler": [
     {"etiket": "yeni", "metin": "Atölyenin Pasif ağaç sekmesinde Keystone Danışmanı: 38 Keystone'un her biri için kazancı, bedeli, şartları ve build'inle ilişkisi. Uygun, koşullu, alternatif yön ve çelişen diye ayrılıyor."},
     {"etiket": "yeni", "metin": "Eklemeden önce dene: hangi mekanik geliyor, hangisi duruyor, hangi eşya satırın boşa gidiyor. Build'in değişmiyor."},
