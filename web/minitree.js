@@ -8,7 +8,8 @@
   const FRAME = { notable: 'NotableFrame', keystone: 'KeystoneFrame', jewel: 'JewelFrame', small: 'PSSkillFrame' };
   const ASC_KEY = 'poegems.mtasc';   // ascendancy penceresi açık mı (kapalıysa 'off')
 
-  function create(data, cls, asc, { onPick, tooltip, stats }) {
+  // insetPick: ascendancy penceresindeki node'lar da seçilebilir (Build Atölyesi).
+  function create(data, cls, asc, { onPick, tooltip, stats, insetPick }) {
     const art = cls.art ? Object.assign(new Image(), { src: `/tree/${cls.art.file}` }) : null;
     // Ağaçtaki gibi gerçek simgeler: ağacın sprite sayfaları (alınan: renkli, alınmayan: soluk) ve çerçeveler.
     const sheets = {};
@@ -24,7 +25,7 @@
     const canvas = el('canvas', { className: 'mt-canvas', ariaLabel: _('Pasif ağaç haritası'), role: 'img' });
     const inset = asc ? el('canvas', { className: 'mt-inset', ariaLabel: asc.name, role: 'img', title: asc.name }) : null;
     const tip = el('div', { className: 'mt-tip', hidden: true });
-    let taken = new Set(), found = new Set(), focus = '', cam = null, whole = false, frame = 0;
+    let taken = new Set(), found = new Set(), lit = new Set(), focus = '', cam = null, whole = false, frame = 0;
     let held = false;   // kullanıcı yakınlaştırdı/kaydırdıysa görünüm yerinde kalır (seviye değişse de)
     const refit = () => { held = false; cam = null; draw(); };
     let ascOpen = true;
@@ -94,6 +95,7 @@
         let r = Math.max(on ? dot : dot * .55, (SIZE[n.t] || SIZE.small) * view.z);
         // Arama eşleşmesi: simge/noktadan bağımsız mavi halka (uzaktan da görünür boyda).
         if (found.has(id)) { ctx.beginPath(); ctx.arc(x, y, Math.max(r * 1.3, 4) + 2, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#8fa8ff'; ctx.stroke(); }
+        if (lit.has(id)) { ctx.beginPath(); ctx.arc(x, y, Math.max(r * 1.3, big ? 5 : 3) + 2, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#6fd08c'; ctx.stroke(); }
         // Simge: alınan büyük node'lar (notable/keystone) her zoom'da okunur boyda; ascendancy penceresinde bütün node'lar.
         const wantIcon = (big || n.t === 'jewel' || icons === 'all') && n.t !== 'ascStart' && n.t !== 'classStart' && n.t !== 'mastery';
         if (wantIcon && (on || r >= 7)) {
@@ -200,6 +202,10 @@
         const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id]));
         showTip(ids.length ? nodeAt(inset, fitTo(inset, ids, 500), inAsc, e) : '', e);
       };
+      if (insetPick) inset.onclick = e => {
+        const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id])), id = ids.length ? nodeAt(inset, fitTo(inset, ids, 500), inAsc, e) : '';
+        if (id) onPick(id);
+      };
       inset.onpointerleave = () => { tip.hidden = true; };
     }
     new ResizeObserver(() => { if (!held) cam = null; draw(); }).observe(canvas);
@@ -249,6 +255,8 @@
     return {
       node,
       set(ids) { taken = new Set(ids); if (!held) cam = null; draw(); },
+      // Bir mekaniğe değen node'lar: yeşil halka.
+      highlight(ids) { lit = new Set(ids); draw(); },
       // Listedeki bir node'un üzerine gelince haritada işaretle; görünmüyorsa oraya kaydır.
       mark(id) {
         focus = id || '';

@@ -9,6 +9,7 @@ Denetler:
   4. en.json'da hiçbir yerde kullanılmayan anahtarlar (uyarı).
 Yeni kullanıcıya görünen Türkçe metin: JS'te _('Türkçe') ile yaz, anahtarı web/en.json'a İngilizcesiyle ekle.
 """
+import ast
 import json
 import re
 import sys
@@ -88,6 +89,12 @@ def main():
     i18n.template_for('en', (ROOT / 'web' / 'index.html').read_text(encoding='utf-8'))
     for key in i18n.missing_static():
         errors.append(f'index.html: sabit metnin çevirisi yok: {key[:90]}')
+    # Sayfa başlıkları, açıklamaları ve gezinme adları (server.py PAGES, NAV, HOME_TITLE): arama motoru ve paylaşım önizlemesi bunları okur
+    for node in ast.parse((ROOT / 'server.py').read_text(encoding='utf-8')).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') in ('PAGES', 'NAV', 'HOME_TITLE'):
+            for part in ast.walk(node.value):
+                if isinstance(part, ast.Constant) and isinstance(part.value, str) and not part.value.startswith('/') and part.value not in en and i18n.TURKISH.search(part.value):
+                    errors.append(f'server.py: sayfa metninin çevirisi yok: {part.value[:90]}')
     # Python tarafı: i18n.tr('...') anahtarları
     for path in ROOT.glob('*.py'):
         for m in re.finditer(r"\bi18n\.tr\(\s*'((?:[^'\\]|\\.)*)'", path.read_text(encoding='utf-8')):

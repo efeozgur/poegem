@@ -4,6 +4,10 @@ Dosyalar yalnızca veri olarak okunur, hiçbiri çalıştırılmaz. Kaynak commi
 Kapsam: yüzük, kolye, kemer, kask, gövde, eldiven, bot, silahlar (tür başına) ve yan el (odak, kalkan, ok kılıfı).
 Bir modun hangi slota düştüğü PoB'un weightKey/weightVal kuralıyla bulunur: taban etiketleri sırayla bakılır,
 ilk eşleşen anahtarın ağırlığı >0 ise mod çıkabilir ("default" 0 ise başka etiket yoksa çıkamaz).
+Etiketler Data/Bases/*.lua'daki tabanların kendi etiketleridir: Wand, Sceptre ve Staff "weapon" taşımaz (silah vuruşu modları onlarda çıkmaz), kalkan ve
+Focus "armour" taşır (direnç çıkar). Kademe alanları: text (ilk satır), more (iki satırlı modun kalan satırları), lvl (en düşük eşya seviyesi), on (zırh türü).
+Mod alanları: local (eşyanın kendi değerini değiştirir), not (bu etiketi taşıyan tabanda çıkmaz; tabanların etiketi 'limits' bölümünde).
+'corrupt': Vaal Orb'la gelebilen satırlar, yuva başına.
 """
 import json
 import re
@@ -33,9 +37,9 @@ ONE, TWO = 'one_hand_weapon', 'two_hand_weapon'
 WEAPONS = {
     'w_bow': ('Yay', ['bow', TWO, 'weapon'], 'weapon.bow'),
     'w_crossbow': ('Tatar yayı', ['crossbow', TWO, 'weapon'], 'weapon.crossbow'),
-    'w_wand': ('Asa (wand)', ['wand', ONE, 'weapon'], 'weapon.wand'),
-    'w_sceptre': ('Asa (sceptre)', ['sceptre', ONE, 'weapon'], 'weapon.sceptre'),
-    'w_staff': ('Büyü asası (staff)', ['staff', TWO, 'weapon'], 'weapon.staff'),
+    'w_wand': ('Asa (wand)', ['wand', 'onehand'], 'weapon.wand'),
+    'w_sceptre': ('Asa (sceptre)', ['sceptre', 'onehand'], 'weapon.sceptre'),
+    'w_staff': ('Büyü asası (staff)', ['staff', 'twohand'], 'weapon.staff'),
     'w_warstaff': ('Quarterstaff', ['warstaff', TWO, 'weapon'], 'weapon.warstaff'),
     'w_spear': ('Mızrak', ['spear', ONE, 'weapon'], 'weapon.spear'),
     'w_sword1': ('Tek el kılıç', ['sword', ONE, 'weapon'], 'weapon.onesword'),
@@ -51,16 +55,17 @@ WEAPONS = {
     'w_trap': ('Tuzak (Trap)', ['trap', TWO, 'weapon'], 'weapon.trap'),
 }
 OFFHANDS = {
-    'o_focus': ('Odak (focus)', ['focus'], 'armour.focus'),
+    'o_focus': ('Odak (focus)', ['focus', 'armour', 'int_armour'], 'armour.focus'),
     'o_shield': ('Kalkan', ['shield'], 'armour.shield'),
     'o_quiver': ('Ok kılıfı', ['quiver'], 'armour.quiver'),
 }
 for _id, (_name, _tags, _cat) in WEAPONS.items():
     SLOTS[_id] = (_name, _tags, False, _cat, 'weapon')
 for _id, (_name, _tags, _cat) in OFFHANDS.items():
-    SLOTS[_id] = (_name, _tags, False, _cat, 'offhand')
+    SLOTS[_id] = (_name, _tags, _id == 'o_shield', _cat, 'offhand')
 # Zırh türleri: saf (Zırh / Evasion / Enerji kalkanı) ve ikili tabanlar (ör. Armour + Energy Shield modları yalnız onlarda çıkar)
-ARMOUR_KINDS = ['str', 'dex', 'int', 'str_dex', 'str_int', 'dex_int']
+ARMOUR_KINDS = ['str', 'dex', 'int', 'str_dex', 'str_int', 'dex_int', 'str_dex_int']
+SHIELD_KINDS = {'str': [], 'dex': ['buckler'], 'str_dex': ['targe'], 'str_int': ['crest']}      # Data/Bases/shield.lua
 
 # Mücevherler (pasif ağaç soketleri): modlar Data/ModJewel.lua'da, kademe yok (hepsi seviye 1), nadir mücevherde en çok 4 mod (2 ön ek + 2 son ek;
 # PoB Item.lua affixLimit). Taban etiketleri Data/Bases/jewel.lua'dan; "type" ticaret sitesinde taban adıyla aranır.
@@ -76,6 +81,10 @@ JEWELS = {
 }
 for _id, (_name, _type, _tags) in JEWELS.items():
     SLOTS[_id] = (_name, _tags, False, 'jewel', 'jewel')
+# Flask ve Charm: Rare olamaz (en çok Magic: 1 ön ek + 1 son ek).
+FLASKS = {'f_life': ('Life Flask', ['flask', 'life_flask'], 'flask.life', 'ModFlask'), 'f_mana': ('Mana Flask', ['flask', 'mana_flask'], 'flask.mana', 'ModFlask'), 'f_charm': ('Charm', ['flask', 'utility_flask'], 'flask.charm', 'ModCharm')}
+for _id, (_name, _tags, _cat, _file) in FLASKS.items():
+    SLOTS[_id] = (_name, _tags, False, _cat, 'flask')
 JEWEL_AFFIX_CAP = 2    # nadir mücevherde ön ek ve son ek başına
 NODE_TYPE = {1: 'Small', 2: 'Notable'}   # Time-Lost: "Small/Notable Passive Skills in Radius also grant ..."
 
@@ -110,7 +119,34 @@ def tag_sets(slot):
     name, tags, armour, _cat, _group = SLOTS[slot]
     if not armour:
         return {'': set(tags) | {'default'}}
+    if slot == 'o_shield':
+        return {k: {*tags, 'armour', f'{k}_armour', f'{k}_shield', *more, 'default'} for k, more in SHIELD_KINDS.items()}
     return {k: set(tags) | {'armour', f'{k}_armour', 'default'} for k in ARMOUR_KINDS}
+
+
+def limits():
+    """{taban: ['no_fire_spell_mods', ...]}: bazı tabanlarda bir türün modları çıkmaz (Data/Bases etiketleri)."""
+    out = {}
+    for file in ('wand', 'sceptre', 'staff', 'focus', 'quiver', 'ring', 'amulet', 'belt', 'shield', 'helmet', 'body', 'gloves', 'boots'):
+        for row in re.findall(r'name = "([^"]+)".*?tags = \{([^}]*)\}', pob(f'Data/Bases/{file}.lua'), re.S):
+            tags = re.findall(r'\b(no_\w+) = true', row[1])
+            if tags:
+                out[row[0]] = tags
+    return out
+
+
+def lines_of(mod):
+    return [mod[i] for i in range(1, 6) if isinstance(mod.get(i), str)]
+
+
+def corrupted(slot, mods):
+    """Vaal Orb'un bu eşyaya ekleyebildiği satırlar (Data/ModCorrupted.lua), en yüksek kademesiyle."""
+    out = {}
+    for m in mods.values():
+        kinds = [k for k, tags in tag_sets(slot).items() if spawns(m, tags)] if m.get('weightKey') and m.get('type') == 'Corrupted' else []
+        if kinds and lines_of(m):
+            out[m['group'], re.sub(r'[\d.]+', '#', m[1])] = {'g': m['group'], 'lines': lines_of(m), 'lvl': m['level'], 'on': kinds if slot_is_armour(slot) else []}
+    return sorted(out.values(), key=lambda r: r['g'])
 
 
 def unique_jewels(text):
@@ -160,14 +196,20 @@ def main():
     jewel_mods = load_return(pob('Data/ModJewel.lua'))
     stats = pob('Data/TradeSiteStats.lua')
     known = set(re.findall(r'\["id"\] = "(explicit\.stat_\d+)"', stats))
-    out = {'slots': {}}
+    files = {name: load_return(pob(f'Data/{name}.lua')) for name in ('ModFlask', 'ModCharm', 'ModCorrupted')}
+    out = {'slots': {}, 'corrupt': {}}
     for slot, (name, _tags, _armour, cat, group) in SLOTS.items():
         groups = {}
-        for mid, m in (jewel_mods if group == 'jewel' else mods).items():
+        for mid, m in (jewel_mods if group == 'jewel' else files[FLASKS[slot][3]] if group == 'flask' else mods).items():
             kinds = [k for k, tags in tag_sets(slot).items() if spawns(m, tags)]
-            if not kinds:
+            if not kinds or m.get('type') not in ('Prefix', 'Suffix'):
                 continue
             g = groups.setdefault(m['group'], {'g': m['group'], 'k': m['type'][0].lower(), 'tiers': {}, 'tags': sorted(m.get('modTags', {}).values())})
+            if 'Local' in m['group'] or group == 'weapon' and re.fullmatch(r'Adds .* (?:Physical|Fire|Cold|Lightning|Chaos) Damage', m[1]):
+                g['local'] = True
+            closed = [key for key, weight in zip(m['weightKey'].values(), m['weightVal'].values()) if key.startswith('no_') and not weight]
+            if closed:
+                g['not'] = closed
             # tradeHashes: kod -> o koda ait satır(lar). İki özellikli modlarda arama trade[0] ile yapıldığı için
             # gösterilen satırın (m[1]) kodu başa alınır.
             by_hash = m.get('tradeHashes', {})
@@ -175,6 +217,8 @@ def main():
             hashes = [f'explicit.stat_{h}' for h in order]
             hashes = [h for h in hashes if h in known]
             tier = {'lvl': m['level'], 'text': m[1], 'name': m.get('affix', ''), 'trade': hashes, 'on': kinds if slot_is_armour(slot) else []}
+            if len(lines_of(m)) > 1 and group != 'jewel':
+                tier['more'] = lines_of(m)[1:]
             if group == 'jewel' and m.get('nodeType') in NODE_TYPE:
                 # Time-Lost: "Small/Notable Passive Skills in Radius also grant ..."; puanlama için yalın metin 'st' alanında kalır
                 tier['st'] = m[1]
@@ -189,7 +233,12 @@ def main():
         out['slots'][slot] = {'name': name, 'cat': cat, 'group': group, 'armour': slot_is_armour(slot), 'mods': sorted(mods_out, key=lambda g: g['g'])}
         if group == 'jewel':
             out['slots'][slot].update({'type': JEWELS[slot][1], 'cap': JEWEL_AFFIX_CAP})
+        elif group == 'flask':
+            out['slots'][slot]['cap'] = 1
+        if group != 'flask':
+            out['corrupt'][slot] = corrupted(slot, files['ModCorrupted'])
         print(f'{slot}: {len(mods_out)} mod grubu, {sum(len(g["tiers"]) for g in mods_out)} kademe')
+    out['limits'] = limits()
     out['uniques'] = unique_jewels(pob('Data/Uniques/jewel.lua')) + GENERATED_UNIQUES
     print(f'unique mücevher: {len(out["uniques"])}  ({", ".join(u["name"] for u in out["uniques"])})')
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

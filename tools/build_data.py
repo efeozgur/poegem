@@ -23,6 +23,11 @@ REPOE = 'https://repoe-fork.github.io/poe2/'
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / 'data' / 'raw' / COMMIT[:10]
 OUT = ROOT / 'data' / 'gems.json'
+# Skill'in nasıl kullanıldığını söyleyen oyun türleri (effects[].kinds): vuruyor mu, kendiliğinden mi tetikleniyor, sürekli açık mı.
+# Satırların kapsamını ("Rain Skills", "Melee Damage", "additional Projectile") belirleyen oyun türleri (effects[].scope; okuyan: linerules.within).
+SCOPE = ('Area', 'Projectile', 'ProjectileNumber', 'ProjectileSpeed', 'ProjectilesNumberModifiersNotApplied', 'RangedAttack', 'Melee', 'Strike', 'Slam', 'Rain', 'Storm', 'Wind', 'Nova', 'Plant', 'Fragment', 'Grenade', 'ThrowsTrap', 'Warcry',
+         'Banner', 'Offering', 'Mark', 'AppliesCurse', 'Herald', 'Channel', 'SummonsTotem', 'GeneratesRemnants', 'Hazard', 'CrossbowAmmoSkill', 'Detonator', 'Travel', 'Shapeshift', 'Bear', 'Wolf', 'Wyvern', 'Bone', 'Orb', 'Triggered', 'Meta', 'Invocation')
+KINDS = ('Hit', 'Triggered', 'Persistent', 'Aura', 'Buff', 'Meta')
 SKILL_FILES = ['act_str', 'act_dex', 'act_int', 'sup_str', 'sup_dex', 'sup_int', 'other', 'minion']
 
 
@@ -67,6 +72,45 @@ class Scopes:
         return self.cache[name]
 
 
+def hits(effect, stat_set):
+    """Bileşen gerçekten Hit yapıyor mu. Oyunun kendi işaretleri: 'fakeHit' (vurmuş gibi durum etkisi verir) ve 'display_statset_no_hit_damage'."""
+    stats = {x for x in seq(stat_set.get('stats')) if isinstance(x, str)}
+    return bool((effect.get('skillTypes') or {}).get('SkillType.Hit')) and not (stat_set.get('baseFlags') or {}).get('fakeHit') and 'display_statset_no_hit_damage' not in stats
+
+
+def opened(gems, defs, supports):
+    """{skill: {support b: [support a, ...]}}: b tek başına takılamaz ama aynı gruptaki a skill'e bir tür eklediği (addSkillTypes) için takılabilir. PoB'un kuralı (CalcActiveSkill); gems.json'daki `supports` bunu içermez."""
+    adds = {i: {t for e in effects for t in seq(e.get('addSkillTypes'))} for i, effects in supports}
+    out = {}
+    for g in gems:
+        if g['support']:
+            continue
+        actives, able, rows, seen = [e for e in defs[g['id']] if not e.get('support') and not e.get('cannotBeSupported')], set(g['supports']), {}, {}
+        for a in g['supports']:
+            extra = frozenset(adds[a])
+            if not extra:
+                continue
+            if extra not in seen:           # aynı türleri ekleyen support'lar bir kez hesaplanır
+                grown = [{**e, 'skillTypes': {**(e.get('skillTypes') or {}), **dict.fromkeys(extra, True)}} for e in actives]
+                seen[extra] = [b for b, effects in supports if b not in able and any(can_support(s, e) for s in effects for e in grown)]
+            for b in seen[extra]:
+                rows.setdefault(b, []).append(a)
+        if rows:
+            out[g['id']] = rows
+    return out
+
+
+def fit_rules(defs, gems):
+    """{gem: {'active': [[türler, minion türleri, support kabul etmez]], 'support': [[istenen, dışlanan, minion türlerini saymaz]]}}: uyumsuzluğun nedenini yazmak için (fitrules.py)."""
+    bare = lambda items: [str(x).replace('SkillType.', '') for x in items]
+    out = {}
+    for g in gems:
+        active = [[bare(k for k, on in (e.get('skillTypes') or {}).items() if on), bare(k for k, on in (e.get('minionSkillTypes') or {}).items() if on), bool(e.get('cannotBeSupported'))] for e in defs[g['id']] if not e.get('support')]
+        plugs = [[bare(seq(e.get('requireSkillTypes'))), bare(seq(e.get('excludeSkillTypes'))), bool(e.get('ignoreMinionTypes'))] for e in defs[g['id']] if e.get('support')]
+        out[g['id']] = {'support': plugs} if g['support'] else {'active': active}
+    return out
+
+
 def effect_data(effect, scopes, problems):
     name = D.clean(effect.get('name', ''))
     levels = effect.get('levels') or {}
@@ -80,6 +124,9 @@ def effect_data(effect, scopes, problems):
         'info': {},
         'sets': [],
         'quality': [],
+        'kinds': [k for k in KINDS if (effect.get('skillTypes') or {}).get('SkillType.' + k)],
+        'scope': [k for k in SCOPE if (effect.get('skillTypes') or {}).get('SkillType.' + k)],
+        'parts': [[D.clean(s.get('label', name)), hits(effect, s)] for s in stat_sets],     # satırı olmayan bileşenler de (ör. Poisonburst Arrow'un oku)
     }
     for level in numbers:
         row = dict(levels.get(level) or {})
@@ -96,7 +143,7 @@ def effect_data(effect, scopes, problems):
             problems.append(f'{name}: {type(e).__name__}: {e}')
             continue
         if any(lines.values()):
-            out['sets'].append({'label': D.clean(stat_set.get('label', name)), 'lines': lines})
+            out['sets'].append({'label': D.clean(stat_set.get('label', name)), 'lines': lines, 'hit': hits(effect, stat_set)})
     quality_stats = seq(effect.get('qualityStats'))
     if quality_stats and stat_sets:
         stats = {q[1]: math.trunc(q[2] * 20) for q in quality_stats}
@@ -186,6 +233,8 @@ def main():
             listed = (repoe.get(game_of[g['id']]) or {}).get('recommended_supports') or []
             compatible = set(g['supports'])
             g['recommended'] = [sid for sid in dict.fromkeys(id_of.get(r) for r in listed) if sid in compatible]
+    (OUT.parent / 'opens.json').write_text(json.dumps(opened(out, defs, supports), separators=(',', ':')), encoding='utf-8')
+    (OUT.parent / 'fitrules.json').write_text(json.dumps(fit_rules(defs, out), separators=(',', ':')), encoding='utf-8')
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
     print(f'oyundan kaldırıldığı için alınmayan support: {len(skipped)}  ({"; ".join(sorted(skipped))})')

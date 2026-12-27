@@ -13,10 +13,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 EN_FILE = ROOT / 'web' / 'en.json'
 
-ROUTE_EN = {'gemler': 'gems', 'agac': 'tree', 'kurulum': 'setup', 'sinerji': 'synergy', 'sozluk': 'glossary', 'rehber': 'guide', 'karsilastir': 'compare', 'esyalar': 'items', 'tetikleme': 'triggers', 'yenilikler': 'news'}
+ROUTE_EN = {'gemler': 'gems', 'agac': 'tree', 'kurulum': 'setup', 'sinerji': 'synergy', 'sozluk': 'glossary', 'rehber': 'guide', 'karsilastir': 'compare', 'esyalar': 'items', 'tetikleme': 'triggers', 'mekanik': 'mechanics', 'cozumle': 'build-decoder', 'atolye': 'build-workshop', 'yenilikler': 'news', 'buildlerim': 'my-builds'}
 ROUTE_TR = {v: k for k, v in ROUTE_EN.items()}
 SAME = {'build', 'instill', 'workshop', 'craft', 'gem', 'b'}          # iki dilde aynı adı taşıyan rotalar
 TURKISH = re.compile('[çğıöşüÇĞİÖŞÜ]')
+PLAIN = re.compile(r"^'[a-z]|'l[ea]r|\bve\b")          # Türkçe harfi olmayan Türkçe: "'lerim", "Skill gem'ler", "Gem ve skill"
 
 
 def split_path(path):
@@ -85,7 +86,7 @@ _template = {}
 def _text(match, table, missing):
     raw = match.group(1)
     key = ' '.join(raw.split())
-    if not key or not TURKISH.search(key) and key not in table:
+    if not key or not TURKISH.search(key) and key not in table and not PLAIN.search(key):
         return match.group(0)
     hit = table.get(key)
     if hit is None:

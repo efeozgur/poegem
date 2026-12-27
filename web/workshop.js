@@ -362,7 +362,7 @@
     else {
       const key = new Set([...Object.values(x.acts || {}), ...Object.values(x.evidence || {})]);
       const keyLines = x.special.filter(t => key.has(t)), others = x.special.filter(t => !key.has(t));
-      card.append(idea.start === 'item' ? el('p', { className: 'ws-tags' }, el('span', { textContent: _('Fikri bu eşya kuruyor') })) : null,
+      card.append(...(idea.start === 'item' ? [el('p', { className: 'ws-tags' }, el('span', { textContent: _('Fikri bu eşya kuruyor') }))] : []),
         el('div', { className: 'ws-itemrow' }, el('div', { className: 'ws-itemart' }, thumb('item', x)),
           el('div', {}, el('h3', { textContent: x.name }), el('small', { textContent: subOf('item', x) }), ...keyLines.map(t => itemLine(t, 'ws-key2', 'p')),
             others.length ? el('ul', { className: 'ws-oth' }, ...others.map(t => itemLine(t, ''))) : null)),
@@ -420,6 +420,8 @@
     }
     return [...out, ...Anti.check(skill, supportIds, byId).map(c => c.text)];
   }
+  // Eşya bir silahsa Build keşfi silah akışıyla açılır (döngü ve eksikler orada); değilse skill'in mekanikleri.
+  const explore = () => (idea.item?.slot === 'weapon' && idea.item.kind ? { s: 'silah', w: { Warstaff: 'Quarterstaff', TrapTool: 'Trap' }[idea.item.kind] || idea.item.kind, u: idea.item.name } : { id: 'gem:' + idea.skill.id });
   function actions(ready) {
     const said = el('p', { className: 'sub ws-center', role: 'status' });
     const picked = () => [idea.prep, idea.skill].filter(Boolean);
@@ -437,7 +439,8 @@
     };
     return el('div', {}, el('div', { className: 'ws-actions' },
       el('button', { type: 'button', className: 'ws-btn big', textContent: '➕ ' + _('Skill planına ekle'), onclick: add }),
-      el('button', { type: 'button', className: 'ws-btn big', textContent: _('Metin olarak kopyala'), onclick: copy })), said);
+      el('button', { type: 'button', className: 'ws-btn big', textContent: _('Metin olarak kopyala'), onclick: copy }),
+      el('a', { className: 'ws-btn big', href: L('/mekanik') + '?' + new URLSearchParams(explore()), textContent: _('Mekaniklerini keşfet') }), window.Bench ? Bench.sendButton(async () => { const supports = await ready.catch(() => []); return { fresh: true, char: { cls, ascName: asc }, item: idea.item?.name || '', skills: [[idea.skill.id, supports, 'main'], ...(idea.prep ? [[idea.prep.id]] : [])] }; }, _('⚒ Atölyede aç'), 'ws-btn big') : null), said);
   }
 
   /* ---- favoriler: yalnız bu tarayıcıda (localStorage), en çok 30 ---- */

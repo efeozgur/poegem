@@ -21,14 +21,18 @@
 
     // Özellik satırları (hasar, zırh...): "Item Level"dan önce.
     const start = lines.findIndex(l => l.startsWith('Item Level:'));
-    const props = {};
+    const props = {}, hit = {};      // hit: vuruş başına ortalama düz hasar, türe göre (Build keşfi kullanır)
     let phys = 0, other = 0;
     for (const line of lines.slice(at, start < 0 ? lines.length : start)) {
       const m = line.match(/^([A-Za-z ]+):\s*(.+?)(?: \(augmented\))?$/);
       if (!m) continue;
       const [, key, value] = m, first = Number((value.match(/\d+(?:\.\d+)?/) || [])[0]) || 0;
-      if (key === 'Physical Damage') phys = damage(value);
-      else if (/^(Elemental|Fire|Cold|Lightning|Chaos) Damage$/.test(key)) other += damage(value);
+      if (key === 'Physical Damage') hit.Physical = phys = damage(value);
+      else if (/^(Elemental|Fire|Cold|Lightning|Chaos) Damage$/.test(key)) {
+        other += damage(value);
+        if (key !== 'Elemental Damage') hit[key.split(' ')[0]] = damage(value);
+        else for (const [, range, kind] of value.matchAll(/([\d.]+-[\d.]+)[^,]*?\((fire|cold|lightning)\)/g)) hit[kind[0].toUpperCase() + kind.slice(1)] = damage(range);
+      }
       else if (key === 'Attacks per Second') props.aps = first;
       else if (key === 'Critical Hit Chance') props.crit = first;
       else if (key === 'Armour') props.armour = first;
@@ -44,7 +48,7 @@
     }
 
     const mods = (start < 0 ? [] : lines.slice(start + 1))
-      .filter(l => l !== '--------' && !/^(\{|Grants Skill:|Note:|Corrupted$|Mirrored$|Place into|Right click)/.test(l))
+      .filter(l => l !== '--------' && !/^(\{|Grants Skill:|Note:|Corrupted$|Mirrored$|Unidentified$|Place into|Right click)/.test(l))
       .map(l => l.replace(/\((?:implicit|rune|enchant|crafted|desecrated|fractured)\)/g, '').replace(/\s+— Unscalable Value$/, '')
         .replace(/(\d)\(-?[\d.]+(?:--?[\d.]+)?\)/g, '$1').trim())
       .filter(Boolean);
@@ -60,7 +64,11 @@
       }
       props.cdps = props.dps * (1 + Math.min(props.crit || 0, 100) / 100 * Math.max((100 + flat) / 100 * (1 + inc / 100), 0));
     }
-    return { itemClass, rarity, name, base, level: need(/Level (\d+)/), str: need(/(\d+) Str/), dex: need(/(\d+) Dex/), int: need(/(\d+) Int/), props, mods };
+    const grants = lines.filter(l => l.startsWith('Grants Skill:')).map(l => l.replace(/\((?:implicit|rune|enchant)\)/g, '').trim());
+    // Eşyanın kendi bilgileri (Eşya danışmanı kullanır): seviye, kalite, soket, bozulma, tanımlanmamış; yoksa 0 / false.
+    const value1 = head => Number((lines.find(l => l.startsWith(head)) || '').match(/\d+/)?.[0]) || 0;
+    const about = { ilvl: value1('Item Level:'), quality: value1('Quality:'), sockets: ((lines.find(l => l.startsWith('Sockets:')) || '').slice(8).match(/[A-Z]/g) || []).length, corrupted: lines.includes('Corrupted'), mirrored: lines.includes('Mirrored'), unidentified: lines.includes('Unidentified') };
+    return { ...about, hit, grants, itemClass, rarity, name, base, level: need(/Level (\d+)/), str: need(/(\d+) Str/), dex: need(/(\d+) Dex/), int: need(/(\d+) Int/), props, mods };
   }
 
   // Sayıları dışında aynı satır aynı mod'dur; değeri satırdaki sayıların ortalaması ("Adds 1 to 268" = 134,5).

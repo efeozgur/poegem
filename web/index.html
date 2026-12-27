@@ -4,93 +4,109 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--head-->
-<meta name="theme-color" content="#14110f">
+<meta name="theme-color" content="#0e0f12">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/alegreya-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/alegreya-sans-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/alegreya-sans-400-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/alegreya-sans-700-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/cinzel-500-800-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/bench.css">
+<link rel="stylesheet" href="/gear.css">
+<link rel="stylesheet" href="/decoder.css">
+<link rel="stylesheet" href="/explore.css">
+<link rel="stylesheet" href="/ds.css">
 </head>
 <body>
-<nav>
+<a class="skiplink" href="#main">İçeriğe geç</a>
+<nav aria-label="Ana menü">
   <a class="brand" href="/"><img src="/orn/emblem.svg" alt="" width="300" height="184"><span lang="en">EXILEPEDIA</span></a>
+  <button type="button" class="navfind" id="navfind" aria-label="Sitede ara"><span aria-hidden="true">⌕</span><b>Ara</b><kbd>/</kbd></button>
   <button type="button" class="burger" id="burger" aria-label="Menü" aria-expanded="false">☰</button>
   <div class="links">
-    <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false">Gemler</button><div class="menu">
-      <a id="nav-gems" href="/gemler">Gemler<small>Skill ve support gem'lerin tam listesi</small></a>
-      <a id="nav-synergy" href="/sinerji">Skill sinerjisi<small>Hangi skill hangi duruma bağlanır</small></a>
-      <a id="nav-triggers" href="/tetikleme">Tetikleme<small>Kendiliğinden tetiklenen her şey</small></a>
+    <a class="core" id="nav-mechanics" href="/mekanik">Keşfet</a>
+    <a class="core" id="nav-decode" href="/cozumle">Çözümle</a>
+    <a class="core" id="nav-bench" href="/atolye">Atölye</a>
+    <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false">Veritabanı<em id="nav-here"></em></button><div class="menu wide">
+      <div><h4>Gem ve skill</h4>
+        <a id="nav-gems" href="/gemler">Gemler<small>Skill ve support gem'lerin tam listesi</small></a>
+        <a id="nav-synergy" href="/sinerji">Skill sinerjisi<small>Hangi skill hangi duruma bağlanır</small></a>
+        <a id="nav-triggers" href="/tetikleme">Tetikleme<small>Kendiliğinden tetiklenen her şey</small></a>
+      </div>
+      <div><h4>Eşya</h4>
+        <a id="nav-catalog" href="/esyalar">Eşyalar<small>Unique ve taban eşya kataloğu</small></a>
+        <a id="nav-compare" href="/karsilastir">Eşya karşılaştır<small>İki eşyayı renklerle karşılaştır</small></a>
+        <a id="nav-craft" href="/craft">Craft rehberi<small>Craft yolları ve malzemeler</small></a>
+        <a id="nav-instill" href="/instill">Instilling<small>Amulet emotion hesaplayıcısı</small></a>
+      </div>
+      <div><h4>Plan araçları</h4>
+        <a id="nav-tree" href="/agac">Pasif ağaç<small>Planlayıcı, arama, PoB koduyla yükleme</small></a>
+        <a id="nav-setup" href="/kurulum">Skill planı<small>Skill ve support dizilimi, Spirit hesabı</small></a>
+        <a id="nav-build" href="/build">Build görüntüleyici<small>PoB kodunu tek sayfada oku</small></a>
+        <a id="nav-workshop" href="/workshop">Workshop<small>Rastgele build fikri üret</small></a>
+      </div>
+      <div><h4>Bilgi</h4>
+        <a id="nav-news" href="/yenilikler" class="new">Yenilikler<small>Oyunun son sürümüyle gelenler</small></a>
+        <a id="nav-terms" href="/sozluk">Sözlük<small>Oyun terimleri</small></a>
+        <a id="nav-guide" href="/rehber">Rehber<small>Kullanım kılavuzu ve sürüm notları</small></a>
+      </div>
     </div></div>
-    <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false" lang="en">Build</button><div class="menu">
-      <a id="nav-tree" href="/agac">Pasif ağaç<small>Planlayıcı, arama, PoB koduyla yükleme</small></a>
-      <a id="nav-setup" href="/kurulum">Skill planı<small>Skill ve support dizilimi, Spirit hesabı</small></a>
-      <a id="nav-build" href="/build">Build görüntüleyici<small>PoB kodunu tek sayfada oku</small></a>
-      <a id="nav-workshop" href="/workshop">Workshop<small>Rastgele build fikri üret</small></a>
-    </div></div>
-    <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false">Eşyalar</button><div class="menu">
-      <a id="nav-catalog" href="/esyalar">Eşyalar<small>Unique ve taban eşya kataloğu</small></a>
-      <a id="nav-compare" href="/karsilastir">Eşya karşılaştır<small>İki eşyayı renklerle karşılaştır</small></a>
-      <a id="nav-craft" href="/craft">Craft rehberi<small>Craft yolları ve malzemeler</small></a>
-      <a id="nav-instill" href="/instill">Instilling<small>Amulet emotion hesaplayıcısı</small></a>
-    </div></div>
-    <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false">Bilgi</button><div class="menu">
-      <a id="nav-news" href="/yenilikler" class="new">Yenilikler<small>Oyunun son sürümüyle gelenler</small></a>
-      <a id="nav-terms" href="/sozluk">Sözlük<small>Oyun terimleri</small></a>
-      <a id="nav-guide" href="/rehber">Rehber<small>Kullanım kılavuzu ve sürüm notları</small></a>
-    </div></div>
+    <a class="core mine" id="nav-mybuilds" href="/buildlerim">Build'lerim</a>
   </div>
   <span class="langnav" aria-label="Language"><!--langnav--></span>
 </nav>
 
 <div id="hero">
-  <h1>Sürgünün el kitabı</h1>
-  <p>Path of Exile 2'yi daha kolay öğren: gem'leri bul, build'ini planla, hazır bir build'i anla.</p>
-  <img class="seal" src="/orn/seal.svg" alt="" width="150" height="54">
-  <div class="hm-gems" id="hm-gems" aria-hidden="true"></div>
+  <h1>Oyunu anla. Kendi <span lang="en">Build</span>'ini oluştur.</h1>
+  <p>Mekanikleri öğren, bir build'in neden çalıştığını gör, sonra kendi build'ini kur.</p>
+  <div class="hx-acts">
+    <a class="ds-btn primary" href="/mekanik">Mekanikleri keşfet</a>
+    <a class="ds-btn" href="/cozumle">Build çözümle</a>
+    <a class="ds-btn" href="/atolye">Kendi build'ini oluştur</a>
+  </div>
   <div id="searchbox">
     <input id="search" placeholder="Ne arıyorsun?" aria-label="Sitede ara" autocomplete="off">
     <ul id="suggest"></ul>
   </div>
   <p class="hm-hint" id="hm-hint">Sitede ne varsa ara: gem, unique eşya, mod, pasif node, terim…</p>
-  <div class="hm-quick">
-    <a class="hm-q primary" href="/gemler">💎 Gem'leri gez</a>
-    <a class="hm-q" href="/build">📋 Build kodu yükle</a>
-    <a class="hm-q" href="/kurulum">🧩 Skill planla</a>
-  </div>
 </div>
 
-<main>
+<main id="main" tabindex="-1">
 <!--seo-->
   <div id="sitesearch" hidden></div>
   <div id="home">
+    <section class="hx-products" id="hx-products" aria-label="Üç araç">
+      <article class="hx-card p-explore"><header><small>Keşfet</small><h2>Mekanik Keşfi</h2><p>Silahından, bir unique'ten, bir skill'den ya da oynayış tarzından başla; neyle birleştiğini gör.</p></header><div class="hx-view" id="hx-explore" aria-busy="true"><div class="hx-wait" aria-hidden="true"><i class="ds-bone w5"></i><i class="ds-bone b"></i><i class="ds-bone b"></i><i class="ds-bone b"></i></div></div><a class="ds-btn" href="/mekanik">Keşfetmeye başla</a></article>
+      <article class="hx-card p-decode"><header><small>Anla</small><h2><span lang="en">Build</span> Çözümleyici</h2><p>Path of Building kodunu yapıştır; hangi parça neyi mümkün kılıyor, çıkarsa ne bozulur, öğren.</p></header><div class="hx-view" id="hx-decode" aria-busy="true"><div class="hx-wait" aria-hidden="true"><i class="ds-bone w7"></i><i class="ds-bone h"></i><i class="ds-bone w9"></i><i class="ds-bone w7"></i><i class="ds-bone w8"></i><i class="ds-bone w3"></i></div></div><a class="ds-btn" href="/cozumle">Bir build çözümle</a></article>
+      <article class="hx-card p-bench"><header><small>Oluştur</small><h2><span lang="en">Build</span> Atölyesi</h2><p>Eşya, skill, support ve pasifleri tek ekranda seç; her değişikliğin sonucunu hemen gör.</p></header><div class="hx-view" id="hx-bench" aria-busy="true"><div class="hx-wait" aria-hidden="true"><i class="ds-bone b2"></i><i class="ds-bone w9"></i><i class="ds-bone w8"></i><i class="ds-bone w8"></i><i class="ds-bone w8"></i><i class="ds-bone w8"></i></div></div><a class="ds-btn" href="/atolye">Atölyeyi aç</a></article>
+    </section>
+    <section class="hx-sec" id="hx-continue" hidden></section>
+    <section class="hx-sec">
+      <h2>Veritabanı</h2>
+      <div class="hx-data">
+        <a href="/gemler?tur=skill"><b>Skill gem'ler</b><small>Seviye değerleri, etiketler, videolar</small></a>
+        <a href="/gemler?tur=support"><b>Support gem'ler</b><small>Neyi destekler, neyi engeller</small></a>
+        <a href="/esyalar"><b>Unique eşyalar</b><small>Satırları ve gereksinimleri</small></a>
+        <a href="/agac"><b>Pasif ağaç</b><small>Planla, ara, kaydet, paylaş</small></a>
+        <a href="/mekanik?s=asc"><b>Ascendancy'ler</b><small>Her birinin mekanikleri</small></a>
+        <button type="button" id="hx-mods"><b>Modlar</b><small>Eşya modlarında ara</small></button>
+        <a href="/sozluk"><b>Sözlük</b><small>Oyun terimlerinin anlatımı</small></a>
+        <a href="/yenilikler"><b>Sürüm değişiklikleri</b><small>Son sürümde ne değişti</small></a>
+      </div>
+      <p class="hx-more"><span>Diğer araçlar:</span> <a href="/sinerji">Skill sinerjisi</a> <a href="/tetikleme">Tetikleme</a> <a href="/kurulum">Skill planı</a> <a href="/build">Build görüntüleyici</a> <a href="/craft">Craft rehberi</a> <a href="/karsilastir">Eşya karşılaştır</a> <a href="/instill" lang="en">Instilling</a> <a href="/workshop" lang="en">Workshop</a> <a href="/rehber">Rehber</a></p>
+    </section>
     <div id="hm-patch"></div>
-    <div class="hm-new" id="hm-new">
-      <button type="button" class="x" id="hm-new-x" title="Kapat" aria-label="Kapat">✕</button>
-      <h2>Yeni misin?</h2>
-      <button type="button" class="hm-stp" id="hm-step-class"><span class="n">1</span><span><b>Sınıfını seç</b><small>Aşağıdan; o sınıfın build'leri aranır</small></span></button>
-      <a class="hm-stp" href="/gemler"><span class="n">2</span><span><b>Gem'ini bul</b><small>Ada ya da etkiye göre</small></span></a>
-      <a class="hm-stp" href="/kurulum"><span class="n">3</span><span><b>Planını kur</b><small>Skill ve support'larını dene</small></span></a>
-    </div>
-    <h2 class="hm-sec">Keşfet</h2>
-    <div class="hm-tools">
-      <a class="hm-tool" href="/gemler" style="--art:url(/art/sorceress.webp)"><span class="ic">🔎</span><div><b>Gemler</b><p>Skill ve support gem'ler: ara, süz, kartını aç</p><em id="gem-total">Gemlere bak →</em></div></a>
-      <a class="hm-tool" href="/sinerji" style="--art:url(/art/witch.webp)"><span class="ic">🔗</span><div><b>Sinerji</b><p>Hangi skill hangisini tamamlıyor: donduran, yakan, kullanan</p><em>Kombolara bak →</em></div></a>
-      <a class="hm-tool" href="/sozluk" style="--art:url(/art/monk.webp)"><span class="ic">📖</span><div><b>Sözlük</b><p>Oyun terimlerinin Türkçe anlatımı, hangi gem'lerde geçtikleri</p><em>Terimlere bak →</em></div></a>
-      <a class="hm-tool" href="/rehber" style="--art:url(/art/ranger.webp)"><span class="ic">🧭</span><div><b>Rehber</b><p>Sitenin her bölümü adım adım anlatılır</p><em>Rehbere git →</em></div></a>
-    </div>
-    <h2 class="hm-sec">Build'ini kur</h2>
-    <div class="hm-tools">
-      <a class="hm-tool" href="/build" style="--art:url(/art/warrior.webp)"><span class="ic">📋</span><div><b>Build görüntüleyici</b><p>Path of Building kodunu yapıştır: özet, DPS, ekipman, pasif ağaç</p><em>Kodu yükle →</em></div></a>
-      <a class="hm-tool" href="/kurulum" style="--art:url(/art/huntress.webp)"><span class="ic">🧩</span><div><b>Skill planlayıcı</b><p>Skill ve support'larını dene; Spirit'ini ve uyarıları gör</p><em>Planı kur →</em></div></a>
-      <a class="hm-tool" href="/agac" style="--art:url(/art/druid.webp)"><span class="ic">🌳</span><div><b>Pasif ağaç</b><p>Build planla, stat toplamını gör, kaydet ve paylaş</p><em>10 sınıf →</em></div></a>
-      <a class="hm-tool" href="/instill" style="--art:url(/art/shadow.webp)"><span class="ic">💎</span><div><b lang="en">Instilling</b><p>Amulet anoint tariflerini ve maliyetini hesapla</p><em>Hesapla →</em></div></a>
-    </div>
-    <h2 class="hm-sec">Sınıfını seç</h2>
-    <p class="hm-hint2">Bir sınıfa tıkla: poe.ninja'da o sınıfın build'lerini ara. Alt çizgi rengi sınıfın ana niteliğidir (Str kırmızı, Dex yeşil, Int mavi).</p>
-    <div id="classes"></div>
-    <h2 class="hm-sec">Öne çıkanlar</h2>
     <div class="hm-two">
       <div class="hm-box" id="hm-news"></div>
       <div class="hm-box" id="hm-pop"></div>
     </div>
+    <section class="hx-sec">
+      <h2>Sınıfına göre build ara</h2>
+      <p class="hm-hint2">Bir sınıfa tıkla: poe.ninja'da o sınıfın build'lerini ara. Alt çizgi rengi sınıfın ana niteliğidir (Str kırmızı, Dex yeşil, Int mavi).</p>
+      <div id="classes"></div>
+    </section>
     <div id="favs"></div>
     <div id="recents"></div>
     <footer>Oyun verisi ve görseller Grinding Gear Games'e aittir. Resmi bir proje değildir; Grinding Gear Games ile bağlantısı yoktur. Lineage bilgileri ve bazı ikonlar <a class="gold" href="https://poe2db.tw/" target="_blank" rel="noopener">poe2db</a> kaynaklıdır.</footer>
@@ -198,6 +214,17 @@
     <p class="sub setup-intro">Kendiliğinden bir şey çıkaran skill, eşya ve düğümler. Ne zaman çalışacağını seç.</p>
     <div id="triggers-body"></div>
   </div>
+  <div id="mechanics" hidden>
+    <div id="explore"></div>
+    <h1 class="title">Mekanik Keşfi</h1>
+    <div id="mechanics-body"></div>
+  </div>
+  <div id="bench" hidden></div>
+  <div id="decode" hidden></div>
+  <div id="mybuilds" hidden>
+    <h1 class="title" lang="en">Build'lerim</h1>
+    <div id="mybuilds-body"></div>
+  </div>
   <div id="tree" hidden>
     <div class="treebar">
       <select id="tree-class" title="Sınıf"></select>
@@ -265,6 +292,7 @@
     <article id="termpage" hidden></article>
   </div>
   <div class="sitever"><!--surum--> · <a href="/rehber">Rehber</a> · <a href="/rehber/surumler">Sürüm notları</a></div>
+<!--seo-end-->
 </main>
 <dialog id="modal">
   <div id="modalbar"><button id="back">← Geri</button><button id="close" title="Kapat (Esc)">✕</button></div>
@@ -294,6 +322,17 @@
 <script src="/instill.js"></script>
 <script src="/workshop.js"></script>
 <script src="/triggers.js"></script>
+<script src="/mechanics.js"></script>
+<script src="/termcard.js"></script>
+<script src="/geardata.js"></script>
+<script src="/benchdata.js"></script>
+<script src="/bench.js"></script>
+<script src="/gear.js"></script>
+<script src="/explore.js"></script>
+<script src="/decodedata.js"></script>
+<script src="/decoder.js"></script>
+<script src="/mybuilds.js"></script>
+<script src="/home.js"></script>
 <script src="/minitree.js"></script>
 <script src="/buildsummary.js"></script>
 <script src="/buildsaves.js"></script>

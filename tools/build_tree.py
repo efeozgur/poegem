@@ -58,6 +58,11 @@ def main():
         if 'unlockConstraint' in v:
             constraint = v['unlockConstraint']
             extra['req'] = {'nodes': [str(x) for x in constraint.get('nodes', [])], 'a': constraint.get('ascendancy')}
+        granted = v.get('grantedSkill')
+        if granted:   # gem listesinde olmayan skill'in metni yalnız burada (Mekanik Keşfi okur)
+            text = [granted.get('secDescrText') or '']
+            text += [x for tab in granted.get('gemTabs') or [] for page in tab.get('pages') or [] for x in page.get('stats') or []]
+            extra['skill'] = {'n': clean(granted.get('typeLine', '')), 's': lines(text)}
         if 'variantEffects' in v:
             extra['variants'] = [{'node': str(e['effect']), 's': lines(e['stats'])} for e in v['variantEffects']]
         node.update({k: x for k, x in extra.items() if x is not None})

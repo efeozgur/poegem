@@ -54,7 +54,7 @@ REPOS = {
     'tree': ('grindinggear/poe2-skilltree-export', ROOT / 'tools' / 'build_tree.py'),
 }
 STEPS = ['build_data', 'build_tree', 'build_anoints', 'build_keywords', 'build_lineage', 'build_icons', 'build_items', 'build_uniques', 'build_catalog', 'build_craft', 'build_item_art', 'build_videos']
-BACKUP_FILES = ['gems.json', 'tree.json', 'anoints.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'uniques.json', 'catalog.json', 'craft.json', 'item_art.json', 'videos.json', 'changes.json']
+BACKUP_FILES = ['gems.json', 'opens.json', 'fitrules.json', 'tree.json', 'anoints.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'uniques.json', 'catalog.json', 'craft.json', 'item_art.json', 'videos.json', 'changes.json']
 KEEP_BACKUPS = 3
 COMMIT_LINE = re.compile(r"^COMMIT = '[0-9a-f]{40}'[^\r\n]*", re.M)
 SHA = re.compile(r'[0-9a-f]{40}')
@@ -264,6 +264,21 @@ def write_changes(before, after, new, args):
           + f", {len(result['items']['new'])} yeni eşya" + (f", PoB'da henüz yok: {', '.join(pending)}" if pending else ''))
 
 
+MECHANIC_TESTS = ['tests.test_conditions', 'tests.test_direction', 'tests.test_mechanics', 'tests.test_explore', 'tests.test_gear']
+
+
+def relations(*args):
+    """tools/relations.py: mekanik ilişkilerin eski / yeni karşılaştırması. Yalnız rapordur, olmazsa güncelleme durmaz."""
+    if subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'relations.py'), *map(str, args)], cwd=ROOT).returncode:
+        print('UYARI: mekanik ilişki karşılaştırması yapılamadı.')
+
+
+def mechanic_tests():
+    """Mekanik motorunun kalıcı senaryoları güncel veriyle: True = hepsi geçti."""
+    print('\nMekanik testleri çalışıyor…', flush=True)
+    return subprocess.run([sys.executable, '-X', 'utf8', '-m', 'unittest', *MECHANIC_TESTS], cwd=ROOT).returncode == 0
+
+
 def make_backup():
     folder = DATA / 'yedek' / datetime.now().strftime('%Y%m%d-%H%M%S')
     folder.mkdir(parents=True)
@@ -314,6 +329,7 @@ def update(args):
     originals = {path: path.read_bytes() for _, path in REPOS.values()}
     backup = make_backup()
     print(f'Yedek: {backup.relative_to(ROOT)}')
+    relations('--kaydet', backup / 'relations.json')
     try:
         for which in REPOS:
             if new[which] != old[which]:
@@ -337,6 +353,10 @@ def update(args):
     missing, any_change = report(before, after, old, new)
     if any(new[w] != old[w] for w in REPOS):
         write_changes(before, after, new, args)
+    if (backup / 'relations.json').exists():
+        relations('--karsilastir', backup / 'relations.json')
+    if not mechanic_tests():
+        print('UYARI: mekanik testleri geçmedi. Yeni metinlerde bir koşul kaçmış olabilir; düzeltmeden dağıtım yapılmaz.')
     prune_backups()
 
     print('\nSonraki adımlar:')
@@ -366,6 +386,8 @@ def deploy():
     check = subprocess.run([sys.executable, '-I', str(ROOT / 'tools' / 'check_i18n.py')], cwd=ROOT)
     if check.returncode != 0:
         sys.exit('Çeviri denetimi başarısız (tools/check_i18n.py): web/en.json eksik, düzeltmeden dağıtım yapılmaz.')
+    if not mechanic_tests():
+        sys.exit('Mekanik testleri başarısız: yanlış sinerji göstermemek için düzeltmeden dağıtım yapılmaz.')
     remote = os.environ.get('POEGEMS_REMOTE_DIR', '/opt/poegems')
     command = os.environ.get('POEGEMS_REMOTE_UPDATE', 'poegems-guncelle')
     key = os.environ.get('POEGEMS_SSH_KEY')

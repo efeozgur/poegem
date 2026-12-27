@@ -66,6 +66,7 @@
     poe1: _('Bu bir Path of Exile 1 build\'i. Yalnız Path of Exile 2 (Path of Building 2) build\'leri yüklenebilir.'),
     link: _('Bu bir bağlantı. Sayfadaki kodu kopyalayıp onu yapıştır (poe.ninja\'da "Import code for Path of Building").'),
     tarayıcı: _('Tarayıcın bu kodu açamıyor, güncel bir tarayıcı dene.'),
+    büyük: _('Kod çok büyük ya da açılınca olağandışı büyüyor; güvenlik için okunmadı.'),
   };
   let stageTurn = 0;
   async function open(text, stage = null) {
@@ -388,7 +389,7 @@
         el('span', { className: 'sub', textContent: [view.asc ? view.cls.name : '', _('Sv {0}', view.level), main?.name].filter(Boolean).join(' · ') })),
       el('div', { className: 'bv-stats' }, ...stats(),
         stat(view.ascOrder.length ? `${view.main.length} + ${view.ascOrder.length}` : String(view.main.length), _('pasif puan'))),
-      saveControl(),
+      saveControl(), el('button', { type: 'button', className: 'chip', textContent: _('Neden çalışıyor? Çözümle'), title: _('Build Çözümleyici\'de aç'), onclick: () => Decode.from(code, view.stages.length ? view.stage : null, BuildSaves.find(saves(), code)?.name || '') }),
       saves().length ? el('button', { type: 'button', className: 'chip' + (showSaves ? ' on' : ''), textContent: _('Build\'lerim ({0})', saves().length), ariaExpanded: String(showSaves),
         title: _('Kayıtlı build\'ler'), onclick: () => { showSaves = !showSaves; renaming = ''; draw(); } }) : null,
       el('button', { type: 'button', className: 'chip bv-new', textContent: _('Başka build aç'), onclick: () => { entering = true; problem = ''; draw(); scrollTo(0, 0); } }),
@@ -903,6 +904,8 @@
     paintRail();
   }
 
+  // Build'lerim: kayıtlı kodu görüntüleyicide açar.
+  window.BuildView = { open: async code => { store(CODE_KEY, code); view = null; navigate('/build'); } };
   /* app.js "/build" rotasında çağırır. */
   window.openBuild = async () => {
     try { await resources(); } catch { return put(host(), el('p', { className: 'hint', textContent: _('Veri yüklenemedi, sayfayı yenile.') })); }

@@ -101,7 +101,7 @@
         props.length ? el('div', { className: 'ct-props' }, ...props.map(([label, value]) => el('span', {}, el('small', { textContent: label }), el('b', { textContent: value })))) : null,
         item.lines.length ? el('div', { className: 'bvd-panel' }, el('ul', {}, ...lines(item))) : null,
         ...explain(item),
-        el('div', { className: 'ct-go' }, el('a', { className: 'chip', target: '_blank', rel: 'noopener', textContent: _('Ticarette ara'),
+        el('div', { className: 'ct-go' }, unique ? el('a', { className: 'chip', href: L('/mekanik') + '?' + new URLSearchParams({ id: 'unique:' + item.name }), textContent: _('Bununla build keşfet') }) : null, unique && window.Bench && !['flask', 'jewel'].includes(item.slot) ? Bench.sendButton({ item: item.name }) : null, el('a', { className: 'chip', target: '_blank', rel: 'noopener', textContent: _('Ticarette ara'),
           href: Items.uniqueUrl(unique ? item.name : undefined, unique ? item.base : item.name, load(LEAGUE_KEY, DEFAULT_LEAGUE)) }))));
   }
 

@@ -12,6 +12,7 @@ test('oyundan kopyalanan silah okunur ve DPS hesaplanır', () => {
   assert.deepStrictEqual([got.name, got.base, got.level, got.dex, got.int], ['Ad', 'Taban', 61, 54, 64]);
   assert.deepStrictEqual([got.props.pdps, got.props.edps, got.props.dps, got.props.crit], [164, 336, 500, 10]);
   assert.deepStrictEqual(got.mods, ['18% increased Physical Damage', 'Adds 24 to 43 Cold Damage']);
+  assert.deepStrictEqual([got.hit, got.grants], [{ Physical: 82, Cold: 33.5, Lightning: 134.5 }, ['Grants Skill: Shrapnel Trap']]);
   assert.strictEqual(Compare.parse('merhaba'), null);
 });
 

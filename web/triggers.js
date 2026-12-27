@@ -120,6 +120,7 @@
         // Yalnız bir adres: site ticaret sitesine istek atmaz, kullanıcının tarayıcısında açılır.
         item.kind === 'Eşya' ? el('a', { className: 'chip', target: '_blank', rel: 'noopener', textContent: _('Ticarette ara'),
           href: Items.uniqueUrl(name, item.sub, league()) }) : null,
+        item.kind === 'Eşya' && item.level !== undefined && item.pic ? el('a', { className: 'chip', href: L('/mekanik') + '?' + new URLSearchParams({ id: 'unique:' + name }), textContent: _('Bununla build keşfet') }) : null,
         item.href ? el('a', { className: 'chip', target: '_blank', rel: 'noopener', textContent: _('Sayfasını aç ↗'),
           href: L(item.href) + (item.kind === 'Eşya' ? '?ara=' + encodeURIComponent(name) : '') }) : null,
       ].filter(Boolean)),

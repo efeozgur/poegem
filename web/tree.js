@@ -911,6 +911,7 @@ const READ_ERRORS = {
   link: _('Bu bir bağlantı. Path of Building\'de Import/Export > Generate ile üretilen kodu yapıştır.'),
   tarayıcı: _('Tarayıcın bu kodu açamıyor, güncel bir tarayıcı dene.'),
   pob: _('Path of Building kodu okunamadı.'),
+  büyük: _('Kod çok büyük ya da açılınca olağandışı büyüyor; güvenlik için okunmadı.'),
 };
 const readError = error => READ_ERRORS[error.message] || _('Kod okunamadı.');
 $('tree-paste').onclick = async () => {

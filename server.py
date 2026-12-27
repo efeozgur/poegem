@@ -21,6 +21,7 @@ import buildstore  # noqa: E402
 import i18n  # noqa: E402
 import relevance  # noqa: E402
 import fit  # noqa: E402
+import gearadvisor  # noqa: E402
 import glossary  # noqa: E402
 import guide  # noqa: E402
 import goals  # noqa: E402
@@ -29,6 +30,11 @@ import synergy  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
 import triggers  # noqa: E402
+import bench  # noqa: E402
+import decoder  # noqa: E402
+import explore  # noqa: E402
+import mechanics  # noqa: E402
+import discovery  # noqa: E402
 import workshop  # noqa: E402
 import catalogfx  # noqa: E402
 import sitesearch  # noqa: E402
@@ -52,6 +58,9 @@ STATIC = {
     '/app.js': ('web/app.js', 'text/javascript'),
     '/style.css': ('web/style.css', 'text/css'),
     '/theme.css': ('web/theme.css', 'text/css'),
+    '/ds.css': ('web/ds.css', 'text/css'),
+    '/home.js': ('web/home.js', 'text/javascript'),
+    '/mybuilds.js': ('web/mybuilds.js', 'text/javascript'),
     '/terimler.json': ('web/terimler.json', 'application/json'),
     '/tree.js': ('web/tree.js', 'text/javascript'),
     '/skilleditor.js': ('web/skilleditor.js', 'text/javascript'),
@@ -84,6 +93,19 @@ STATIC = {
     '/instill.js': ('web/instill.js', 'text/javascript'),
     '/workshop.js': ('web/workshop.js', 'text/javascript'),
     '/triggers.js': ('web/triggers.js', 'text/javascript'),
+    '/explore.js': ('web/explore.js', 'text/javascript'),
+    '/explore.css': ('web/explore.css', 'text/css'),
+    '/mechanics.js': ('web/mechanics.js', 'text/javascript'),
+    '/benchdata.js': ('web/benchdata.js', 'text/javascript'),
+    '/termcard.js': ('web/termcard.js', 'text/javascript'),
+    '/geardata.js': ('web/geardata.js', 'text/javascript'),
+    '/gear.js': ('web/gear.js', 'text/javascript'),
+    '/gear.css': ('web/gear.css', 'text/css'),
+    '/bench.js': ('web/bench.js', 'text/javascript'),
+    '/decodedata.js': ('web/decodedata.js', 'text/javascript'),
+    '/decoder.js': ('web/decoder.js', 'text/javascript'),
+    '/decoder.css': ('web/decoder.css', 'text/css'),
+    '/bench.css': ('web/bench.css', 'text/css'),
     '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
@@ -597,6 +619,148 @@ GUIDE_BY_LANG = {'tr': GUIDE, 'en': guide.Guide(_EN_GUIDE, 'en') if (_EN_GUIDE /
 SEARCH = sitesearch.build(gems, read_json(ROOT / 'data' / 'catalog.json', {}), read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}),
                           TREE.get('nodes', {}), ASC_NAMES, TERMS, read_json(ROOT / 'data' / 'craft.json', {}), GUIDE_BY_LANG,
                           ai_translations(), read_json(GLOSSARY_FILE, {}), fold, ITEM_ART)
+# Mekanik Keşfi (/mekanik, mechanics.py): indeks açılışta bir kez kurulur.
+_AI, _GLOSSARY = ai_translations(), read_json(GLOSSARY_FILE, {})
+
+
+def mechanic_tr(line):
+    template, numbers = textkey.split(line)
+    return _GLOSSARY.get(line) or (textkey.fill(_AI[template], numbers) if template in _AI else '')
+
+
+_CATALOG = read_json(ROOT / 'data' / 'catalog.json', {})
+MECHANICS = mechanics.Index(gems, _CATALOG.get('uniques', []), TREE, read_json(ROOT / 'data' / 'changes.json', {}).get('game', ''), fold, ITEM_ART,
+                            mechanic_tr, discovery.kinds(ITEM_ART['classes'], _CATALOG.get('bases', [])))
+DISCOVERY = discovery.Discovery(MECHANICS, gems, _CATALOG, TREE, FIT, ITEM_ART)   # silahtan / tarzdan başlayan akış (POST /api/discover)
+BENCH = bench.Bench(DISCOVERY, read_json(ROOT / 'data' / 'opens.json', {}), read_json(ROOT / 'data' / 'fitrules.json', {}))                                                     # Build Atölyesi (POST /api/bench)
+EXPLORER = explore.Explorer(DISCOVERY, BENCH, fold, read_json(ROOT / 'data' / 'keywords.json', []), read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}))      # Keşfet (/mekanik)
+DECODER = decoder.Decoder(BENCH, decoder.TREE_VERSION)                              # Build Çözümleyici (POST /api/decode)
+
+
+def mod_tr(line):
+    """Aralıklı eşya satırının Türkçesi: "(41-45)%" aralığı tek sayı gibi çevrilir, sonra yerine konur (translate_all.py aynı kalıbı üretir)."""
+    ready = mechanic_tr(line)
+    if ready:
+        return ready
+    parts = re.findall(r'\(-?[\d.]+--?[\d.]+\)|\d+(?:\.\d+)?', line)
+    template, numbers = textkey.split(re.sub(r'\(-?[\d.]+--?[\d.]+\)', '1', line))
+    return textkey.fill(_AI[template], parts) if template in _AI and len(parts) == len(numbers) else ''
+
+
+GEAR = gearadvisor.Advisor(BENCH, EXPLORER, read_json(ROOT / 'data' / 'items.json', {}), read_json(ROOT / 'data' / 'craft.json', {}), mod_tr,
+                           lambda request: bench_body(json.dumps(request)), lambda request: DECODER.clean(request, mine=True))      # Atölyenin eşya danışmanı
+discover_cache, bench_cache, decode_cache, explore_cache = {}, {}, {}, {}
+MAX_DISCOVER, MAX_BENCH, DISCOVER_KEEP, MAX_DECODE = 16 * 1024, 64 * 1024, 200, 256 * 1024
+
+
+def bench_body(raw):
+    """POST /api/bench: build'in değerlendirmesi ya da ({op: 'item'}) tek eşyanın açıklaması. Hiçbir şey saklanmaz (yalnız bellekte önbellek)."""
+    request = json.loads(raw)
+    if not isinstance(request, dict):
+        raise ValueError
+    key = json.dumps(request, sort_keys=True)
+    if key not in bench_cache:
+        if len(bench_cache) >= DISCOVER_KEEP:
+            bench_cache.clear()
+        whole = DECODER.workshop if request.get('full') else BENCH.analyse          # içe aktarılmış build: alt skill'ler, verilen skill'ler ve jewel'lar çözümleyiciyle aynı biçimde okunur
+        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus'), GEAR.handle)}.get(str(request.get('op')), whole)(request)
+        bench_cache[key] = answer
+        return answer
+    return bench_cache[key]
+
+
+def explore_body(raw):
+    """POST /api/explore: Keşfet'in bütün istekleri (explore.Explorer.handle). Bilinmeyen kimlik None (404), bozuk istek 400."""
+    request = json.loads(raw)
+    if not isinstance(request, dict):
+        raise ValueError
+    key = hashlib.md5(json.dumps(request, sort_keys=True).encode('utf-8')).hexdigest()
+    if key not in explore_cache:
+        if len(explore_cache) >= DISCOVER_KEEP:
+            explore_cache.clear()
+        explore_cache[key] = EXPLORER.handle(request)
+        return explore_cache.get(key)
+    return explore_cache[key]
+
+
+def decode_body(raw):
+    """POST /api/decode: içe aktarılan build'in açıklaması, ({op: 'whatif'}) iki halin farkı ya da ({op: 'alternatives'}) aynı işi gören eşyalar. Hiçbir şey saklanmaz."""
+    request = json.loads(raw)
+    if not isinstance(request, dict):
+        raise ValueError
+    key = hashlib.md5(json.dumps(request, sort_keys=True).encode('utf-8')).hexdigest()
+    if key not in decode_cache:
+        if len(decode_cache) >= DISCOVER_KEEP // 2:
+            decode_cache.clear()
+        decode_cache[key] = {'whatif': DECODER.whatif, 'alternatives': DECODER.alternatives}.get(str(request.get('op')), DECODER.analyse)(request)
+    return decode_cache[key]
+
+
+def home_body(lang):
+    """/api/home: ana sayfadaki üç ürün kartının önizlemesi. Örnekler elle yazılmaz: keşif, atölye ve çözümleyici motorları aynı örnek build'e sorulur (dil başına bir kez)."""
+    if lang not in home_cache:
+        sample = {'char': {'cls': 'Huntress', 'asc': 'Huntress3', 'level': 80}, 'nodes': [], 'skills': [{'gem': i, 'supports': [], 'role': 'main'} for i, g in gems.items() if g['name'] == 'Molten Blast'][:1],
+                  'loadout': {'main': {'name': 'Twisted Empyrean'}, 'off': {'name': 'Sacred Flame'}, 'items': [{'name': 'Treefingers', 'slot': 'gloves'}]}}
+        without = {**sample, 'loadout': {**sample['loadout'], 'items': []}}
+        seen, built = mechanics_body({'event': ['freeze'], 'lang': [lang]}), BENCH.analyse({'lang': lang, **sample})
+        diff = DECODER.whatif({'lang': lang, 'before': sample, 'after': without})['heads']
+        art = lambda name: {'name': name, 'img': ITEM_ART['uniques'].get(name) or ITEM_ART['bases'].get(next((u['base'] for u in _CATALOG.get('uniques', []) if u['name'] == name), ''), '')}
+        checks = [{k: c[k] for k in ('name', 'state')} for c in built['checks']]
+        home_cache[lang] = {
+            'ascendancies': dict(ASC_NAMES),
+            'explore': {'key': 'freeze', 'name': seen['name'], 'groups': [{'rel': job, 'total': sum(f['total'] for f in facts), 'cards': [{k: seen['cards'][x['id']].get(k, '') for k in ('name', 'img')} for x in facts[0]['list'][:4]]}
+                                                                                    for job in ('makes', 'uses', 'boosts') for facts in [[f for f in seen['facts'] if f['job'] == job]] if facts]},
+            'decode': {'item': art('Treefingers'), 'lost': [{'name': x['name'], 'text': x['text']} for x in (diff['direct'][:2] + diff['chain'][:1])], 'total': len(diff['direct']) + len(diff['chain'])},
+            'bench': {'items': [art(n) for n in ('Twisted Empyrean', 'Sacred Flame', 'Treefingers')], 'chain': [c['name'] for c in built['loop']['chain']], 'checks': [c for c in checks if c['state'] == 'ok'][:2] + [c for c in checks if c['state'] == 'missing'][:2]}}
+    return home_cache[lang]
+
+
+def discover_body(raw):
+    """POST /api/discover: aynı istek önbellekten. None: silah tanınmadı. Hatalı istek ValueError."""
+    request = json.loads(raw)
+    if not isinstance(request, dict):
+        raise ValueError
+    key = json.dumps(request, sort_keys=True)
+    if key not in discover_cache:
+        if len(discover_cache) >= DISCOVER_KEEP:
+            discover_cache.clear()
+        discover_cache[key] = DISCOVERY.discover(request)
+    return discover_cache[key]
+
+
+def mechanics_body(query):
+    """/api/mechanics: genel liste, olay, kaynak, ascendancy, metin araması ya da seçim denetimi. None: bulunamadı."""
+    one = lambda key: query.get(key, [''])[0][:120]
+    lang = 'en' if one('lang') == 'en' else 'tr'
+    # Karakter bilgisi (isteğe bağlı): uyarılar buna göre çıkar.
+    me = {key: int(one(key)) for key in ('spirit', 'level') if one(key).isdigit()}
+    if one('myasc') in MECHANICS.asc_names:
+        me['asc'] = one('myasc')
+    if query.get('check'):
+        return {'warnings': MECHANICS.localize(MECHANICS.check([x[:120] for x in query['check'][:12]], me), lang == 'en')}
+    if one('weapon'):
+        return {'uniques': DISCOVERY.list_uniques(one('weapon'), lang)} if one('weapon') in discovery.WEAPONS or one('weapon') in discovery.OFFHANDS else None
+    if one('style'):
+        return DISCOVERY.explore_style(one('style'), lang, me) if one('style') in discovery.STYLES else None
+    if one('term'):
+        found = BENCH.term(one('term'), lang)
+        return found and {**found, 'slug': next((t['slug'] for t in TERMS if t['term'].lower() == one('term').lower()), '')}
+    if one('list') in ('unique', 'skill'):
+        found = [s for s in MECHANICS.sources.values() if s['kind'] == one('list') and (s['kind'] == 'unique' or s['tier'])]
+        return {'list': [{key: s[key] for key in ('id', 'name', 'img', 'slot', 'level', 'type', 'weapon') if s.get(key)} for s in sorted(found, key=lambda s: s['name'])]}
+    if one('event'):
+        return MECHANICS.payload(MECHANICS.explore_event(one('event')), lang, me) if one('event') in MECHANICS.by_event else None
+    if one('id'):
+        return MECHANICS.payload(MECHANICS.explore_source(one('id')), lang, me) if one('id') in MECHANICS.sources else None
+    if one('asc'):
+        return MECHANICS.payload(MECHANICS.ascendancy(one('asc')), lang, me) if one('asc') in MECHANICS.asc_names else None
+    if one('live'):
+        return MECHANICS.live(one('live'), lang)
+    if one('q'):
+        return MECHANICS.payload(MECHANICS.search(one('q')), lang, me)
+    return {**MECHANICS.overview(lang), 'weapons': DISCOVERY.available(lang), 'styles': DISCOVERY.styles(lang)}
+
+
 for _png in sorted((ROOT / 'guide' / 'img').glob('*.webp')) if (ROOT / 'guide' / 'img').is_dir() else []:
     if guide.IMAGE_NAME.fullmatch(_png.name):
         STATIC[f'/rehber/img/{_png.name}'] = (f'guide/img/{_png.name}', 'image/webp')
@@ -608,6 +772,8 @@ for _lang in ('tr', 'en'):
     TERMS_BODIES[_lang] = (_body, '"' + hashlib.md5(_body).hexdigest() + '"')
 
 HOME_TITLE = 'Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'
+home_cache = {}
+
 PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlükteki terim sayısı
     '/': (HOME_TITLE, "Path of Exile 2 için Türkçe rehber: gem ve support'lar, skill videoları, pasif ağaç, "
                       "skiller, Path of Building build görüntüleyici, {0} terimlik sözlük."),
@@ -624,10 +790,14 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
                                                       "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
     '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
     '/tetikleme': ('Tetikleme · Exilepedia', "Path of Exile 2'de kendiliğinden çalışan her şey: vurunca, kritik vurunca, öldürünce skill tetikleyen eşya, gem ve düğümler."),
+    '/mekanik': ('Mekanik Keşfi · Exilepedia', "Path of Exile 2 build keşfi: silahından, unique'inden, skill'inden ya da oynayış tarzından başla; neyle birleştiğini ve neye dikkat edeceğini gör."),
+    '/atolye': ('Build Atölyesi · Exilepedia', "Path of Exile 2 build atölyesi: eşya, skill, support ve pasif seç; neyin neyle çalıştığını, eksikleri ve önerileri aynı ekranda gör."),
+    '/cozumle': ('Build Çözümleyici · Exilepedia', "Path of Exile 2 build çözümleyici: Path of Building kodunu yapıştır; hangi eşya neyi mümkün kılıyor, zincir nasıl işliyor, bir parça çıkarsa ne bozulur, öğren."),
+    '/buildlerim': ("Build'lerim · Exilepedia", "Path of Exile 2 build'lerin: Build Atölyesi'nde kurdukların, kaydettiğin Path of Building kodları ve son çözümlediğin build tek listede. Hepsi yalnız senin tarayıcında durur."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
 NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/esyalar', 'Eşyalar'), ('/craft', 'Craft rehberi'), ('/karsilastir', 'Eşya karşılaştır'),
-       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/tetikleme', 'Tetikleme'), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
+       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/tetikleme', 'Tetikleme'), ('/mekanik', 'Mekanik Keşfi'), ('/atolye', 'Build Atölyesi'), ('/cozumle', 'Build Çözümleyici'), ('/buildlerim', "Build'lerim"), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
 def page_meta(path, lang):
@@ -681,8 +851,8 @@ def render_page(base, path, title, description, seo, image=None, noindex=False, 
     if CHANGES.get('game'):
         news = i18n.to_lang_path('/yenilikler', lang)
         version += f' · <a href="{news}">' + html.escape(i18n.tr('Oyun sürümü {0}', lang, CHANGES['game'])) + '</a>'
-    text = i18n.template_for(lang, page_template())
-    return (text.replace('<!--head-->', chr(10).join(tags)).replace('<!--seo-->', seo).replace('<!--surum-->', version)
+    text = i18n.template_for(lang, page_template())          # tarayıcı metni ana sayfada en alta konur: uygulama onu silince sayfa kaymaz
+    return (text.replace('<!--head-->', chr(10).join(tags)).replace('<!--seo-end-->' if path == '/' else '<!--seo-->', seo).replace('<!--surum-->', version)
             .replace('<!--i18n-->', '<script src="/en.js"></script>' if lang == 'en' else '')
             .replace('<!--langnav-->', i18n.langnav(path, lang, alt)))
 
@@ -1112,6 +1282,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, body, kind, etag)
         if url.path == '/api/dps':
             return self.send(200, {'ok': dps_ready()})
+        if url.path == '/api/home':
+            return self.send(200, home_body('en' if query.get('lang', [''])[0] == 'en' else 'tr'))
+        if url.path == '/api/mechanics':
+            data = mechanics_body(query)
+            if data is None:
+                return self.send(404, {'error': 'kayıt yok'})
+            return self.send(200, data)
         if url.path == '/api/triggers':
             tag = query.get('tag', [None])[0]
             if tag is not None and not any(tag in g['tags'] for g in gems.values()):   # önbellek yalnız gerçek etiketler için
@@ -1195,9 +1372,28 @@ class Handler(BaseHTTPRequestHandler):
         post_path = urllib.parse.urlparse(self.path).path
         if post_path == '/api/build/delete':
             return self.build_delete()
+        if post_path == '/api/discover':
+            return self.discover()
+        if post_path == '/api/bench':
+            return self.discover(bench_body, MAX_BENCH)
+        if post_path == '/api/explore':
+            return self.discover(explore_body, MAX_DISCOVER)
+        if post_path == '/api/decode':
+            return self.discover(decode_body, MAX_DECODE)
         if post_path != '/api/dps-code':
             return self.send(404, {'error': 'yok'})
         return self.dps_code()
+
+    def discover(self, work=discover_body, limit=MAX_DISCOVER):
+        """Silahtan başlayan build keşfi (discovery.py). Yapıştırılan eşya saklanmaz."""
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+            if not 0 < length <= limit:
+                raise ValueError
+            result = work(self.rfile.read(length))
+        except (ValueError, RecursionError, TypeError, AttributeError):
+            return self.send(400, {'error': 'geçersiz istek'})
+        return self.send(200, result) if result else self.send(404, {'error': 'silah tanınmadı'})
 
     def dps_code(self):
         """İçe aktarılan karakterin kendi DPS'i: {code}. Kod temizlenip motora verilir, saklanmaz."""

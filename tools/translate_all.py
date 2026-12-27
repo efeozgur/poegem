@@ -79,7 +79,12 @@ def collect():
         for slot in items['slots'].values():
             for mod in slot['mods']:
                 for tier in mod['tiers']:
+                    for line in tier.get('more', []):         # iki satırlı modun kalan satırları
+                        texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', line))[0]] = None
                     texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', tier['text']))[0]] = None
+        for rows in items.get('corrupt', {}).values():        # Vaal Orb satırları
+            for line in (x for row in rows for x in row['lines']):
+                texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', line))[0]] = None
         for unique in items.get('uniques', []):   # unique mücevher açıklamaları (aralıklar tek sayıya iner, web aynı yolu kullanır)
             for line in unique['lines']:
                 texts[textkey.split(re.sub(r'\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)', '1', line))[0]] = None

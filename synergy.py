@@ -81,25 +81,27 @@ GIVES = {
     'detonate': r'Detonation Time|will detonate if hit by a Detonator|Detonator skills will',
     **{key: rf'(?:[Gg]ain|[Gg]rant)(?:s|ing)? (?:you )?(?:an? |\d+ )?{name} Charge' for key, name in CHARGE.items()},
 }
-# Tüketme / ihtiyaç duyma desenleri.
+# Tüketme / ihtiyaç duyma desenleri. _EAT: tüketilen şey fiilin kendi nesnesidir; araya yeni bir iş girerse ("Consume a Corpse to create a cloud that
+# inflicts Poison", "Consumes 5 Heat to gain Ignite Magnitude") sonraki sözcük tüketilmiş sayılmaz.
+_EAT = r'Consum\w+(?:(?!\b(?:to|that|which|gain\w*|caus\w+|creat\w+|inflict\w*|Buff|not|from)\b)[^.])*'
 CONSUMES = {
-    'freeze': r'Consum\w+[^.]*\bFreeze\b|Freeze is Consumed|Consume the elemental energy from a [^.]*Frozen',
-    'ignite': r'Consum\w+[^.]*\bIgnite\b|Consume the elemental energy from a [^.]*Ignited',
-    'shock': r'Consum\w+[^.]*\bShock\b|Consume the elemental energy from a [^.]*Shocked',
-    'electrocute': r'Consum\w+[^.]*\bElectrocution\b',
+    'freeze': _EAT + r'\bFreeze\b|Freeze is Consumed|Consume the elemental energy from a [^.]*Frozen',
+    'ignite': _EAT + r'\bIgnite\b|Consume the elemental energy from a [^.]*Ignited',
+    'shock': _EAT + r'\bShock\b|Consume the elemental energy from a [^.]*Shocked',
+    'electrocute': _EAT + r'\bElectrocution\b',
     'bleed': r'Consum\w+ (?:the |the target\'s )?(?:Bleeding|Blood Loss)|also Consume Bleeding',
-    'poison': r'Consum\w+[^.]*\bPoison\b',
-    'stun': r'Consum\w+[^.]*\bHeavy Stun\b',
+    'poison': _EAT + r'\bPoison\b',
+    'stun': _EAT + r'\bHeavy Stun\b',
     'parried': r'Consum\w+ (?:the )?Parried',
-    'armour_break': r'Consum\w+[^.]*(?:Armour Break|Broken Armour)',
+    'armour_break': _EAT + r'(?:Armour Break|Broken Armour)',
     'mark': r'Consum\w+ (?:the )?Mark\b',
     'curse': r'Detonate a Curse|Consum\w+[^.]*\bCurse\b',
     'fire_infusion': r'Consum\w+[^.]*(?:Fire Infusion|Fire-Infused|types of Elemental Infusion)',
     'cold_infusion': r'Consum\w+[^.]*(?:Cold Infusion|types of Elemental Infusion)',
     'lightning_infusion': r'Consum\w+[^.]*(?:Lightning Infusion|types of Elemental Infusion)',
-    'corpse': r'Consum\w+[^.]*\bCorpses?\b|[Dd]etonat\w+ (?:a |an )?(?:\w+ )?[Cc]orpse|[Tt]arget(?:ing)? (?:a )?Corpse',
-    'detonate': r'causing them to detonate|^Detonates? ',
-    **{key: rf'(?:Consum\w+|[Ee]xpend\w+)(?:(?!\b(?:[Gg]ain|[Gg]rant))[^.])*\b{name} Charges?\b|{name} Charges? [Cc]onsumed|per {name} Charge'
+    'corpse': r'Consum\w+(?:(?!\b(?:to|on|that|which|gain\w*|affected)\b)[^.])*\bCorpses?\b|[Dd]etonat\w+ (?:a |an )?(?:\w+ )?[Cc]orpse(?! affected by)|[Tt]arget(?:ing)? (?:a )?Corpse',
+    'detonate': r'causing them to detonate|^Detonates? (?!a Curse|Corpses)',
+    **{key: rf'(?:Consum\w+|[Ee]xpend\w+)(?:(?!\b(?:[Gg]ain|[Gg]rant))[^.])*\b{name} Charges?\b|{name} Charges? [Cc]onsumed'
        for key, name in CHARGE.items()},
 }
 # Durumdaki düşmana karşı daha güçlü olma desenleri.
@@ -114,6 +116,11 @@ VERBS = {'freeze': r'Freeze', 'ignite': r'Ignite', 'shock': r'Shock', 'electrocu
 for key, verb in VERBS.items():
     BENEFITS[key] += rf'|when you (?:\w+,? (?:or )?)*{verb}\b'
 BENEFITS['freeze'] += r'|Shattering an enemy|you Shatter'
+BENEFITS['armour_break'] += r'|(?:enemy|enemies|targets?) with (?:Fully )?Broken Armour'
+# "per Power Charge": yükü harcamaz, elde tutunca güçlenir. "-10% ... per", "Take ... per" bedeldir, yararlanma değildir.
+BENEFITS.update({key: rf'^(?!-|Take |Lose )[^.]*\bper {name} Charge\b(?! [Cc]onsumed)' for key, name in CHARGE.items()})
+# Support'un neyi destekleyemediğini ya da neyin tüketilmediğini anlatan cümle tüketme değildir.
+NOT_EATEN = re.compile(r'[Cc]annot Support Skills (?:that|which)|(?:does|do) not Consume|without [Cc]onsum')
 BENEFITS['shock'] += r'|killing (?:a )?Shocked'
 
 GIVES_RE = {k: re.compile(v) for k, v in GIVES.items()}
@@ -138,6 +145,8 @@ def analyse(gem):
         for sentence in re.split(r'(?<=\.)\s+|\n', row):
             consumed = set()
             for state, pattern in CONSUMES_RE.items():
+                if NOT_EATEN.search(sentence):
+                    break
                 if pattern.search(sentence):
                     consumed.add(state)
                     if uses.get(state, ('',))[0] != 'consume':   # tüketme, "yararlanır"dan önceliklidir
@@ -161,7 +170,7 @@ def analyse(gem):
         uses.setdefault('detonate', ('consume', None))
     # Hasar türü: yalnız vuran skill'ler (Attack / Spell / Trap ...), aura ve buff'lar değil.
     if gem['type'] in ('Attack', 'Spell'):
-        for damage in relevance.damage_types(gem):
+        for damage in sorted(relevance.damage_types(gem)):
             for state in BY_DAMAGE.get(damage, ()):
                 # Kendi tükettiği durumu "sağlıyor" sayılmaz; fiziksel saldırılar (silah hasarı) kanamayı kendiliğinden yapmaz.
                 if state != 'bleed' and uses.get(state, ('',))[0] != 'consume':

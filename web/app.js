@@ -281,6 +281,15 @@ const EFFECT_ICON = { freeze: '🧊', ignite: '🔥', shock: '⚡', poison: '☠
   projectile: '➶', chain: '⛓', area: '💥', curse: '🕯', totem: '🗿', armour: '🛡', evasion: '💨', resistance: '🔰', speed: '⏩', range: '📏' };
 
 // Tüm filtreleri sıfırlar (Temizle düğmesi, boş sonuç mesajı ve etkin filtre çubuğu kullanır).
+// /gemler?tur=skill|support: ana sayfadaki kısa yollar.
+function gemsFromQuery() {
+  const kind = new URLSearchParams(location.search).get('tur');
+  if (!['skill', 'support'].includes(kind) || filter.kind === kind) return;
+  clearFilters();
+  filter.kind = kind;
+  drawFilters();
+  applyFilters();
+}
 function clearFilters() {
   Object.assign(filter, { kind: '', weapon: '', tier: '', sort: '', favs: false, video: false, patch: false, text: '', textRank: null, cls: '', fit: 'easy' });
   findCall++;
@@ -646,7 +655,7 @@ function setupAdd(g) {
     put(note, result === 'ok' ? _('Eklendi. ') : result === 'have' ? _('Zaten planında. ') : _('Plan dolu ({0} skill). ', 16),
       el('a', { href: L('/kurulum'), textContent: _('Planı aç') }));
   };
-  return el('section', { className: 'setupadd' }, button, note);
+  return el('section', { className: 'setupadd' }, button, el('a', { className: 'chip', href: L('/mekanik') + '?' + new URLSearchParams({ id: 'gem:' + g.id }), textContent: _('Bununla build keşfet') }), window.Bench ? Bench.sendButton({ skills: [[g.id]] }) : null, note);
 }
 
 // Gem kartındaki "Sınıflara uyum": on sınıf portresi (halka rengi nitelik uyumu), seçili sınıfla poe.ninja araması.
@@ -986,7 +995,7 @@ $('classes').replaceChildren(...CLASSES.map(name => {
   return card;
 }));
 
-// Ana sayfa: başlıktaki gem madalyonları, "Yeni misin?" şeridi, yenilikler ve popüler skill'ler.
+// Ana sayfa: sürüm kartı, site yenilikleri ve popüler skill'ler (ürün kartları ve kayıtlı build'ler web/home.js'te).
 const HOME_POPULAR = ['Fireball', 'Arc', 'Spark', 'Ice Nova', 'Freezing Trap', 'Boneshatter', 'Lightning Arrow', 'Contagion'];
 // Ana sayfanın en üstündeki "yeni sürümde neler değişti" kartı: sayılar, yeni/değişen gem'lerin ikonları, Yenilikler sayfasına bağlantı.
 function paintPatchCard() {
@@ -1010,15 +1019,7 @@ function paintPatchCard() {
 }
 
 function paintHome() {
-  const pick = names => names.map(n => index.find(g => g.name === n)).filter(g => g?.icon);
-  const sizes = [44, 56, 72, 56, 44];
-  put($('hm-gems'), ...pick(['Ice Nova', 'Arc', 'Fireball', 'Boneshatter', 'Freezing Trap']).map((g, i) =>
-    el('span', { className: 'pl-hmedal', style: `--s:${sizes[i]}px` }, el('img', { src: g.icon, alt: '' }))));
   paintPatchCard();
-  const closed = () => { try { return localStorage.getItem('poegems.newhere') === 'closed'; } catch { return false; } };
-  $('hm-new').hidden = closed();
-  $('hm-new-x').onclick = () => { $('hm-new').hidden = true; try { localStorage.setItem('poegems.newhere', 'closed'); } catch { /* kayıt kapalı olabilir */ } };
-  $('hm-step-class').onclick = () => $('classes').scrollIntoView({ behavior: 'smooth', block: 'center' });
   const pop = HOME_POPULAR.map(n => index.find(g => g.name === n && !g.support && g.tier !== 0)).filter(Boolean);
   put($('hm-pop'), el('h3', { textContent: _('Popüler skill\'ler') }),
     el('div', { className: 'hm-popgrid' }, ...pop.map(g => el('a', { href: href(g.id) }, icon(g.icon), g.name))));
@@ -1035,7 +1036,7 @@ function paintHome() {
 let depth = 0, view = null;
 const modal = $('modal');
 let bySlug = new Map();
-const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/esyalar', '/craft', '/karsilastir', '/sinerji', '/instill', '/workshop', '/tetikleme', '/yenilikler', '/sozluk', '/rehber']);
+const PAGE_PATHS = new Set(['/', '/gemler', '/agac', '/kurulum', '/build', '/esyalar', '/craft', '/karsilastir', '/sinerji', '/instill', '/workshop', '/tetikleme', '/mekanik', '/atolye', '/cozumle', '/buildlerim', '/yenilikler', '/sozluk', '/rehber']);
 
 // Adresten rota: gem sayfasında gem id'si, diğerlerinde 'gemler' / 'agac' / 'sozluk', ana sayfada ''.
 function currentRoute() {
@@ -1071,7 +1072,7 @@ function drawShelves() {
   drawShelf($('recents'), _('SON BAKILANLAR'), load('recent'));
 }
 
-const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', esyalar: 'catalog', craft: 'craft', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', tetikleme: 'triggers', yenilikler: 'news', sozluk: 'terms', rehber: 'guide', b: 'shared' };
+const VIEWS = { gemler: 'gems', agac: 'tree', kurulum: 'setup', build: 'build', karsilastir: 'compare', esyalar: 'catalog', craft: 'craft', sinerji: 'synergy', instill: 'instill', workshop: 'workshop', tetikleme: 'triggers', mekanik: 'mechanics', atolye: 'bench', cozumle: 'decode', buildlerim: 'mybuilds', yenilikler: 'news', sozluk: 'terms', rehber: 'guide', b: 'shared' };
 const TITLES = {
   home: _('Exilepedia · Path of Exile 2 Türkçe Gem, Ağaç ve Build Rehberi'),
   gems: _('Gemler · Exilepedia'),
@@ -1086,6 +1087,10 @@ const TITLES = {
   instill: _('Instilling Hesaplayıcı · Exilepedia'),
   workshop: _('Workshop · Exilepedia'),
   triggers: _('Tetikleme · Exilepedia'),
+  mechanics: _('Mekanik Keşfi · Exilepedia'),
+  bench: _('Build Atölyesi · Exilepedia'),
+  decode: _('Build Çözümleyici · Exilepedia'),
+  mybuilds: _('Build\'lerim · Exilepedia'),
   terms: _('Sözlük · Exilepedia'),
   guide: _('Rehber · Exilepedia'),
   shared: _('Build · Exilepedia'),
@@ -1116,8 +1121,6 @@ document.querySelectorAll('nav .dd > button').forEach(button => button.addEventL
   group.classList.toggle('open', open);
   button.setAttribute('aria-expanded', String(open));
 }));
-// Ana sayfadaki büyük amblem kaydırınca küçülür (theme.css).
-addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 40), { passive: true });
 $('burger')?.addEventListener('click', event => {
   event.stopPropagation();
   const show = document.querySelector('nav').classList.toggle('show');
@@ -1129,15 +1132,19 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') clos
 function showView(name) {
   if (view !== null && view !== name) scrollTo(0, 0);
   view = name;
-  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'craft', 'compare', 'synergy', 'instill', 'workshop', 'triggers', 'news', 'terms', 'guide', 'shared']) {
+  for (const id of ['home', 'gems', 'tree', 'setup', 'build', 'catalog', 'craft', 'compare', 'synergy', 'instill', 'workshop', 'triggers', 'mechanics', 'bench', 'decode', 'mybuilds', 'news', 'terms', 'guide', 'shared']) {
     // Tarayıcı eski index.html'i önbellekten açıp yeni app.js'i yüklerse yeni sayfaların kutusu yoktur: atlanır, sayfa bir kez yenilenir.
     if (!$(id)) { reloadStalePage(); continue; }
     $(id).hidden = view !== id;
-    $('nav-' + id)?.classList.toggle('on', view === id);   // yayınlanan build'in menü sekmesi yok
+    const tab = $('nav-' + id);
+    tab?.classList.toggle('on', view === id);
+    if (tab) tab.ariaCurrent = view === id ? 'page' : null;   // yayınlanan build'in menü sekmesi yok
   }
   // Açık sayfanın bulunduğu menü grubu da vurgulanır; sayfa değişince açık menüler kapanır.
   document.querySelectorAll('nav .dd').forEach(group => group.classList.toggle('on', !!group.querySelector('a.on')));
   closeMenus();
+  // Veritabanı düğmesi, içindeki hangi sayfada olduğunu da yazar.
+  $('nav-here').textContent = document.querySelector('nav .menu a.on')?.firstChild.textContent || '';
   // Ana sayfada büyük başlık, gem listesinde yalnızca arama.
   $('hero').hidden = view !== 'home';
   if (view === 'gems') $('gm-search').append($('searchbox')); else $('hero').insertBefore($('searchbox'), $('hm-hint'));   // gem adı kutusu: Gemler'de başlığın altında
@@ -1171,7 +1178,12 @@ async function render() {
     if (view === 'instill') openInstill();
     if (view === 'workshop') openWorkshop();
     if (view === 'triggers') openTriggers();
-    if (view === 'home') drawShelves();
+    if (view === 'mechanics') openMechanics();
+    if (view === 'bench') openBench();
+    if (view === 'decode') openDecode();
+    if (view === 'mybuilds') openMyBuilds();
+    if (view === 'gems') gemsFromQuery();
+    if (view === 'home') { drawShelves(); HomePage.open(); }
     if (view === 'terms') openGlossary(rest);
     if (view === 'guide') openGuide(rest);
     if (view === 'shared') openShared(rest);
@@ -1187,6 +1199,7 @@ async function render() {
   if (view === null) {
     showView('home');
     drawShelves();
+    HomePage.open();
   }
   let g;
   try { g = await getGem(route); } catch { return; }
@@ -1299,10 +1312,8 @@ Promise.all([...['/api/index', '/api/keywords', '/api/patch'].map(url => fetch(u
   index = gems;
   byId = new Map(gems.map(g => [g.id, g]));
   bySlug = new Map(gems.map(g => [g.slug, g]));
-  $('gem-total').textContent = _p(gems.length, '{0} gem →');
   paintGemsIntro();
   paintHome();
-  $('hm-hint').after(SiteSearch.examples());
   drawFilters();
   applyFilters();
   // Eski "#..." bağlantıları (önceki sürümde paylaşılanlar) yeni adrese çevrilir.

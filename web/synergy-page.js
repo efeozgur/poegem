@@ -328,7 +328,7 @@
     put(right, el('div', {}, back), el('div', { className: 'syn-main' }, icon(g.icon),
       el('div', {}, el('strong', { className: 'syn-title', textContent: g.name }), el('small', { className: 'sub', textContent: ` · ${g.support ? 'Support' : 'Skill'} gem` }), summary, about(g.id),
         el('div', { className: 'syn-chips' }, chip(_('+ Komboya ekle'), false, () => addToCombo(g).then(text => { said.textContent = text; })),
-          el('a', { className: 'chip', href: href(g.id), textContent: _('Gem kartı ↗') }), copyLink(), said))), content);
+          el('a', { className: 'chip', href: href(g.id), textContent: _('Gem kartı ↗') }), el('a', { className: 'chip', href: L('/mekanik') + '?' + new URLSearchParams({ id: 'gem:' + g.id }), textContent: _('Bununla build keşfet') }), copyLink(), said))), content);
     getGem(g.id).then(full => {
       if (mine !== token) return;
       const { needs, feeds, skipped } = S.collect(g, full);

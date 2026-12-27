@@ -23,22 +23,29 @@ META = re.compile(r'^(Variant|Source|League|Implicits|Requires|LevelReq|Sockets|
 FLAGS = {'Corrupted', 'Mirrored', 'Desecrated', 'Sanctified'}
 
 
+def chosen(rest, word):
+    """'Variant:' ya da 'Version:' listesinde güncel olanın sırası (1'den); liste yoksa 0."""
+    names = [r.split(':', 1)[1].strip() for r in rest if r.startswith(word + ':')]
+    return names.index('Current') + 1 if 'Current' in names else len(names)
+
+
 def parse(text, slot):
-    """[[ ad / taban / bilgi satırları / mod satırları ]] blokları; varyantlıysa yalnız güncel varyantın satırları alınır."""
+    """[[ ad / taban / bilgi satırları / mod satırları ]] blokları; varyantlı ya da sürümlüyse yalnız güncel olanın satırları alınır."""
     out = []
     for block in re.findall(r'\[\[\s*\n(.*?)\n\s*\]\]', text, re.S):
         rows = [r.strip() for r in block.split('\n') if r.strip()]
         if len(rows) < 3:
             continue
         name, base, rest = rows[0], rows[1], rows[2:]
-        variants = [r.split(':', 1)[1].strip() for r in rest if r.startswith('Variant:')]
-        current = variants.index('Current') + 1 if 'Current' in variants else len(variants)
-        # Taban sürümle değiştiyse satırlar "{variant:1}Ironclad Vestments", "{variant:2}Plated Vestments" diye gelir: güncel olan alınır.
-        if base.startswith('{variant:'):
+        now = {'variant': chosen(rest, 'Variant'), 'version': chosen(rest, 'Version')}
+        # "{version:1}{variant:2,3}{tags:..}satır": iki etiket de tutmalı. Listesi olmayan etiket süzmez.
+        live = lambda row: all(not now[word] or str(now[word]) in ids.split(',') for word, ids in re.findall(r'\{(variant|version):([\d,]+)\}', row))
+        # Taban sürümle değiştiyse satırlar "{version:1}Ironclad Vestments", "{version:2}Plated Vestments" diye gelir: güncel olan alınır.
+        if base.startswith(('{variant:', '{version:')):
             bases = [base]
-            while rest and rest[0].startswith('{variant:'):
+            while rest and rest[0].startswith(('{variant:', '{version:')):
                 bases.append(rest.pop(0))
-            base = next((b for b in bases if current in {int(n) for n in re.match(r'\{variant:([\d,]+)\}', b).group(1).split(',')}), bases[-1])
+            base = next((b for b in bases if live(b)), bases[-1])
             base = re.sub(r'\{[^}]*\}', '', base).strip()
         level, lines = 0, []
         for row in rest:
@@ -47,8 +54,7 @@ def parse(text, slot):
                 level = int(need.group(1))
             if META.match(row) or row in FLAGS:
                 continue
-            only = re.match(r'^(?:\{[^}]*\})*?\{variant:([\d,]+)\}', row)
-            if only and current not in {int(n) for n in only.group(1).split(',')}:
+            if not live(row):
                 continue
             clean = re.sub(r'\{[^}]*\}', '', row).strip()
             if clean and clean not in lines:

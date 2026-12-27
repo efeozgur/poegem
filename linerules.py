@@ -1,0 +1,549 @@
+"""Tek bir oyun satırını okuma kuralları (Build keşfi ve Build Atölyesi ortak kullanır; ikinci bir hesap yoktur).
+
+- role(): satır seni mi koruyor, düşmanın savunmasını mı aşıyor?
+- sustain(): Mana / Life'ı NASIL geri veriyor (vurunca, öldürünce, flask'la...) ve bu harita ile tek boss'ta işler mi?
+- inflicts(): durum etkisini kim, kime, nasıl uyguluyor ("chance to be Poisoned" sana, "chance to Poison" düşmana).
+- lands() / use(): bileşen gerçekten Hit yapıyor mu; skill'i sen mi kullanıyorsun, yoksa tetikleniyor ya da sürekli açık mı duruyor.
+- sentences(): satırı bağımsız etkilerine böler ("Consumes Freeze ... Consumes Ignite ..." iki ayrı daldır).
+- sway() / turns(): satır bu olayı büyütüyor mu, azaltıyor mu, engelliyor mu; yoksa birini kapatıp yerine başkasını mı koyuyor ("instead of")?
+- shield(): savunma satırının türü (en yüksek Life, yenilenme, Leech, bedel, feda, dönüşüm...).
+- scope() / within(): satır HANGİ skill'lere işler (Rain, Melee, Projectile sayısı, Area...); cevap ortak kelimeden değil, oyunun skill türlerinden gelir.
+- drawback(): satır sana bir bedel mi ("40% less Attack Damage").
+- unmet(): satırın işlemesi için gereken ama build'de olmayan mekanik (Herald of Ash, Necrotic Poison, Totem...).
+Metinden çıkarılır, oyunda denenmedi; tanınmayan koşul "karşılanıyor" sayılmaz.
+"""
+import functools
+import re
+
+# ---------- bağımsız etkiler ----------
+_ON = r'(?:Poisoned|Bleeding|Ignited|Burning|Frozen|Chilled|Shocked|Electrocuted|Pinned|Heavy Stunned|Parried)'
+# Noktasız eklenmiş ikinci etki ("... icy blast Consumes Ignite on Hit ...") ya da kendi öznesi ve yüklemi olan virgüllü yan cümle.
+_SPLIT = re.compile(rf"(?<=\.)\s+|\n|(?<=[a-z]) (?=Consumes [A-Z]\w+ (?:on|from|to)\b)|, (?=(?:and )?{_ON} (?:targets|enemies) (?!you\b|and\b|or\b)[a-zH])|, (?=and any \w+ \w+ in (?:the )?area are\b)")
+
+
+def sentences(line):
+    """Satırın bağımsız etkileri. Birinin koşulu ötekinin koşulu sayılmaz."""
+    return [part for part in _SPLIT.split(line) if part and part.strip()]
+
+
+# ---------- savunma mı, saldırı mı ----------
+GUARD = re.compile(r'Armour|Evasion|Energy Shield|Block|Resistance|maximum Life|before Life|Stun Threshold')
+OTHERS = re.compile(r'^(?:Your )?(?:Minions?|Totems?|Companions?|Allies|Banners?|Persistent|Reviving|Offerings?)\b')
+# Düşmanın direncini / zırhını hedef alan satırlar: savunma kelimesi geçse de seni korumaz.
+FOE = re.compile(r"Enem(?:y|ies)\b[^.]*\bResist|Resistances? of (?:Frozen )?Enem|[Ii]gnore[^.]*(?:Resistance|Enemy Armour)|Penetrat|Exposure"
+                 r"|(?<!Hits against you )\bBreaks? (?!your)[^.]*Armour|Armour Break(?! taken)|Sunder|Fully Broken Armour you inflict|effect of Fully Broken Armour", re.I)
+# Savunma kelimesini yalnız koşul ya da hasar ölçüsü olarak kullanan satırlar.
+ASIDE = re.compile(r"\btheir maximum Life|\bon Block|when you Block|with Fully Broken Armour|Broken Armour$|dealing [^.]*maximum Life|Damage equal to [^.]*maximum Life|cannot (?:Recharge|Regenerate)|Penalties from Armour|you Fully Armour Break", re.I)
+WORSE = re.compile(r"\breduced (?!.*(?:Critical Damage|taken))|\bless (?:Armour|Evasion|Energy Shield|maximum|Block|Elemental Res)|(?<!\d)-\(?[\d.]+[\d.-]*\)?% to|you Break|Break your|^Convert|Penetrat|\b(?:have|has|having) no |^(?:Lose|You lose|Sacrific|Cannot|Can't|Can only|Consume|Take|Leeches|Regenerate|Recover|Add |Drop|Spells you|Base Type|Excess)"
+                   r"|\bis (?:zero|halved)|slower start|bypass|does not|cannot (?:Recover|have|change|be Converted)|costs? an additional|Damage[^.]* per [^.]*(?:Life|Block|Energy Shield|Armour)|per [^.]*(?:Energy Shield|maximum Life|Evasion)[^.]*$|Movement Speed|Thorns|consume \d|Body Armour grants (?!.*(?:Resistance|maximum Life|of Armour|Hits))|instead$|Fully Broken", re.I)
+
+
+def role(line):
+    """'guard' seni korur, 'pierce' düşmanın savunmasını aşar (saldırı), '' ikisi de değil."""
+    if OTHERS.match(line) or re.match(r'^Enemies in your Presence have \+', line):
+        return ''
+    if FOE.search(line) and not re.search(r'^Your Armour|Break(?:s)? your', line):
+        return 'pierce'
+    if not GUARD.search(line) or ASIDE.search(line) or WORSE.search(line):
+        return ''
+    return 'guard'
+
+
+# ---------- kaynağı geri kazanma ----------
+# anahtar -> (ad TR, ad EN, harita, boss, açıklama TR, açıklama EN). 'yes' işler, 'some' duruma bağlı, 'no' işlemez.
+SOURCES = {
+    'regen': ('Yenilenme (regeneration)', 'Regeneration', 'yes', 'yes', 'Zamanla kendiliğinden dolar.', 'Refills on its own over time.'),
+    'leech': ('Leech', 'Leech', 'yes', 'yes', 'Vurduğun hasardan emer; vuramadığın anda durur.', 'Taken from the damage you deal; it stops when you cannot hit.'),
+    'hit': ('Vuruş başına', 'On hit', 'yes', 'yes', 'Her vuruşta gelir; vuramadığın anda durur.', 'Comes with every hit; it stops when you cannot hit.'),
+    'recoup': ('Recoup', 'Recoup', 'some', 'some', 'Yalnız hasar aldıktan sonra geri verir.', 'Only gives back after you take damage.'),
+    'flask': ('Flask', 'Flask', 'yes', 'some', 'Flask hakkın bitince durur; uzun dövüşte hakların nasıl dolduğunu oyunda dene.', 'It stops when your flask charges run out; test in game how they refill in a long fight.'),
+    'kill': ('Öldürünce', 'On kill', 'yes', 'no', 'Düşman öldürünce gelir. Tek başına duran boss\'ta hiç gelmez.', 'Comes when an enemy dies. A lone boss never triggers it.'),
+    'event': ('Koşula bağlı', 'Conditional', 'some', 'some', 'Satırdaki koşul gerçekleşince gelir.', 'Comes only when the condition in the line happens.'),
+    'cost': ('Bedeli azaltır', 'Lowers the cost', 'yes', 'yes', 'Mana kazandırmaz; harcadığını azaltır.', 'It restores nothing; you spend less.'),
+}
+CLAUSE = re.compile(r"\b(?:while|when|if|during|for each|per Hazard|per Fragile)\b", re.I)
+
+
+def sustain(line, pool):
+    """Satır bu kaynağı ('Mana' | 'Life') nasıl geri veriyor: SOURCES anahtarı ya da ''. Yalnız başka bir kaynağı büyüten satır sayılmaz."""
+    if OTHERS.match(line) or not re.search(rf'\b{pool}\b', line):
+        if pool == 'Mana' and re.search(r'(?:less|reduced) Cost\b', line):
+            return 'cost'
+        return ''
+    if re.search(r"^Lose|^No |[Cc]annot|\bSacrifice|\(-[\d.]+-[\d.]+\)% |reduced (?:Flask )?(?:Mana|Life) Re|less (?:Mana|Life) Re|reduced maximum|instead of|before Life|^Increases and Reductions", line):
+        return ''
+    aim = re.search(r'\b(?:[Rr]ecover|Regenerate)s?\b(?!y)[^.]*?\b(Life and Mana|Life|Mana)\b', line)       # "Recover Life when you use a Mana Flask" Mana vermez
+    if aim and pool not in aim.group(1) or re.search(r'% less |\bconsume \d', line):
+        return ''
+    if pool == 'Mana' and re.search(r'Mana Cost Efficiency|(?:less|reduced) (?:Mana )?Cost|Mana Costs? Converted to Life', line, re.I):
+        return 'cost'
+    if re.search(r'Flask', line) and not re.search(r'on Kill', line) and (re.search(rf'{pool} [^.]*Recovery from Flasks|Flask {pool} Recovery|Flasks? (?:also )?(?:gain|recover)|Flask Charges gained|Charges used from {pool}|{pool} Flask Charges', line) or 'Recover' in line):
+        return 'flask' if not re.search(rf'also applies to (?!{pool})', line) else ''
+    if re.search(rf'Recoup', line):
+        return '' if re.search(r'Recoup Speed', line) else 'recoup'
+    if re.search(rf'Leech', line):
+        return 'leech' if re.search(rf'Damage as {pool}|{pool} equal to|Damage[^.]* as [^.]*{pool}', line) else ''
+    if re.search(rf'(?:Recover|Gain|gained|Mana|Life)\b[^.]*(?:on Kill\b|per enemy killed|when you Kill|on Killing|Cull an Enemy|when an enemy dies|per Corpse)', line, re.I) and re.search(r'Recover|Gain', line, re.I):
+        return 'kill'
+    if re.search(rf'(?:Gain|Recover) [^.]*{pool} (?:per Enemy Hit|on Hit|when you Hit)|{pool} gained (?:on|for each) ', line, re.I):
+        return 'hit'
+    if re.search(rf'Regenerate [^.]*\b{pool}\b', line) or pool == 'Mana' and re.search(r'increased (?:Life and )?Mana (?:Regeneration|Recovery) rate', line, re.I) or re.search(rf'\d[^.]* {pool} Regeneration per second', line, re.I):
+        return 'event' if CLAUSE.search(line) else 'regen'
+    if re.search(rf'Recover [^.]*\b{pool}\b|{pool} gained when', line):
+        return 'event'
+    return ''
+
+
+# ---------- kim, kime, nasıl uyguluyor ----------
+# Durum etkisinin satırlardaki yazılışları: olay -> (isim, fiil, sıfat).
+AILMENTS = {'bleed': ('Bleeding', 'Bleed', 'Bleeding'), 'poison': ('Poison', 'Poison', 'Poisoned'), 'ignite': ('Ignite', 'Ignite', 'Ignited'),
+            'shock': ('Shock', 'Shock', 'Shocked'), 'chill': ('Chill', 'Chill', 'Chilled'), 'freeze': ('Freeze', 'Freeze', 'Frozen')}
+# Hedefi SEN olan satırlar: "+25% chance to be Poisoned", "Ignites you cause are reflected back to you", "... on you".
+TO_YOU = re.compile(r"(?<!Enemies )\bto be (?:Poison|Bleed|Ignit|Shock|Chill|Fro[zs]|Electro|inflicted|Hit\b|Critically|Stun|Curs|Pin|Maim|Blind)|\bon [Yy]ou\b|applied to you|reflected (?:back )?to you|^You (?:are|cannot be|take)\b|^[Cc]annot be |against you\b", re.I)
+_GIVES = {}
+
+
+def _gives(event):
+    if event not in _GIVES:
+        noun, verb, past = AILMENTS[event]
+        _GIVES[event] = re.compile(rf"(?:\b(?:inflict|cause|appl)(?:s|es|ies|y|ing)?\b (?:\w+ ){{0,2}}{noun}\b|chance to (?:inflict |cause )?{verb}\b(?! Duration)"
+                                   rf"|\b{verb}s? (?:targets|enem|the enem|on hit|as though)|burst of {noun} on hit|enem\w*[^.]* (?:are|is) {past} as though|^always {verb}s?\b)", re.I)
+    return _GIVES[event]
+
+
+@functools.lru_cache(maxsize=60000)
+def inflicts(line, event):
+    """Satır bu durumu gerçekten UYGULUYOR mu: None ya da {'to': 'enemy'|'you', 'by': 'you'|'ally', 'how': 'sure'|'chance'|'as_though', 'only': 'Attack'|'Spell'|'', 'when': koşullu mu}.
+    Durumu yalnız anan, büyüten ("Magnitude of Poison inflicted"), koşul olarak kullanan ("when you inflict Bleeding") ya da yasaklayan satır None'dır."""
+    noun, verb, past = AILMENTS[event]
+    if verb.lower() not in line.lower() and past not in line:
+        return None
+    if TO_YOU.search(line):
+        return {'to': 'you', 'by': 'enemy', 'how': 'chance', 'only': '', 'when': False} if re.search(rf'\b(?:{noun}s?|{past})\b', line) and re.search(r'chance to be|reflected', line) else None
+    for found in _gives(event).finditer(line):
+        before = line[:found.start()]
+        if re.search(r"(?:\bcannot\b|\bcan't\b|\bnever\b|\bpreventing\b)[^.]*$|\bdoes not (?:\w+ ){0,2}$|(?:\bwhen|\bif|\bper|\beach|\bwhile)\b[^,.]*$", before, re.I) or not before.strip() and re.match(r'inflicting', found.group(0), re.I) \
+                or re.search(r'\b(?:increased|more|reduced|less) $', before, re.I) or re.search(r'\b(?:more|extra|additional|powerful|potent)\b', found.group(0), re.I):
+            continue
+        percent = re.search(r'(\d+)\)?% chance', line)
+        how = 'as_though' if 'as though' in line else 'chance' if re.search(r'chance to (?:\w+ ){0,2}$', before + found.group(0).split(noun)[0].split(verb)[0]) and not (percent and percent.group(1) == '100') else 'sure'
+        only = 'Spell' if re.search(r'Spell Damage|(?:with|from) Spells', line) else 'Attack' if re.search(r'with Attacks|Attack Damage|with this [Ww]eapon', line) else ''
+        return {'to': 'enemy', 'by': 'ally' if OTHERS.match(line) or line.startswith('Allies') else 'you', 'how': how, 'only': only,
+                'when': bool(re.search(r'\bif\b|\bwhile\b|\bwhen\b|Critical Hit|^Blocking|^Hits that|^Ambushing|Extracted from|\bagainst\b|\bper\b', line))}
+    return None
+
+
+# ---------- satır olayı hangi yöne itiyor ----------
+# olay -> satırlardaki yazılışı. Yalnız adı geçiyor diye satır o olayı güçlendirmiş sayılmaz.
+WORDS = {
+    'freeze': r'Fre(?:eze|ezing)\b|\bFrozen', 'chill': r'\bChill', 'shock': r'\bShock', 'ignite': r'\bIgnit|\bFlammability', 'bleed': r'\bBleed', 'poison': r'\bPoison', 'electrocute': r'\bElectrocut',
+    'stun': r'\bStun', 'heavy_stun': r'\bHeavy Stun', 'pin': r'\bPin(?:s|ned|ning)?\b|\bImmobilis', 'crit': r'\bCritical', 'armour_break': r'Armour Break|Broken Armour|Breaks? [^.,]*Armour', 'curse': r'\bCurse', 'mark': r'\bMark',
+    'power': r'\bPower Charge', 'frenzy': r'\bFrenzy Charge', 'endurance': r'\bEndurance Charge', 'rage': r'\bRage\b', 'glory': r'\bGlory\b', 'combo': r'\bCombo\b', 'block': r'\bBlock', 'exposure': r'\bExposure',
+    'max_mana': r'[Mm]aximum Mana', 'energy_shield': r'\bEnergy Shield', 'spirit': r'\bSpirit\b', 'corpse': r'\bCorpse', 'flask': r'\bFlask', 'charm': r'\bCharm', 'impale': r'\bImpal', 'blood_loss': r'Blood Loss',
+}
+_NAMED = {event: re.compile(word) for event, word in WORDS.items()}
+WAYS = ('up', 'down', 'stop', 'mixed', 'away')          # olumlu, azaltır, engeller, karma, seninle ilgili (düşmana verdiğini büyütmez)
+_AWAY = re.compile(r"\bagainst you\b|\bon [Yy]ou\b|\btaken\b(?! from)|^(?:You )?[Cc]annot be\b")
+_ON_FOE = {'freeze', 'chill', 'shock', 'ignite', 'bleed', 'poison', 'electrocute', 'stun', 'heavy_stun', 'pin', 'crit', 'armour_break', 'curse', 'exposure', 'impale'}
+_WORDY = r"(?:(?!and \(?\d|increased\b|more\b|are\b|is\b)[\w%'-]+,? ){0,5}?"
+
+
+def named(text):
+    """Metinde adı geçen olaylar."""
+    return [event for event, word in _NAMED.items() if word.search(text) and not (event == 'stun' and _NAMED['heavy_stun'].search(text))]
+
+
+@functools.lru_cache(maxsize=60000)
+def sway(sentence, event):
+    """Cümle bu olayı 'up' büyütür / yaratır, 'down' azaltır, 'stop' engeller, 'mixed' ikisini de yapar, 'away' seni ya da sana yapılanı anlatır; olay geçmiyorsa ''."""
+    word = WORDS.get(event)
+    if not word or not re.search(word, sentence):
+        return ''
+    if event in _ON_FOE and _AWAY.search(sentence):
+        return 'away'
+    if re.search(rf"(?<!which )(?<!that )(?:\b[Cc]annot|\b[Cc]an't|\b[Nn]ever|\bno longer|\bdo(?:es)? not|\b[Pp]revent(?:s|ing)?|\b[Dd]isables?)\b(?! already)[^.,]*(?:{word})", sentence):
+        return 'stop'
+    if event in ('max_mana', 'energy_shield') and re.search(r'\b(?:[Ll]oses?|[Ss]acrific\w+|[Rr]emoves?)\b', sentence):       # havuzun kendisi değil, içindeki azalır
+        return 'away'
+    lower = re.search(rf"\b(?:[Rr]educed|[Ll]ess|[Ff]ewer|[Nn]o|[Ww]ithout) {_WORDY}(?:{word})|\b(?:[Ll]oses?|[Ss]acrific\w+|[Rr]emoves?) {_WORDY}(?:{word})|(?:{word})[^.,]* is (?:zero|halved)|(?<![\d)])-\(?[\d.-]+\)?%? to [^.,]*(?:{word})", sentence)
+    higher = re.search(rf"\b(?:[Ii]ncreased|[Mm]ore) {_WORDY}(?:{word})", sentence)
+    return 'mixed' if lower and higher else 'down' if lower else 'up'
+
+
+_TYPE = r'(?:All|Elemental|Physical|Fire|Cold|Lightning|Chaos)'
+_FEEDS = re.compile(rf'({_TYPE}) [Dd]amage(?: from Hits)?(?: with this Weapon)? (?:also )?Contributes? to ([^.]+?)(?: instead of ([^.]+))?(?:\.|$)')
+_MOVED = re.compile(r'^Modifiers to ([^.]+?) (?:instead )?apply to ([^.]+?)(?: instead\b[^.]*)?$')
+_SPREAD = {'All': ('Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'), 'Elemental': ('Fire', 'Cold', 'Lightning')}
+
+
+@functools.lru_cache(maxsize=60000)
+def turns(sentence):
+    """Cümle bir mekaniği başka birine mi çeviriyor: None ya da {'by': hasar türleri (boş: hepsi), 'got': olaylar, 'lost': olaylar, 'mods': yalnız artışlar mı taşınıyor}.
+    "Cold Damage from Hits Contributes to Ignite ... instead of ... Freeze Buildup": got ignite, lost freeze. Eskisini güçlendirmez, kapatır."""
+    feeds = _FEEDS.search(sentence)
+    if feeds:
+        got = named(feeds.group(2))
+        return {'by': _SPREAD.get(feeds.group(1), (feeds.group(1),)), 'got': got, 'lost': [e for e in named(feeds.group(3) or '') if e not in got], 'mods': False}
+    if 'instead' not in sentence:
+        return None
+    moved = _MOVED.search(sentence)
+    if moved:
+        return {'by': (), 'got': named(moved.group(2)), 'lost': named(moved.group(1)), 'mods': True}
+    if ' instead of ' in sentence and not re.search(r'\b(?:[Ss]pend|[Cc]onsum|[Ee]xpend|bypass|[Cc]osts?\b)', sentence):          # başka bir kaynak harcamak dönüşüm değildir
+        new, old = sentence.split(' instead of ', 1)
+        got, lost = named(new), named(old)
+        return {'by': (), 'got': [e for e in got if e not in lost], 'lost': [e for e in lost if e not in got], 'mods': False} if lost and got else None
+    given = re.search(r'^If you would gain (?:an? )?((?:\w+ )?Charge|Rage|Glory)s?, (?!you\b)[^.]*\binstead', sentence)
+    if given:                                                    # kazanacağın şey sana değil başkasına gider
+        return {'by': (), 'got': [], 'lost': named(given.group(1)) or ['power', 'frenzy', 'endurance'], 'mods': False}
+    return None
+
+
+def feeders(event, lines):
+    """Durumu besleyen hasar türlerini satırlar nasıl değiştiriyor: (eklenen türler, kapanan türler)."""
+    add, drop = set(), set()
+    for line in lines:
+        for sentence in sentences(line):
+            turn = turns(sentence) if 'Contribute' in sentence else None
+            if turn:
+                add |= set(turn['by']) if event in turn['got'] else set()
+                drop |= set(turn['by']) if event in turn['lost'] else set()
+    return add, drop - add
+
+
+# ---------- savunma satırının türü ----------
+# anahtar -> (ad TR, ad EN, açıklama TR, açıklama EN). 'cost', 'sacrifice' ve 'trade' koruma değil bedeldir.
+SHIELDS = {
+    'maxlife': ('En yüksek Life', 'Maximum Life', 'Can havuzunu büyütür; vuruşu küçültmez ve kaybettiğini geri vermez.', 'Makes your pool bigger; it does not shrink the hit or give back what you lost.'),
+    'regen': ('Life yenilenmesi', 'Life regeneration', 'Zamanla geri verir; tek büyük vuruşu durdurmaz.', 'Gives Life back over time; does not stop one big hit.'),
+    'leech': ('Life Leech', 'Life Leech', 'Verdiğin hasardan geri verir; vuramadığın anda durur.', 'Gives Life back from the damage you deal; it stops when you cannot hit.'),
+    'recovery': ('Life geri kazanma', 'Life recovery', 'Satırdaki olay gerçekleşince Life geri verir; vuruşu küçültmez.', 'Gives Life back when the event in the line happens; does not shrink the hit.'),
+    'cost': ('Life bedeli', 'Life cost', 'Skill ya da etki Life harcar: koruma değil, bedeldir.', 'A skill or effect spends Life: a price, not protection.'),
+    'sacrifice': ('Life feda etme', 'Life sacrifice', 'Bir kazanç karşılığında Life kaybettirir: Life savunması değildir.', 'You lose Life in exchange for something: this is not Life defence.'),
+    'convert': ('Kaynak dönüşümü', 'Resource conversion', 'Bir havuzu ya da geri kazanımı başkasına çevirir: biri artarken öteki azalır ya da çalışmaz.', 'Turns one pool or recovery into another: one goes up while the other drops or stops.'),
+}
+_SELF = re.compile(r'^(?!You\b|Your\b)[A-Z][\w\' -]*\b(?:has|have)\b|\bcount as\b|\breaches\b|\bequal to\b')       # başka bir varlığın Life'ı ya da yalnız ölçü
+
+
+@functools.lru_cache(maxsize=40000)
+def shield(line):
+    """Life ile ilgili satır ne yapıyor: SHIELDS anahtarı ya da '' (Life'ını etkilemiyor / okunamadı)."""
+    if OTHERS.match(line) or not re.search(r'\bLife\b', line) or re.search(r"\bEnem(?:y|ies)\b[^.]*\bLife\b|\btheir\b[^.]*Life|\bnearby\b[^.]*Life", line):
+        return ''
+    if re.search(r'\b[Ss]acrific\w+[^.]*\bLife|\b[Rr]emoves? \S+ of (?:your )?(?:maximum |current )?Life|\b[Ll]oses? [^.]*\bLife|\b(?:reduced|less) maximum Life|\bno Life Regeneration|^-[^.]*maximum Life', line):
+        return 'sacrifice'
+    if re.search(r'\bLife instead of Mana|\bcosts? [^.]*\bLife|\bLife Costs?\b|Costs? Converted to Life', line, re.I) and not re.search(r'less|reduced|Efficiency', line):
+        return 'cost'
+    if re.search(r'\bConverted to\b|\bas [Ee]xtra maximum\b|\bto Energy Shield instead|\bLife [^.]*\binstead\b', line):
+        return 'convert'
+    if _SELF.search(line) and not re.search(r'\b[Rr]ecover|Leech', line):
+        return ''
+    back = sustain(line, 'Life')
+    if back:
+        return {'regen': 'regen', 'leech': 'leech', 'cost': ''}.get(back, 'recovery')
+    if re.search(r'Leech[^.]*Life|Life Leech', line) and sway_up(line):
+        return 'leech'
+    return 'maxlife' if re.search(r'(?:\bto|increased|more) (?:[A-Z]\w+ and )?maximum Life\b', line) and not re.search(r'\bper\b[^.]*maximum Life|applies? to', line) else ''
+
+
+def sway_up(line):
+    """Satır artış söylüyor ve azaltma söylemiyor."""
+    return bool(re.search(r'\bincreased\b|\bmore\b|\d', line)) and not re.search(r'\breduced\b|\bless\b|\b[Cc]annot\b|\bno\b', line)
+
+
+def optional(line, name):
+    """Kaynak yalnız ek bir kolaylık için mi harcanıyor ("cooldown can be bypassed by expending an Endurance Charge"): skill onsuz da çalışır, koşul sayılmaz."""
+    said = [part for part in re.split(r'(?<=\.)\s+', line) if re.search(rf'\b{re.escape(name)}', part, re.I)]
+    return bool(said) and all(re.search(r'\bcan be bypassed\b|\bcan (?:also |optionally )(?:Consume|expend)', part, re.I) for part in said)
+
+
+def forbids(line, event):
+    """Skill'in kendi satırı bu durumu yasaklıyor mu ("Cannot inflict Freeze, Shock or Ignite", "Cannot cause Freeze Buildup")."""
+    return bool(re.search(rf"\bcannot (?:otherwise )?(?:inflict|cause)\b[^.]*\b{AILMENTS[event][0]}", line, re.I))
+
+
+def thrives(line, event):
+    """Satır, düşmanın üstünde HAZIR duran bu durumdan mı besleniyor ("killing a Poisoned enemy spreads its Poison", "Damage your Poisons are applying")."""
+    noun, verb, past = AILMENTS[event]
+    return bool(re.search(rf"\b{past} (?:enem|target)|\b{noun}s? affecting (?:enem|the enem|target)|\byour {noun}s?\b|\btaken from {noun}\b|\b{noun} damage taken\b", line, re.I)) and not TO_YOU.search(line)
+
+
+# Kapsam sözü -> (gem etiketleri, oyunun skill türleri). Söz satırda geçiyorsa skill'in bunlardan birini taşıması şarttır.
+SCOPES = {'Projectile': (('Projectile',), ('Projectile', 'ProjectileNumber', 'ProjectileSpeed')), 'Area': (('AoE',), ('Area',)), 'Melee': (('Melee',), ('Melee',)), 'Ranged': ((), ('RangedAttack',)), 'Strike': (('Strike',), ('Strike',)), 'Slam': (('Slam',), ('Slam',)),
+          'Rain': ((), ('Rain',)), 'Storm': (('Storm',), ('Storm',)), 'Wind': (('Wind',), ('Wind',)), 'Nova': (('Nova',), ('Nova',)), 'Plant': (('Plant',), ('Plant',)), 'Fragment': (('Fragment',), ('Fragment',)), 'Grenade': (('Grenade',), ('Grenade',)),
+          'Trap': (('Trap',), ('ThrowsTrap',)), 'Warcry': (('Warcry',), ('Warcry',)), 'Banner': (('Banner',), ('Banner',)), 'Offering': ((), ('Offering',)), 'Mark': (('Mark',), ('Mark',)), 'Curse': (('Curse',), ('AppliesCurse',)), 'Herald': (('Herald',), ('Herald',)),
+          'Channelling': (('Channelling',), ('Channel',)), 'Totem': (('Totem',), ('SummonsTotem',)), 'Remnant': (('Remnant',), ('GeneratesRemnants',)), 'Hazard': (('Hazard',), ('Hazard',)), 'Ammunition': (('Ammunition',), ('CrossbowAmmoSkill',)),
+          'Detonator': (('Detonator',), ('Detonator',)), 'Travel': (('Travel',), ('Travel',)), 'Bear': (('Bear',), ('Bear',)), 'Wolf': (('Werewolf',), ('Wolf',)), 'Wyvern': (('Wyvern',), ('Wyvern',)), 'Triggered': ((), ('Triggered',)), 'Meta': (('Meta',), ('Meta',))}
+_NOUN = r"(?:Skills?|Attacks?|Spells?|Hits?|Damage|Critical|Projectiles?|Strike Range|Area|Speed|Weapon)"
+_SCOPED = [(name, re.compile(rf'(?<!Non-)\b{name}(?: [A-Z][\w-]+)*? {_NOUN}\b')) for name in SCOPES if name not in ('Projectile', 'Area')]
+_CLAUSE = re.compile(r"^(?:When|While|If|During)\b[^,]*,\s*|\s*\b(?:if|while|when|during|unless|until|for each|for every|per|against|equal to)\b.*$")
+_NO_SCOPE = re.compile(r'^Grants Skill|^Triggers?\b|^Cannot\b|\btaken\b|\b[Aa]void\b|chance to Block|Block chance|\bto you\b|\bon you\b|\b[Ee]nem(?:y|ies) |reflected|Requirements?\b')
+_PLAIN_WORDS = {'Attack', 'Spell', 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Elemental', 'All', 'Your', 'No', 'Always', 'Passive', 'Critical', 'Base', 'Enemy', 'Minion', 'Added', 'Extra', 'Skill', 'Global', 'Can', 'That', 'Trigger',
+                'Bow', 'Crossbow', 'Mace', 'Spear', 'Sword', 'Axe', 'Flail', 'Dagger', 'Quarterstaff', 'Shield', 'Weapon', 'Thorns', 'Persistent', 'Companion', 'Command', 'Invocation', 'Shapeshift', 'Buff', 'Socketed', 'Support', 'Gem', 'Small', 'Notable', 'Jewel', 'Socket', 'Allocate'}
+
+
+@functools.lru_cache(maxsize=60000)
+def scope(line):
+    """Satırın işlediği skill'lerde aranacaklar: (sözler, sayı mı, tanınmayan sözler, olmaması gerekenler). "Rain Skills fire an additional Projectile" -> (('Rain', 'Projectile'), True, (), ()).
+    Koşul bölümü ("if you've dealt a Melee Hit", "against ...") kapsam değildir; onu unmet() okur."""
+    line = re.sub(r'^(?:Small|Notable) Passive Skills in Radius also grant ', '', line)
+    if _NO_SCOPE.search(line) or OTHERS.match(line):
+        return (), False, (), ()
+    own = _CLAUSE.sub('', line)
+    words = [name for name, pattern in _SCOPED if pattern.search(own)]
+    words += ['Curse'] if re.search(r'\bof Curses\b', own) and 'Curse' not in words else []
+    many = bool(re.search(r'\badditional Projectiles?\b|\bnumber of Projectiles\b', own))
+    words += ['Projectile'] if many or re.search(r'\bProjectiles?\b|\bPierce\b', own) else []
+    words += ['Area'] if re.search(r'(?<!Presence )\bArea of Effect\b|\bArea Damage\b', own) else []
+    known = {w for name in SCOPES for w in (name, name + 's')} | _PLAIN_WORDS
+    odd = [w for w in re.findall(r'\b([A-Z][\w-]+) (?=(?:[A-Z][\w-]+ )*(?:Skills|Attacks|Spells)\b)', own) if w not in known and not w.startswith('Non-')]
+    return tuple(words), many, tuple(odd), tuple(re.findall(r'\bNon-(Channelling|Instant)\b', own))
+
+
+def within(line, skill):
+    """Skill satırın kapsamına giriyor mu: {'miss': taşımadığı türler, 'open': verimizin söyleyemediği sözler, 'met': taşıdıkları}. Bütün sözler AYNI etkide bulunmalı (vuruş Melee, tetiklenen parça Projectile ise "Melee Projectile" sayılmaz)."""
+    words, many, odd, bans = scope(line)
+    parts, tags = skill.get('scope'), set(skill.get('tags') or ())
+    if not (words or odd or bans) or skill.get('who') == 'minion':
+        return {'miss': [], 'open': [], 'met': []}
+    if not parts:
+        return {'miss': [w for w in words if SCOPES[w][0] and not tags & set(SCOPES[w][0])], 'open': [w for w in words if not SCOPES[w][0]] + list(odd), 'met': []}
+    all_ = frozenset().union(*parts)
+    typed = lambda w, part: bool(part & set(SCOPES[w][1])) or not all_ & set(SCOPES[w][1]) and bool(tags & set(SCOPES[w][0]))      # hiçbir etkide türü yazmıyorsa gem etiketi geçerli
+    miss = [w for w in words if not any(typed(w, part) for part in parts)]
+    if many and not miss and not any(all(typed(w, part) for w in words) and 'ProjectilesNumberModifiersNotApplied' not in part for part in parts):
+        miss = ['Projectile count']
+    split = not miss and len(words) > 1 and not any(all(typed(w, part) for w in words) for part in parts)
+    if 'Channelling' in bans and (all_ & {'Channel'} or 'Channelling' in tags):
+        miss.append('Non-Channelling')
+    said = '\n'.join(skill.get('text') or ())
+    return {'miss': miss, 'open': [w for w in odd if not re.search(rf'\b{re.escape(w)}', said)] + ([' + '.join(words)] if split else []) + [f'Non-{b}' for b in bans if b != 'Channelling'], 'met': [] if miss else list(words)}
+
+
+def outside(line, skill, lang='tr'):
+    """Kapsam yüzünden işlemiyorsa ya da doğrulanamıyorsa cümlesi: ('no' | 'open' | '', cümle)."""
+    row, en = within(line, skill), lang == 'en'
+    if 'Projectile count' in row['miss']:
+        return 'no', f'The game data says the projectile count of {skill["name"]} is not changed by lines like this.' if en else f'Oyun verisine göre {skill["name"]} mermi sayısını bu tür satırlarla artırmıyor.'
+    if row['miss']:
+        word = ', '.join(row['miss'])
+        return 'no', f'It only applies to {word} skills; the game data does not list {skill["name"]} as one.' if en else f'Yalnız {word} skill\'lerine işler; {skill["name"]} oyun verisinde öyle değil.'
+    if row['open']:
+        word = ', '.join(row['open'])
+        return 'open', f'Our data cannot confirm the "{word}" condition for {skill["name"]}.' if en else f'"{word}" koşulunun {skill["name"]} için sağlandığı verimizden doğrulanamıyor.'
+    return '', ''
+
+
+def clause(line):
+    """Satırın geçerli olması için oynarken sağlanması gereken an ("if you've Reloaded Recently", "while stationary"); yoksa ''. Build bunu garanti edemez."""
+    found = re.search(r"\b(?:if you|while|when|during|if)\b[^,.]*", line, re.I)
+    return found.group(0).strip() if found and not line.startswith('Grants Skill') else ''
+
+
+def fits(line, kind, skill=None):
+    """Satır bu tür skill'e ('Attack' | 'Spell') işler mi: "with Spell Damage", "Cast Speed" Attack'a, "Attack Damage" Spell'e işlemez. skill verilirse kapsamı da (within) aranır."""
+    if skill is not None and within(line, skill)['miss']:
+        return False
+    spell, attack = re.search(r'\bSpells?\b|\bCast Speed', line), re.search(r'\bAttacks?\b', line)
+    return bool(not spell and not attack or spell and attack or kind == ('Spell' if spell else 'Attack'))
+
+
+# ---------- gerçek Hit mi, "vurmuş gibi" mi ----------
+NO_HIT = re.compile(r'^Does not Hit\b|as though Hitting', re.I)
+# Yalnız gerçekten vuran parçaya işleyen support etkileri. Durum etkisi satırları buraya girmez: "vurmuş gibi" verilen Poison da Poison'dır.
+HIT_ONLY = re.compile(r'\bLeech|\bBuildup\b|\bStun|\bDaze|Knock ?[Bb]ack|Damage with Hits|with Hits\b|on Hitting')
+
+
+def lands(part, effect, rows):
+    """Bileşen Hit yapıyor mu. Önce oyun verisi (build_data.py: 'hit'); alan yoksa bileşenin kendi satırı."""
+    if part.get('hit') is not None:
+        return part['hit']
+    return not any(NO_HIT.search(line) for line in rows)
+
+
+def use(gem):
+    """Skill nasıl çalışıyor: 'used' sen basarsın, 'triggered' bir olay tetikler, 'persistent' sürekli açık durur, 'buff' Hit yapmayan kısa süreli güçlendirme. Oyunun skill türlerinden; onlar yoksa metinden."""
+    kinds = [e.get('kinds') for e in gem['effects']]
+    if any(k is None for k in kinds):
+        text = ' '.join(e.get('description') or '' for e in gem['effects'])
+        return 'persistent' if 'Persistent' in gem['tags'] else 'triggered' if 'Trigger' in gem['tags'] and re.search(r'\bTriggers? (?:this|when)|chance to Trigger this|^When ', text) else 'used'
+    if kinds and 'Persistent' in kinds[0]:
+        return 'persistent'
+    if kinds and 'Buff' in kinds[0] and not any('Hit' in k and 'Triggered' not in k for k in kinds):
+        return 'buff'
+    acts = [k for k in kinds if 'Hit' in k] or kinds
+    return 'triggered' if acts and all('Triggered' in k for k in acts) and 'Triggered' in kinds[0] else 'used'
+
+
+# ---------- bedel ----------
+_FINE = re.compile(r"\btaken\b|\bon [Yy]ou\b|against you|Slowing Potency|Requirement|Charges [Uu]sed|Charges per use|\bCosts?\b|Light Radius|\bEnem(?:y|ies)\b|Penalt|Duration of|cannot be (?:Broken|Recharge)|^\(-|\breserve|additional Life Loss|\bMinions?\b|take \(?[\d-]+\)?% less|Hits have|Prevented by Deflection", re.I)
+_LOSS = re.compile(r"\b(?:less|reduced) (?:[\w-]+ ){0,4}(?:Damage|Speed|Critical|Life|Mana|Energy Shield|Armour|Evasion|Spirit|Accuracy|Range|Block|Resistances?|Rating|Bonus|Attributes?|Magnitude)", re.I)
+_WORSE = re.compile(r"^-\(?[\d.-]+\)?%? to (?!amount)|^No (?:Physical Damage|Mana|Life|inherent)|^(?:You )?[Cc]annot (?:use|deal|have|Regenerate|Block|Evade|inflict)|\bcannot (?:be Used|deal)|^Lose |costs? an additional|^You take|^Take (?!no\b|\(?[\d-]+\)?% less)"
+                    r"|chance to be (?:Poison|Bleed|Ignit|Shock|Chill|Fro|inflicted)|increased (?:\w+ )?Damage [Tt]aken$")
+
+
+@functools.lru_cache(maxsize=20000)
+def drawback(line):
+    """Satır sana bir bedel mi: '' değil, 'offence' verdiğin hasarı / hızı düşürür, 'other' başka bir bedel. "Take 30% less Damage", "reduced ... on you" bedel değildir."""
+    if OTHERS.match(line) or line.startswith('Allies'):
+        return ''
+    if _WORSE.search(line):
+        return 'offence' if re.search(r'^No Physical|to Accuracy|cannot deal|cannot inflict', line, re.I) else 'other'
+    if _FINE.search(line) or not _LOSS.search(line):
+        return ''
+    return 'offence' if re.search(r'\b(?:less|reduced) (?:(?!and\b)[\w-]+ ){0,4}(?:Damage|(?:Attack|Cast|Skill|Projectile|Arrow|Reload) (?:and Cast )?Speed|Critical|Accuracy|Magnitude|Range)', line, re.I) else 'other'
+
+# ---------- satırın ön koşulu ----------
+# (düzenli ifade, gereken şeyin adı, nasıl aranacağı). Arama: 'e:olay' build'de oluşabilen durum, 't:etiket' seçili bir skill'in etiketi,
+# 'w:kelime' kendi satırlarında bunu yaratan metin, 'x' build'den okunamaz (her zaman "gerekir" denir).
+ON_ENEMY = {'Bleeding': 'bleed', 'Poisoned': 'poison', 'Ignited': 'ignite', 'Burning': 'ignite', 'Chilled': 'chill', 'Frozen': 'freeze', 'Shocked': 'shock', 'Electrocuted': 'electrocute',
+            'Heavy Stunned': 'heavy_stun', 'Fully Broken Armour': 'armour_break', 'Parried': 'parried'}
+CHARGE = {'Endurance': 'endurance', 'Frenzy': 'frenzy', 'Power': 'power'}
+RULES = [(re.compile(p, re.I if low else 0), name, how) for p, name, how, low in (
+    (r'Shapeshift', 'Shapeshift', 't:Shapeshift', 0), (r'\bCompanion', 'Companion', 't:Companion', 0), (r'\bTotem', 'Totem', 't:Totem', 0), (r'\bMinion|\bAlly in your Presence|\bAllies\b', 'Minion', 't:Minion', 0),
+    (r'\bBanner', 'Banner', 'w:Banner', 0), (r'\bWarcr', 'Warcry', 't:Warcry', 0), (r'\bOffering', 'Offering', 'w:Offering', 0), (r'\bPlant Skills?', 'Plant skill', 't:Plant', 0), (r'\bGrenade', 'Grenade', 't:Grenade', 0),
+    (r'\bAmbushing', 'Ambushing skill', 'w:Ambush', 0), (r'\bCommand Skills?', 'Command skill', 't:Command', 0), (r'\bChannelling', 'Channelling skill', 't:Channelling', 0), (r'\bHazard', 'Hazard', 't:Hazard', 0),
+    (r'\bMarks?\b|\bMarked\b', 'Mark', 't:Mark', 0), (r'\bCurse[ds]?\b', 'Curse', 't:Curse', 0), (r'\bMeta\b|\bInvocat', 'Meta gem', 't:Meta', 0), (r'\bProjectile', 'Projectile skill', 't:Projectile', 0), (r'\bSlam', 'Slam', 't:Slam', 0),
+    (r'\bAttack (?:Damage|Skill)|\bAttacks\b', 'Attack', 't:Attack', 0), (r'\bSpells?\b', 'Spell', 't:Spell', 0), (r'\bHerald\b(?! of)', 'Herald', 't:Herald', 0),
+    (r'Buried Blade', 'Buried Blade', 'w:Buried Blade', 0), (r'\bShades?\b', 'Shade', 'w:Shade', 0), (r'\bBoosted', 'Boosted skill', 'w:Boost', 0), (r'\bEmpower', 'Empower', 'w:Empower', 0), (r'\bRead(?:y Stance|ied)', 'Ready Stance', 'w:Ready Stance', 0),
+    (r'\bRemnant', 'Remnant', 't:Remnant', 0), (r'\bCharms?\b', 'Charm', 'x', 0), (r'\bStealth', 'Stealth', 'w:Stealth', 0), (r'\bArcane Surge', 'Arcane Surge', 'w:Arcane Surge', 0), (r'\bArchon', 'Archon', 'w:Archon', 0),
+    (r'\bUnbound', 'Unbound', 'w:Unbound', 0), (r'\bOnslaught', 'Onslaught', 'w:Onslaught', 0), (r'\bUnholy Might', 'Unholy Might', 'w:Unholy Might', 0), (r'Elemental Infusion', 'Elemental Infusion', 'w:Infusion', 0), (r'\bRage\b', 'Rage', 'e:rage', 0),
+    (r'\bCorpse', 'Corpse', 'e:corpse', 0), (r'\bBlood Loss\b', 'Blood Loss', 'e:blood_loss', 0), (r'(?:^|while |on )(?:on )?Low Life', 'Low Life', 'x', 0), (r'Low Mana', 'Low Mana', 'x', 0), (r'Dual Wield', 'Dual Wield', 'dual', 0), (r'holding a Shield|while your Shield|Shield Skills|\bBlock(?:ed|ing)?\b(?= a|$| Recently)|when you Block', 'Shield', 'shield', 0),
+    (r'dealt a Melee', 'Melee skill', 't:Melee', 0), (r'\b[Rr]eload', 'Ammunition', 't:Ammunition', 0),
+    (r'\bParry(?:ing)?\b', 'Parry', 'w:Parry', 0), (r'Runic Ward', 'Runic Ward', 'w:Runic Ward', 0), (r'\bSeal(?:s|ed)?\b', 'Seal', 'w:Seal', 0), (r'\bEnergy Shield', 'Energy Shield', 'es', 0),
+    (r'while (?:you are )?(?:Ignited|Shocked|Frozen|Chilled|Bleeding|Poisoned)\b', '', 'self', 0), (r'\b(Ignited|Chilled|Shocked|Jagged|Blood) Ground', '', 'ground', 0),
+    (r'\b(?:Maimed|Blinded|Dazed|Hindered|Intimidated|Impal\w+|Pinned|Immobilised|Unnerved|Taunted)\b(?= |$)', '', 'state', 0), (r'\bagainst (?:Undead|Demons|Constructs|High Alert)', '', 'foe', 0), (r'Leeching', 'Leech', 'w:Leech', 0),
+    (r'enemies with Exposure', 'Exposure', 'e:exposure', 1), (r'used a Skill that Requires Glory', 'Glory', 'w:Glory', 0),
+)]
+VERB = {'Maimed': 'Maim', 'Blinded': 'Blind', 'Dazed': 'Daze', 'Hindered': 'Hinder', 'Intimidated': 'Intimidat', 'Pinned': r'Pin(?:s|ned|ning)?\b', 'Immobilised': r'Pin(?:s|ned|ning)?\b|Freeze|Electrocut|Heavy Stun|Immobilis', 'Unnerved': 'Unnerv', 'Taunted': 'Taunt'}
+# Normal oynarken herkesin sağladığı koşullar.
+PLAY = re.compile(r"\b(?:moving|stationary|Sprinting|Surrounded|Dodge Roll\w*|on Kill\w*|Killed Recently|Critical Hits?|Hit Recently|Hit an Enemy Recently|not been|haven't|Full (?:Life|Mana)|not on Low Mana|Flask|Attacked Recently|Rare (?:or|and) Unique|Unique Enem\w+|further than|within|Stunned|Low Life|Immobilised|Melee Hit|Projectile Attack Hit|Mana Spent|affected by|Presence|Unreserved)\b", re.I)
+
+
+def unmet(line, own):
+    """Satırın istediği ama build'de olmayanlar: [ad]. own: Discovery.context() sonucu {names, events, tags, text, dual, shield, es, gems}."""
+    out, known = [], False
+    add = lambda name: name in out or out.append(name)
+    makes = lambda word: re.search(rf'(?:gain|grant|inflict|caus|creat|appl|chance to|leav|spawn|enter|trigger|\b(?:have|has|maim|blind|daze|leech|parry|empower|boost)\w*)[^.]*{word}|^{word}', own['text'], re.I | re.M)
+    for word in re.findall(r'affected by (?:an? |your )?([A-Z][\w\']+(?: (?:of )?[A-Z][\w\']+)*)', line):       # "affected by Herald of Ash / Necrotic Poison"
+        known = True
+        if word not in own['names'] and not (word not in own['gems'] and makes(re.escape(word))) and not re.match(r'(?:Damaging |Elemental )?Ailments?$', word) and word != 'Herald':
+            add(word)
+    for pattern, name, how in RULES:
+        found = pattern.search(line)
+        if not found:
+            continue
+        known, (kind, _, what) = True, how.partition(':')
+        if kind == 't':
+            ok = what in own['tags']
+        elif kind == 'e':
+            ok = what in own['events']
+        elif kind == 'w':
+            ok = bool(makes(what)) or name in out
+        elif kind in ('dual', 'shield', 'es'):
+            ok = own[kind]
+        elif kind in ('self', 'foe'):
+            ok, name = False, found.group(0).replace('while ', '').replace('you are ', '').replace('against ', '')
+            name = name + ' (' + own['you'] + ')' if kind == 'self' else name
+        elif kind == 'ground':
+            name = found.group(0)
+            ok = bool(makes(re.escape(name)))
+        elif kind == 'state':
+            name = found.group(0)
+            ok = bool(makes(VERB.get(name, name[:5])))
+        else:
+            ok = name in own.get('has', ())            # takılı flask / charm (Build Çözümleyici)
+        if not ok:
+            add(name)
+    for word, event in ON_ENEMY.items():
+        if re.search(rf"(?:against|to|on|kill\w*|an?|with) (?:Enemies |targets |enemies |Rare and Unique )?(?:with |you )?{word}\b(?! Ground)", line) and not re.search(rf'while {word}|if .*been {word}', line):
+            known = True
+            if event not in own['events']:
+                add(word)
+    for word, event in CHARGE.items():
+        if re.search(rf'\b{word} Charge', line):
+            known = True
+            if event not in own['events']:
+                add(f'{word} Charge')
+    clause = re.search(r"\b(?:while|if you|when|during)\b[^,.]*", line)
+    if clause and not known and not PLAY.search(clause.group(0)):      # tanımadığımız koşul: karşılanıyor demeyiz
+        add(clause.group(0).strip())
+    return out
+
+
+# ---------- satırın amacı ----------
+# Tek satırın hangi işe ait olduğu (Build Çözümleyici: eşya, pasif ve support açıklaması). Sıra önemlidir: ilk uyan geçerlidir. Build'e uyup uymadığı ayrı sorudur (unmet / fits).
+AIMS = [(key, re.compile(p)) for key, p in (
+    ('grant', r'^Grants Skill'), ('trigger', r'\bTriggers?\b|\btriggers\b|\bTriggered\b'), ('thorns', r'Thorns'),
+    ('minion', r'\bMinions?\b|\bCompanions?\b|\bSpectres?\b'), ('totem', r'\bTotems?\b'),
+    ('penetration', r'Penetrat|Exposure|Enem\w+[^.]*Resist|ignore[^.]*Resist|Break[^.]*Armour|Armour Break'),
+    ('convert', r'(?:Converted|Convert) |[Dd]amage (?:from Hits )?(?:also )?Contributes to'), ('gain', r'as [Ee]xtra|Damage[^.]*equal to [^.]*maximum'),
+    ('level', r'to Level of|Skill Gem|Limit\b.*Skill'), ('crit', r'Critical (?!Hits? against you)(?!.*against you)'),
+    ('ailment', r'Poison|Bleed|Ignit|Flammab|Freez|Chill|Shock|Electrocut|Ailment|Magnitude|Wither|Impal|Daze|Stun Buildup|Heavy Stun|\bPin'),
+    ('stun', r'Stun Threshold|Stun(?:ned)?\b'), ('speed', r'(?:Attack|Cast|Skill|Reload|Projectile|Warcry) [Ss]peed|Cooldown'),
+    ('added', r'^Adds? .*[Dd]amage|[Aa]dded .*Damage'), ('taken', r'[Dd]amage taken|Damage is taken|taken from Mana|taken as|Critical Hits? against you|less Damage|against you'),
+    ('maxres', r'[Mm]aximum (?:Fire |Cold |Lightning |Chaos |all |Elemental )*(?:Elemental )?Resist'), ('resist', r'Resistances?\b'),
+    ('damage', r'Damage\b'), ('area', r'Area of Effect|\bradius\b|additional (?:Arrow|Projectile)|Chain|Pierce|Fork|additional Target'),
+    ('block', r'\bBlock'), ('deflect', r'Deflect'), ('attribute', r'(?:to|increased|reduced) (?:Strength|Dexterity|Intelligence|all Attributes|Attributes)|to Strength|Attribute'),
+    ('spirit', r'\bSpirit\b'), ('charge', r'(?:Power|Frenzy|Endurance) Charge|\bRage\b|Glory|Infusion|Combo\b'),
+    ('es', r'Energy Shield'), ('evasion', r'Evasion|Evade'), ('armour', r'Armour'), ('ward', r'Runic Ward'),
+    ('flask', r'Flask|Charm'), ('mana', r'\bMana\b|\bCosts?\b'), ('life', r'\bLife\b|Recoup|Leech'),
+    ('move', r'Movement Speed|Dodge Roll|Sprint|Phasing|Slow'), ('duration', r'Duration'), ('find', r'Rarity|Gold|Experience|Light Radius|Items found|Quantity'),
+    ('accuracy', r'Accuracy'), ('need', r'Requirement'),
+)]
+DAMAGING = {'penetration', 'convert', 'gain', 'level', 'crit', 'ailment', 'speed', 'added', 'damage', 'area', 'accuracy'}
+GUARDING = {'maxres', 'resist', 'block', 'deflect', 'es', 'evasion', 'armour', 'ward', 'stun', 'taken'}
+POOLING = {'mana', 'life', 'spirit', 'charge', 'flask'}
+
+# ---------- support satırının etkisi ----------
+# Beş sınıf: 'damage' skill'in verdiği hasarı doğrudan büyütür; 'ailment' durum etkisini / buildup'ı; 'resource' kaynak; 'defence' savunma; 'utility' yardımcı (hız, alan, ek etki...).
+# '' bedel ya da sınıflanamayan satır. Koşul ("against Ignited enemies") sınıfı değiştirmez: satırın büyüttüğü şeye bakılır.
+EFFECTS = ('damage', 'ailment', 'resource', 'defence', 'utility')
+_STATE = r'(?:Ailment|Ignite|Bleed(?:ing)?|Poison|Burning|Freeze|Shock|Chill|Electrocut\w*|Stun)'
+_RAISES = re.compile(r'\b(?:more|increased) (?!Armour|Thorns)(?:[\w-]+ ){0,4}damage\b|\bof (?:[\w-]+ )?damage as\b|\badded (?:\w+ )?damage|to level of supported|penetrates?\b|critical (?:hit chance|damage bonus)', re.I)
+_STATEFUL = re.compile(rf'(?:more|increased) (?:\w+ )?{_STATE} Damage|Magnitude|(?<!have Stun )Buildup|Contributes to', re.I)
+_TAKEN = re.compile(r'\btakes? \(?[\d.-]+\)?% (less|reduced|more|increased) (?:[\w-]+ )*damage|\b(more|increased) (?:[\w-]+ )*damage taken', re.I)
+_WEAKER = re.compile(r'\bcannot\b|^No |\b(?:less|reduced) (?:[\w-]+ ){0,3}(?:damage|speed|area|duration|magnitude|chance|buildup|recovery|frequency)\b', re.I)
+_FIXED = re.compile(r'\b(?:radius|duration|length|range) is\b|^Maximum .* is\b|^Limit\b|^\d+ maximum\b', re.I)        # etkinin kendi ölçüsü: güçlendirme değil
+_MAKES = re.compile(r'\b(?:gains?|generates?|grants?)\b (?:\S+ ){0,7}?(?:charges?|rage|glory|combo|infusions?)\b|\b(?:recovers?|recovered|recoup|regenerates?|leech)\b.*\b(?:mana|life|energy shield)\b|(?:life|mana) recovered|(?:mana|life|energy shield) regeneration rate|recovery from \w+ flasks|\bless cost\b|mana cost efficiency|insufficient mana', re.I)
+
+
+@functools.lru_cache(maxsize=20000)
+def effect(line):
+    """Support satırının sınıfı (EFFECTS) ya da ''."""
+    taken = _TAKEN.search(line)
+    if taken:                                                    # düşman daha çok alırsa yardımcı etki, senin tarafın az alırsa savunma, çok alırsa bedel
+        if re.search(r'\b(?:Enem(?:y|ies)|Targets?)\b', line):
+            return 'utility'
+        return 'defence' if (taken.group(1) or '').lower() in ('less', 'reduced') else ''
+    if re.search(r'\bon you\b|\b(?:Stun|Ailment) Threshold|\bGuard\b', line) and not re.search(r'\benem', line, re.I) or re.search(r'\bgain (?:\S+ )?Guard\b', line, re.I):
+        return 'defence'
+    if _FIXED.search(line):
+        return ''
+    if re.search(r'\bThorns\b', line):
+        return 'utility'
+    if _RAISES.search(line) and not _STATEFUL.search(line):
+        return 'damage'
+    if _MAKES.search(line) and not re.search(r'\breduced Life regeneration', line, re.I):
+        return 'resource'
+    if drawback(line) or _WEAKER.search(line):
+        return ''
+    if re.search(r'\bspeed\b|cooldown (?:recovery|uses)', line, re.I):
+        return 'utility'
+    aim = next((key for key, pattern in AIMS if key not in ('minion', 'totem') and pattern.search(line)), '')
+    if _STATEFUL.search(line) or aim == 'ailment':
+        return 'utility' if re.search(r'\bCurses?\b', line) and not re.search(_STATE, line) else 'ailment'
+    if re.search(r'maximum Life\b', line) and re.search(r'\bmore maximum Life', line):
+        return 'defence'
+    if aim in POOLING:                                           # kaynağı yalnız harcıyor ya da istiyor: üretim değildir
+        return ''
+    return 'defence' if aim in GUARDING and not re.search(r'inflict|[Tt]argets?|Evaded|Broken|\bSeal\b|\bCosts?\b', line) else 'utility' if aim else ''
+
+
+@functools.lru_cache(maxsize=40000)
+def purpose(line):
+    """Satırın işi: AIMS anahtarı ya da '' (okunamadı). Leech / regen gibi geri kazanım satırları hasar türünü ansa da kaynak sayılır."""
+    pool = next((p for p in ('Mana', 'Life') if sustain(line, p)), '')
+    if pool and not re.match(r'^Grants|.*\bTrigger', line):
+        return pool.lower()
+    return next((key for key, pattern in AIMS if pattern.search(line)), '')
