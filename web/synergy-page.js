@@ -264,7 +264,9 @@
     const show = (other, state, isLeft) => {
       const turn = ++mine;
       const from = isLeft ? other : center, to = isLeft ? center : other;
-      const sentence = to.uses?.[state] === 'consume' ? _('{0} {1} → {2} bunu tüketir ya da ister.', from.name, states[state][1], to.name)
+      const sentence = to.spare?.[state] === 'bypass' ? _('{0} {1} → {2} bunu harcayıp cooldown\'ını atlatabilir; onsuz da kullanılır.', from.name, states[state][1], to.name)
+        : to.spare?.[state] ? _('{0} {1} → {2} bunu harcayıp ek etkisini açar; onsuz da çalışır.', from.name, states[state][1], to.name)
+        : to.uses?.[state] === 'consume' ? _('{0} {1} → {2} bunu tüketir ya da ister.', from.name, states[state][1], to.name)
         : _('{0} {1} → {2} o durumda güçlenir.', from.name, states[state][1], to.name);
       const lines = el('div');
       box.hidden = false;
@@ -466,7 +468,7 @@
         const meter = el('i');
         meter.style.width = (result.total ? result.met / result.total * 100 : 0) + '%';
         const MARK = { ok: ['✓', _('komboda açıkça yaratılıyor')], weak: ['◐', _('yalnız hasar türünden yaratılıyor')],
-          open: ['✗', _('komboda yaratan yok')], external: ['○', _('gem\'lerden gelmez (pasif, eşya ya da öldürme)')] };
+          open: ['✗', _('komboda yaratan yok')], spare: ['ℹ', _('zorunlu değil, onsuz da çalışır')], external: ['○', _('gem\'lerden gelmez (pasif, eşya ya da öldürme)')] };
         const needRows = result.needs.map(n => el('li', { className: 'need-' + n.status },
           el('b', { textContent: MARK[n.status][0] }), el('span', { textContent: _('{0} → {1}: {2}', meta(n.id).name, stateName(n.state), MARK[n.status][1]) })));
         const warnings = [...sel.skills.flatMap(s => Anti.check(meta(s.id), s.supports, byId)),

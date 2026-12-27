@@ -9,6 +9,7 @@
 - shield(): savunma satırının türü (en yüksek Life, yenilenme, Leech, bedel, feda, dönüşüm...).
 - scope() / within(): satır HANGİ skill'lere işler (Rain, Melee, Projectile sayısı, Area...); cevap ortak kelimeden değil, oyunun skill türlerinden gelir.
 - drawback(): satır sana bir bedel mi ("40% less Attack Damage").
+- demand(): satır bu kaynağı ya da durumu NEDEN anıyor: zorunlu mu, isteğe bağlı mı, cooldown'ı mı atlatıyor, hasar koşulu mu, tetik mi, harcama mı.
 - unmet(): satırın işlemesi için gereken ama build'de olmayan mekanik (Herald of Ash, Necrotic Poison, Totem...).
 Metinden çıkarılır, oyunda denenmedi; tanınmayan koşul "karşılanıyor" sayılmaz.
 """
@@ -303,10 +304,89 @@ def sway_up(line):
     return bool(re.search(r'\bincreased\b|\bmore\b|\d', line)) and not re.search(r'\breduced\b|\bless\b|\b[Cc]annot\b|\bno\b', line)
 
 
-def optional(line, name):
-    """Kaynak yalnız ek bir kolaylık için mi harcanıyor ("cooldown can be bypassed by expending an Endurance Charge"): skill onsuz da çalışır, koşul sayılmaz."""
-    said = [part for part in re.split(r'(?<=\.)\s+', line) if re.search(rf'\b{re.escape(name)}', part, re.I)]
-    return bool(said) and all(re.search(r'\bcan be bypassed\b|\bcan (?:also |optionally )(?:Consume|expend)', part, re.I) for part in said)
+# ---------- kaynak neden isteniyor ----------
+DEMANDS = ('required', 'optional', 'bypass', 'damage', 'trigger', 'spend', 'generate', 'open')
+SPARE = ('optional', 'bypass')            # bunlar yokken parça olduğu gibi çalışır
+_RESOURCE = {'power': r'Power(?: (?:and/)?or \w+)? Charge', 'frenzy': r'Frenzy(?: (?:and/)?or \w+)? Charge', 'endurance': r'Endurance(?: (?:and/)?or \w+)? Charge', 'rage': 'Rage', 'glory': 'Glory', 'combo': 'Combo', 'corpse': 'Corpse',
+         'fire_infusion': '(?:Fire|Elemental) Infusion', 'cold_infusion': '(?:Cold|Elemental) Infusion', 'lightning_infusion': '(?:Lightning|Elemental) Infusion'}
+# Kullanmanın şartı: "Requires 1 Frenzy Charge to use", "Can only be used while you have ...", "When you have maximum Glory, you may ...".
+_USABLE = re.compile(r'\b[Rr]equires? (?:at least )?(?:[\d()-]+(?![\d()%-])|an?|one)\b[^.]*|\b[Cc]an only be (?:used|cast|activated)\b[^.]*|\b[Cc]annot be (?:used|cast|activated) (?:unless|without)\b[^.]*|\b[Ww]hen you have maximum \w+, you (?:may|can)\b')
+_BYPASS = re.compile(r'\b[Cc]ooldowns?\b[^.]*\bbypass|\bbypass(?:es|ing)?\b[^.]*\b[Cc]ooldown')
+# Varsa olur, yoksa da çalışır: "if possible", "can / may consume", "if you have one", "can be prolonged by spending".
+_IF_ANY = re.compile(r'\bif (?:possible|able|you have|available|any)\b|\b(?:[Cc]an|[Mm]ay) (?:also |optionally |instead )?(?:consume|expend|spend|be \w+ by (?:consum|expend|spend)ing)', re.I)
+_PAYS = r'(?:[Cc]onsum|[Ee]xpend|[Ss]pend)'
+# Zaten çalışan bir şeyi büyüten harcama: "Consumes your Power Charges to cause much larger explosions", "expending a Frenzy Charge to use this Skill causes ...", "... and Consumes Freeze to ...".
+_GROWS = re.compile(rf'\b{_PAYS}\w*\b[^.]*\b(?:additional(?:ly)?|extra|even more|more \w+s\b|larger|further|extend|prolong|increase|improve|empower the)\b|\bConsumes? your\b|\b[Ee]xpending\b|\band [Cc]onsumes?\b|\b[Cc]onsuming an? [A-Z][\w ]+ (?:creates|causes|grants)\b|\bRecently\b')
+_ACTS = re.compile(rf'^(?:Channel to )?(?:Consume|Expend|Spend|Sacrifice)\b(?!s)|^(?:\w+ ){{2,8}}to consume (?:all|an?|your)\b')        # emir kipi: skill'in yaptığı işin kendisi
+_BEGINS = re.compile(r"\b(?:[Ww]hen(?:ever)?|[Aa]fter|[Oo]n) (?:you(?:r \w+)? |they |it |an? |[A-Z]\w+ (?:Hits? )?|[a-z]*(?:ing|Kill|kill))|\b(?:[Kk]illing|[Ss]hattering|[Ff]ully [Bb]reaking|[Hh]itting)\b|\bKilling Blows?\b|\b[Tt]riggers? (?:when|on)\b")
+_DAMAGE_IF = re.compile(r'\b(?:more|extra|increased|additional)\b[^.]*\b[Dd]amage\b|\b[Dd]amage\b[^.]*\b(?:against|to|per)\b|\bdeals? [^.]*\b[Dd]amage\b')
+
+
+# Harcamanın kendisi etkinin ölçüsü: "for each Endurance Charge consumed", "Lose all Rage when ...", "whenever you Consume ...".
+_MEASURED = re.compile(r'\bfor each\b|\bper\b|\b[Ll]ose all\b|\b(?:[Ww]hen(?:ever)?|[Oo]n|[Ee]very)\b')
+# Kaynağın bedelini değiştiren satır kaynağı istemez: "require 50% less Glory to use".
+_EASED = r'\brequir\w*\b[^.]*\b(?:less|more|reduced|increased|fewer)\b[^.]*\b'
+# Kazanılan Charge'ı çoğaltan satırlar; (oran, "random" mı, hangi Charge). Sayı satırın kendisindedir.
+_MORE_CHARGES = (re.compile(r'^Supported Skills have (?P<n>\d+)% chance to grant an additional (?P<any>random )?Charge$'),
+                 re.compile(r'^(?P<n>\d+)% chance when you gain an? (?P<k>\w+) Charge to gain an additional (?P=k) Charge$'),
+                 re.compile(r'^Gain an additional Charge when you gain a Charge$'))
+_PACE = re.compile(r'\b(?:no more than once every|once every) (\d+(?:\.\d+)?) seconds?\b')
+
+
+def eases(line, event):
+    """Satır kaynağın yalnız MİKTARINI mı değiştiriyor (istemiyor)."""
+    noun = _RESOURCE.get(event)
+    return bool(noun and re.search(_EASED + noun, line))
+
+
+def more_charges(line, event):
+    """Satır bu Charge'ı kazanınca fazladan Charge veriyor mu: {'chance': yüzde, 'random': tür belli değil, 'socket': yalnız takılı olduğu skill} ya da None."""
+    for pattern in _MORE_CHARGES if event in ('power', 'frenzy', 'endurance') else ():
+        m = pattern.match(line)
+        if m:
+            row = m.groupdict()
+            if not row.get('k') or row['k'].lower() == event:
+                return {'chance': float(row.get('n') or 100), 'random': bool(row.get('any')), 'socket': line.startswith('Supported')}
+    return None
+
+
+def pace(lines):
+    """Kaynağın en sık kaç saniyede bir verildiği (metin yazıyorsa); yoksa None."""
+    return next((float(m.group(1)) for line in lines for m in [_PACE.search(line)] if m), None)
+
+
+def must(line, event):
+    """Satırın bu kaynağı KULLANMANIN şartı ya da skill'in yaptığı işin kendisi olarak yazan cümlesi; yoksa ''."""
+    noun = _RESOURCE.get(event)
+    for part in sentences(line) if noun else ():
+        if any(re.search(rf'\b{noun}', m.group(0)) for m in _USABLE.finditer(part)) or re.search(rf'\b{noun}', part) and _ACTS.search(part) and not (_IF_ANY.search(part) or _BYPASS.search(part)):
+            return part
+    return ''
+
+
+def demand(said, event, rel, lines=()):
+    """Parça bu kaynağı ya da durumu neden anıyor (DEMANDS). Kelimenin geçmesi yetmez: cümlenin tamamı okunur, şart başka bir satırda yazıyorsa (lines) o geçerlidir.
+    generate: kaynağı üretir | open: metin zorunlu olup olmadığını söylemiyor, kesin hüküm verilmez
+    required: onsuz kullanılamaz | bypass: yalnız cooldown'ı atlatır | optional: varsa ek etki | damage: hasar koşulu | trigger: etkiyi başlatan olay | spend: etkisi onu harcayınca doğar."""
+    if rel == 'produces':
+        return 'generate'
+    if any(must(line, event) for line in (said, *lines)):
+        return 'required'
+    if rel == 'consumes' and lines and _ACTS.search(said) and lines[0].startswith(said) and not _IF_ANY.search(said):         # açıklamanın ilk cümlesi: "Consume the elemental energy from a Frozen ... enemy, creating ..."
+        return 'required'
+    if _BYPASS.search(said):
+        return 'bypass'
+    if _IF_ANY.search(said):
+        return 'optional'
+    if rel == 'consumes':
+        if event in _RESOURCE and _GROWS.search(said):
+            return 'optional'
+        if _DAMAGE_IF.search(said) and not re.search(r'\bdamage in an\b|\bexplo', said, re.I):
+            return 'damage'
+        return 'open' if event in _RESOURCE and event != 'corpse' and not _MEASURED.search(said) else 'spend'
+    if rel in ('triggers_on', 'fills') or _BEGINS.search(said) and not re.search(r'\bmore [Dd]amage\b', said):
+        return 'trigger'
+    return 'damage' if _DAMAGE_IF.search(said) else 'optional'
 
 
 def forbids(line, event):

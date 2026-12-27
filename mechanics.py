@@ -105,6 +105,9 @@ class Index:
             return None
         for name_ in extra.get('grants', ()):
             self.granters.setdefault(name_, []).append(sid)
+        for fact in unique:                        # kaynak neden anılıyor: bütün modüller bu tek cevabı okur (linerules.demand)
+            if fact['rel'] in ('consumes', 'requires', 'triggers_on', 'fills') or fact['rel'] == 'produces' and fact['event'] in rule.STORES + ('glory', 'combo'):
+                fact.setdefault('role', linerules.demand(fact.get('said') or fact['line'], fact['event'], fact['rel']))
         rule.strictest(unique, whole=kind in ('skill', 'support'))
         self.sources[sid] = {'id': sid, 'kind': kind, 'name': name, 'facts': unique, 'version': self.version, **extra}
         return self.sources[sid]
@@ -278,6 +281,11 @@ class Index:
             if not event.startswith('consume:'):
                 facts.append(self._fact('prevents', event, evidence))
         facts = self._turned(facts + self._read(lines), lines)
+        for f in facts:                            # gem tek bir iştir: kullanma şartı başka bir satırında yazıyor olabilir
+            if f['rel'] in ('consumes', 'requires'):
+                f['role'] = linerules.demand(f.get('said') or f['line'], f['event'], f['rel'], lines)
+                if f['role'] == 'required' and not linerules.must(f.get('said') or f['line'], f['event']) and any(linerules.must(line, f['event']) for line in lines):      # kanıt olarak şartı yazan satır gösterilir
+                    f['line'], f['said'] = next((line, linerules.must(line, f['event'])) for line in lines if linerules.must(line, f['event']))
         tags, known = set(g['tags']), all('parts' in e for e in g['effects'])
         if not g['support']:
             for tag, event in (('Attack', 'attack'), ('Spell', 'spell'), ('Projectile', 'projectile'), ('Melee', 'melee')):
@@ -789,9 +797,10 @@ class Index:
             if len(eaters) > 1:
                 warn('risk', 'same_consume', eaters, event=state)
         for s in picked:                    # tükettiklerinden hiçbiri üretilmiyorsa (biri varsa o yeter)
-            eats = [state for state in states if any(f['event'] == state and f['rel'] == 'consumes' for f in s['facts'])]
+            eats = {state: any(rule.lost(s, f) for f in s['facts'] if f['event'] == state and f['rel'] == 'consumes') for state in states if any(f['event'] == state and f['rel'] == 'consumes' for f in s['facts'])}
             if eats and not made & set(eats):
-                warn('conditional', 'no_source', [s['name']], events=eats)
+                hard = [state for state in eats if eats[state]]
+                warn('conditional' if hard else 'info', 'no_source' if hard else 'no_bonus', [s['name']], events=hard or list(eats))
         for s in picked:
             if any(f['event'] in ('self_hit', 'self_damage') and f['rel'] == 'produces' for f in s['facts']):
                 warn('risk', 'self_cost', [s['name']], stun=any('Stun buildup' in f['line'] for f in s['facts']) or any('Stun buildup' in row for row in s.get('text') or []))
@@ -920,6 +929,10 @@ class Index:
             (f'{start} {event} şansını artırır' if made['rel'] == 'scales' else f'{start} “{event}” yaratır' + (f' ({when})' if when else ''))
         verb = {'fills': ('fills its Glory from it', 'bununla Glory doldurur'), 'triggers_on': ('is triggered by it', 'bununla tetiklenir'), 'consumes': ('consumes it', 'onu tüketir'),
                 'requires': ('needs it or is stronger with it', 'buna ihtiyaç duyar ya da bununla güçlenir'), 'scales': ('scales with it', 'onunla güçlenir')}[rel][0 if en else 1]
+        role = link['used'].get('role')
+        if rel == 'consumes' and role in linerules.SPARE:
+            result = '' if role == 'bypass' else result
+            verb = {'bypass': ('can spend it to skip its cooldown, so you can use it more often', 'bunu harcayıp cooldown\'ını atlayabilir, böylece daha sık kullanılır'), 'optional': ('spends it for an extra effect and works without it too', 'bulursa harcayıp ek etkisini açar, onsuz da çalışır')}[role][0 if en else 1]
         if link['conf'] == 'verify':
             verb = 'may be triggered by it' if en else 'bununla tetiklenebilir'
         return f'{lead}; {end} {verb}' + (f' → {result}.' if result else '.')

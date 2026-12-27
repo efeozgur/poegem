@@ -7,6 +7,7 @@ DPS, EHP, puan, yüzde ve fiyat yoktur; PoB'un kendi hesap sonuçları sunucuya 
 """
 import re
 
+import conditions
 import decoderoles
 import discovery
 import gearrules
@@ -632,10 +633,11 @@ class Decoder(decoderoles.Roles):
             if not users and not makers:
                 continue
             kill = [m for m in makers if m['kill']]
-            spare = users and not makers and all(f['rel'] != 'requires' for _, f in users)            # yalnız harcayan/yararlanan: skill onsuz da çalışır
-            text = t('Bunu üreten bir parça bulamadık; skill\'ler çalışır ama bu ek etkileri görülmez.', 'We found nothing that makes it; the skills still work, without this extra effect.') if spare else t('Bunu üreten bir parça bulamadık.', 'We found nothing that makes it.') if not makers else t('Üretiliyor ama harcayan bir skill\'in yok.', 'It is made, but none of your skills spend it.') if not users else ''
+            spare = users and not makers and all(f['rel'] == 'scales' or conditions.spare(f) or f['rel'] == 'consumes' and not conditions.needed(f) for _, f in users)            # yalnız harcayan/yararlanan: skill onsuz da çalışır
+            skips = spare and all(f.get('role') == 'bypass' for _, f in users)
+            text = t('Bunu üreten bir parça bulamadık. Kullanan skill\'ler normal cooldown süresiyle çalışır; bu kaynak yalnız daha sık kullanmayı sağlar.', 'We found nothing that makes it. The skills that use it work on their normal cooldown; this only lets you use them more often.') if skips else t('Bunu üreten bir parça bulamadık; skill\'ler çalışır ama bu ek etkileri görülmez.', 'We found nothing that makes it; the skills still work, without this extra effect.') if spare else t('Bunu üreten bir parça bulamadık.', 'We found nothing that makes it.') if not makers else t('Üretiliyor ama harcayan bir skill\'in yok.', 'It is made, but none of your skills spend it.') if not users else ''
             boss = 'missing' if not makers or len(kill) == len(makers) else 'conditional'
-            out.append({'key': event, 'name': self.ix.name(event, lang), 'state': 'missing' if users and not makers else 'conditional', 'text': text,
+            out.append({'key': event, 'name': self.ix.name(event, lang), 'state': 'missing' if users and not makers and not spare else 'conditional', 'text': text,
                         'fights': [{'key': 'map', 'name': t('Harita', 'Maps'), 'state': 'conditional' if makers else 'missing', 'text': ''}, {'key': 'boss', 'name': t('Tek boss', 'Lone boss'), 'state': boss, 'text': t('Yalnız öldürünce geliyor: tek boss\'ta hiç gelmez.', 'Only comes from kills: a lone boss never gives it.') if makers and boss == 'missing' else ''}],
                         'makers': [{'by': m['by'], 'how': m['how'], 'say': m['why'], 'line': m['line'], 'map': 'some', 'boss': 'no' if m['kill'] else 'some'} for m in makers[:6]], 'users': list(dict.fromkeys(name for name, _ in users))[:6], 'uses': [self.ix.row(f['line'], lang, name) for name, f in users[:3]]})
         return out

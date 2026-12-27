@@ -1,4 +1,13 @@
 [
+  {"version": "1.56.2", "date": "27 December 2026", "title": "Resources you need and resources you do not", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Ice-Tipped Arrows no longer shows as idle without Frenzy Charges. The skill works on its normal cooldown; a Frenzy Charge only skips that cooldown. The same mistake is fixed for six Warcry skills."},
+    {"etiket": "iyilestirme", "metin": "Why a skill mentions a resource is now read from the whole sentence: required, optional, cooldown bypass, damage condition, trigger or spent. The Workshop, Damage Advisor, Explore, Decoder, Gear Advisor and Synergy use the same answer."},
+    {"etiket": "yeni", "metin": "The skill card and My mechanic chains show the cooldown bypass synergy when your build has a source; without one, they tell you how to use the skill more often. We give no frequency or damage number we cannot verify."},
+    {"etiket": "duzeltme", "metin": "Skills that really need a resource (such as Eviscerate, Wind Serpent's Fury and Charged Staff) are flagged the same way on every screen. With a persistent source such as Combat Frenzy, or an item, the site no longer says nothing makes it."},
+    {"etiket": "duzeltme", "metin": "Skills granted by uniques such as Dusk Vigil, Fury of the King and Riptide spend a resource only when you have it; these items no longer show as not working. Supports that lower a cost, such as Daresso's Passion, no longer count as needing the resource."},
+    {"etiket": "yeni", "metin": "The cooldown bypass note now shows the income of the resource: what it waits for, how often it comes at most at your gem level, and the chance of extra Charges from pieces such as Charge Profusion II. Without a gem level no time is given."},
+    {"etiket": "iyilestirme", "metin": "When the game text does not say whether a resource is required, the site no longer sounds certain and says \"Unverified\"."}
+  ]},
   {"version": "1.56.1", "date": "27 December 2026", "title": "Items you can equip", "maddeler": [
     {"etiket": "iyilestirme", "metin": "Trade search now filters by your Strength, Dexterity and Intelligence as well as your level. You can turn each limit off; an attribute you have not entered adds no filter."},
     {"etiket": "iyilestirme", "metin": "Unique suggestions are split into groups: usable now, usable later and incompatible. Missing levels and attributes are shown as numbers, and an incompatible item says which mechanics it would work with."},

@@ -1,4 +1,13 @@
 [
+  {"version": "1.56.2", "date": "27 Aralık 2026", "title": "Zorunlu olan ve olmayan kaynaklar", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Ice-Tipped Arrows artık Frenzy Charge olmadan \"boşta\" görünmüyor. Skill normal cooldown süresiyle çalışır; Frenzy Charge yalnız cooldown'ı atlatır. Aynı yanlış altı Warcry skill'inde de düzeltildi."},
+    {"etiket": "iyilestirme", "metin": "Bir skill bir kaynağı neden anıyor, artık bütün cümlesinden okunuyor: zorunlu, isteğe bağlı, cooldown atlatan, hasar koşulu, tetikleyen ya da harcanan. Atölye, Hasar Danışmanı, Keşfet, Çözümleyici, Eşya Danışmanı ve Sinerji aynı cevabı kullanıyor."},
+    {"etiket": "yeni", "metin": "Skill kartında ve Mekanik zincirlerim bölümünde, build'inde kaynağı varsa cooldown atlatma sinerjisi yazıyor; yoksa nasıl daha sık kullanabileceğin söyleniyor. Doğrulayamadığımız sıklık ya da hasar sayısı verilmiyor."},
+    {"etiket": "duzeltme", "metin": "Gerçekten kaynak isteyen skill'ler (Eviscerate, Wind Serpent's Fury, Charged Staff gibi) her ekranda aynı şekilde uyarılıyor. Combat Frenzy gibi sürekli açık bir kaynak ya da eşyan varken \"üreten yok\" denmiyor."},
+    {"etiket": "duzeltme", "metin": "Dusk Vigil, Fury of the King ve Riptide gibi unique'lerin verdiği skill'ler kaynağı yalnız varsa harcar; bu eşyalar artık \"çalışmıyor\" diye gösterilmiyor. Daresso's Passion gibi bedeli azaltan support'lar da kaynağı istiyor sayılmıyor."},
+    {"etiket": "yeni", "metin": "Cooldown atlatma notunda kaynağın geliri de yazıyor: neyi beklediği, gem seviyene göre en sık kaç saniyede bir geldiği ve Charge Profusion II gibi parçaların fazladan Charge ihtimali. Gem seviyesini yazmadıysan süre verilmez."},
+    {"etiket": "iyilestirme", "metin": "Oyun metni bir kaynağın zorunlu olup olmadığını söylemiyorsa site artık kesin konuşmuyor, \"Belirsiz\" yazıyor."}
+  ]},
   {"version": "1.56.1", "date": "27 Aralık 2026", "title": "Takabileceğin eşyalar", "maddeler": [
     {"etiket": "iyilestirme", "metin": "Trade Ara artık seviyenin yanında Strength, Dexterity ve Intelligence değerlerine göre de süzüyor. Her sınırı ayrı ayrı kapatabilirsin; yazmadığın nitelik için süzgeç eklenmez."},
     {"etiket": "iyilestirme", "metin": "Unique Önerileri gruplara ayrıldı: şimdi kullanılabilir, gelecekte kullanılabilir ve uyumsuz. Eksik seviye ve nitelik sayıyla yazıyor; uyumsuz eşyanın hangi mekanikle çalışacağı da belirtiliyor."},

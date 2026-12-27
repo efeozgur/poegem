@@ -190,9 +190,28 @@ def private(s, fact):
 
 # ---------- zorunlu kaynak ----------
 RESOURCES = ('corpse', 'glory', 'power', 'frenzy', 'endurance', 'rage', 'combo', 'fire_infusion', 'cold_infusion', 'lightning_infusion', 'freeze', 'ignite', 'shock')
-# Kaynak yalnız varsa harcanıyorsa ya da ek kazanç içinse eksik sayılmaz.
-_SPARE = re.compile(r'if (?:possible|able)|\b[Cc]an (?:also |optionally )?(?:Consume|be bypassed)|even more|\b(?:additional|extra)\b|\bif you have\b|\bRecently\b')
-_ASKS = re.compile(r'Requires [\d()-]+ Glory|(?:^|(?:passively|every [\d.()-]+ seconds?),? )Consumes? |[Cc]an only be used|[Cc]annot be used (?:unless|without)')
+_ASKS = re.compile(r'(?:^|(?:passively|every [\d.()-]+ seconds?),? )Consumes? ')       # bütün işi harcamak olan cümle
+
+
+def needed(f):
+    """Olgu, parçanın kullanılabilmesi için şart mı. Rolü linerules.demand verir; başka modül kelime aramaz."""
+    return f['rel'] in ('consumes', 'requires') and f.get('role') == 'required'
+
+
+def spare(f):
+    """Kaynak yokken parça olduğu gibi çalışır mı (ek etki ya da cooldown'ı atlatma)."""
+    return f.get('role') in linerules.SPARE
+
+
+def lost(s, f):
+    """Bu kaynak hiç yoksa ne olur: 'stop' = skill kullanılamaz ya da hiç başlamaz, 'effect' = parçanın (support, eşya, pasif) bu etkisi doğmaz, '' = skill çalışmaya devam eder."""
+    if f['rel'] == 'requires' and linerules.eases(f.get('said') or f['line'], f['event']):        # bedeli azaltan satır kaynağı istemez
+        return ''
+    if s['kind'] != 'skill':                              # eşyanın verdiği skill de bir skill'dir: "if you have one" yokken çalışır
+        return '' if f.get('via') and spare(f) else 'effect'
+    if needed(f) or s['use'] in ('triggered', 'persistent') and f.get('role') in ('trigger', 'spend', 'damage'):
+        return 'stop'
+    return ''
 
 
 def asks(s, via=None):
@@ -202,9 +221,9 @@ def asks(s, via=None):
     for f in s['facts']:
         if f['rel'] not in ('consumes', 'requires') or f['conf'] != 'text' or f['event'] not in RESOURCES or f['owner'] != 'player' or via is not None and f.get('via', '') != via:
             continue
-        said = next((x for x in linerules.sentences(f.get('said') or f['line']) if _ASKS.search(x)), '')
-        if said and not _SPARE.search(said):
-            key = (f['line'], f.get('via', ''), '') if _BRANCH.search(said) else (f['line'], f.get('via', ''), f['eff'])
+        said = f.get('said') or f['line']
+        if needed(f) or not spare(f) and _ASKS.search(said):
+            key = (f['line'], f.get('via', ''), '') if needed(f) or _BRANCH.search(said) else (f['line'], f.get('via', ''), f['eff'])
             rows.setdefault(key, []).append(f['event'])
     return [(tuple(dict.fromkeys(events)), line, gem) for (line, gem, _), events in rows.items()]
 
@@ -212,6 +231,87 @@ def asks(s, via=None):
 # "Consumes Freeze on Hit to cause an icy blast": parça onsuz da çalışır, yalnız bu etkisi doğmaz.
 _BRANCH = re.compile(r'\bConsumes? [\w ]+? (?:on Hit|from \w+|to (?:cause|create|deal|fire|release))\b')
 _CLOUD = re.compile(r'\b([Gg]as clouds?)\b[^.]*\b(?:gain|are expanded|expand)')
+
+
+def must(s):
+    """Skill'in kullanma şartı olan kaynaklar: [olaylar (biri yeter)]. Ceset isteyenler girmez: cesedi öldürdüğün düşman bırakır, önceden biriktirilmez."""
+    return [events for events, line, via in asks(s) if 'corpse' not in events and any(needed(f) and f['line'] == line and f['event'] in events for f in s['facts'])]
+
+
+STORES = ('power', 'frenzy', 'endurance', 'rage', 'fire_infusion', 'cold_infusion', 'lightning_infusion')       # önceden biriktirilen, harcanan kaynaklar
+
+
+def perks(ix, ids, lang='tr', hosts=None, levels=None):
+    """Zorunlu olmayan kaynaklar: skill onsuz da çalışır. [{'id', 'by', 'event', 'eventName', 'role', 'on' (seçimde kaynağı var), 'makers', 'text', 'line'}]
+    hosts: support kimliği -> takılı olduğu skill kimliği. levels: skill kimliği -> gem seviyesi (yazılmamışsa seviyeyle değişen sayı verilmez). Sıklık ya da hasar sayısı verilmez: oyun verisi kaynağı ne hızla kazanacağını söylemez."""
+    out, t = [], lambda tr, en: en if lang == 'en' else tr
+    hosts, rows = hosts or {}, [ix.sources[i] for i in dict.fromkeys(ids) if i in ix.sources]
+    swapped = {hosts[s['id']] for s in rows if s['id'] in hosts and any(f.get('role') == 'bypass' and 'instead of' in (f.get('said') or '') for f in s['facts'])}     # "spend Rage ..., instead of an Endurance Charge"
+    for s in rows:
+        if s['kind'] not in ('skill', 'support'):
+            continue
+        seen = {f['event'] for f in s['facts'] if needed(f)}
+        for f in s['facts']:
+            role, event = f.get('role'), f['event']
+            if f['rel'] != 'consumes' or f['conf'] != 'text' or event not in STORES or event in seen or not (spare(f) or role == 'open') or s['kind'] == 'support' and role != 'bypass' or role == 'bypass' and s['id'] in swapped:
+                continue
+            seen.add(event)
+            feeds = [o for o in rows if o['id'] != s['id'] and any(y['rel'] == 'produces' and y['event'] == event and y['conf'] == 'text' and y['owner'] == 'player' for y in o['facts'])]
+            makers = list(dict.fromkeys(o['name'] for o in feeds))
+            name, host, by = ix.name(event, lang), ix.sources.get(hosts.get(s['id'])), ', '.join(makers[:3])
+            who = host['name'] if host else s['name']
+            if role == 'bypass':
+                text = t(f'{by} sana {name} kazandırıyor; {who} bunu harcayıp cooldown\'ını atlar, böylece daha sık kullanabilirsin. Ne kadar sık olacağı {name} kazanma hızına bağlı; bu oynayışına göre değiştiği için kesin sıklık ya da hasar artışı vermiyoruz.',
+                         f'{by} gives you {name}; {who} spends it to skip its cooldown, so you can use it more often. How often depends on how fast you gain {name}; that changes with how you play, so we give no exact frequency or damage gain.') if makers else \
+                    t(f'{who} normal cooldown süresiyle kullanılabilir. {name} üreterek cooldown süresini atlayabilir ve skill\'i daha sık kullanabilirsin.', f'{who} works on its normal cooldown. Generate {name} to skip the cooldown and use the skill more often.')
+            elif role == 'open':
+                text = t(f'{who} metninde {name} harcadığı yazıyor, ama onsuz kullanılıp kullanılamayacağı yazmıyor. Belirsiz: oyunda dene.', f'The text of {who} says it spends {name}, but not whether it works without it. Unverified: test it in game.')
+            else:
+                text = t(f'{by} sana {name} kazandırıyor; {who} bunu harcayıp ek etkisini açar. {name} yokken de çalışır.', f'{by} gives you {name}; {who} spends it for its extra effect. It works without {name} too.') if makers else \
+                    t(f'{who} {name} olmadan da çalışır; {name} bulursa ek etkisini açar.', f'{who} works without {name}; with it, it gains its extra effect.')
+            out.append({'id': s['id'], 'host': host['id'] if host else '', 'by': who, 'event': event, 'eventName': name, 'role': role, 'on': bool(makers), 'makers': makers, 'text': text, 'notes': income(ix, feeds, rows, hosts, event, lang, levels or {}), 'line': ix.row(f['line'], lang, s['name'])})
+    return out
+
+
+def interval(ix, s, level):
+    """(en sık kaç saniyede bir, seviyeyle değişiyor mu). Gem'de sayı seviyeye bağlı olabilir; seviye bilinmiyorsa (None, True)."""
+    gem = ix.gems.get(s.get('gem') or '') or {}
+    steps = {}
+    for effect in gem.get('effects') or ():
+        for part in effect.get('sets') or ():
+            for at, lines in part['lines'].items():
+                if linerules.pace(lines):
+                    steps.setdefault(str(at), linerules.pace(lines))
+    if not steps:
+        return linerules.pace(s.get('text') or ()), False
+    return (next(iter(steps.values())), False) if len(set(steps.values())) == 1 else (steps.get(str(level)) if level else None, True)
+
+
+def income(ix, feeds, rows, hosts, event, lang, levels):
+    """Kaynağın geliri hakkında metnin söylediği her şey: en sık kaç saniyede bir geldiği, neyi beklediği ve fazladan Charge şansı. Bundan sıklık ya da DPS hesaplanmaz."""
+    out, t, name = [], lambda tr, en: en if lang == 'en' else tr, ix.name(event, lang)
+    num = lambda n: str(int(n) if n == int(n) else n).replace('.', ',' if lang != 'en' else '.')
+    for o in feeds:
+        waits = list(dict.fromkeys(ix.name(f['event'], lang) for f in o['facts'] if f['rel'] == 'requires' and f.get('role') == 'trigger' and f['owner'] == 'player'))
+        level = levels.get(o['id'])
+        every, grows = interval(ix, o, level)
+        if every or grows or waits:
+            wait = t(' ya da ', ' or ').join(waits)
+            out.append(t(f'{o["name"]}: ' + (f'{wait} olunca verir' if waits else 'verir') + (f', en sık {num(every)} saniyede bir' + (f' (gem seviyesi {level}).' if grows else '.') if every else '; en sık kaç saniyede bir olduğu gem seviyesine bağlı, seviyeyi yazmadın.' if grows else '.'), f'{o["name"]}: ' + (f'gives it on {wait}' if waits else 'gives it') + (f', at most once every {num(every)} seconds' + (f' (gem level {level}).' if grows else '.') if every else '; how often at most depends on the gem level, which you have not entered.' if grows else '.')))
+    for s in rows if feeds else ():
+        for line in s.get('text') or ():
+            more = linerules.more_charges(line, event)
+            if not more or more['socket'] and hosts.get(s['id']) not in {o['id'] for o in feeds}:       # support yalnız takılı olduğu skill'in Charge'ını çoğaltır
+                continue
+            n = num(more['chance'])
+            out.append(t(f'{s["name"]}: her kazanışta %{n} ihtimalle rastgele türde bir Charge daha; {name} olmayabilir.', f'{s["name"]}: {n}% chance of one more Charge of a random type each time; it may not be {name}.') if more['random'] else
+                       t(f'{s["name"]}: her kazanışta %{n} ihtimalle bir {name} daha.', f'{s["name"]}: {n}% chance of one more {name} each time.'))
+    return list(dict.fromkeys(out))
+
+
+def breaks(f):
+    """Bu kaynağı kaybetmek parçadan bir şey götürür mü. Yalnız cooldown'ı atlatan kaynak gidince parça olduğu gibi kalır."""
+    return f['rel'] in ('consumes', 'requires', 'triggers_on') and f.get('role') != 'bypass'
 
 
 def branches(s, via=''):

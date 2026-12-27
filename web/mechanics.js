@@ -40,6 +40,7 @@
     damage_not_hit: w => _('{0} "hasar alırsın" diyor, "Hit alırsın" demiyor. {1} için Hit gerekir; oyunda dene.', w.names[0], w.names[1]),
     self_not_enemy: w => _('{0} düşmandan Hit almayı istiyor; kendine verdiğin hasar bunu karşılamaz.', w.names[0]),
     same_consume: w => _('{0} aynı şeyi tüketiyor ({1}); birbirinin payını yiyebilir.', names(w), eventName(w.event)),
+    no_bonus: w => _('{0} {1} olmadan da çalışır; onu üreten bir parça eklersen ek kazancını alırsın.', names(w), events(w)),
     no_source: w => _('{0} için {1} gerekiyor ama seçimde onu üreten yok.', names(w), events(w)),
     no_doer: w => _('{0} şunu ister: {1}. Seçimde bunu yapan bir skill yok.', names(w), w.said),
     self_cost: w => (w.stun ? _('{0} sana hasar verir ve Heavy Stun biriktirir: Life ve Stun Threshold gerekir.', w.names[0]) : _('{0} sana hasar verir: buna dayanacak Life ya da yenilenme gerekir.', w.names[0])),

@@ -94,11 +94,11 @@
         const from = picked.filter(a => a.g.id !== b.g.id && a.g.gives?.[state]);
         for (const a of from) links.push({ a: a.g, b: b.g, state, type, strength: a.g.gives[state], blocked: a.blocked.has(state) });
         const live = from.filter(a => !a.blocked.has(state));
-        const status = live.some(a => a.g.gives[state] === 2) ? 'ok' : live.length ? 'weak' : makes.has(state) ? 'open' : 'external';
+        const status = live.some(a => a.g.gives[state] === 2) ? 'ok' : b.g.spare?.[state] ? 'spare' : live.length ? 'weak' : makes.has(state) ? 'open' : 'external';
         needs.push({ id: b.g.id, state, type, status });
       }
     }
-    const counted = needs.filter(n => n.status !== 'external');
+    const counted = needs.filter(n => n.status !== 'external' && n.status !== 'spare');        // zorunlu olmayan kaynak eksik sayılmaz
     return { gems: picked.map(p => p.g), links, needs, met: counted.filter(n => n.status === 'ok').length, total: counted.length };
   }
 

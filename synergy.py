@@ -189,6 +189,9 @@ def attach(gems):
     yalnız metinleri durumu açıkça yaratıyor ya da ondan yararlanıyorsa sayılır."""
     for gem in gems.values():
         gem['gives'], gem['uses'] = analyse(gem)
+        rows = list(texts(gem))                 # tüketir ama onsuz da çalışır: {durum: 'optional' | 'bypass'}
+        gem['spare'] = {state: role for state, (use, row) in gem['uses'].items() if use == 'consume' and row for said in [next((x for x in linerules.sentences(row) if CONSUMES_RE[state].search(x)), row)]
+                        for role in [linerules.demand(said, state, 'consumes', rows)] if role in linerules.SPARE}
     attach_anti(gems)
 
 

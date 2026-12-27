@@ -137,6 +137,19 @@ Sayılar **tek isabetin ortalamasıdır, DPS değildir**. Düşmanın direnci ve
 
 > Uzman görünümünde hesabın adımları, kullanılan kurallar ve kaynakları açılır.
 
+
+### Kaynak zorunlu mu?
+
+Metninde Frenzy Charge geçen her skill onu istemez. Site cümlenin tamamına bakar:
+
+- **Zorunlu:** kaynak yoksa skill kullanılamaz. Üreten bir parçan yoksa uyarı görürsün.
+- **İsteğe bağlı:** kaynak varsa harcanır ve ek etki verir; yoksa skill yine çalışır.
+- **Cooldown atlatır:** skill normal cooldown süresiyle çalışır, kaynağı harcarsan beklemeden yeniden kullanırsın. Örnek: Ice-Tipped Arrows ve Frenzy Charge.
+- **Hasar koşulu:** yalnız o durumdaki düşmana fazla hasar verir.
+- **Belirsiz:** metin zorunlu olup olmadığını söylemiyor.
+
+Kaynağı veren skill'in süresi ve Charge Profusion II gibi fazladan Charge ihtimalleri notun altında yazar. Ne kadar daha sık kullanacağın oynayışına göre değişir; bu yüzden kesin sıklık ya da hasar artışı vermeyiz.
+
 ## Kaydetmek ve paylaşmak
 
 Build'in kendiliğinden kaydedilir, ama **yalnız bu tarayıcıda** (en çok 30 build). Tarayıcı verilerini silersen ya da cihaz değiştirirsen gelmez. **Paylaş** düğmesi build'i bağlantının içine koyar; sunucuya bir şey kaydedilmez. **Karşılaştır** iki build'ini yan yana gösterir.

@@ -10,7 +10,7 @@
   const skillsAll = () => index.filter(g => !g.support && g.tier !== 0);
   const givers = state => skillsAll().filter(g => g.gives?.[state] === 2);
   const users = state => skillsAll().filter(g => g.uses?.[state]);
-  const useWord = type => type === 'consume' ? _('tüketir / ister') : _('o durumda güçlenir');
+  const useWord = (type, spare) => spare === 'bypass' ? _('cooldown\'ını atlatmak için harcayabilir') : spare ? _('varsa harcar, onsuz da çalışır') : type === 'consume' ? _('tüketir / ister') : _('o durumda güçlenir');
 
   // Oyunun kendi satırı (seçili dilde); ayrıntı yüklenince dolar.
   function proof(id, field, state) {
@@ -58,7 +58,7 @@
       if (!needs.length && !feeds.length) return;
       box.append(el('h3', { textContent: _('Birlikte iyi çalışır') }),
         ...(needs.length ? [el('h4', { textContent: _('Bunu hazırlayanlar') }), ...needs.map(n => el('div', { className: 'syn-row' },
-          el('b', { textContent: `${states[n.state][2]} (${useWord(n.type)})` }), proof(g.id, 'uses', n.state),
+          el('b', { textContent: `${states[n.state][2]} (${useWord(n.type, g.spare?.[n.state])})` }), proof(g.id, 'uses', n.state),
           ...(n.list.length ? labelled(n.list) : [el('p', { className: 'hint', textContent: emptyHint(n.state) })])))] : []),
         ...(feeds.length ? [el('h4', { textContent: _('Bunun hazırladığını kullananlar') }), ...feeds.map(f => el('div', { className: 'syn-row' },
           el('b', { textContent: `${g.name} ${states[f.state][1]}` + (f.strength < 2 ? _(' (zayıf: yalnız hasar türünden)') : '') }),
@@ -83,7 +83,7 @@
           if (from.some(a => a.gives[state] === 2)) fed = true;
           else if (givers(state).length) { open.push(state); wanted.set(state, [...(wanted.get(state) || []), b.name]); }
         }
-        const needed = open.filter(state => b.uses[state] === 'consume');
+        const needed = open.filter(state => b.uses[state] === 'consume' && !b.spare?.[state]);
         if (!fed && needed.length) missing.push({ b, needed });
       }
       links.sort((x, y) => y.strength - x.strength);
@@ -97,7 +97,7 @@
         el('h3', { textContent: _('Skill\'lerin birlikte nasıl çalışıyor') }),
         ...(links.length ? links.map(l => el('div', { className: 'syn-link' + (l.strength < 2 ? ' weak' : '') },
           el('div', { className: 'syn-pair' }, gemLink(l.a.id), el('span', { className: 'syn-arrow', textContent: `${states[l.state][1]} →` }), gemLink(l.b.id),
-            el('small', { className: 'sub', textContent: useWord(l.type) + (l.strength < 2 ? _(' · zayıf: yalnız hasar türünden') : '') })),
+            el('small', { className: 'sub', textContent: useWord(l.type, l.b.spare?.[l.state]) + (l.strength < 2 ? _(' · zayıf: yalnız hasar türünden') : '') })),
           proof(l.b.id, 'uses', l.state))) : [el('p', { className: 'hint', textContent: _('Seçtiğin skill\'ler arasında metinlerden okunabilen bir bağ yok.') })]),
         ...missing.map(m => el('p', { className: 'sub warn', textContent: _('⚠ {0} şunlardan birini ister: {1}. Skill\'lerinde bunu açıkça yaratan yok.', m.b.name, m.needed.map(s => states[s][2]).join(', ')) })),
         ...(suggestions.length ? [el('h4', { textContent: _('Tamamlayabilecek skill\'ler') }), ...suggestions] : []),

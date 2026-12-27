@@ -285,5 +285,3 @@ STRONG = {'freeze': re.compile(r'\d+% more Freeze Buildup|(?:high|significant) (
 # ---------- kaynaklar ----------
 RESOURCES = ('glory', 'rage', 'power', 'frenzy', 'endurance', 'fire_infusion', 'cold_infusion', 'lightning_infusion', 'combo', 'freeze', 'chill', 'shock', 'ignite',
              'bleed', 'poison', 'heavy_stun', 'armour_break', 'corpse', 'parried')
-STRICT = re.compile(r'Requires [\d()-]+ Glory|^Consumes? [\d()-]+ |[Cc]annot be used (?:unless|without)|[Cc]an only be used')      # yoksa skill hiç kullanılamaz
-OPTIONAL = re.compile(r'if possible|\bmore\b|\badditional\b|\bincreased\b')

@@ -218,7 +218,7 @@ class Explorer:
             b = next(iter(self.auto.get(s['id'], ())), None)
             return (0, '') if not b or b['start'] == 'kill' else (1 if b['group'] == 'support' else 2 if b['corpse'] or b['spent'] or b['start'] == 'hit_taken' else 3, b['line'])
         if key == 'one':
-            strict = [f for f in s['facts'] if f['rel'] in ('consumes', 'requires') and f['conf'] == 'text' and f['event'] not in rules.CONDITIONS and not f['event'].startswith('dmg_') and not linerules.optional(f['line'], f['event'])]       # hasar dönüşümü hazırlık değildir
+            strict = [f for f in s['facts'] if f['rel'] in ('consumes', 'requires') and f['conf'] == 'text' and f['event'] not in rules.CONDITIONS and not f['event'].startswith('dmg_') and not rule.spare(f)]       # hasar dönüşümü hazırlık değildir
             ok = s['kind'] == 'skill' and s['use'] == 'used' and s['type'] in ('Attack', 'Spell') and not s['cooldown'] and not strict and not tags & {'Totem', 'Minion', 'Trap', 'Hazard', 'Mark', 'Curse', 'Payoff'} and any(f['event'] == 'hit' for f in s['facts'])
             return (3 if tags & {'Sustained', 'Channelling'} else 2 if 'Repeatable' in tags else 1, first) if ok else (0, '')
         if key == 'trigger':
@@ -1105,7 +1105,7 @@ class Explorer:
             names = ', '.join(dict.fromkeys(self.option(k, v, lang) for k, v in x['unmet']))
             missing.append({'code': 'filter', 'text': t(f'Bu zincir şu seçimini karşılamıyor: {names}.', f'This chain does not cover your choice: {names}.')})
         for w in ix.localize(ix.check(x['ids'], {'asc': f['asc']} if f['asc'] else {}), en):
-            if w['code'] == 'no_source':
+            if w['code'] in ('no_source', 'no_bonus'):
                 left = [e for e in w['events'] if e not in {x['event']}]
                 left = [e for e in left if e not in {m.get('event') for m in missing}]
                 must = {k for s in pieces for events, _, _ in rule.asks(s) for k in events}
@@ -1383,6 +1383,8 @@ class Explorer:
                 last = 'e:shatter'
             rel = {'fills': 'fills', 'triggers_on': 'triggers', 'consumes': 'consumes', 'requires': 'requires', 'scales': 'scales'}['triggers_on' if shatters else x['rel']]
             edges.append(self.edge(last, end, rel, self.trust(x) if self.trust(x) != 'helper' else 'rule', x['used']['line'], lang, ix.when(x['used'].get('when') or [], lang), via=x['used'].get('via') or ''))
+            if rel in ('consumes', 'requires') and x['used'].get('role'):
+                edges[-1]['role'] = x['used']['role']
             stock = self.stock(x)
             if stock and stock['event'] == 'glory':           # Chill -> Glory birikimi -> eşik -> skill açılır -> sen kullanırsın -> hasar
                 pile, full = t('x:Glory birikimi', 'x:Glory buildup'), t(f'x:Maksimum Glory ({stock["amount"]})' if stock['amount'] else 'x:Maksimum Glory', f'x:Maximum Glory ({stock["amount"]})' if stock['amount'] else 'x:Maximum Glory')
@@ -1540,7 +1542,7 @@ class Explorer:
         into = kind in ('consumes', 'requires', 'triggers', 'fills', 'scales')
         if y['rel'] in ('diverts', 'turns') and y.get('by'):       # yalnız bu türden hasarla
             when = [*when, ('Yalnız {0} Hit\'leri', 'Only {0} Hits')[1 if lang == 'en' else 0].format(' / '.join(y['by']))]
-        return self.edge(e if into else sid, sid if into else e, kind, trust, y['line'], lang, when, via=y.get('via') or '')
+        return {**self.edge(e if into else sid, sid if into else e, kind, trust, y['line'], lang, when, via=y.get('via') or ''), **({'role': y['role']} if y.get('role') and kind in ('consumes', 'requires') else {})}
 
     def graph(self, raw):
         """Seçilen kutunun komşuları, ilişki başına sınırlı (more: kalan sayı). Bütün veritabanı hiçbir zaman gönderilmez."""
@@ -1594,7 +1596,7 @@ class Explorer:
             return None
         s, loads = self.ix.sources[sid], self.loads(f)
         links = self.links(sid, lang)
-        row = lambda x: {'rel': x['rel'], 'trust': x['trust'], 'id': x['to'] if x['from'] == sid else x['from'], 'line': x['line'], 'when': x['when'], 'clash': x['clash'],
+        row = lambda x: {'rel': x['rel'], 'trust': x['trust'], 'id': x['to'] if x['from'] == sid else x['from'], 'line': x['line'], 'when': x['when'], 'clash': x['clash'], 'role': x.get('role', ''),
                          'name': self.node(x['to'] if x['from'] == sid else x['from'], lang)['name']}
         makes = [row(x) for x in links if x['from'] == sid and x['rel'] in ('produces', 'enhances', 'grants', 'triggers', 'converts')]
         uses = [row(x) for x in links if x['to'] == sid and x['rel'] in ('triggers', 'fills', 'consumes', 'requires', 'scales')]
@@ -1832,7 +1834,7 @@ class Explorer:
                     missing.append({'key': 'act', 'name': said, 'by': [name(i)], 'text': t(f'{who} şunu ister: {said}. Listede bunu yapan bir skill yok.', f'{who} needs: {said}. No skill on the list does that.'), 'give': self.doers(y['act'], f, lang, beside=pieces)})
         if pieces and not any(self.deals(self.ix.sources[i]) for i in pieces):
             missing.append({'key': 'damage', 'name': t('Ana hasar', 'Main damage'), 'by': [], 'text': t('Listedeki hiçbir parça kendi başına hasar vermiyor.', 'Nothing on the list deals damage by itself.'), 'give': []})
-        warn = [w for w in self.ix.localize(self.ix.check(pieces, {'asc': f['asc']} if f['asc'] else {}), lang == 'en') if w['level'] != 'info' and w['code'] not in ('no_source', 'no_doer')]
+        warn = [w for w in self.ix.localize(self.ix.check(pieces, {'asc': f['asc']} if f['asc'] else {}), lang == 'en') if w['level'] != 'info' and w['code'] not in ('no_source', 'no_bonus', 'no_doer')]
         arms = {self.ix.sources[i]['type'] for i in pieces if self.ix.sources[i]['kind'] == 'unique' and self.ix.sources[i]['slot'] == 'weapon'} or set(f['weapon'])
         for i in pieces:
             s = self.ix.sources[i]
@@ -1857,10 +1859,8 @@ class Explorer:
 
     def spare(self, sid, event):
         """Skill bu kaynağı yalnız varsa mı harcıyor ("Consumes a Cold Infusion if possible")? Öyleyse eksik sayılmaz."""
-        rows = [y['line'] for y in self.ix.sources[sid]['facts'] if y['event'] == event and y['rel'] in ('consumes', 'requires') and y['conf'] == 'text']
-        name = self.ix.name(event, 'en')
-        said = [part for row in rows for part in re.split(r'(?<=\.)\s+', row) if name in part]
-        return bool(said) and all(re.search(r'if (?:possible|able)', part) for part in said)
+        rows = [y for y in self.ix.sources[sid]['facts'] if y['event'] == event and y['rel'] in ('consumes', 'requires') and y['conf'] == 'text']
+        return bool(rows) and all(rule.spare(y) for y in rows)
 
     def givers(self, event):
         """Olayı metniyle yaratanlar, başlaması kolay olandan (skill, eşya) pasife."""

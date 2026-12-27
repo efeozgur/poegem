@@ -784,24 +784,27 @@ class Scaling:
                 out.setdefault('shatter', (False, c['t']('Donmuş bir düşmanı öldürünce parçalanır (Shatter).', 'Killing a Frozen enemy Shatters it.')))
         return out
 
-    def uses(self, sid):
-        """{olay: (ilişki, satır, tüketir mi)}: parçanın çalışmak için beklediği halkalar."""
+    def uses(self, sid, own=()):
+        """{olay: (ilişki, satır, tüketir mi, yokluğu ne yapar (conditions.lost), rolü)}: parçanın andığı halkalar."""
         out = {}
         for f in self.ix.sources[sid]['facts']:
-            if f['rel'] in ('triggers_on', 'consumes', 'requires') and f['event'] in LINKS and f['conf'] == 'text' and not f.get('optional'):
+            if f.get('via') in own and self.ix.sources[sid]['kind'] == 'unique':          # eşyanın verdiği skill kendi satırında okunur, iki kez sayılmaz
+                continue
+            if f['rel'] in ('triggers_on', 'consumes', 'requires') and f['event'] in LINKS and f['conf'] == 'text' and not linerules.eases(f.get('said') or f['line'], f['event']):
                 old = out.get(f['event'])
-                out[f['event']] = (old[0] if old else f['rel'], old[1] if old else f['line'], f['rel'] == 'consumes' or bool(old and old[2]))
+                state = conditions.lost(self.ix.sources[sid], f)
+                out[f['event']] = (old[0] if old else f['rel'], old[1] if old else f['line'], f['rel'] == 'consumes' or bool(old and old[2]), state if not old or state == 'stop' else old[3], f.get('role') if not old else old[4])
         return out
 
     def chains(self, c):
         t, lang, pieces = c['t'], c['lang'], self.pieces(c)
-        made, used = {i: self.makes(i, p, c) for i, p in pieces.items()}, {i: self.uses(i) for i in pieces}
+        made, used = {i: self.makes(i, p, c) for i, p in pieces.items()}, {i: self.uses(i, {p['name'] for p in pieces.values() if p['kind'] == 'skill'}) for i in pieces}
         # Support'un isteği takılı olduğu skill'e yöneliktir ("created by Supported Skills"); yarattığı da o skill'in vuruşuyla olur.
         reach = lambda a, b, line: a != b and (pieces[b]['kind'] != 'support' or not re.search(r'Supported Skills?', line) or a == pieces[b]['host'] or pieces[a]['host'] == pieces[b]['host'] != '')
         edges, broken = [], []
         for b, wants in used.items():
             groups = {}
-            for event, (rel, line, eats) in wants.items():
+            for event, (rel, line, eats, _, role) in wants.items():
                 if event == 'freeze' and 'shatter' in wants:            # "Shattering an enemy": Shatter zaten Freeze ister
                     continue
                 feeders = [(a, *made[a][event]) for a in pieces if event in made[a] and reach(a, b, line)]
@@ -809,13 +812,16 @@ class Scaling:
                 for a, sure, how in feeders:
                     if any(e['from'] == a and e['to'] == b and e['event'] == event for e in edges):
                         continue
-                    edges.append({'from': a, 'to': b, 'event': event, 'sure': sure, 'made': how, 'used': line, 'eats': eats})
+                    edges.append({'from': a, 'to': b, 'event': event, 'sure': sure, 'made': how, 'used': line, 'eats': eats, 'role': role})
             empty = [e for e, rows in groups.items() if not rows]
-            must = {e for events, _, _ in conditions.asks(self.ix.sources[b]) for e in events}
-            if empty and len(empty) == len(groups) and (pieces[b]['kind'] != 'skill' or pieces[b]['pick']['s']['use'] != 'used' or set(empty) & must):                    # hiçbir yolu beslenmiyor: gerçekten boş duruyor
-                event = empty[0]
-                broken.append({'id': b, 'name': pieces[b]['name'], 'event': event, 'eventName': self.ix.name(event, lang), 'line': self.ix.row(wants[event][1], lang, pieces[b]['name']),
-                               'text': t(f'{pieces[b]["name"]} için {self.ix.name(event, "tr")} gerekiyor; build\'inde onu üreten bir parça görünmüyor.', f'{pieces[b]["name"]} needs {self.ix.name(event, "en")}; nothing in your build seems to make it.'),
+            stops = [e for e in empty if wants[e][3] == 'stop' and not any(set(events) & set(groups) - set(empty) for events in conditions.must(self.ix.sources[b]) if e in events)]
+            strict = [e for e in stops if wants[e][4] == 'required']
+            idle = strict or (stops if len(empty) == len(groups) else [])
+            if idle or empty and len(empty) == len(groups) and pieces[b]['kind'] != 'skill':                    # skill: kullanılamıyor ya da hiç başlamıyor; öbür parçalar: etkisi doğmuyor
+                event, level = (idle or empty)[0], 'stop' if idle and pieces[b]['kind'] == 'skill' else 'effect'
+                broken.append({'id': b, 'level': level, 'name': pieces[b]['name'], 'event': event, 'eventName': self.ix.name(event, lang), 'line': self.ix.row(wants[event][1], lang, pieces[b]['name']),
+                               'text': t(f'{pieces[b]["name"]} için {self.ix.name(event, "tr")} gerekiyor; build\'inde onu üreten bir parça görünmüyor.', f'{pieces[b]["name"]} needs {self.ix.name(event, "en")}; nothing in your build seems to make it.') if level == 'stop' else
+                               t(f'{pieces[b]["name"]} etkisi {self.ix.name(event, "tr")} olunca ortaya çıkar; build\'inde onu üreten bir parça görünmüyor.' + (' Takılı olduğu skill yine çalışır.' if pieces[b]['kind'] == 'support' else ''), f'The effect of {pieces[b]["name"]} appears with {self.ix.name(event, "en")}; nothing in your build seems to make it.' + (' The skill it is socketed in still works.' if pieces[b]['kind'] == 'support' else '')),
                                'fill': self.offer(self.ix.makers(event), c, pieces, event, True)})
         out, starts = [], [i for i in pieces if any(e['from'] == i for e in edges)]
         def walk(at, path, seen):
@@ -846,13 +852,13 @@ class Scaling:
             if eaters and others:
                 a, b = ', '.join(dict.fromkeys(eaters)), ', '.join(dict.fromkeys(others))
                 contest.append(t(f'{a} {self.ix.name(event, "tr")} etkisini tüketir; aynı düşmanda {b} için kalmayabilir.', f'{a} consumes {self.ix.name(event, "en")}; there may be none left for {b} on the same enemy.'))
-        return {'list': shown, 'broken': broken, 'spare': [x for x in spare if x['use']][:5], 'contest': contest, 'edges': edges}
+        return {'list': shown, 'broken': broken, 'spare': [x for x in spare if x['use']][:5], 'contest': contest, 'edges': edges, 'perks': conditions.perks(self.ix, list(pieces), lang, {i: p['host'] for i, p in pieces.items() if p['kind'] == 'support' and p['host']}, {i: (p['pick'].get('lv') or {}).get('level') for i, p in pieces.items() if p['kind'] == 'skill' and p['pick']})}
 
     def chain(self, path, pieces, c):
         t, lang = c['t'], c['lang']
         steps = [{'kind': pieces[path[0]['from']]['kind'], 'name': pieces[path[0]['from']]['name'], 'id': path[0]['from']}]
         for e in path:
-            steps.append({'kind': 'event', 'name': self.ix.name(e['event'], lang), 'sure': e['sure'], 'note': e['made'] if not e['sure'] else '', 'line': self.ix.row(e['used'], lang, pieces[e['to']]['name']), 'eats': e['eats']})
+            steps.append({'kind': 'event', 'name': self.ix.name(e['event'], lang), 'sure': e['sure'], 'note': e['made'] if not e['sure'] else '', 'line': self.ix.row(e['used'], lang, pieces[e['to']]['name']), 'eats': e['eats'], 'skips': e['role'] == 'bypass'})
             steps.append({'kind': pieces[e['to']]['kind'], 'name': pieces[e['to']]['name'], 'id': e['to']})
         last = path[-1]['to']
         deals = [self.title(x) for x in c['comps'] if x['hit'] and (x['source'] == last and not x['_support'] or 'gem:' + x['_support'] == last)]
@@ -922,7 +928,7 @@ class Scaling:
         for name, why in waste['supports'][:3]:
             add(4, 'support:' + name, t(f'{name} hasarını artırmıyor', f'{name} does not raise your damage'), why, t('Yerine bu skill\'in parçalarına işleyen bir support dene.', 'Try a support that affects the parts of this skill.'), 'versus')
         for x in chains['broken'][:3] if not now or now['state'] not in ('blocked', 'planned', 'user') else ():      # ana skill kapalıyken "halka eksik" demek yanıltır
-            add(3.5, 'chain:' + x['name'], t(f'{x["name"]} boşta: {x["eventName"]} yok', f'{x["name"]} idles: no {x["eventName"]}'), x['text'], t('Onu üretecek bir parça ekle ya da bu parçayı çıkar.', 'Add a piece that makes it, or drop this one.'), 'chains')
+            add(3.5, 'chain:' + x['name'], t(f'{x["name"]} boşta: {x["eventName"]} yok', f'{x["name"]} idles: no {x["eventName"]}') if x['level'] == 'stop' else t(f'{x["name"]} etkisi çalışmıyor: {x["eventName"]} yok', f'The effect of {x["name"]} is off: no {x["eventName"]}'), x['text'], t('Onu üretecek bir parça ekle ya da bu parçayı çıkar.', 'Add a piece that makes it, or drop this one.'), 'chains')
         if lead and not lead['minion']:
             rows = self.judged(lead, c)
             sums = [self.factor(rows, k, 1) for k in lead['types']] or [(0, 1)]
@@ -1068,7 +1074,7 @@ class Scaling:
         t, lang, pieces = c['t'], c['lang'], self.pieces(c)
         wants = self.uses(o['card']['id'])
         made = {e: (pieces[i]['name'], sure) for i, p in pieces.items() for e, (sure, _) in self.makes(i, p, c).items()}
-        for event, (_, line, eats) in wants.items():
+        for event, (_, line, eats, *_) in wants.items():
             name = self.ix.name(event, lang)
             if event in made and not any(name in h for h in o['how']):
                 o['how'].append(t(f'{made[event][0]} yaratıyor: {name}. {o["card"]["name"]} bunu da kullanır.', f'{made[event][0]} makes {name}; {o["card"]["name"]} uses that too.'))
@@ -1216,7 +1222,7 @@ class Scaling:
         never = [t('Düşmanın direnci ve zırhı', 'Enemy resistance and armour'), t('Saniyede kaç isabet olduğu', 'How many hits land per second'), t('Koşulların ne kadar süre açık kaldığı', 'How long conditions stay up')]
         pick = next((p for p in c['picks'] if c['main'] and p['s']['id'] == c['main']['id']), None)
         off = [{'name': r['name'], 'gem': r['gemId'], 'img': r.get('img') or '', 'kind': r['off']['kind'], 'why': r['off']['why'], 'line': r['off']['line']} for x in c['load']['shut'] for r in [self.b.dark(x, c['load'], c['char'], [], lang)]]
-        return {'gates': self.b.gate.worn(c, lang), 'off': off, 'main': c['main'] and {'name': c['main']['name'], 'id': c['main']['id'], 'gem': c['main']['gem'], 'lead': (self.lead(c) or {}).get('id', '')}, 'comps': shown, 'limits': fixed(limits), 'chains': {k: chains[k] for k in ('list', 'broken', 'spare', 'contest')},
+        return {'gates': self.b.gate.worn(c, lang), 'off': off, 'main': c['main'] and {'name': c['main']['name'], 'id': c['main']['id'], 'gem': c['main']['gem'], 'lead': (self.lead(c) or {}).get('id', '')}, 'comps': shown, 'limits': fixed(limits), 'chains': {k: chains[k] for k in ('list', 'broken', 'spare', 'contest', 'perks')},
                 'waste': [x for x in (c.get('waste') or {}).get('lines', [])], 'opps': fixed(opps), 'steps': self.steps(c, limits, opps, passives), 'passives': passives, 'unknown': unknown, 'never': never, 'boss': self.boss(c, shown),
                 'supports': [{'id': i, 'name': self.d.gems[i]['name']} for i in (pick['supports'] if pick else []) if i in self.d.gems], 'gear': self.gear_ideas(c),
                 'rules': [{'text': r[3 if lang == 'en' else 2], 'source': r[0], 'state': {'data': t('oyun verisi', 'game data'), 'glossary': t('oyunun terim açıklaması', 'game glossary'), 'pob': t('Path of Building 2 hesabı', 'Path of Building 2 calculation'), 'text': t('satırın metni', 'the line itself')}[r[1]]} for r in rules.RULES.values()], 'version': self.version[:10]}
@@ -1359,7 +1365,7 @@ class Scaling:
                 row['change'] = 'changed'
             rows.append(row)
         ca, cb = self.chains(a), self.chains(b)
-        starved = {x['name']: x['text'] for x in cb['broken'] if x['id'] not in {y['id'] for y in ca['broken']}}
+        starved = {x['name']: x['text'] for x in cb['broken'] if x['level'] == 'stop' and x['id'] not in {y['id'] for y in ca['broken']}}
         for r, i in zip(rows, [*old, *(i for i in new if i not in old)]):          # onu başlatan halka koptu: sayısı aynı kalsa da artık tetiklenmez
             if i in old and i in new and new[i]['skill'] in starved and not new[i]['_support']:
                 r.update(change='idle', ratio=None, layers=[], base=None, why=starved[new[i]['skill']])

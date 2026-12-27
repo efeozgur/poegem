@@ -137,6 +137,19 @@ The numbers are **the average of one hit, not DPS**. Enemy resistance and armour
 
 > The Expert view opens the steps of the calculation, the rules used and their sources.
 
+
+### Do you need the resource?
+
+Not every skill that mentions Frenzy Charges needs them. The site reads the whole sentence:
+
+- **Required:** without the resource you cannot use the skill. You get a warning when nothing in your build makes it.
+- **Optional:** the skill spends it for an extra effect when you have it, and works without it.
+- **Skips the cooldown:** the skill works on its normal cooldown; spending the resource lets you use it again without waiting. Example: Ice-Tipped Arrows and Frenzy Charges.
+- **Damage condition:** it only deals more damage to enemies in that state.
+- **Unverified:** the text does not say whether it is required.
+
+The interval of the skill that gives the resource and extra Charge chances such as Charge Profusion II are listed under the note. How much more often you can use it changes with how you play, so we give no exact frequency or damage gain.
+
 ## Saving and sharing
 
 Your build is saved by itself, but **only in this browser** (30 builds at most). It is gone if you clear browser data or switch devices. **Share** puts the build inside the link; nothing is saved on the server. **Compare** shows two of your builds side by side.

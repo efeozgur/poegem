@@ -238,6 +238,7 @@ index = [{**{k: g.get(k) for k in ('id', 'slug', 'name', 'type', 'support', 'ico
           **({'kinds': g['kinds']} if g.get('kinds') else {}),
           **({'gives': {k: v[0] for k, v in g['gives'].items()}} if g.get('gives') else {}),
           **({'uses': {k: v[0] for k, v in g['uses'].items()}} if g.get('uses') else {}),
+          **({'spare': g['spare']} if g.get('spare') else {}),
           **({'blocks': list(g['blocks'])} if g.get('blocks') else {}),
           **({'patch': 'new' if g['change'].get('fresh') else (g['change'].get('dir') or 'changed')} if g.get('change') else {}),
           **({'critUse': True} if g.get('critUse') else {}),

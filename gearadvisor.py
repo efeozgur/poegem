@@ -9,6 +9,7 @@ Dayanak (TRUST): text (oyun metni söylüyor) · rule (metin + kural) · cond (k
 """
 import re
 
+import conditions
 import discovery
 import gearrules
 import i18n
@@ -531,7 +532,7 @@ class Advisor:
         if not n['hits'] and (aim in ('crit', 'added') or re.search(r'\bHits?\b|Penetrat', line)):
             return out('none', 'rule', 'offence', t(f'Hit\'e işler; {s["name"]} Hit yapmıyor, zamanla hasar veriyor.', f'It applies to Hits; {s["name"]} does not Hit, it deals damage over time.'))
         row = self.x.assess(line, s, c['load'], c['char'], c['crew'], lang=c['lang'])
-        used = {f['event'] for x in [s, *c['crew']] for f in x['facts'] if f['rel'] in ('consumes', 'requires', 'triggers_on', 'benefits')} | {f['event'] for f in self.ix.reads([y for _, y in c['lines']]) if f['rel'] in ('consumes', 'requires', 'triggers_on')}
+        used = {f['event'] for x in [s, *c['crew']] for f in x['facts'] if conditions.breaks(f)} | {f['event'] for f in self.ix.reads([y for _, y in c['lines']]) if f['rel'] in ('consumes', 'requires', 'triggers_on')}
         hard = [x for x in row['conflicts'] if x['sure'] and (x['how'] != 'converted' or x['key'] in used)]      # dönüşümle kaybolan ailment ancak onu kullanan bir parça varsa çelişkidir
         if hard and row['helps'] != 'direct':
             x = hard[0]
@@ -954,7 +955,7 @@ class Advisor:
         before, after = now['damage']['types'], then['damage']['types']
         events = lambda c: {e['event']: e['name'] for e in c['damage']['effects'] if e['ok']}
         gone = [name for e, name in events(now).items() if e not in events(then)]
-        used = {f['event'] for s in [bare['main'], *bare['crew']] if s for f in s['facts'] if f['rel'] in ('consumes', 'requires', 'triggers_on')}
+        used = {f['event'] for s in [bare['main'], *bare['crew']] if s for f in s['facts'] if conditions.breaks(f)}
         broken = [name for e, name in events(now).items() if e not in events(then) and e in used]
         made = now['own']['events'] - then['own']['events']          # eşyayla giden buff, charge, durum: build'de onu bekleyen bir parça varsa zincir kopar
         for e in sorted(made & used):

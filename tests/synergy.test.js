@@ -64,3 +64,12 @@ test('adres kodu gidiş dönüş ve geçersiz parçalar', () => {
   assert.deepStrictEqual(S.decode(code, id, sup), sel);
   assert.deepStrictEqual(S.decode('yok~yok,,nofreeze~frost', id, sup), { skills: [], loose: [] });
 });
+
+test('kombo: zorunlu olmayan kaynak eksik sayılmaz, üreteni varsa bağ yine çizilir', () => {
+  const bow = gem('bow', { uses: { freeze: 'consume' }, spare: { freeze: 'bypass' } }), all = new Map([...byId, ['bow', bow]]);
+  const alone = S.combo({ skills: [{ id: 'bow', supports: [] }], loose: [] }, all, [...gems, bow]);
+  assert.strictEqual(alone.needs.find(n => n.state === 'freeze').status, 'spare');
+  assert.deepStrictEqual([alone.met, alone.total], [0, 0]);
+  const pair = S.combo({ skills: [{ id: 'bow', supports: [] }, { id: 'frost', supports: [] }], loose: [] }, all, [...gems, bow]);
+  assert.ok(pair.links.find(l => l.a.id === 'frost' && l.b.id === 'bow'));
+});

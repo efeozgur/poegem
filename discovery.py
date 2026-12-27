@@ -6,6 +6,7 @@ yapılmaz: puanlar yalnız "bu yöne ne kadar değiniyor" sıralamasıdır. Bili
 import re
 from collections import deque
 
+import conditions
 import gearrules
 import linerules
 import mechrules as rules
@@ -107,7 +108,7 @@ CHARGES = {'rage', 'power', 'frenzy', 'endurance', 'fire_infusion', 'cold_infusi
 
 def waits(s):
     """Skill, kaynağı dolmadan hiç kullanılamıyor mu (Glory, charge)."""
-    return any(f['rel'] in ('consumes', 'requires') and f['event'] in rules.RESOURCES and rules.STRICT.search(f['line']) and not rules.OPTIONAL.search(f['line']) for f in s['facts'])
+    return any(set(events) & set(rules.RESOURCES) for events in conditions.must(s))
 
 
 def made_by_text(s, events):
@@ -1261,10 +1262,10 @@ class Discovery:
         """Yardımcı skill'in kendi çalışma koşullarından bu build'de karşılanmayanlar: [ad]. Kendi türü (Curse, Warcry, Herald...) koşul sayılmaz; metninin ilk cümleleri neye bağlı olduğunu söyler."""
         makes = {f['event'] for f in row['facts'] if f['rel'] == 'produces'}
         mine = {**own, 'names': own['names'] | {row['name']}, 'events': own['events'] | makes, 'text': own['text'] + '\n' + '\n'.join(row['text']), 'tags': own['tags'] | set(row['tags']) - {'Slam', 'Attack', 'Spell', 'Projectile', 'Minion', 'Totem', 'Companion'} | {'Curse', 'Mark', 'Meta', 'Herald', 'Warcry'} & {row['type'], *row['tags']}}
-        out = [n for e in self.gems[row['gem']]['effects'][:1] for n in linerules.unmet(e.get('description') or '', mine) if not linerules.optional(e.get('description') or '', n)]
+        out = [n for e in self.gems[row['gem']]['effects'][:1] for n in linerules.unmet(e.get('description') or '', mine) if not any(conditions.spare(f) and self.ix.name(f['event'], 'en').lower().startswith(n.lower()) for f in row['facts'])]
         for f in row['facts']:
             if f['rel'] in ('consumes', 'requires', 'triggers_on', 'fills') and f['conf'] == 'text' and f['event'] in (*rules.RESOURCES, 'blood_loss') and f['event'] not in own['events'] \
-                    and not linerules.optional(f['line'], self.ix.name(f['event'], 'en')):
+                    and not conditions.spare(f):
                 out.append(self.ix.name(f['event'], 'en'))
         return list(dict.fromkeys(out)), mine
 

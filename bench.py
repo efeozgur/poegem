@@ -318,6 +318,9 @@ class Bench:
         worn = self.d.wearing({**load, 'items': [i for i in load['items'] if i['slot'] != 'tree']}, lang)
         rows = [self.skill(p, load, char, skills, lang) for p in picks + given]
         dark = [self.dark(x, load, char, skills, lang) for x in load['shut']]
+        perks = rule.perks(self.ix, [*(i['source'] for i in self.d.worn(load) if i['source'] and i is not load['off']), *ids, *(p['s']['id'] for p in picks + given), *('gem:' + i for p in picks for i in p['supports'])], lang, {'gem:' + i: p['s']['id'] for p in picks for i in p['supports']}, {p['s']['id']: (p.get('lv') or {}).get('level') for p in picks + given})
+        for row in rows:                                   # zorunlu olmayan kaynaklar: skill onsuz da çalışır
+            row['perks'] = [p for p in perks if row['id'] in (p['id'], p['host'])]
         main = self.main(picks, given, rows, load)
         load['sockets'] = self.sockets(main, picks)
         equip = self.d.gear.check(load, char, lang)
@@ -329,6 +332,10 @@ class Bench:
         notes = self.d.interactions(load, char, lang)
         notes += self.unusable(rows + dark, lang)
         loop = self.loop.plan(load, char, main, skills, lang, [p['s'] for p in picks + given if p['s']['id'] != main['id']]) if main else None
+        for a in loop['answers'] if loop else ():            # support kaynağı değiştirebilir (Endurance Charge yerine Rage): cevap skill kartıyla aynıdır
+            perk = next((p for p in perks if a.get('bypass') and p['role'] == 'bypass' and main['id'] in (p['id'], p['host'])), None)
+            if perk:
+                a.update(a=perk['text'], line=perk['line'])
         if loop and main['id'] not in {p['s']['id'] for p in picks}:
             loop['assumed'] = next((p['by'] for p in given if p['s']['id'] == main['id']), '')
         notes += self.drawbacks(load, main, lang)
@@ -441,7 +448,8 @@ class Bench:
                 fit = {'state': 'wasted', 'why': (f'Kendisi {held} Spirit ayırır; {load["nospirit"][0]} yüzünden Spirit\'in yok.', f'It reserves {held} Spirit itself, and {load["nospirit"][0]} leaves you with none.')[n]}
             supports.append({**self.ix.card('gem:' + i, lang), 'gem': i, 'colour': COLOURS.get(sup.get('color'), ''), 'bad': why, 'fit': 'no' if why else fit['state'], 'fitWhy': fit['why'], 'weak': fit['why'] if fit['state'] == 'wasted' and not why else '', 'line': self.ix.row((relevance.lines(sup) or [''])[0], lang)})
         carries = self.d.carries(s, load, damage, lang) if load['main'] and damage['types'] and s.get('who') != 'minion' else []
-        when = list(dict.fromkeys(text for f in s['facts'] if f['rel'] in ('requires', 'consumes') and f['event'] not in rules.BROAD and f['conf'] != 'possible' for text in [self.ix.name(f['event'], lang)]))
+        when = list(dict.fromkeys(text for f in s['facts'] if f['rel'] in ('requires', 'consumes') and f['event'] not in rules.BROAD and f['conf'] != 'possible' and f['role'] not in (*linerules.SPARE, 'damage') for text in [self.ix.name(f['event'], lang)]))
+        hurts = list(dict.fromkeys(self.ix.name(f['event'], lang) for f in s['facts'] if f['rel'] in ('requires', 'consumes') and f.get('role') == 'damage' and f['conf'] == 'text' and f['event'] not in rules.BROAD and not f['event'].startswith('dmg_')))
         apart = list(dict.fromkeys(self.ix.name(e, lang) for b in rule.branches(s) for e in b['need']))      # bağımsız dallar: biri yeter, hepsi birden şart gibi yazılmaz
         if len(apart) > 1:
             when = [f'{" ya da ".join(apart)} (ayrı etkiler, biri yeter)' if lang == 'tr' else f'{" or ".join(apart)} (separate effects, one is enough)', *(w for w in when if w not in apart)]
@@ -449,7 +457,7 @@ class Bench:
         wasted = {i: f['why'] for i in s['supports'] if i in self.d.gems and (f := self.support_fit(s, self.d.gems[i], damage, pick['supports'], load, lang))['state'] == 'wasted'} if damage['types'] and not light else {}
         return {**self.ix.card(s['id'], lang), 'name': s['name'], **({'host': s['host'], 'who': s['who']} if s.get('host') else {}), 'use': s['use'], 'wasted': wasted, 'gemId': s['gem'], 'role': role, 'status': status, 'cat': cat, 'by': pick.get('by', ''), 'types': damage['types'], 'moved': damage['moved'], 'mana': mana and list(mana), 'cost': price and {**price, 'say': self.loop.price_say(s['name'], price, lang)}, 'level': pick.get('level'),
                 'attr': max(((v, k) for k, v in (gem.get('req') or {}).items() if v), default=(0, ''))[1], 'supports': supports, 'carries': carries, 'when': when[:4], 'text': [self.ix.row(line, lang) for line in s['text'][:12]],
-                'area': any(AREA.search(line) for line in s['text']), 'waits': discovery.waits(s), 'avail': self.avail(pick, load, lang)}
+                'area': any(AREA.search(line) for line in s['text']), 'waits': discovery.waits(s), 'hurts': hurts, 'avail': self.avail(pick, load, lang)}
 
     @staticmethod
     def avail(pick, load, lang):
@@ -465,6 +473,11 @@ class Bench:
             if not named or named & set(s['tags']):
                 return {'state': 'works', 'why': t('Oyunun uyumluluk kuralına göre bu skill\'e takılır; etkisini sen değil minion\'ları alır.', 'By the game\'s compatibility rules it fits this skill; its minions get the effect, not you.')}
             return {'state': 'open', 'why': t(f'Takılır, ama {"/".join(sorted(named))} ile ilgili; minion\'un hangi hasarı verdiğini verimizden kesin okuyamıyoruz.', f'It fits, but it is about {"/".join(sorted(named))}; our data does not say for sure what damage the minion deals.')}
+        rows = [line for line in relevance.lines(support) if any(linerules.more_charges(line, k) for k in ('power', 'frenzy', 'endurance'))]
+        if rows:                                             # Charge'ı çoğaltan support hasara değil, skill'in Charge kazandırmasına bakar
+            gives = [self.ix.name(k, lang) for k in ('power', 'frenzy', 'endurance') if any(f['rel'] == 'produces' and f['event'] == k and f['conf'] == 'text' and f['owner'] == 'player' for f in s['facts'])]
+            if gives:
+                return {'state': 'works', 'why': t(f'Bu skill {", ".join(gives)} kazandırıyor; support her kazanışta fazladan Charge ihtimali ekler.', f'This skill gives {", ".join(gives)}; the support adds a chance of an extra Charge each time.')}
         if not damage['types']:
             return {'state': 'open', 'why': t('Bu skill kendi hasarını vermiyor; support\'un etkisini metninden oku.', 'This skill deals no damage of its own; read the effect in the support text.')}
         rows, extra = relevance.lines(support), set()

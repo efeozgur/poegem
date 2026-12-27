@@ -5,6 +5,7 @@ Bir skill Glory, charge ya da Freeze istiyorsa "bunu kim üretiyor?" sorusu ceva
 """
 import re
 
+import conditions
 import linerules
 import mechanics
 import mechrules as rules
@@ -109,14 +110,15 @@ class Loop:
     # --- ihtiyaç ve üretici ---
     def wants(self, s):
         """[{event, line, strict, feeders}]: skill'in istediği kaynaklar. strict: yoksa hiç kullanılamaz; feeders: Glory'yi dolduran olaylar."""
-        out = {}
+        out, must = {}, conditions.must(s)
         for f in s['facts']:
             if f['rel'] not in ('consumes', 'requires') or f['event'] not in rules.RESOURCES or f['conf'] == 'possible':
                 continue
-            strict = bool(rules.STRICT.search(f['line'])) and not rules.OPTIONAL.search(f['line'])
-            row = out.setdefault(f['event'], {'event': f['event'], 'line': f['line'], 'strict': strict, 'feeders': []})
+            either = next((events for events in must if f['event'] in events), ()) if conditions.needed(f) else ()
+            strict = bool(either)
+            row = out.setdefault(f['event'], {'event': f['event'], 'line': f['line'], 'strict': strict, 'role': f['role'], 'either': either, 'feeders': []})
             if strict and not row['strict']:
-                row.update(line=f['line'], strict=True)
+                row.update(line=f['line'], strict=True, role=f['role'], either=either)
         if 'glory' in out:
             out['glory']['feeders'] = [f for f in s['facts'] if f['rel'] == 'fills' and f['event'] in rules.RESOURCES]
         return list(out.values())
@@ -173,8 +175,11 @@ class Loop:
 
         want = next((w for w in self.wants(burst) if w['strict']), None) if burst else None
         feeders = list(dict.fromkeys(f['event'] for f in want['feeders'])) if want else []
-        targets = feeders or ([want['event']] if want else [])
-        if want and not main:                       # seçilen skill kaynağı kendisi bekliyor: onu dolduracak bir saldırı şart
+        targets = feeders or (list(want['either']) if want else [])
+        # Saldırı olmayan kaynaklar: sürekli açık skill (vuruşlarında charge veren) ve takılı eşya ya da pasif. Bunlar varken "üreten yok" denmez.
+        aids = {event: s for event in reversed(targets if not feeders else []) for s in reversed(also) if s['use'] in ('persistent', 'buff', 'triggered') and s['id'] != burst['id'] and any(f['rel'] == 'produces' and f['event'] == event and f['conf'] == 'text' for f in s['facts'])}
+        worn = [(i['name'], f['line']) for i in self.d.worn(load) if i.get('source') in sources for f in sources[i['source']]['facts'] if want and not feeders and f['rel'] == 'produces' and f['event'] in targets and f['conf'] == 'text' and f['owner'] == 'player']
+        if want and not main and not aids and not worn:                       # seçilen skill kaynağı kendisi bekliyor: onu dolduracak bir saldırı şart
             main = next((s for s in helpers for event in targets if self.makes(s, event, load, char, lang)), None)
             for event in targets if not main else ():
                 tips = tips or self.fillers(event, load, char, skills, lang, skip={burst['id']})
@@ -186,7 +191,11 @@ class Loop:
             other = next((s for s in helpers if event not in made and s['id'] != main['id'] and self.makes(s, event, load, char, lang)), None)
             if other:
                 made[event], who[event] = self.makes(other, event, load, char, lang), other
-        if want and main and not made:
+        for event, s in aids.items():
+            if event not in made:
+                made[event], who[event] = self.makes(s, event, load, char, lang), s
+        made = {event: row for event, row in made.items() if row}
+        if want and main and not made and not worn:
             for event in targets:
                 tips = tips or self.fillers(event, load, char, skills, lang, skip={burst['id'], main['id']})
         name = lambda event: self.ix.name(event, lang)
@@ -213,7 +222,7 @@ class Loop:
             if made:
                 edge(name(want['event']), burst['name'], 'consumes', t('Metni bu kaynağı harcamadan çalışmıyor.', 'Its text spends this resource to work.'), 'text', self.ix.row(want['line'], lang, burst['name']))
         if want:
-            passive = [(i['name'], line) for i, line in self.d.gear.rows(load, ('main', 'off')) if want['event'] == 'glory' and re.search(r'generates? .*Glory (?:every|per)', line)]
+            passive = [(i['name'], line) for i, line in self.d.gear.rows(load, ('main', 'off')) if want['event'] == 'glory' and re.search(r'generates? .*Glory (?:every|per)', line)] + worn
             if not made and not passive:
                 wanted = ' / '.join(name(e) for e in targets)
                 missing.append({'event': want['event'], 'text': t(f'{burst["name"]} için {name(want["event"])} gerekiyor' + (f'; onu {wanted} doldurur' if feeders else '') + ', ama seçimde bunu üreten yok.',
@@ -228,6 +237,11 @@ class Loop:
             text = (t(f'{name(need["event"])}: skill bunu kendisi yaratabilir. ', f'{name(need["event"])}: the skill can create this itself. ') + row['why']) if row else \
                 t(f'{name(need["event"])} olunca ek bir şey yapar. Bunu yaratabilenler: {", ".join(s["name"] for s, _ in who)}.', f'It does more with {name(need["event"])}. These can create it: {", ".join(s["name"] for s, _ in who)}.') if who else \
                 t(f'{name(need["event"])} ile ek bir şey yapar, ama bu kuşanımla onu açıkça yaratan bir skill bulamadık. O kısım boşta kalır.', f'It does more with {name(need["event"])}, but we found no skill for this gear that clearly creates it. That part goes unused.')
+            if need['role'] == 'bypass':
+                perk = next((p for p in conditions.perks(self.ix, [chosen['id'], *(s['id'] for s in also)], lang) if p['id'] == chosen['id'] and p['event'] == need['event']), None)
+                if perk:
+                    answers.append({'q': t('Cooldown\'ı atlatabilir misin?', 'Can you skip the cooldown?'), 'a': perk['text'], 'state': 'ok', 'line': perk['line'], 'bypass': True})
+                continue
             answers.append({'q': t(f'{name(need["event"])} nereden geliyor?', f'Where does {name(need["event"])} come from?'), 'a': text, 'state': 'ok' if row and row['conf'] != 'rule' else 'conditional' if row or who else 'missing', 'line': self.ix.row(need['line'], lang, chosen['name'])})
         answers += self.mana(load, char, main or chosen, lang)
         return {'steps': steps, 'chain': self.chain(steps, edges, missing, lang), 'edges': edges, 'answers': answers, 'missing': missing, 'main': main and main['id'], 'burst': burst and burst['id'], 'suggested': suggested,
@@ -421,8 +435,9 @@ class Loop:
         states_ = [step for step in loop['steps'] if step['role'] == 'state']
         if loop['burst'] and (states_ or loop['missing']):
             sure, made = any(step['sure'] for step in states_), ' / '.join(step['name'] for step in states_)
+            giver = main['name'] if main else ', '.join(dict.fromkeys(e['from'] for e in loop['edges'] if e['rel'] == 'produces' and e['to'] in {step['name'] for step in states_}))
             add('feed', ('Kaynağı doldurma', 'Filling the resource'), 'missing' if loop['missing'] else 'conditional', loop['missing'][0]['text'] if loop['missing'] else
-                t(f'{main["name"]} {made} yaratabilir' + ('; metni bunu güçlendiriyor' if sure else ', ama bunu güçlendiren satırı yok') + '. Garanti sayma, oyunda dene.', f'{main["name"]} can cause {made}' + ('; its text makes it stronger' if sure else ', but no line of its own raises it') + '. Do not count on it before testing.'))
+                t(f'{giver} {made} yaratabilir' + ('; metni bunu güçlendiriyor' if sure else ', ama bunu güçlendiren satırı yok') + '. Garanti sayma, oyunda dene.', f'{giver} can cause {made}' + ('; its text makes it stronger' if sure else ', but no line of its own raises it') + '. Do not count on it before testing.'))
         area = any(re.search(r'\bradius\b|\barea\b|Chain|Pierce|fissure', line, re.I) for line in chosen['text'])
         add('clear', ('Alan temizleme', 'Clearing packs'), 'conditional' if area else 'missing', t('Metni bir alana vurduğunu söylüyor; yeterli mi, oyunda görülür.', 'Its text hits an area; only the game shows whether that is enough.') if area else t('Skill\'in metninde alan etkisi yok.', 'Its text has no area effect.'))
         burst = self.ix.sources.get(loop['burst'] or '')

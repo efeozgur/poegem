@@ -6,6 +6,7 @@ Yöntem: build bir kez o yuvada nötr bir eşyayla, bir kez de sorulan eşyayla 
 Durumlar: ok (uyumlu) · cond (koşullu) · partial (kısmen uyumsuz) · blocked (tamamen uyumsuz) · unknown (doğrulanamadı). blocked olan hiçbir listede öneri olamaz; hasarı da karşılaştırılmaz."""
 import re
 
+import conditions
 import discovery
 import explorerules
 import linerules
@@ -17,7 +18,6 @@ SCOPES = {'char': ('Karakterinin tamamı', 'Your whole character'), 'set': ('Bu 
           'pool': ('Kaynak havuzu', 'Resource pool'), 'defence': ('Savunma', 'Defence')}
 HANDS = ('main', 'off', 'main2', 'off2')
 NEEDLESS = ('ring', 'amulet', 'belt', 'jewel', 'flask', 'charm')          # nitelik şartı taşımayan eşya türleri
-USES = ('consumes', 'requires', 'triggers_on')
 AILMENTS = {'freeze', 'chill', 'shock', 'ignite', 'electrocute', 'bleed', 'poison', 'pin', 'heavy_stun'}
 CHARGES = {'Power': 'power_charge', 'Frenzy': 'frenzy_charge', 'Endurance': 'endurance_charge'}
 FOLLOWS = [(a, b) for a, how, b, *_ in explorerules.DEFINED if how == 'produces']          # Freeze -> Shatter
@@ -332,8 +332,11 @@ class Gate:
         rows = []
         for p in still.values():
             for source, title in [(p['s'], p['s']['name'])] + [(self.ix.sources['gem:' + i], self.d.gems[i]['name']) for i in p['supports'] if 'gem:' + i in self.ix.sources and i in p['s']['supports']]:
-                hit = [f['event'] for f in source['facts'] if f['rel'] in USES and f['conf'] != 'possible' and f['event'] in gone and not self.fed(source, f, gone)]
-                if hit:
+                hit = [f['event'] for f in source['facts'] if conditions.breaks(f) and f['conf'] != 'possible' and f['event'] in gone and not self.fed(source, f, gone)]
+                soft = [e for e in hit if not any(conditions.lost(source, f) or not conditions.spare(f) for f in source['facts'] if f['event'] == e and conditions.breaks(f))]
+                if hit and len(soft) == len(hit):               # skill onsuz da çalışır: yalnız ek etkisi gider, zincir kopmaz
+                    add('chain', 'part', t(f'{title} çalışmaya devam eder ama {joined([self.ix.name(e, "tr") for e in dict.fromkeys(soft)], "tr")} ile açtığı ek etkiyi kaybeder.', f'{title} keeps working but loses the extra effect it gets from {joined([self.ix.name(e, "en") for e in dict.fromkeys(soft)], "en")}.'), why['line'] if why else None, 'ailment')
+                elif hit:
                     rows.append((title, list(dict.fromkeys(hit))))
         label = lambda e: self.ix.name(e, lang)
         for title, hit in rows:

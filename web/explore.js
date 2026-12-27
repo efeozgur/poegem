@@ -12,6 +12,9 @@
   // İlişki: [grafikteki bağ türü, parça → olay cümlesi]. Yön her zaman işin akışıdır.
   const REL = () => ({ produces: ['make', _('Üretir')], requires: ['need', _('Gerektirir')], consumes: ['spend', _('Tüketir')], triggers: ['trigger', _('Tetikler')], fills: ['fill', _('Doldurur')], reaches: ['make', _('Eşiğe ulaşır')], unlocks: ['open', _('Kullanıma açar')], awaits: ['press', _('Senin basmanı bekler')], lowers: ['lower', _('Azaltır')], grants: ['give', _('Verir')], converts: ['convert', _('Dönüştürür')],
     scales: ['scale', _('Arttıkça büyütür')], enhances: ['boost', _('Güçlendirir')], prevents: ['stop', _('Engeller')], conflicts: ['conflict', _('Çelişir')], supports: ['support', _('Destekler')] });
+  // Kaynağın rolü (linerules.demand): "Gerektirir" yalnız gerçekten zorunlu olana denir.
+  const ROLE = { consumes: () => ({ bypass: _('Cooldown atlatır'), optional: _('Varsa harcar'), required: _('Harcaması şart') }), requires: () => ({ optional: _('Varsa güçlenir'), damage: _('Hasar koşulu'), trigger: _('Başlatır') }) };
+  const relText = e => ROLE[e.rel]?.()[e.role] || REL()[e.rel]?.[1] || e.rel;
   const TRUST = () => ({ text: ['t-text', _('Oyun metni'), _('Oyunun kendi metni açıkça söylüyor.')], rule: ['t-rule', _('Kuralla çıkarım'), _('Oyun kurallarından çıkan olası bağ; metin birebir söylemiyor.')], helper: ['t-conditional', _('Dolaylı destek'), _('Mekaniği başlatmaz, yalnız güçlendirir.')],
     unverified: ['t-unknown', _('Doğrulanmamış'), _('Kesin değil; oyunda denemelisin.')], conflict: ['t-conflict', _('Uyumsuz'), _('Birlikte çalışmaz ya da birbirini keser.')] });
 
@@ -197,7 +200,7 @@
   const flowText = x => {
     const by = new Map(x.flow.nodes.map(n => [n.id, n]));
     const box = id => { const n = by.get(id); return n.loose || n.state === 'missing' ? el('span', { className: n.state === 'missing' ? 'ex-lack' : 'ex-step', textContent: (n.state === 'missing' ? '! ' : '') + n.name }) : el('button', { type: 'button', className: 'ex-link', textContent: n.name, onclick: () => select(id) }); };
-    return el('ul', { className: 'ex-flow' }, ...x.flow.edges.map(e => el('li', {}, box(e.from), el('i', { className: e.trust === 'conflict' ? 'bad' : '', textContent: '→ ' + (REL()[e.rel]?.[1] || e.rel) + ' →' }), box(e.to), trust(e.trust), e.when.length ? el('small', { textContent: _('Koşul: {0}', e.when.join(' + ')) }) : null)));
+    return el('ul', { className: 'ex-flow' }, ...x.flow.edges.map(e => el('li', {}, box(e.from), el('i', { className: e.trust === 'conflict' ? 'bad' : '', textContent: '→ ' + relText(e) + ' →' }), box(e.to), trust(e.trust), e.when.length ? el('small', { textContent: _('Koşul: {0}', e.when.join(' + ')) }) : null)));
   };
   // Eksik halka: ne, neden ve sağlayan parçalar. İsteğe bağlı halka eksik sayılmaz.
   const lacks = m => el('div', { className: 'ex-gap' + (m.optional || m.choice ? ' free' : '') }, el('p', {}, el('b', { textContent: m.choice ? '→ ' + _('Senin seçimin') : m.optional ? '+ ' + _('İsteğe bağlı') : '! ' + _('Eksik') }), ' ', m.text), m.line ? more(line(m.line)) : null,
@@ -371,7 +374,7 @@
   /* ---------- sağ: inceleme ---------- */
   function relRows(rows, empty) {
     if (!rows.length) return note(empty);
-    return some(rows, 6, r => el('details', { className: 'ex-rel' }, el('summary', {}, el('i', { textContent: REL()[r.rel][1] }), el('b', { textContent: r.name }), trust(r.trust)), r.line ? line(r.line) : null, r.when?.length ? note(_('Koşul: {0}', r.when.join(' + '))) : null, r.clash ? note(r.clash, 'bad') : null, button(_('İncele'), () => select(r.id), 'ex-link')));
+    return some(rows, 6, r => el('details', { className: 'ex-rel' }, el('summary', {}, el('i', { textContent: relText(r) }), el('b', { textContent: r.name }), trust(r.trust)), r.line ? line(r.line) : null, r.when?.length ? note(_('Koşul: {0}', r.when.join(' + '))) : null, r.clash ? note(r.clash, 'bad') : null, button(_('İncele'), () => select(r.id), 'ex-link')));
   }
   const FIT = () => ({ asc: 'Ascendancy', weapon: _('Silah'), slot: _('Yuva'), support: _('Takıldığı skill') });
   const FIT_STATE = () => ({ ok: ['ok', '✓', _('Uyuyor')], missing: ['bad', '✕', _('Seçimine uymuyor')], unknown: ['dim', '?', _('Seçim yapmadın')] });
@@ -380,7 +383,7 @@
     if (edge) {
       shell.right.scrollTop = 0;
       shown = '';
-      return put(shell.right, close, el('h3', { className: 'ex-title', textContent: `${edge.a.name} → ${edge.b.name}` }), el('p', {}, el('b', { textContent: REL()[edge.rel][1] + ' ' }), trust(edge.trust)), note(TRUST()[edge.trust][2]),
+      return put(shell.right, close, el('h3', { className: 'ex-title', textContent: `${edge.a.name} → ${edge.b.name}` }), el('p', {}, el('b', { textContent: relText(edge) + ' ' }), trust(edge.trust)), note(TRUST()[edge.trust][2]),
         section(_('Dayandığı oyun metni'), edge.line ? line(edge.line) : note(_('Bu bağ için tek bir satır yok; oyun kurallarından çıkarıldı.'))), edge.gap ? note(_('Bu halka eksik: zincir burada durur.'), 'bad') : null, edge.when.length ? section(_('Koşullar'), el('p', { textContent: edge.when.join(' + ') })) : null, edge.clash || edge.trust === 'conflict' ? section(_('Çelişki'), note(edge.clash || _('Birlikte çalışmazlar.'), 'bad')) : null,
         el('div', { className: 'wb-row' }, ...[edge.a, edge.b].filter(n => !n.loose).map(n => button(_('İncele: {0}', n.name), () => select(n.id)))));
     }
