@@ -155,6 +155,29 @@ The numbers are **the average of one hit, not DPS**. Enemy resistance and armour
 
 **Skills you cannot use** stay in your build but deal no damage, make no chains and do not affect suggestions. If the weapon, level, attributes or Spirit are not enough, the reason is written under **Where does my damage come from?**. With **Turn off** in the Skills tab you can also switch a skill off without deleting it.
 
+### Maps, Rare enemies and bosses
+
+At the top of the Damage tab you pick the fight: **Map clearing**, **Rare enemy** or **Boss damage**. The same buttons in the live analysis bring you here. For a Rare enemy or a boss, everything is worked out for a single target:
+
+- **What limits your damage:** what to do first, then the reasons your damage is low on one target. Each multiplier and the enemy's defences are listed separately.
+- **Skill combinations:** a skill is suggested only if its text uses a state your build creates, or if it helps your main skill. Its conditions and the order to use it on a boss are next to it.
+- **Supports:** how the supports you use, and those you could use, affect one target. What is good in maps can be bad on a boss.
+- **Map or boss?** What lines such as On Kill, Pierce and additional projectiles do against one enemy.
+- **Fight conditions:** states such as a Frozen enemy, your number of Charges or enemies already Pierced. Only states your build asks about appear, and all start off. A condition you turn on is calculated as if it held all the time, and the result becomes **Conditional**.
+- **Your damage by situation:** the boss close or further away, alone or with one enemy in front. These results are not added together.
+- **Item** and **Passive points:** lines to look for in each slot, and routes that fit your points.
+- **Simulation:** **Try in the simulation** under a suggestion works the change out on a copy of your build. The damage parts, conditions and order of use of a skill you add are shown separately.
+
+Every result says how reliable it is: **Verified calculation**, **Estimate with assumptions**, **Conditional**, **Cannot be calculated** or **Incompatible**.
+
+**Repeat is not a multiplier.** Each Repeat makes the use 5% longer and not every Repeat has to land, so the lowest and the highest value are given together.
+
+The **assumed enemy** is an assumption; we do not know the real values of each boss. You can change its level, resistances and armour.
+
+**The number of projectiles does not multiply boss damage.** Only one projectile of a volley can hit each target. An Ice Shot with three arrows does not hit a boss three times as hard.
+
+"Per second if you never stop hitting" assumes you never stop. Channelled, pulsing and minion skills get no such number; the missing information is named. Conditional lines are not part of the number.
+
 > The Expert view opens the steps of the calculation, the rules used and their sources.
 
 

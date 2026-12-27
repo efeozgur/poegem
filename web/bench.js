@@ -530,6 +530,8 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
   // Hasar Danışmanı (web/damage.js): denemeler build'in kopyasında yapılır; build'i yalnız change değiştirir.
   const damageCtx = () => ({ build: () => build, change: work => change(work, { left: true }), post, payload: (b = build) => D.payload(b, SITE_LANG), clean: D.clean, loadTree, path, blocked, typeOf: item => typeOf(known(item) || item), go: key => show(key), repaint: paintTab, nodeName: id => tree.nodes[id].n,
     weapons: () => [...catalog.uniques.filter(u => u.slot === 'weapon').map(u => ({ name: u.name, type: typeOf(u), level: u.level || catalog.baseBy.get(u.base)?.req?.level, unique: true })), ...catalog.bases.filter(x => x.slot === 'weapon').map(x => ({ name: x.name, type: x.type, level: x.level || x.req?.level }))],
+    offhands: () => [...catalog.uniques.filter(u => u.slot === 'offhand').map(u => ({ name: u.name, level: u.level || catalog.baseBy.get(u.base)?.req?.level, unique: true })), ...catalog.bases.filter(x => x.slot === 'offhand').map(x => ({ name: x.name, level: x.level || x.req?.level }))],
+    openSlot: slot => itemDialog(slot, undefined, 'rare'), showRoute: async ids => { treeMode = 'map'; show('tree'); await loadTree(); picks.multi.area(ids.filter(id => !build.nodes.includes(id))); },
     skills: () => index.filter(g => !g.support && g.tier), nodes: () => Object.entries(tree.nodes).filter(([, n]) => ['notable', 'keystone'].includes(n.t)).map(([id, n]) => [n.n, id]),
     linesOf: item => { const row = known(item); return { lines: item.lines || row?.lines || [], base: item.base || row?.base || row?.name || '', type: typeOf(row || item) }; } });
   async function takeNode(id) {
@@ -903,7 +905,7 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     const part = (key, title, ...inside) => { const node = fold(title, open.has(key), ...inside); node.dataset.k = key; return node; };
     const stoneBox = el('div', {});
     // Önce acil olan: engeller, sonra eksikler ve çözümleri. Gerisi kapalı durur.
-    put(shell.right, lastChange(), el('div', { className: 'wb-status' }, VERDICT_OF(result.verdict), el('p', { textContent: VERDICT_SAY()[result.verdict] })), ...(result.gates || []).map(g => gateBox(g, true)), directionBox(),
+    put(shell.right, lastChange(), el('div', { className: 'wb-status' }, VERDICT_OF(result.verdict), el('p', { textContent: VERDICT_SAY()[result.verdict] })), ...(result.gates || []).map(g => gateBox(g, true)), directionBox(), fightBox(),
       empty ? null : el('section', { className: 'wb-urgent' }, el('h3', { textContent: stops.length + gaps.length ? _('Önce bunları çöz ({0})', stops.length + gaps.length) : _('Acil bir sorun yok') }), stops.length ? el('ul', { className: 'wb-notes' }, ...stops.map(notice)) : null, ...gaps.map(gapRow)),
       unknown.length ? part('unknown', _('Bilmediklerimiz ({0})', unknown.length), ...unknown.map(gapRow)) : null,
       maybe.length ? part('maybe', _('Şarta bağlı olanlar ({0})', maybe.length), ...maybe.map(gapRow)) : null,
@@ -912,6 +914,11 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     if (!empty || build.stones) BenchStones.side(stoneCtx(), stoneBox);
     shell.right.scrollTop = last && last !== paintRight.seen ? 0 : top;
     paintRight.seen = last;
+  }
+  // Canlı analizden Hasar sekmesinin senaryolarına doğrudan geçiş.
+  function fightBox() {
+    if (result.verdict === 'empty') return null;
+    return el('div', { className: 'wb-scene' }, el('span', { textContent: _('Hasarını hangi dövüş için inceleyelim?') }), el('div', { className: 'wb-chips' }, ...BenchBoss.SCENES().map(([key, text]) => button(text, () => { BenchDamage.look(key); show('dmg'); }, 'wb-chip'))));
   }
   function directionBox() {
     const options = overview.styles, select = el('select', { ariaLabel: _('Önerilerin yönü') }, el('option', { value: '', textContent: _('Kendiliğinden: {0}', options.find(s => s.key === result.style)?.name || '–') }), ...options.map(s => el('option', { value: s.key, textContent: s.name, selected: build.style === s.key })));

@@ -155,6 +155,29 @@ Sayılar **tek isabetin ortalamasıdır, DPS değildir**. Düşmanın direnci ve
 
 **Kullanılamayan skill'ler** build'inde durur ama hasar vermez, zincir kurmaz ve önerileri etkilemez. Silah, seviye, nitelik ya da Spirit yetmiyorsa nedeni **Hasarım nereden geliyor?** başlığının altında yazar. Skill'ler sekmesindeki **Devre dışı bırak** ile bir skill'i silmeden sen de kapatabilirsin.
 
+### Harita, Rare düşman ve boss
+
+Hasar sekmesinin üstünde dövüşü seçersin: **Harita temizleme**, **Rare düşman** ya da **Boss hasarı**. Canlı analizdeki aynı düğmeler de seni buraya getirir. Rare ve boss seçilince hesap tek hedefe göre yapılır:
+
+- **Hasarını sınırlayanlar:** önce yapman gerekenler, sonra tek hedefte hasarını düşüren nedenler. Her çarpan ve düşmanın koruması ayrı yazar.
+- **Skill kombinasyonları:** bir skill, metni build'inin ürettiği bir durumu kullanıyorsa ya da ana skill'ine yarıyorsa önerilir. Şartları ve boss'taki kullanım sırası yanındadır.
+- **Support'lar:** takılı ve takılabilecek support'ların tek hedefe etkisi. Haritada iyi olan boss'ta kötü olabilir.
+- **Harita mı, boss mu?** On Kill, Pierce, ek mermi gibi satırların tek düşmanda ne işe yaradığı.
+- **Dövüş koşulları:** donmuş düşman, Charge sayısı, delinen düşman gibi durumlar. Yalnız build'inin sorduğu durumlar çıkar ve hepsi kapalı başlar. Açtığın koşul sürekli varmış gibi hesaplanır, sonuç **Koşullu** olur.
+- **Duruma göre hasarın:** boss yakında ya da uzakta, yalnız ya da önünde bir düşman varken. Bu sonuçlar birbirine eklenmez.
+- **Eşya** ve **Pasif puanlar:** yuva yuva aranacak satırlar ve puan bütçene sığan rotalar.
+- **Simülasyon:** önerilerin altındaki **Simülasyonda dene** değişikliği build'inin bir kopyasında hesaplar. Eklediğin skill'in hasar parçaları, koşulları ve kullanım sırası ayrı yazılır.
+
+Her sonucun yanında ne kadar güvenilir olduğu yazar: **Doğrulanmış hesap**, **Varsayımlı tahmin**, **Koşullu**, **Hesaplanamıyor** ya da **Uyumsuz**.
+
+**Repeat bir çarpan değildir.** Her tekrar kullanımı %5 uzatır ve tekrarların hepsi isabet etmeyebilir; bu yüzden en düşük ve en yüksek değer birlikte verilir.
+
+**Varsayılan düşman** bir varsayımdır; gerçek boss değerlerini bilmiyoruz. Seviyesini, direncini ve zırhını değiştirebilirsin.
+
+**Mermi sayısı boss hasarını çarpmaz.** Birlikte atılan mermilerden bir hedefe yalnız biri isabet eder. Üç okla atılan Ice Shot, boss'a üç kat vurmaz.
+
+"Kesintisiz vurursan saniyede" değeri, hiç durmadan vurduğunu varsayar. Basılı tutulan, nabız atan ve minyon skill'lerinde bu sayı verilmez; eksik bilgi yazılır. Koşullu satırlar sayıya katılmaz.
+
 > Uzman görünümünde hesabın adımları, kullanılan kurallar ve kaynakları açılır.
 
 

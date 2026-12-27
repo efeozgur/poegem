@@ -1,0 +1,20 @@
+/* Tek hedef / Boss analizi (Atölye > Hasar). .dm-, .wb- ve .ga- parçalarının üstüne biner; yalnız web/ds.css değişkenleri. */
+.bo-scene{display:grid;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}.bo-scene>span{color:var(--mute);font-size:15px}.bo-scene .wb-chip{padding:9px 14px;font-size:16px}
+.bo-head{display:grid;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}.bo-who{display:flex;gap:12px;align-items:center;min-width:0}.bo-who>div{display:grid;gap:4px;justify-items:start;min-width:0}.bo-who h2{font-size:21px;margin:0}
+.bo-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.bo-nums>div{display:grid;align-content:start;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2)}.bo-nums b{font-size:22px;color:var(--gold2)}.bo-nums small{color:var(--mute)}
+.bo-foe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.bo-foe label{display:grid;gap:4px;font-size:15px;color:var(--mute)}.bo-foe :is(select,input){width:100%;min-width:0;min-height:38px;padding:6px 10px}
+.bo-first{display:grid;gap:10px;margin:0;padding:14px;border:1px solid var(--gold-d);border-radius:var(--r2);background:var(--goldbg)}.bo-first h3,.bo .dm-body>h3{margin:0}.bo-first .dm-steps li{background:var(--panel)}
+.bo-layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:8px}.bo-layers section{margin:0;min-width:0}.bo-layers h4{margin:0 0 8px}
+.bo-say{padding-left:10px;border-left:3px solid var(--line3);font-size:15px}
+.bo-turn{display:grid;gap:6px;margin:6px 0 0;padding-left:24px}.bo-turn li>b{margin-right:8px}.bo-turn li>span{color:var(--mute)}
+.bo-role{display:flex;gap:10px;align-items:flex-start}.bo-role .wb-ico{width:36px;height:36px;flex:none}.bo-role>div{min-width:0}
+.bo-two{display:flex;flex-wrap:wrap;gap:6px 24px}.bo-two>span{display:flex;gap:8px;align-items:baseline}.bo-two small{color:var(--mute)}
+.bo-mod{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}.bo-mod>div{min-width:0}.bo-mod .wb-btn{flex:none}
+.wb-scene{display:grid;gap:6px;font-size:15px;color:var(--w-dim)}
+@media(max-width:700px){.bo-scene .wb-chips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.bo-scene .wb-chip{min-height:44px;padding:6px;font-size:15px;white-space:normal}.bo-nums{grid-template-columns:1fr 1fr}.bo-foe{grid-template-columns:1fr 1fr}}
+.bo-conf{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;color:var(--w-dim)}
+.bo-conds{display:grid;gap:8px}.bo-fight{display:grid;gap:6px;margin-top:10px}.bo-count{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}.bo-count input{width:72px;min-height:38px;padding:6px 10px}
+.bo-scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.bo-kinds{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--mute)}.bo-kinds span+span::before{content:"·";margin-right:12px}
+.bo-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:8px 0}.bo-parts>div{display:grid;align-content:start;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2)}.bo-parts>small{grid-column:1/-1}
+.bo-added{display:grid;gap:10px}.bo-added h3{margin:0}.bo-burst b{color:var(--gold2)}

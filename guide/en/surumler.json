@@ -1,4 +1,22 @@
 [
+  {"version": "1.59", "date": "27 December 2026", "title": "Boss advisor fixes", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Using a skill yourself and the secondary damage it causes are now separate. Ice-Tipped Arrows no longer says you do not use it; every skill card shows how the skill is used."},
+    {"etiket": "duzeltme", "metin": "Lines that protect you are no longer mixed up with what you do to enemies. \"You cannot be Chilled or Frozen\" now sits in its own defence section, and conditional immunity is shown with its condition."},
+    {"etiket": "duzeltme", "metin": "A skill with more than one way to use it is not written off because one way is closed. Ritual Sacrifice shows the Rare Corpse and your own Life separately; the random modifier is in no damage number."},
+    {"etiket": "iyilestirme", "metin": "The map, Rare enemy, boss and simulation screens show the same numbers under the same names: normal hit, critical hit, average with critical hits, what is left after defences, and the value per second."},
+    {"etiket": "yeni", "metin": "When you add a skill in the simulation it gets its own report: every damage part, its conditions, hold time, cost and order of use. You see what it brings even if your main skill's number stays the same."},
+    {"etiket": "yeni", "metin": "Fight conditions: turn on states such as a Frozen enemy, your number of Charges or enemies already Pierced. Only states your build asks about appear, all start off, and the result becomes \"Conditional\"."},
+    {"etiket": "yeni", "metin": "Damage by situation: the boss inside and outside your Presence, alone and with one enemy in front, are calculated separately. Repeat is not a ready-made multiplier and no extra hit from Return is added."},
+    {"etiket": "iyilestirme", "metin": "Skills that are weak on a single target are no longer offered as strong boss answers; they sit in a separate list with the reason. An item with one line that does nothing on a boss also shows the lines that work."}
+  ]},
+  {"version": "1.58", "date": "27 December 2026", "title": "Boss damage and single target", "maddeler": [
+    {"etiket": "yeni", "metin": "Pick the fight in the Damage tab: Map clearing, Rare enemy or Boss damage. The buttons in the live analysis lead to the same place."},
+    {"etiket": "yeni", "metin": "The reasons your damage is low on one target, what to do first and the hit that gets past the enemy's defences are shown separately. You can change the resistances and armour of the assumed enemy."},
+    {"etiket": "yeni", "metin": "Skill combinations for bosses: which skill creates what, who uses it, the conditions and the order. A skill that does not fit your weapon is left out, or is marked as needing the second weapon set."},
+    {"etiket": "yeni", "metin": "\"Map or boss?\" explains what lines such as On Kill, Pierce and additional projectiles do against one enemy, and why. The number of projectiles does not multiply boss damage."},
+    {"etiket": "yeni", "metin": "Support, item and passive suggestions are ranked for one target. \"Try in the simulation\" under a suggestion shows the result without changing your build. You can also try an off-hand and weapon quality."},
+    {"etiket": "iyilestirme", "metin": "The quality you enter for a weapon now counts in its damage. A per-second value is given only when the needed information exists; otherwise the missing part is named."}
+  ]},
   {"version": "1.57", "date": "27 December 2026", "title": "Selecting many passives at once", "maddeler": [
     {"etiket": "yeni", "metin": "On the passive tree of the Build Workshop, Shift + click takes the shortest valid path from your passives to the target in one go. It is a single \"Undo\" step."},
     {"etiket": "yeni", "metin": "Hold Shift and hover a passive to see the path before you take it: its cost, the points you have left, the sum of the lines on the way and the estimated change of your main skill's hit. Conditional lines and lines that do not work for your main skill are listed apart."},

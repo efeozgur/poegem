@@ -944,3 +944,154 @@ def required(req, lines):
                     ends = [float(x) for x in re.findall(r'[\d.]+', got['pct'])]
                     out[key] = int(out[key] * (1 + (1 if got['way'] == 'increased' else -1) * sum(ends) / len(ends) / 100))
     return out
+
+
+# ---------- satırın hedefi ----------
+_STATUS = r'(?:Chill|Fr(?:ozen|eeze)|Shock|Ignit|Electrocut|Poison|Bleed|(?:Light |Heavy )?Stun|Pin|Curs|Maim|Blind|Daze|Hinder|Slow|Critically|Knocked)'
+_IMMUNE = re.compile(rf'^(?:You )?[Cc]annot be {_STATUS}|^(?:You are )?[Ii]mmun\w* to|\bcannot be inflicted on you\b|^(?:You are )?[Uu]naffected by|\b(?:you|You) cannot be {_STATUS}')
+_FOES = re.compile(r"\b[Ee]nem(?:y|ies)\b|\b[Tt]argets?\b|\b[Mm]onsters?\b")
+_THRESHOLD = re.compile(r'\b(?:Stun|Freeze|Ailment|Electrocute|Pin|Poison|Ignite|Shock|Chill) Threshold\b')
+
+
+def target(line):
+    """(kime, ne): satır kimi değiştiriyor. kime: player / enemy / minion / totem / ally / projectile / around / weapon / skill.
+    ne: immune (bağışıklık) · guard (senin savunman) · buildup (düşmanda birikme) · against (düşmanın durumuna bağlı çarpan) · inflict (düşmana verilen etki) · ''. Savunma satırı hiçbir zaman hücum mekaniği sayılmaz."""
+    if OTHERS.match(line) or re.search(r'\bMinions? (?:deal|have|gain)\b', line):
+        return ('totem' if 'Totem' in line else 'minion' if re.search(r'Minion|Companion|Reviving', line) else 'ally'), ''
+    foes = bool(re.match(r'(?:Nearby )?Enem', line))
+    if not foes and _IMMUNE.search(line):
+        return 'player', 'immune'
+    if not foes and (TO_YOU.search(line) or _THRESHOLD.search(line) or _AWAY.search(line) and not re.search(r'\b[Ee]nem\w+ (?:take|you)', line)):
+        return 'player', 'guard'
+    if re.search(r'\bBuildup\b', line):
+        return 'enemy', 'buildup'
+    if re.search(r'\b(?:[Nn]earby|[Ss]urrounding|other) [Ee]nem', line):
+        return 'around', 'inflict'
+    if re.search(rf'\b(?:against|to) (?:\S+ ){{0,4}}?(?:[Ee]nem|[Tt]argets?|[Mm]onsters?)', line) and re.search(r'\b(?:Damage|Critical|Penetrat|damage)', line):
+        return 'skill', 'against'
+    if re.match(r'(?:Attack |Bow |Spell )?(?:Projectiles?|Arrows?|Bolts?)\b', line):
+        return 'projectile', ''
+    if foes or re.search(r'\b[Ii]nflict|\bPenetrat|\bExposure\b|\bCurse', line) or _FOES.search(line) and re.search(r'\b(?:Freez|Shock|Ignit|Chill|Electrocut|Pin|Stun|Maim|Blind|Daz)', line):
+        return 'enemy', 'inflict'
+    if re.search(r'\bwith this Weapon\b|\bwith this Bow\b', line):
+        return 'weapon', ''
+    return ('skill', '') if re.match(r'Supported |Skills?\b', line) else ('player', 'guard' if GUARD.search(line) and not re.search(r'Damage', line) else '')
+
+
+# ---------- skill nasıl kullanılıyor ----------
+def kinds(gem, source, charges=()):
+    """Skill'in bütün kullanım türleri: [(anahtar, ayrıntı)]. Bir skill birden çok türde olabilir; ad ya da tek bir etiketle karar verilmez.
+    Elle kullanım ile o kullanımın doğurduğu ikincil hasar ('secondary') ayrı yazılır; kaynak harcaması, isteğe bağlı kaynak ve cooldown atlatma da birbirine karışmaz (demand)."""
+    how, out = use(gem), []
+    first = set(gem['effects'][0].get('kinds') or ())
+    if source.get('host') or how == 'triggered':
+        out.append(('triggered', ''))
+    elif how == 'persistent':
+        out.append(('persistent', ''))
+    else:
+        kind = source.get('type') if 'Hit' in first or len(gem['effects']) == 1 and how == 'used' else ''
+        out.append(({'Attack': 'attack', 'Spell': 'spell'}.get(kind, 'manual'), ''))
+    if 'Channelling' in gem['tags']:
+        out.append(('channel', ''))
+    if source.get('cooldown'):
+        out.append(('cooldown', f'{source["cooldown"]:g}'))
+    for f in source.get('facts') or ():
+        if f['rel'] == 'consumes' and f['event'] in charges:
+            key = {'required': 'charge', 'spend': 'charge', 'bypass': 'bypass', 'optional': 'extra'}.get(f.get('role'))
+            if key and (key, f['event']) not in out:
+                out.append((key, f['event']))
+    if source.get('via') or source.get('by'):
+        out.append(('granted', ''))
+    names = list(dict.fromkeys(e['name'] for e in gem['effects'][1:] if {'Hit', 'Triggered'} <= set(e.get('kinds') or ()) and not e['name'].startswith('Support')))
+    if names and how != 'triggered':
+        out.append(('secondary', ', '.join(names)))
+    return out
+
+
+# ---------- birden çok kullanma yolu ----------
+_EITHER = re.compile(r',? or (?=(?:gain|cast|use|consume|sacrifice|target|spend|expend|activate)\b)', re.I)
+_WAY = (('corpse', re.compile(r'\bCorpses?\b')), ('life', re.compile(r'\byour own life\b|\bat the cost of [^.]*\blife\b|\bof (?:your )?maximum Life\b', re.I)), ('mana', re.compile(r'\bat the cost of [^.]*\bmana\b', re.I)),
+        ('charge', re.compile(r'\b(?:Power|Frenzy|Endurance) Charges?\b')), ('infusion', re.compile(r'\bInfusions?\b')))
+
+
+def ways(lines):
+    """Aynı skill'in birbirinin yerine geçen kullanma yolları (VEYA): [{'text', 'needs', 'random', 'pct', 'pool', 'line'}]; tek yolluysa []. Bir yol kapalıyken öbürü yeter."""
+    for line in lines:
+        for sentence in sentences(line):
+            rows = []
+            for part in _EITHER.split(sentence):
+                needs = [k for k, p in _WAY if p.search(part)]
+                rows.append({'text': part.strip(' .'), 'needs': needs, 'rare': 'Rare Monster' in part, 'random': bool(re.search(r'\brandom\b', part)), 'pct': None, 'pool': '', 'line': ''})
+            if len(rows) < 2 or not all(r['needs'] for r in rows) or len({tuple(r['needs']) for r in rows}) < 2:
+                continue
+            for r in rows:
+                for said in lines:
+                    m = re.search(r'\bremoves (\d+)% of maximum (Life|Mana)\b', said)
+                    if m and m.group(2).lower() in r['needs']:
+                        r.update(pct=int(m.group(1)), pool=m.group(2), line=said)
+            return rows
+    return []
+
+
+def enhanced(text):
+    """"Consuming Freeze enhances the explosion." -> 'Freeze': durum tüketilince parçanın güçlü hali onun YERİNE çıkar."""
+    m = re.search(r'\bConsuming (\w+) enhances the \w+', text)
+    return m.group(1) if m else ''
+
+
+# ---------- dövüş koşulları ----------
+_WORDS_ON = '|'.join(sorted(ON_ENEMY, key=len, reverse=True))
+_ON_FOES = re.compile(rf"\s*\b(?:against|to|with|of) (?:[Ee]nem(?:y|ies) that are |targets that are )?((?:{_WORDS_ON})(?:(?:, or |, | or | and )(?:{_WORDS_ON}))*)(?: (?:[Ee]nem(?:y|ies)|[Tt]argets?|[Mm]onsters?))")
+_FOE = r'(?:[Ee]nem(?:y|ies)|[Tt]argets?|[Mm]onsters?)'
+FIGHT = [(key, re.compile(p), counted) for key, p, counted in (
+    ('exposure', rf'\s*\b(?:against|to) {_FOE} (?:affected by|with|that have) (?:\w+ )?Exposure', False),
+    ('curse', rf'\s*\b(?:against|to) (?:Cursed {_FOE}|{_FOE} (?:affected by|with) (?:an? |your )?(?:Curses?|Marks?))', False),
+    ('strong', rf'\s*\b(?:against|to) (?:Rare (?:or|and) Unique|Unique (?:or|and) Rare) {_FOE}', False),
+    ('unique', rf'\s*\b(?:against|to) Unique {_FOE}', False),
+    ('full', r"\s*\b(?:while|when|if)(?: you(?: are|'re))? on Full Life", False),
+    ('low', r"\s*\b(?:while|when|if)(?: you(?: are|'re))? on Low Life", False),
+    ('dying', rf'\s*\b(?:against|to) {_FOE} (?:that are )?on Low Life', False),
+    ('fresh', rf'\s*\b(?:against|to) {_FOE} (?:that are )?on Full Life', False),
+    ('inside', rf'\s*\b(?:against|to) {_FOE} in your Presence', False),
+    ('alone', r'\s*\b(?:if|while) (?:there are )?no [Ee]nem\w+ (?:are )?in your Presence', False),
+    ('near', r'\s*\b(?:if|while|when) (?:there is )?(?:an|another|at least one) [Ee]nem\w+ (?:is )?(?:nearby|within [\d.]+ metres(?: of you)?)', False),
+    ('perfect', r'\s*\b(?:when released )?with Perfect Timing\b(?! window)|\s*\b(?:when|if) Perfectly Timed', False),
+    ('pierced', r"\s*\bfor each time (?:they have|it has|they've) Pierced", True),
+    ('pierced', r"\s*\bif they(?: have|'ve) Pierced an [Ee]nemy", False),
+    ('frenzy', r'\s*\b(?:per|for each) Frenzy Charge\b(?! [Cc]onsumed)', True),
+    ('power', r'\s*\b(?:per|for each) Power Charge\b(?! [Cc]onsumed)', True),
+    ('endurance', r'\s*\b(?:per|for each) Endurance Charge\b(?! [Cc]onsumed)', True),
+)]
+
+
+def wanted(line):
+    """Satırın tanıdığımız dövüş koşulları: {anahtar: sayılı mı}. Düşman durumlarında "Frozen or Chilled" ikisini de yazar; biri yeter."""
+    out = {key: counted for key, p, counted in FIGHT if p.search(line)}
+    m = _ON_FOES.search(line)
+    if m:
+        out.update({ON_ENEMY[w]: False for w in re.findall(_WORDS_ON, m.group(1))})
+    return out
+
+
+def suppose(line, held):
+    """Kullanıcı bu koşulları açık saydığında satırın hali: (koşulsuz satır, kaç kat, [anahtar]) ya da None. held: {anahtar: sayı}. Kalan koşul varsa satır yine koşullu okunur."""
+    plain, times, used = line, 1, []
+    m = _ON_FOES.search(plain)
+    if m:
+        hit = [ON_ENEMY[w] for w in re.findall(_WORDS_ON, m.group(1)) if held.get(ON_ENEMY[w])]
+        if hit:
+            plain, used = plain[:m.start()] + plain[m.end():], [hit[0]]
+    for key, p, counted in FIGHT:
+        if held.get(key) and p.search(plain):
+            plain = p.sub('', plain, count=1)
+            times *= held[key] if counted else 1
+            used.append(key)
+    return (plain.strip(), times, used) if used else None
+
+
+def returns(line):
+    """Return için gereken delme sayısı (en az): "Return if they Pierced at least (2-4) times" -> (2, 4); koşulsuz Return -> (0, 0); Return satırı değilse None."""
+    if not re.search(r'\b(?:Projectiles?|Arrows?)\b[^.]*\bReturn\b', line):
+        return None
+    m = re.search(r'Pierced at least \(?(\d+)(?:-(\d+)\))? times?', line)
+    return (int(m.group(1)), int(m.group(2) or m.group(1))) if m else (1, 1) if 'Pierced' in line else (0, 0)

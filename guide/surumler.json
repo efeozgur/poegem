@@ -1,4 +1,22 @@
 [
+  {"version": "1.59", "date": "27 Aralık 2026", "title": "Boss danışmanı düzeltmeleri", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Skill'in kendisini senin kullanman ile onun doğurduğu ikincil hasar artık ayrı. Ice-Tipped Arrows için \"onu sen kullanmıyorsun\" yazmıyor; her skill'in kullanım türü kartında duruyor."},
+    {"etiket": "duzeltme", "metin": "Seni koruyan satırlar düşmana yapılan şeylerle karışmıyor. \"You cannot be Chilled or Frozen\" artık ayrı bir savunma bölümünde; koşullu bağışıklık koşuluyla birlikte yazılıyor."},
+    {"etiket": "duzeltme", "metin": "Birden çok kullanma yolu olan skill, bir yolu kapalı diye boşa sayılmıyor. Ritual Sacrifice'ın Rare cesedi ve kendi Life'ın ile kullanımı ayrı gösteriliyor; rastgele gelen mod hasara katılmıyor."},
+    {"etiket": "iyilestirme", "metin": "Harita, Rare düşman, boss ve simülasyon ekranları aynı sayıları aynı adlarla yazıyor: normal vuruş, kritik vuruş, kritik dahil ortalama, korumadan sonra kalan ve saniyelik değer."},
+    {"etiket": "yeni", "metin": "Simülasyonda yeni skill eklediğinde kendi raporu çıkıyor: her hasar parçası, koşulları, basılı tutma süresi, bedeli, kullanım sırası. Ana skill'inin sayısı değişmese de ne getirdiği görülüyor."},
+    {"etiket": "yeni", "metin": "Dövüş koşulları: donmuş düşman, Charge sayısı, delinen düşman gibi durumları kendin açabiliyorsun. Yalnız build'inin sorduğu durumlar çıkar, hepsi kapalı başlar, açılan sonuç \"Koşullu\" olur."},
+    {"etiket": "yeni", "metin": "Duruma göre hasar: boss Presence alanının içinde ve dışında, yalnız ve önünde bir düşman varken ayrı hesaplanıyor. Repeat hazır bir çarpan sayılmıyor, Return'un ek vuruşu eklenmiyor."},
+    {"etiket": "iyilestirme", "metin": "Tek hedefte zayıf kalan skill'ler güçlü boss çözümü gibi önerilmiyor; nedeniyle ayrı bir listede duruyor. Bir satırı boss'ta işe yaramayan eşyanın çalışan satırları da yazıyor."}
+  ]},
+  {"version": "1.58", "date": "27 Aralık 2026", "title": "Boss hasarı ve tek hedef", "maddeler": [
+    {"etiket": "yeni", "metin": "Hasar sekmesinde dövüşü seçiyorsun: Harita temizleme, Rare düşman ya da Boss hasarı. Canlı analizdeki düğmeler de aynı yere götürür."},
+    {"etiket": "yeni", "metin": "Tek hedefte hasarını düşüren nedenler, önce yapman gerekenler ve düşmanın korumasından geçen vuruş ayrı ayrı yazıyor. Varsayılan düşmanın direncini ve zırhını değiştirebilirsin."},
+    {"etiket": "yeni", "metin": "Boss için skill kombinasyonları: hangi skill'in neyi ürettiği, kimin kullandığı, şartları ve kullanım sırası. Silahına uymayan skill ya önerilmez ya da ikinci silah seti istediği yazılır."},
+    {"etiket": "yeni", "metin": "\"Harita mı, boss mu?\" bölümü On Kill, Pierce, ek mermi gibi satırların tek düşmanda ne işe yaradığını nedeniyle söylüyor. Mermi sayısı boss hasarını çarpmaz."},
+    {"etiket": "yeni", "metin": "Support, eşya ve pasif önerileri tek hedefe göre sıralanıyor. Önerilerin altındaki \"Simülasyonda dene\" sonucu build'ini değiştirmeden gösterir. Yan el ve silah kalitesi de denenebiliyor."},
+    {"etiket": "iyilestirme", "metin": "Silah hesabına yazdığın kalite de giriyor. Saniyelik değer yalnız gereken bilgi varsa veriliyor; yoksa neyin eksik olduğu yazıyor."}
+  ]},
   {"version": "1.57", "date": "27 Aralık 2026", "title": "Pasif ağaçta toplu seçim", "maddeler": [
     {"etiket": "yeni", "metin": "Build Atölyesi'nin pasif ağacında Shift + tıkla: aldığın pasiflerden hedefe giden en kısa geçerli yol tek seferde alınır. Hepsi tek \"Geri al\" adımıdır."},
     {"etiket": "yeni", "metin": "Shift'e basıp bir pasifin üzerine gelince yol almadan önce görünür: kaç puan ister, geriye kaç puan kalır, yoldaki satırların toplamı ve ana skill'inin tahmini vuruş değişimi. Koşullu ve ana skill'ine işlemeyen satırlar ayrı yazılır."},

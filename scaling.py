@@ -52,9 +52,11 @@ class Scaling:
         return {'damage': self.report, 'damagevs': self.versus, 'damagetry': self.trial, 'damagenodes': self.nodes}[request['op']](request)
 
     # ---------- build'in okunması ----------
-    def look(self, request):
-        c = self.gear.look({k: v for k, v in request.items() if k not in ('supports', 'pick', 'before', 'after')})
-        c['verdicts'] = {}
+    def look(self, request, report=None):
+        """report: aynı build'in hazır değerlendirmesi (yalnız bir parça denenirken ana skill ve pasifler oradan okunur; öneri listeleri yeniden kurulmaz)."""
+        c = self.gear.look({k: v for k, v in request.items() if k not in ('supports', 'pick', 'before', 'after')}, report=report)
+        held = request.get('_held')                               # açık sayılan dövüş koşulları (boss.py); yoksa hiçbir koşul karşılanmış sayılmaz
+        c['verdicts'], c['assume'] = {}, {k: v for k, v in held.items() if isinstance(v, int) and 0 < v <= 99} if isinstance(held, dict) else {}
         c['rows'] = {False: self.lines(c, False), True: self.lines(c, True)}
         c['comps'] = [comp for p in c['picks'] + c['given'] for comp in self.components(p, c)]
         return c
@@ -144,7 +146,7 @@ class Scaling:
                 scope = scope - ({'Area'} if 'area' not in flags else set()) - ({'Projectile', 'ProjectileNumber', 'ProjectileSpeed'} if 'projectile' not in flags else set()) | ({'Area'} if 'area' in flags else set()) | ({'Projectile'} if 'projectile' in flags else set())
                 comp = {'id': f'{s["id"]}|{p.get("host") or ""}|{support}|{n}.{m}', 'skill': s['name'], 'source': s['id'], 'by': gem['name'] if support else '', 'part': label if label != gem['name'] else '', 'kind': kind, 'minion': minion,
                         'totem': 'totem' in flags or 'Totem' in gem['tags'], 'hit': hit, 'dot': bool(part.get('dot')), 'ail': '', 'flags': sorted(flags), 'marks': sorted(marks), 'level': level, 'levels': data.get('levels') or 0,
-                        'shots': self.at(part.get('shots'), level) if part.get('shots') else None, 'cooldown': s.get('cooldown') or 0 if not support else info.get('cooldown') or 0, 'stored': info.get('storedUses') or 0, 'lv': grown, 'use': 'triggered' if support else s['use'], 'second': second, 'lacks': lacks if kind == 'attack' else '',
+                        'shots': self.at(part.get('shots'), level) if part.get('shots') else None, 'cooldown': s.get('cooldown') or 0 if not support else info.get('cooldown') or 0, 'stored': info.get('storedUses') or 0, 'lv': grown, 'use': 'triggered' if support else s['use'], 'born': 'caused' if n and not support and {'Hit', 'Triggered'} <= set(effect.get('kinds') or ()) else 'self', 'second': second, 'lacks': lacks if kind == 'attack' else '',
                         '_part': part, '_weapon': weapon if kind == 'attack' and not minion and 'own' not in {v[0] for v in (part.get('base') or {}).values()} else None, '_pick': p, '_support': support, '_lines': lines, '_gem': gem,
                         '_skill': {'name': gem['name'], 'type': 'Attack' if kind == 'attack' else 'Spell', 'tags': [x for x in gem['tags'] if not (x == 'AoE' and 'area' not in flags or x == 'Projectile' and 'projectile' not in flags)], 'text': s['text'], 'scope': [frozenset(scope)], 'who': 'minion' if minion else ''}}
                 out.append(comp)
@@ -311,9 +313,24 @@ class Scaling:
             if r:
                 state, why = self.applies(comp, line, r, where, local, c)
                 r = {**r, 'state': state, 'why': why, 'line': line, 'where': where, 'local': local}
+                if state in ('cond', 'wait'):
+                    r = self.supposed(comp, line, r, where, local, c) or r
             c['verdicts'][key] = r
         r = c['verdicts'][key]
         return r and {**r, 'from': name}
+
+    def supposed(self, comp, line, r, where, local, c):
+        """Koşullu satır, kullanıcı koşulunu açık saydıysa (c['assume']) aynı motorla yeniden okunur: koşul sözü çıkar, "her ... için" sayıyla çarpılır. Perfect Timing'siz oluşmayan parçada o koşul zaten sağlanmıştır."""
+        held = {**(c.get('assume') or {}), **({'perfect': 1} if 'perfect' in comp['marks'] else {})}
+        got = held and linerules.suppose(line, held)
+        q = got and rules.read(got[0])
+        if not q:
+            return None
+        state, why = self.applies(comp, got[0], q, where, local, c)
+        if state != 'yes':
+            return None
+        grown = {k: q[k] * got[1] for k in ('value', 'low', 'high') if isinstance(q.get(k), (int, float))}
+        return {**q, **grown, 'state': 'yes', 'why': why, 'line': line, 'where': where, 'local': local, 'held': got[2]}
 
     def applies(self, comp, line, r, where, local, c):
         """(durum, neden). Sıra: kime -> tür -> kapsam -> silah -> hasar türü -> Hit mi -> koşul."""
@@ -370,7 +387,7 @@ class Scaling:
             return no('Bu parçanın mermi sayısı değiştirilemez.', 'The projectile count of this part cannot be modified.')
         if r['sub'] == 'reload' and 'Crossbow' not in (comp['_pick']['s']['weapon'] or ''):
             return no('Yalnız Crossbow doldurma hızına işler.', 'Only for Crossbow reload speed.')
-        if layer == 'speed' and r['sub'] == '' and (comp['use'] == 'triggered' or 'fixed_speed' in comp['marks'] or comp['use'] == 'persistent'):
+        if layer == 'speed' and r['sub'] == '' and (comp['use'] in ('triggered', 'persistent') or comp.get('born') == 'caused' and comp['use'] == 'buff' or 'fixed_speed' in comp['marks']):
             return no('Bu parçayı sen kullanmıyorsun, tetikleniyor; hızından yararlanmaz.', 'You do not use this part yourself, it is triggered; speed does not help it.')
         if r['sub'] == 'cooldown' and not comp['cooldown']:
             return no('Bu parçanın verimizde bekleme süresi yok.', 'This part has no cooldown in our data.')
@@ -781,6 +798,10 @@ class Scaling:
             for e in self.d.damage(s, c['load'], c['char'])['effects']:
                 if e['ok'] and e['event'] in LINKS:
                     out.setdefault(e['event'], (False, e['text'][1 if c['lang'] == 'en' else 0] if isinstance(e['text'], (tuple, list)) else e['text']))
+            hits = [set(x.get('marks') or ()) for row in self.gems.get(s['gem']) or [] for x in row.get('sets') or [] if x.get('hit')]
+            for event in ('freeze', 'shock', 'ignite', 'bleed', 'poison'):          # hiçbir vuruşu bu durumu yaratamıyor (Payoff skill'ler kullandıkları durumu veremez)
+                if hits and event in out and not out[event][0] and all({f'no_{event}', *(['no_ailment'] if event in ('freeze', 'shock', 'ignite') else [])} & marks for marks in hits):
+                    del out[event]
             if 'freeze' in out:
                 out.setdefault('shatter', (False, c['t']('Donmuş bir düşmanı öldürünce parçalanır (Shatter).', 'Killing a Frozen enemy Shatters it.')))
         return out
@@ -869,7 +890,7 @@ class Scaling:
                 'note': ' '.join(x for x in (t(f'En zayıf halka: {", ".join(weak)}. Her vuruşta olacağı garanti değil.', f'Weakest link: {", ".join(weak)}. It is not guaranteed on every hit.') if weak else '',
                                              t('Ölen düşman ister: harita temizlerken çalışır, tek boss\'ta buna güvenme.', 'It needs an enemy to die: good for clearing, do not rely on it against a lone boss.') if kills else '') if x)}
 
-    def offer(self, ids, c, pieces, event, making):
+    def offer(self, ids, c, pieces, event, making, keep=3):
         """Boş halkayı doldurabilecek skill ve support'lar. Aynı kelimeyi taşıması yetmez: gerçek bağ (Index.link) ve uygun silah gerekir."""
         out, main, char = [], c['main'], c['char']
         hands = [w['type'] for w in (c['load']['main'], c['load']['main2']) if w]
@@ -894,7 +915,7 @@ class Scaling:
                 continue
             hits = x.get('type') in ('Attack', 'Spell')
             out.append((0 if hits else 1, 0 if x['weapon'] else 1, len(out), {'card': self.ix.card(sid, c['lang']), 'line': self.ix.row(facts[0]['line'], c['lang'], x['name']), 'eats': any(f['rel'] == 'consumes' for f in facts), 'event': event}))
-        return [row for *_, row in sorted(out, key=lambda r: r[:3])[:3]]
+        return [row for *_, row in sorted(out, key=lambda r: r[:3])[:keep]]
 
     # ---------- sınırlar ----------
     def limits(self, c, shown, chains):
@@ -969,7 +990,7 @@ class Scaling:
     def weak_weapon(self, lead, c, add):
         t, w, level = c['t'], lead['_weapon'], c['char'].get('level')
         if not w['pasted'] and any('(' in line for line in w['lines']):
-            add(6.5, 'rolls', t(f'{w["name"]} sayıları aralıklı', f'{w["name"]} has rolled values'), t('Elindeki eşyanın gerçek değerlerini bilmiyoruz; oyun verisindeki aralığı kullanıyoruz. Kalite ve rune da dahil değil.', 'We do not know the real values of your copy; we use the range from the game data. Quality and runes are not included.'), t('Oyunda Ctrl+C ile kopyalayıp Ekipman\'a yapıştır.', 'Copy it in game with Ctrl+C and paste it in Gear.'), 'gear', 'info')
+            add(6.5, 'rolls', t(f'{w["name"]} sayıları aralıklı', f'{w["name"]} has rolled values'), t('Elindeki eşyanın gerçek değerlerini bilmiyoruz; oyun verisindeki aralığı kullanıyoruz. Rune da dahil değil.', 'We do not know the real values of your copy; we use the range from the game data. Runes are not included either.'), t('Oyunda Ctrl+C ile kopyalayıp Ekipman\'a yapıştır.', 'Copy it in game with Ctrl+C and paste it in Gear.'), 'gear', 'info')
         if not lead['base']['known']:
             add(2.5, 'weaponnum', t('Silahın hasarı bilinmiyor', 'Weapon damage unknown'), t(f'{w["name"]} için sayı yok; tabanı seç ya da eşyayı yapıştır.', f'There are no numbers for {w["name"]}; choose its base or paste the item.'), '', 'gear', 'info')
             return

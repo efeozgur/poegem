@@ -5,6 +5,7 @@ Oyun güncellenince COMMIT değerini yükseltip yeniden çalıştır.
 """
 import json
 import math
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -82,8 +83,13 @@ def hits(effect, stat_set):
 MARKS = {'projectiles_can_shotgun': 'shotgun', 'never_freeze': 'no_freeze', 'never_freeze_or_chill': 'no_freeze', 'never_shock': 'no_shock', 'never_ignite': 'no_ignite',
          'active_skill_never_freeze_shock_ignite': 'no_ailment', 'cannot_cause_bleeding': 'no_bleed', 'cannot_poison': 'no_poison', 'global_cannot_crit': 'no_crit', 'global_always_hit': 'always_hit',
          'attack_speed_cannot_be_modified': 'fixed_speed', 'spell_cast_time_cannot_be_modified': 'fixed_speed', 'number_of_projectiles_cannot_be_modified': 'fixed_count',
-         'base_skill_show_average_damage_instead_of_dps': 'no_dps', 'global_poison_on_hit': 'poisons', 'attacks_inflict_bleeding_on_hit': 'bleeds', 'display_skill_poisons_without_hit': 'poisons'}
+         'base_skill_show_average_damage_instead_of_dps': 'no_dps', 'global_poison_on_hit': 'poisons', 'attacks_inflict_bleeding_on_hit': 'bleeds', 'display_skill_poisons_without_hit': 'poisons',
+         'cast_time_overrides_attack_duration': 'own_time', 'perfectly_timed': 'perfect'}      # perfect: bu parça yalnız Perfect Timing ile oluşur
+PULSE = re.compile(r'(?:hit_(?:interval|frequency)|pulse_frequency|damage_tick_interval|damage_interval|beam_frequency|attack_interval|hit_prevention_duration)_ms$')      # kendi aralığıyla vuran parça: kullanım hızı isabet sayısını vermez
 SOURCES = {'spell': 'spell', 'secondary': 'secondary', 'main_hand_weapon': 'own'}      # hasarın tabanı: gem'in kendi sayısı; own = silahın yerine geçen taban (Shapeshift, Unarmed)
+
+
+HOLDS = re.compile(r'^skills\["([^"]+)"\] = \{(?:(?!^skills\[).)*?skillData\.hitTimeMultiplier = activeSkill\.skillData\.channelPercentOfAttackTime', re.M | re.S)      # PoB'nin vuruş süresini basılı tutmadan hesapladığı skill'ler
 
 
 def damage_data(effect):
@@ -100,8 +106,9 @@ def damage_data(effect):
         own = stat_set.get('levels') or {}
         at = lambda key: pack([(own.get(lv) or own.get(1) or {}).get(key, (levels.get(lv) or {}).get(key)) for lv in numbers])
         row = {'label': D.clean(stat_set.get('label', effect.get('name', ''))), 'hit': hits(effect, stat_set), 'flags': sorted(k for k, v in (stat_set.get('baseFlags') or {}).items() if v),
-               'marks': sorted({MARKS[k] for s in stats for k in s if k in MARKS}), 'mult': at('baseMultiplier'), 'crit': at('critChance'), 'speed': at('attackSpeedMultiplier'),
-               'shots': pack([s.get('base_number_of_projectiles') for s in stats])}
+               'marks': sorted({MARKS[k] for s in stats for k in s if k in MARKS} | ({'pulse'} if any(PULSE.search(k) for s in stats for k in s) else set())), 'mult': at('baseMultiplier'), 'crit': at('critChance'), 'speed': at('attackSpeedMultiplier'), 'wait': at('additionalAttackTime'),
+               'shots': pack([s.get('base_number_of_projectiles') for s in stats]),
+               'hold': pack([s.get('channel_end_duration_as_%_of_use_time') for s in stats]) if effect.get('holds') else None}      # basılı tutma = kullanma süresinin yüzdesi (PoB HitTime)
         base, dot = {}, {}
         for kind in ('physical', 'fire', 'cold', 'lightning', 'chaos'):
             for word, name in SOURCES.items():
@@ -205,6 +212,14 @@ def effect_data(effect, scopes, problems):
     return out
 
 
+def foes(misc):
+    """Tek hedef hesabının düşman sayıları: seviyeye göre canavar zırhı ve (PoB'nin yaptığı gibi) güçlü boss'ların ortalama zırh çarpanı. Direnç varsayımları bossrules.py'dedir."""
+    armour = [int(x) for x in re.search(r'monsterArmourTable = \{([^}]*)\}', misc).group(1).split(',') if x.strip()]
+    cap = int(re.search(r'data\.monsterConstants = \{.*?"maximum_physical_damage_reduction_%"\] = (\d+)', misc, re.S).group(1))
+    mults = [int(x) for x in re.findall(r'armourMult = (-?\d+)', pob('Data/Bosses.lua'))]
+    return {'armour': armour, 'cap': cap, 'pinnacle': round(1 + sum(mults) / len(mults) / 100, 3)}
+
+
 def main():
     print('PoB dosyaları indiriliyor / okunuyor…')
     misc = pob('Data/Misc.lua')
@@ -216,6 +231,9 @@ def main():
     for name, src in zip(SKILL_FILES, sources):
         found = load_assignments(src, 'skills')
         print(f'  {name}: {len(found)} yetenek')
+        for key in HOLDS.findall(src):
+            if key in found:
+                found[key]['holds'] = True
         skills.update(found)
 
     repoe = json.loads(download(REPOE + 'skill_gems.min.json', 'repoe_skill_gems.json'))
@@ -288,7 +306,7 @@ def main():
             g['recommended'] = [sid for sid in dict.fromkeys(id_of.get(r) for r in listed) if sid in compatible]
     (OUT.parent / 'opens.json').write_text(json.dumps(opened(out, defs, supports), separators=(',', ':')), encoding='utf-8')
     (OUT.parent / 'fitrules.json').write_text(json.dumps(fit_rules(defs, out), separators=(',', ':')), encoding='utf-8')
-    (OUT.parent / 'damage.json').write_text(json.dumps({'version': COMMIT, 'gems': {g['id']: [{**damage_data(e), **({'host': h} if (h := host_lines(e, scopes)) else {})} for e in defs[g['id']]] for g in out}}, separators=(',', ':')), encoding='utf-8')
+    (OUT.parent / 'damage.json').write_text(json.dumps({'version': COMMIT, 'foes': foes(misc), 'gems': {g['id']: [{**damage_data(e), **({'host': h} if (h := host_lines(e, scopes)) else {})} for e in defs[g['id']]] for g in out}}, separators=(',', ':')), encoding='utf-8')
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
     print(f'oyundan kaldırıldığı için alınmayan support: {len(skipped)}  ({"; ".join(sorted(skipped))})')

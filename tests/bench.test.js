@@ -144,3 +144,9 @@ test('Keystone kapatsa da skill, support ve gem seviyesi kayıtta kalır: kaydet
   const off = { ...build, nodes: [] };
   assert.deepEqual(B.payload(off, 'tr').skills, B.payload(build, 'tr').skills);
 });
+
+test('eski paylaşım kodu (1.57 biçimi) aynen açılır; dövüş koşulları kayda girmez', async () => {
+  const b = await B.decode('TY6xCsJAEER_Raax2UINglwtqGBnKSnOc9Xg5i7cJkII-XdZFUk1MDsz-wZEXzMcDoFnp0dqQQgPn-EGBFE47LvYZlYFwWuYGAUIwi8WuM16JKikVq1X-yqa_paPVYrc81xnO_GZQbh4tQNGQrrdJtFtrkQih-c0ZNPPSgzmPODONRxOZuy4PgQ2aPdTEHISq30YCNo1TcqGdS7_tMvNWBJiurL5KBarokBJ0LaX78s3');
+  assert.deepEqual([b.char.asc, b.nodes, b.slots.main.name, b.slots.off.name, b.skills[0].gem, b.skills[0].level], ['Huntress3', ['30233'], "Lioneye's Glare", 'Drillneck', 'SkillGemIceShot:IceShot', 18]);
+  assert.ok(!('foe' in B.clean({ ...b, foe: { on: ['freeze'] }, count: { pierced: 2 } })));
+});

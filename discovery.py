@@ -193,7 +193,9 @@ def weapon_pool(weapon, mana=0, others=()):
             if found:
                 added[found.group(3)] += sum(numbers(line)) / 2
         grow = sum(numbers(line)[0] for line in weapon['lines'] if re.match(r'^\(?[\d.-]+\)?% increased Physical Damage$', line))
-        base['Physical'] *= 1 + grow / 100
+        polish = (1 + grow / 100) * (1 + (weapon.get('quality') or 0) / 100)          # silahın kendi artışı ve kalitesi, tabana ve silahın üstündeki eklenene birlikte işler (Path of Building 2, Item.lua)
+        base['Physical'] *= polish
+        added['Physical'] *= polish
         if 'No Physical Damage' in weapon['lines']:
             base['Physical'] = 0.0
     for line in others:
@@ -558,6 +560,7 @@ class Discovery:
         row = self.bases.get(base) or {}
         return {'name': name or base or kind, 'base': base, 'type': kind, 'pasted': bool(raw.get('lines')), 'lines': lines or list((known or {}).get('lines', [])),
                 'values': row.get('values') or {}, 'typical': self.typical.get(kind, 0), 'req': self.asked(raw) or linerules.required(row.get('req') or {}, lines or (known or {}).get('lines', [])), 'level': int((known or {}).get('level') or (self.art.get('levels') or {}).get(base) or row.get('req', {}).get('level') or 0),
+                'quality': min(100, max(0, raw['quality'])) if isinstance(raw.get('quality'), (int, float)) and not isinstance(raw.get('quality'), bool) and raw['quality'] == raw['quality'] and not damage else 0,          # yapıştırılan sayılarda kalite zaten vardır
                 'damage': {k: v for k, v in damage.items() if k in DAMAGE and isinstance(v, (int, float)) and 0 <= v < 1e6},
                 'source': 'unique:' + name if known else '', 'slot': slot or ('weapon' if kind in WEAPONS else 'offhand')}
 

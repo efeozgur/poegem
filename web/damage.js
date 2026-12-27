@@ -3,7 +3,7 @@
    Simülasyon build'in bir kopyasında çalışır; gerçek build'i yalnız "Build'e uygula" düğmesi, ctx.change ile (geri alınabilir) değiştirir. */
 (() => {
   const K = () => window.Bench.kit;
-  const PARTS = () => [['from', _('Hasarım nereden geliyor?')], ['limits', _('Hasarımı ne sınırlıyor?')], ['chains', _('Mekanik zincirlerim')], ['layers', _('Mevcut hasar çarpanlarım')], ['opps', _('Kullanmadığım hasar fırsatları')], ['steps', _('Öncelikli geliştirmeler')], ['sim', _('Simülasyon ve karşılaştırma')]];
+  const PARTS = () => [['from', _('Hasarım nereden geliyor?')], ['limits', _('Hasarımı ne sınırlıyor?')], ['chains', _('Mekanik zincirlerim')], ['layers', _('Mevcut hasar çarpanlarım')], ['opps', _('Kullanmadığım hasar fırsatları')], ['steps', _('Öncelikli geliştirmeler')], ['maps', _('Harita mı, boss mu?')], ['sim', _('Simülasyon ve karşılaştırma')]];
   const STATE = () => ({ yes: ['high', _('İşliyor')], cond: ['maybe', _('Koşullu')], wait: ['maybe', _('Şartı yok')], no: ['none', _('İşlemiyor')], open: ['none', _('Doğrulanamadı')] });
   const LEVEL = { block: 'clash', need: 'maybe', info: 'none', idea: 'useful' };
   const WHERE = () => ({ boss: _('Farkı en çok boss\'ta'), clear: _('Harita temizlerken'), both: _('Boss\'ta da haritada da') });
@@ -24,10 +24,18 @@
     return cache.get(key);
   }
 
+  let scene = 'clear', target = null;           // hangi dövüş için bakılıyor (web/boss.js); target: denemenin düşmanı
   let shown = 'from', opened = '', versus = null, trial = [], owner = '';      // trial: denenen değişiklikler [{ text, work }]; yalnız bellekte durur
   function panel(ctx) {
-    const host = el('div', { className: 'dm' }), { note, button } = K(), id = ctx.build().id;
-    if (owner !== id) { owner = id; trial = []; versus = null; opened = ''; }
+    const { button } = K(), host = el('div', { className: 'dm' });
+    const paint = () => put(host, el('div', { className: 'bo-scene' }, el('span', { textContent: _('Hangi dövüş için bakalım?') }), el('div', { className: 'wb-chips', role: 'group', ariaLabel: _('Dövüş') }, ...BenchBoss.SCENES().map(([key, text]) => button(text, () => { scene = key; paint(); }, 'wb-chip' + (key === scene ? ' on' : ''), { ariaPressed: String(key === scene) })))), scene === 'clear' ? general(ctx) : BenchBoss.panel(ctx, tools, scene));
+    paint();
+    return host;
+  }
+  const owned = ctx => { const id = ctx.build().id; if (owner !== id) { owner = id; trial = []; versus = null; opened = ''; } };
+  function general(ctx) {
+    const host = el('div', { className: 'dm' }), { note, button } = K();
+    owned(ctx); target = null;
     const load = async () => {
       if (!host.childNodes.length) put(host, note(_('Hasar parçaları okunuyor…')));
       let got = null;
@@ -41,7 +49,7 @@
       const go = key => { shown = key; fill(); };
       const fill = () => {
         put(bar, ...PARTS().map(([key, text]) => button(text, () => go(key), 'wb-chip' + (key === shown ? ' on' : ''), { ariaPressed: String(key === shown) })));
-        put(body, ...{ from, limits, chains, layers, opps, steps, sim }[shown](ctx, got, go).filter(Boolean));
+        put(body, ...{ from, limits, chains, layers, opps, steps, maps, sim }[shown](ctx, got, go).filter(Boolean));
       };
       put(host, ...got.gates.map(g => K().gate(g, true)), head(ctx, got, go), bar, body, foot(got));
       fill();
@@ -68,7 +76,7 @@
   function result(c) {
     const r = c.calc, perSecond = c.dot && !c.hit;
     if (r.each !== undefined && r.each !== null) return el('p', { className: 'dm-num' }, el('b', { textContent: num(r.each) }), ' ', _('saniyede, bir tanesi (kaç tane birikeceği bilinmiyor)'));
-    if (r.hit) return el('p', { className: 'dm-num' }, el('b', { textContent: span(r.hit) }), ' ', perSecond ? _('saniyede (düşman koruması hariç)') : _('bir isabetin ortalaması (düşman koruması hariç)'), r.assume?.length ? small(_('Tahmin: {0}', r.assume.join(' '))) : null, r.top ? small(_('{0} koşullu satırın hepsi aynı anda işleseydi en çok {1}; bu garanti değil.', r.top.count, num(r.top.hit))) : null);
+    if (r.hit) return el('p', { className: 'dm-num' }, el('b', { textContent: span(r.hit) }), ' ', perSecond ? _('saniyede (düşman koruması hariç)') : _('normal vuruş (kritik ve düşman koruması hariç)'), r.crit ? small(_('Kritik vuruş {0}, kritik dahil ortalama {1}.', num(r.crit.hit), num(r.crit.mean))) : null, r.assume?.length ? small(_('Tahmin: {0}', r.assume.join(' '))) : null, r.top ? small(_('{0} koşullu satırın hepsi aynı anda işleseydi en çok {1}; bu garanti değil.', r.top.count, num(r.top.hit))) : null);
     return el('p', { className: 'dm-num none' }, el('b', { textContent: _('Sayı verilemiyor') }), ' ', _('Eksik bilgi: {0}', r.missing.join(' · ')));
   }
   // Dönüşüm sonrası hasar türlerinin payı: yazıyla birlikte çizgi.
@@ -157,16 +165,37 @@
     ];
   }
 
+  // Haritada ne çalışıyor: Boss analizinin aynı satır tablosu (tek kaynak boss.py).
+  function maps(ctx) {
+    const { note } = K(), host = el('div', { className: 'dm-body' }, note(_('Okunuyor…')));
+    ask(ctx, { ...ctx.payload(), op: 'boss', scene: 'clear' }).then(r => put(host, note(_('Build\'indeki satırların haritada ve tek hedefte ne işe yaradığı. Boss için ayrıntılı bakmak istersen yukarıdan "Boss hasarı"nı seç.')), r.mechs?.length ? BenchBoss.mechRows(r.mechs) : note(_('Haritada ve boss\'ta farklı çalışan bir satır görünmüyor.'))), () => put(host, note(_('Boss analizi alınamadı.'))));
+    return [host];
+  }
+
   /* ---------- 7: simülasyon ---------- */
   // Her değişiklik build'in kopyasında çalışan tek bir işlevdir; aynısı "uygula" denince gerçek build'e uygulanır.
   const nameOf = id => K().gemName(id);
   const addSupport = (ctx, gem, id, out) => ({ text: out ? _('{0}: {1} yerine {2}', nameOf(gem), nameOf(out), nameOf(id)) : _('{0}: {1} tak', nameOf(gem), nameOf(id)), work: b => { const s = b.skills.find(x => x.gem === gem); if (!s) return; s.supports = s.supports.filter(x => x !== out && x !== id); if (s.supports.length < 5) s.supports.push(id); }, check: b => { const s = b.skills.find(x => x.gem === gem); return s ? ctx.blocked(gem, id, b.skills.map(x => (x.gem === gem ? { ...x, supports: x.supports.filter(y => y !== out) } : x))) : _('Bu skill\'i eşya veriyor; support yuvası oyunda ayrıca bakılmalı.'); } });
-  const addSkill = (ctx, id) => ({ text: _('{0} ekle', nameOf(id)), work: b => { if (!b.skills.some(s => s.gem === id)) b.skills.push({ gem: id, role: '', supports: [] }); }, check: b => (b.skills.some(s => s.gem === id) ? _('Bu skill zaten build\'inde. Aynı gem bir kez takılır.') : '') });
+  const addSkill = (ctx, id, level) => ({ text: _('{0} ekle', nameOf(id)), work: b => { if (!b.skills.some(s => s.gem === id)) b.skills.push({ gem: id, role: '', supports: [], ...(level && { level }) }); }, check: b => (b.skills.some(s => s.gem === id) ? _('Bu skill zaten build\'inde. Aynı gem bir kez takılır.') : '') });
   function addNode(ctx, id) {
     const way = ctx.path(id);
     if (!way?.length) return null;
     return { text: _('{0} al ({1} puan)', ctx.nodeName(id), way.length), work: b => { b.nodes = [...new Set([...b.nodes, ...way])]; }, check: () => '' };
   }
+  const addMod = (ctx, slot, text) => ({ text: `${K().SLOT()[slot]}: ${text}`, check: () => '', work: x => { const old = x.slots[slot], src = old ? ctx.linesOf(old) : null; x.slots[slot] = { ...(old || {}), name: old?.name || _('Örnek Rare'), base: src?.base || old?.base || '', type: src?.type || old?.type || '', rarity: old?.rarity || 'Rare', lines: [...(src?.lines || []), text] }; } });
+  const wearItem = (slot, item) => ({ text: `${K().SLOT()[slot]}: ${item.name || item.base}`, work: x => { x.slots[slot] = item; }, check: () => '' });
+  // Sunucunun önerisindeki değişiklik tarifi (act) -> deneme. Uygulanamayan tarif null döner, düğmesi çizilmez.
+  function change(ctx, a) {
+    const own = ctx.build().skills.find(s => s.gem === a.gem);
+    if (a.do === 'support') return own ? addSupport(ctx, a.gem, a.in, a.out || '') : null;
+    if (a.do === 'unplug') return own?.supports.includes(a.out) ? { text: _('{0}: {1} çıksın', nameOf(a.gem), nameOf(a.out)), check: () => '', work: b => { const s = b.skills.find(x => x.gem === a.gem); if (s) s.supports = s.supports.filter(x => x !== a.out); } } : null;
+    if (a.do === 'skill') return addSkill(ctx, a.gem, a.level);
+    if (a.do === 'nodes') return { text: _('{0} pasif puan', a.nodes.length), check: () => '', work: b => { b.nodes = [...new Set([...b.nodes, ...a.nodes])]; } };
+    if (a.do === 'item') return wearItem(a.slot, { name: a.name });
+    return a.do === 'mod' ? addMod(ctx, a.slot, a.line) : null;
+  }
+  const tryIt = (ctx, rows) => { owned(ctx); trial = rows; shown = 'sim'; ctx.repaint(); };
+  const tools = { ask, num, signed, small, list, change, tryIt, sim: (ctx, got, foe) => { owned(ctx); target = foe; return sim(ctx, got); } };
   function draft(ctx) { const b = JSON.parse(JSON.stringify(ctx.build())); for (const x of trial) x.work(b); return ctx.clean(b); }
 
   function sim(ctx, got) {
@@ -179,10 +208,10 @@
       if (!trial.length) return put(out, note(_('Yukarıdan bir değişiklik seç. Build\'in değişmez; yalnız ne olacağını görürsün.')));
       put(out, note(_('Hesaplanıyor…')));
       let r = null;
-      try { r = await ask(ctx, { op: 'damagetry', lang: SITE_LANG, before: ctx.payload(ctx.clean(JSON.parse(JSON.stringify(ctx.build())))), after: ctx.payload(draft(ctx)) }); } catch { /* aşağıda söylenir */ }
+      try { r = await ask(ctx, { ...(target ? { op: 'bosstry', scene: target.scene, foe: target.foe } : { op: 'damagetry' }), lang: SITE_LANG, before: ctx.payload(ctx.clean(JSON.parse(JSON.stringify(ctx.build())))), after: ctx.payload(draft(ctx)) }); } catch { /* aşağıda söylenir */ }
       if (mine !== turn) return;
       if (!r) return put(out, el('div', { className: 'wb-row' }, note(_('Simülasyon alınamadı.')), button(_('Tekrar dene'), run)));
-      put(out, ...trialView(r), el('div', { className: 'wb-row dm-acts' }, button(_('Build\'e uygula'), () => { const works = trial.map(x => x.work); trial = []; ctx.change(b => works.forEach(w => w(b))); }, 'wb-btn gold'), button(_('Vazgeç'), () => { trial = []; run(); }, 'wb-btn'), small(_('Uyguladıktan sonra üstteki "Geri al" ile dönebilirsin.'))));
+      put(out, ...(target && r.foe ? target.view(r.foe) : []), ...trialView(r), el('div', { className: 'wb-row dm-acts' }, button(_('Build\'e uygula'), () => { const works = trial.map(x => x.work); trial = []; ctx.change(b => works.forEach(w => w(b))); }, 'wb-btn gold'), button(_('Vazgeç'), () => { trial = []; run(); }, 'wb-btn'), small(_('Uyguladıktan sonra üstteki "Geri al" ile dönebilirsin.'))));
     };
     run();
     return [el('section', { className: 'wb-box' }, el('h3', { textContent: _('Ya şöyle olsa?') }), note(_('Değişiklikler build\'inin bir kopyasında denenir. Sen "Build\'e uygula" demeden hiçbir şey kaydedilmez.')), makers(ctx, got, add), said, queue, out), versusBox(ctx, got)];
@@ -191,7 +220,7 @@
   const typing = (list, extra) => { const box = el('input', { type: 'text', autocomplete: 'off', ...extra }); box.setAttribute('list', list); return box; };      // list özelliği salt okunurdur
   function makers(ctx, got, add) {
     const { button, SLOT, note } = K(), b = ctx.build(), own = b.skills, field = el('div', { className: 'dm-form' }), names = SLOT();
-    const KINDS = [['support', _('Support değiştir')], ['weapon', _('Silah değiştir')], ['level', _('Gem seviyesi')], ['mod', _('Rare mod ekle')], ['skill', _('Yeni skill')], ['node', _('Pasif ya da Keystone')]];
+    const KINDS = [['support', _('Support değiştir')], ['weapon', _('Silah değiştir')], ['off', _('Yan el / ok kılıfı')], ['quality', _('Silah kalitesi')], ['level', _('Gem seviyesi')], ['mod', _('Rare mod ekle')], ['skill', _('Yeni skill')], ['node', _('Pasif ya da Keystone')]];
     let kind = '';
     const bar = el('div', { className: 'wb-chips', role: 'group', ariaLabel: _('Ne değişsin?') });
     const typed = (label, rows, id) => { const box = typing(id, { placeholder: label, ariaLabel: label }); return [box, el('datalist', { id }, ...rows.map(r => el('option', { value: r })))]; };
@@ -217,6 +246,18 @@
         ask(ctx, { ...ctx.payload(), op: 'gates', slot: 'main' }).then(r => list_(r?.rows || {}), () => { hidden.textContent = ' ' + _('Uyumluluk denetlenemedi.'); });
         return [into, data, button(_('Dene'), () => { const w = ids.get(into.value); add(w ? { text: _('Ana el: {0}', w.name), work: x => { x.slots.main = w.unique ? { name: w.name } : { name: '', base: w.name }; }, check: () => '' } : null); }, 'wb-btn small gold'), small(now ? _('Yalnız {0} türü ve seviyenin yettikleri listelenir. Taban eşya modsuz hesaplanır.', now) : _('Taban eşya modsuz hesaplanır.')), hidden];
       },
+      off: () => {
+        const rows = ctx.offhands().filter(w => !b.char.level || (w.level || 0) <= b.char.level), ids = new Map(rows.map(w => [w.name, w])), [into, data] = typed(_('Yan el eşyası ya da taban adı'), [], 'dm-off');
+        ask(ctx, { ...ctx.payload(), op: 'gates', slot: 'off' }).then(r => put(data, ...rows.filter(w => r?.rows?.[(w.unique ? 'unique:' : 'base:') + w.name] !== 'blocked').map(w => el('option', { value: w.name })))).catch(() => put(data, ...rows.map(w => el('option', { value: w.name }))));
+        return [into, data, button(_('Dene'), () => { const w = ids.get(into.value); add(w ? wearItem('off', w.unique ? { name: w.name } : { name: '', base: w.name }) : null); }, 'wb-btn small gold')];
+      },
+      quality: () => {
+        const item = b.slots.main;
+        if (!item) return [note(_('Önce bir silah seç.'))];
+        if (item.damage) return [note(_('Yapıştırdığın silahın sayıları oyundan gelir; kalitesi zaten içindedir.'))];
+        const n = el('input', { type: 'number', min: 0, max: 40, placeholder: '%', value: item.quality || '', ariaLabel: _('Silahın kalitesi (%)') });
+        return [n, button(_('Dene'), () => { const v = Math.round(Number(n.value)); add(n.value !== '' && v >= 0 && v <= 40 ? { text: _('Silah kalitesi: %{0}', v), check: () => '', work: x => { if (x.slots.main) x.slots.main = { ...x.slots.main, quality: v }; } } : { check: () => _('0 ile 40 arasında bir sayı yaz.') }); }, 'wb-btn small gold'), small(_('Kalite silahın yalnız Physical tabanını büyütür. Gem kalitesinin etkisi verimizde yok.'))];
+      },
       level: () => {
         if (!own.length) return [note(_('Önce gem olarak takılı bir skill gerekli.'))];
         const skill = pick(_('Hangi skill?'), own.map(s => [s.gem, nameOf(s.gem)]), own.some(s => s.gem === got.main.gem) ? got.main.gem : own[0].gem), n = el('input', { type: 'number', min: 1, max: 40, ariaLabel: _('Yeni gem seviyesi'), placeholder: _('Seviye') });
@@ -235,7 +276,7 @@
             const nums = [...values.querySelectorAll('input')].map(x => x.value), row = rows[mod.value];
             if (!row || !nums.length || nums.some(x => x === '' || !(Number(x) >= 0))) return add(null);
             let i = 0; const text = row.line.replace(/#/g, () => nums[i++]);
-            add({ text: `${names[s]}: ${text}`, check: () => '', work: x => { const old = x.slots[s], src = old ? ctx.linesOf(old) : null; x.slots[s] = { ...(old || {}), name: old?.name || _('Örnek Rare'), base: src?.base || old?.base || '', type: src?.type || old?.type || '', rarity: old?.rarity || 'Rare', lines: [...(src?.lines || []), text] }; } });
+            add(addMod(ctx, s, text));
           }, 'wb-btn small gold'), small(_('Değeri sen yazıyorsun; oyunda çıkabilecek aralığı Ekipman sekmesindeki Rare rehberinde görürsün.')));
         };
         return slots.length ? [slot, rest] : [note(_('Bu skill için eşya modu listesi çıkaramadık.'))];
@@ -316,5 +357,5 @@
         got.chains.list.length ? el('p', {}, el('b', { textContent: _('Zincirler: ') }), got.chains.list.map(x => x.steps.map(s => s.name).join(' → ')).join(' · ')) : null, note(_('Bu parçalar Exilepedia\'nın oyun verisinden okuduklarıdır; Path of Building sonucu değildir. Denemek için build\'i Atölye\'ye gönder.'))));
     }, () => put(host, note(_('Hasar analizi alınamadı.'))));
   }
-  window.BenchDamage = { panel, report };
+  window.BenchDamage = { panel, report, scene: () => scene, look: key => { scene = key; BenchBoss.open(); } };
 })();
