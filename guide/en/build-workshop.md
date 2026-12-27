@@ -98,6 +98,26 @@ Tap a mechanic above the map (such as Maximum Mana); nodes that touch it get a g
 
 **Take** takes the shortest path; dropping a node also drops the ones that hung only from it.
 
+### Taking a path or many passives at once
+
+You can copy the tree of an existing character without clicking every passive:
+
+| What you do | What happens |
+| --- | --- |
+| Shift + hover | The shortest path to the target shows in light blue, with its cost, your points left, the summed lines and the estimated change of the hit. Nothing is taken. |
+| Shift + click | Takes that whole path |
+| Shift + drag | Puts the passives in the area into a temporary selection (purple) |
+| Ctrl + click | Adds one passive to the selection or removes it (⌘ on a Mac) |
+| Drag | Pans the map |
+
+- **The temporary selection is not part of your build.** Below the map you compare what you selected; the extra passives needed to connect it and their points are listed apart. **Apply selection** takes them all together.
+- **Drop** shows its effect first: passives that lose their connection (red), points you get back, lines you lose, mechanics that break and the change in damage. Nothing goes until you confirm.
+- Taking many and removing many are each one **Undo** step.
+- **Points:** fill in "Passive points" on the left to see what is left; a path over that budget is not applied. If you leave it empty, what is left stays "unknown". Ascendancy points are counted apart.
+- **Weapon sets:** passives from a code that belong to one set are counted apart. Passives you add are shared, so their path never goes through passives bound to one set.
+- **The damage estimate** is the average of one hit, not DPS. Conditional lines are not in the number.
+- On a phone, press **Multi-select mode** or **Path mode** and tap passives.
+
 ## Keystone Advisor
 
 In the Passive tree tab, switch to **Keystone Advisor**. A Keystone is a large passive that changes one of the rules of your build: it gives something and asks a price. Each card shows what you gain, the price, any missing condition and how many extra points it needs.

@@ -75,7 +75,7 @@ PATTERNS = [(layer, sub, re.compile(p, re.I if low else 0)) for layer, sub, p, l
     ('crit_chance', '', rf'\+(?P<flat>{NUM})% to Critical Hit Chance', 0),
     ('crit_chance', '', rf'(?P<n>{NUM})% (?P<way>increased|reduced|more|less) (?:\w+ )?Critical (?:Hit )?Chance', 0),
     ('crit_chance', 'never', r'(?:cannot deal|never deal|Cannot) Critical(?:ly)? Hit', 1),
-    ('ailment', '', rf'(?P<n>{NUM})% (?P<way>increased|reduced|more|less) (?:\w+ )*(?:Magnitude|Flammability|Ignite|Poison|Bleeding|Freeze|Electrocute|Pin|Stun|Daze|Ailments?|Chill|Withered)\b(?! Damage)|(?:inflict|have)[^.]*(?:Magnitude|chance to (?:inflict|Poison|cause Bleed|Ignite))|deal damage {NUM}% faster', 1),
+    ('ailment', '', rf'(?P<n>{NUM})% (?P<way>increased|reduced|more|less) (?:(?!Damage\b)\w+ )*(?:Magnitude|Flammability|Ignite|Poison|Bleeding|Freeze|Electrocute|Pin|Stun|Daze|Ailments?|Chill|Withered)\b(?! Damage)|(?:inflict|have)[^.]*(?:Magnitude|chance to (?:inflict|Poison|cause Bleed|Ignite))|deal damage {NUM}% faster', 1),
     ('ailment', '', rf'(?P<n>{NUM})% (?P<way>increased|reduced|more|less) chance to (?:inflict|Poison|Ignite|Freeze)|{NUM}% chance to (?:Poison|inflict Bleeding|cause Bleeding|Ignite)|duration of (?:\w+ )*(?:Ailments?|Ignite|Poison|Bleeding)|(?:Ignite|Poison|Bleeding|Ailments?|Chill|Shock|Freeze) duration', 1),
     ('added', '', rf'Adds? (?P<n>{NUM}) to (?P<n2>{NUM}) (?P<kind>{"|".join(TYPES)}) Damage', 1),
     ('added', 'pool', rf'(?:Adds?|Added) [^.]*?(?P<kind>{"|".join(TYPES)}) Damage equal to', 1),

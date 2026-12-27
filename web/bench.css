@@ -165,3 +165,22 @@ dialog.wb-mech:modal{position:fixed;inset:0;width:100vw;height:100dvh;padding:12
 .wb-perk{display:grid;gap:4px;margin:8px 0 0;padding:8px 11px;border-left:3px solid var(--info);background:var(--infobg)}.wb-perk>b{color:var(--info)}.wb-perk p{margin:0;color:var(--text)}.wb-perk.on{border-color:var(--ok);background:var(--okbg)}.wb-perk.on>b{color:var(--ok)}
 
 .wb-perk .wb-perknote{color:var(--mute)}
+
+/* ağaçta rota, çoklu seçim, toplu kaldırma (benchtree.js). Renk + işaret + çizgi deseni birlikte: MARK (minitree.js) ile aynı renkler */
+.mt-over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.mt-over.mt-inset{inset:auto;width:160px;height:160px;background:none;border-color:transparent}
+.mt:fullscreen .mt-over.mt-inset,.mt.big .mt-over.mt-inset{width:220px;height:220px}
+.mt-bar{display:none}.mt:fullscreen .mt-bar:not([hidden]),.mt.big .mt-bar:not([hidden]){position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--trig);border-radius:var(--r2);background:var(--w-bg);z-index:3}
+.wb .mt-tip{max-width:330px;font-size:14px;gap:4px}.wb .mt-tip p{margin:0}.wb .mt-tip small{color:var(--w-dim)}.wb .mt-tip em{display:none}
+.tp-spent{display:flex;flex-wrap:wrap;gap:4px 16px;margin-right:auto}.tp-cell{display:inline-flex;gap:6px;align-items:baseline}.tp-cell small{color:var(--w-dim);font-size:14px}.tp-cell.info b{color:var(--info)}.tp-cell.bad b{color:var(--bad)}
+.tp-tools{display:grid;gap:4px;margin-bottom:8px}.tp-tools .wb-fold{margin:0}.tp-bar .wb-btn:disabled{opacity:.45;cursor:default}
+.tp-keys,.tp-legend,.tp-lines,.tp-names,.tp-bad{list-style:none;margin:0;padding:0}.tp-keys{display:grid;gap:4px;font-size:15px}.tp-keys kbd{padding:1px 6px;border:1px solid var(--w-line);border-radius:var(--r2);background:var(--w-bg);font:600 14px var(--body)}
+.tp-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px}.tp-legend li{display:inline-flex;gap:6px;align-items:center}.tp-legend i{display:inline-grid;place-items:center;width:18px;height:18px;border:2px solid var(--c);border-radius:50%;color:var(--c);font:700 13px/1 sans-serif}
+.l-taken{--c:#e0b860}.l-route{--c:#6fc3f5}.l-pick{--c:var(--trig)}.l-drop{--c:var(--bad)}.l-bad{--c:#b9bcc2}.l-over{--c:#6fc3f5}.tp-legend .l-over i{border-style:dashed}
+.tp-panel{display:grid;gap:8px;margin-top:8px;padding:11px 12px;border:1px solid var(--w-line);border-left:3px solid var(--w-dim);border-radius:var(--r2);background:var(--w-bg)}.tp-panel[hidden]{display:none}.tp-panel.k-path{border-left-color:#6fc3f5}.tp-panel.k-pick{border-left-color:var(--trig)}.tp-panel.k-drop{border-left-color:var(--bad)}.tp-panel h3,.tp-panel p{margin:0}
+.tp-cost{font-size:15px}.tp-over{color:var(--bad);font-size:15px}.tp-extra{color:#6fc3f5;font-size:15px}.tp-hit b{color:var(--w-text)}.tp-hit.up b{color:var(--ok)}.tp-hit.down b{color:var(--bad)}.tp-hit small{color:var(--w-dim);font-size:14px}
+.tp-group{padding-left:9px;border-left:3px solid var(--w-dim)}.tp-group+.tp-group{margin-top:6px}.tp-group h4{margin:0 0 2px;font:600 14px var(--body);color:var(--w-dim)}.t-ok{border-color:var(--ok)}.t-info{border-color:var(--info)}.t-warn{border-color:var(--warn)}.t-bad{border-color:var(--bad)}
+.tp-lines{display:grid;gap:2px;font-size:15px}.tp-lines li{display:flex;gap:6px;align-items:baseline}.tp-times{color:var(--w-dim);white-space:nowrap}.tp-bad{display:grid;gap:3px;font-size:15px;color:var(--w-dim)}.tp-bad b{color:#b9bcc2}
+.tp-names{display:flex;flex-wrap:wrap;gap:6px 12px}.tp-names li{display:flex;gap:7px;align-items:center;font-size:15px}.tp-names.wide{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:8px}.tp-names.wide li{align-items:flex-start}.tp-names.wide li>div{flex:1;min-width:0}.tp-names small{display:block;color:var(--w-dim);font-size:14px}
+.tp-danger{border-color:var(--bad);color:var(--bad)}
+@media (hover:none){.tp-keys{display:none}}
+@media (max-width:800px){.mt-over.mt-inset{width:110px;height:110px}.tp-bar .wb-btn,.tp-bar .wb-chip{min-height:40px}}

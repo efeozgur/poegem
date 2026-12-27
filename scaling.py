@@ -6,6 +6,7 @@ Burada yalnız şunlar vardır: skill'i hasar BİLEŞENLERİNE ayırmak, her sat
 Dürüstlük kuralları: gem seviyesi, düşman direnci, patlama sayısı, saniyedeki isabet yazılmadıysa varsayılmaz; DPS söylenmez; koşullu satır sayıya katılmaz, ayrı gösterilir.
 Bir satırın GÖRELİ katkısı (gain) skill çarpanından bağımsızdır, bu yüzden gem seviyesi bilinmese de doğru söylenebilir.
 """
+import json
 import re
 
 import conditions
@@ -28,7 +29,7 @@ LINKS = (mechrules.LASTING | {'shatter', 'freeze', 'corpse'}) - {'spirit', 'max_
 CLEAR_ONLY = {'shatter', 'kill', 'enemy_dies', 'killing_blow', 'corpse', 'kill_explosion', 'culling'}          # ölen düşman isteyen olaylar: tek boss'ta beklenmez
 GIVES = re.compile(r'\bgrants?\b|^You\b|^Empowered |^Non-Channelling |^(?:Your |All )?(?:Attacks|Spells) ')
 MAX_OPPS, MAX_STEPS = 8, 5
-OPS = ('damage', 'damagevs', 'damagetry')
+OPS = ('damage', 'damagevs', 'damagetry', 'damagenodes')
 
 
 def pct(n):
@@ -48,7 +49,7 @@ class Scaling:
                     self.heads[line] = head
 
     def handle(self, request):
-        return {'damage': self.report, 'damagevs': self.versus, 'damagetry': self.trial}[request['op']](request)
+        return {'damage': self.report, 'damagevs': self.versus, 'damagetry': self.trial, 'damagenodes': self.nodes}[request['op']](request)
 
     # ---------- build'in okunması ----------
     def look(self, request):
@@ -1399,6 +1400,54 @@ class Scaling:
                   and y['id'] in old and r['line'] not in {z['line'] for z in self.judged(old[y['id']], a)}]
         return {'gates': gates, 'invalid': t(f'{lead["s"]["name"]} bu değişiklikle kullanılamaz: hasar karşılaştırması geçersiz.', f'{lead["s"]["name"]} cannot be used after this change: the damage comparison is not valid.') if invalid else '', 'parts': rows, 'chains': {'gained': say(eb - ea), 'lost': say(ea - eb), 'broken': [x['text'] for x in cb['broken'] if x['name'] not in {z['name'] for z in ca['broken']}]}, 'costs': costs, 'arms': arms, 'heads': {k: heads.get(k) or [] for k in ('direct', 'chain', 'gains', 'relief', 'toll', 'needs', 'eased')}, 'conflicts': what.get('conflicts') or [], 'needs': what.get('needs') or [],
                 'unsure': list(dict.fromkeys(unsure))[:6], 'missing': still, 'quiet': all(r['change'] == 'same' for r in rows) and ea == eb and not costs}
+
+    def nodes(self, request):
+        """{before, after, deep}: pasif rotasının ya da toplu kaldırmanın önizlemesi. Yeni hesap yoktur: sayı trial ile aynı yoldan (look, solve, ratio), satırın türü linerules'tan, işleyip işlemediği verdict'ten gelir.
+        lines: gelen (sign +) ve giden (sign -) satırlar; kind damage / defence / resource / utility / other; state yalnız damage'da: ana skill'e işliyor mu."""
+        lang = 'en' if request.get('lang') == 'en' else 'tr'
+        first, second = ({**(request.get(k) if isinstance(request.get(k), dict) else {}), 'lang': lang} for k in ('before', 'after'))
+        strip = lambda body: {k: v for k, v in body.items() if k != 'op'}
+        key = json.dumps(first, sort_keys=True)
+        kept = getattr(self, '_kept', None)                         # imleç gezerken build aynıdır: ilk hal bir kez okunur
+        a = kept[1] if kept and kept[0] == key else self.look(strip(first))
+        self._kept = (key, a)
+        b = self.look(strip(self.same_main(first, second, a)))
+        tree, lead = self.d.tree.get('nodes') or {}, self.lead(b) or self.lead(a)
+        had, has = ([str(x) for x in body.get('nodes') or [] if str(x) in tree] for body in (first, second))
+        rows, seen = [], {}
+        for sign, ids, c in (('-', [i for i in had if i not in has], a), ('+', [i for i in has if i not in had], b)):
+            for i in ids:
+                for line in (x for block in self.b.node_lines(i, c['char']) for x in str(block).split('\n') if x.strip()):
+                    if (sign, line) in seen:
+                        seen[sign, line]['count'] += 1
+                        continue
+                    seen[sign, line] = row = {'sign': sign, 'line': line, 'count': 1, **self.kind_of(line, tree[i].get('n') or '', c)}
+                    rows.append(row)
+        out = {'main': lead['skill'] if lead else '', 'lines': rows, 'ratio': None, 'why': '', 'before': None, 'after': None, 'invalid': ''}
+        gate = self.b.gate.lead(b)
+        if a['main'] and gate and gate['s']['name'] not in {p['s']['name'] for p in b['picks'] + b['given'] if b['load']['avail'][p['at']]['state'] != 'blocked'}:
+            out['invalid'] = a['t'](f'{gate["s"]["name"]} bu değişiklikle kullanılamaz: hasar karşılaştırması geçersiz.', f'{gate["s"]["name"]} cannot be used after this change: the damage comparison is not valid.')
+        old, new = self.lead(a), self.lead(b)
+        if old and new and old['id'] == new['id'] and not out['invalid']:
+            p, q = self.solve(old, a), self.solve(new, b)
+            ratio, why = self.ratio(old, new, a, b, p, q)
+            out.update(ratio=ratio, why=why, before=p['hit'], after=q['hit'], part=self.title(new))
+        if request.get('deep') and a['main']:
+            tried = self.trial({'before': first, 'after': second, 'lang': lang})
+            out['chains'], out['unsure'], out['invalid'] = {k: tried['chains'][k] for k in ('gained', 'lost', 'broken')}, tried['unsure'], out['invalid'] or tried['invalid']
+        return out
+
+    def kind_of(self, line, name, c):
+        """Bir pasif satırının önizlemedeki yeri: ana skill'in vuran parçalarından birine değiyorsa hasar; değmiyorsa linerules'un ayrımı."""
+        order = ('yes', 'cond', 'wait', 'open', 'no')
+        found = [r for x in c['comps'] if x['main'] and not x['_support'] for r in [self.verdict(x, name, line, 'tree', False, c)] if r and r['state'] in order]
+        if found:
+            best = min(found, key=lambda r: order.index(r['state']))
+            return {'kind': 'damage', 'state': best['state'], 'why': best['why'], 'layer': rules.LAYERS[best['layer']][1 if c['lang'] == 'en' else 0], 'hit': best['layer'] in rules.HIT_LAYERS, 'down': bool(best['value'] is not None and best['value'] < 0)}
+        effect = linerules.effect(line)
+        if linerules.role(line) == 'guard':
+            return {'kind': 'defence', 'down': not linerules.sway_up(line)}
+        return {'kind': {'defence': 'defence', 'resource': 'resource', 'utility': 'utility'}.get(effect, 'other')}
 
     @staticmethod
     def same_main(before, after, a):

@@ -261,6 +261,6 @@
   /* Adım listesinde bir sonrakine geçiş: ok yalnız gerçek bağımlılıkta çizilir; 'or' seçenek, 'also' birbirinden bağımsız. Dönen değer li'ye eklenen sınıftır. */
   const arrow = next => { const how = next?.link || (next?.joined === false ? 'also' : 'then'); return how === 'then' ? '' : ' n-' + how; };
 
-  const api = { mergeGoal, MAX_BUILDS, MAX_SKILLS, MAX_SUPPORTS, HANDS, SLOTS, ROLES, NUMBERS, RESISTS, kindOf, clean, cleanItem, parse, save, copy, isEmpty, payload, cleanSkill, cleanExtra, encode, decode, diff, stoneMoves, touched, layout, route, fit, arrow };
+  const api = { mergeGoal, MAX_BUILDS, MAX_SKILLS, MAX_SUPPORTS, MAX_NODES, HANDS, SLOTS, ROLES, NUMBERS, RESISTS, kindOf, clean, cleanItem, parse, save, copy, isEmpty, payload, cleanSkill, cleanExtra, encode, decode, diff, stoneMoves, touched, layout, route, fit, arrow };
   if (typeof module !== 'undefined') module.exports = api; else window.BenchData = api;
 })();

@@ -8,8 +8,12 @@
   const FRAME = { notable: 'NotableFrame', keystone: 'KeystoneFrame', jewel: 'JewelFrame', small: 'PSSkillFrame' };
   const ASC_KEY = 'poegems.mtasc';   // ascendancy penceresi açık mı (kapalıysa 'off')
 
+  // Üst katmanın boyaları (route: alınacak yol, over: bütçeyi aşan yol, pick: geçici seçim, drop: kaldırılacak, bad: ulaşılamaz). Renk tek başına kalmasın diye her birinin çizgi deseni ve işareti ayrıdır.
+  const MARK = { route: ['#6fc3f5', [], '+'], over: ['#6fc3f5', [3, 5], '!'], pick: ['#b691ea', [2, 3], '✓'], drop: ['#ec7268', [7, 5], '−'], bad: ['#b9bcc2', [1, 4], '×'] };
+
   // insetPick: ascendancy penceresindeki node'lar da seçilebilir (Build Atölyesi).
-  function create(data, cls, asc, { onPick, tooltip, stats, insetPick }) {
+  // multi: çoklu seçim (yalnız Build Atölyesi): { mode(): '' | 'pick' | 'path', hover(id), path(id), toggle(id), area(ids), count(ids) }. Verilmezse harita eskisi gibi davranır.
+  function create(data, cls, asc, { onPick, tooltip, stats, insetPick, multi }) {
     const art = cls.art ? Object.assign(new Image(), { src: `/tree/${cls.art.file}` }) : null;
     // Ağaçtaki gibi gerçek simgeler: ağacın sprite sayfaları (alınan: renkli, alınmayan: soluk) ve çerçeveler.
     const sheets = {};
@@ -25,6 +29,9 @@
     const canvas = el('canvas', { className: 'mt-canvas', ariaLabel: _('Pasif ağaç haritası'), role: 'img' });
     const inset = asc ? el('canvas', { className: 'mt-inset', ariaLabel: asc.name, role: 'img', title: asc.name }) : null;
     const tip = el('div', { className: 'mt-tip', hidden: true });
+    // Üst katman: imleç gezerken yalnız bu boyanır, ağacın kendisi yeniden çizilmez.
+    const upper = multi ? el('canvas', { className: 'mt-over', ariaHidden: 'true' }) : null, upperInset = multi && inset ? el('canvas', { className: 'mt-over mt-inset', ariaHidden: 'true' }) : null;
+    let marks = {}, box = null, overFrame = 0;
     let taken = new Set(), found = new Set(), lit = new Set(), focus = '', cam = null, whole = false, frame = 0;
     let held = false;   // kullanıcı yakınlaştırdı/kaydırdıysa görünüm yerinde kalır (seviye değişse de)
     const refit = () => { held = false; cam = null; draw(); };
@@ -115,6 +122,76 @@
         if (id === focus) { ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
       }
     }
+    /* Üst katman: marks = { route, over, pick, drop, bad } (node kümeleri) ve sürüklenen kutu. */
+    const links = new Map();
+    if (multi) data.edges.forEach(e => { for (const id of [e[0], e[1]]) (links.get(id) || links.set(id, []).get(id)).push(e); });
+    function paintOver(node, view, keep, big) {
+      const ratio = devicePixelRatio || 1, w = node.clientWidth, h = node.clientHeight;
+      if (!w || !h) return;
+      if (node.width !== Math.round(w * ratio) || node.height !== Math.round(h * ratio)) { node.width = Math.round(w * ratio); node.height = Math.round(h * ratio); }
+      const ctx = node.getContext('2d'), at = (x, y) => [(x - view.x) * view.z + w / 2, (y - view.y) * view.z + h / 2];
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      for (const [kind, ids] of Object.entries(marks)) {
+        if (!ids?.size) continue;
+        const [colour, dash, sign] = MARK[kind], joined = id => ids.has(id) || (kind === 'pick' ? false : kind !== 'drop' && marks.pick?.has(id) || taken.has(id) || id === cls.start || id === asc?.start);
+        ctx.strokeStyle = colour;
+        ctx.setLineDash(dash);
+        ctx.lineWidth = Math.max(2.5, 30 * view.z);
+        ctx.beginPath();
+        const seen = new Set();
+        if (kind !== 'bad') for (const id of ids) for (const e of links.get(id) || []) {
+          const [a, b, cx, cy] = e, p = data.nodes[a], q = data.nodes[b];
+          if (seen.has(e) || !joined(a) || !joined(b) || !keep(p) || !keep(q)) continue;
+          seen.add(e);
+          if (cx === undefined) { ctx.moveTo(...at(p.x, p.y)); ctx.lineTo(...at(q.x, q.y)); continue; }
+          const from = Math.atan2(p.y - cy, p.x - cx), to = Math.atan2(q.y - cy, q.x - cx), sweep = ((to - from) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI, [ox, oy] = at(cx, cy), r = Math.hypot(p.x - cx, p.y - cy) * view.z;
+          ctx.moveTo(ox + Math.cos(from) * r, oy + Math.sin(from) * r);
+          ctx.arc(ox, oy, r, from, from + sweep, sweep < 0);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const badge = view.z > .035 || big;              // uzaktan bakınca işaretler üst üste biner; o zaman yalnız büyük node'larda
+        for (const id of ids) {
+          const n = data.nodes[id];
+          if (!n || !keep(n)) continue;
+          const [x, y] = at(n.x, n.y), r = Math.max((SIZE[n.t] || SIZE.small) * view.z * 1.15, big ? 9 : 4) + 2;
+          if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.lineWidth = 2.5; ctx.strokeStyle = colour; ctx.stroke();
+          if (!badge && n.t !== 'notable' && n.t !== 'keystone' && ids.size > 1) continue;
+          const bx = x + r * .75, by = y - r * .75;
+          ctx.beginPath(); ctx.arc(bx, by, 6.5, 0, 7); ctx.fillStyle = '#0b0907'; ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = colour; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sign, bx, by + .5);
+        }
+      }
+      if (box && !big) {
+        const x = Math.min(box.x0, box.x1), y = Math.min(box.y0, box.y1), bw = Math.abs(box.x1 - box.x0), bh = Math.abs(box.y1 - box.y0);
+        ctx.fillStyle = '#b691ea22'; ctx.fillRect(x, y, bw, bh);
+        ctx.strokeStyle = '#b691ea'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeRect(x, y, bw, bh); ctx.setLineDash([]);
+        const text = multi.count(box.ids);
+        ctx.font = '600 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(text).width + 12, tx = Math.max(2, Math.min(w - tw - 2, x)), ty = y > 28 ? y - 26 : y + 4;
+        ctx.fillStyle = '#0b0907'; ctx.fillRect(tx, ty, tw, 22); ctx.fillStyle = '#d9c6f5'; ctx.fillText(text, tx + 6, ty + 11);
+      }
+    }
+    function over() {
+      overFrame = 0;
+      if (!upper || !cam || !canvas.isConnected) return;
+      paintOver(upper, cam, inMain, false);
+      if (upperInset && ascOpen) {
+        Object.assign(upperInset.style, { left: inset.style.left, top: inset.style.top, bottom: inset.style.bottom });
+        const ids = ascIds();
+        if (ids.length) paintOver(upperInset, fitTo(inset, ids, 500), inAsc, true);
+      }
+    }
+    const drawOver = () => { if (upper) overFrame ||= requestAnimationFrame(over); };
+    let ascList = null;
+    const ascIds = () => (ascList ||= Object.keys(data.nodes).filter(id => inAsc(data.nodes[id])));
+    const inBox = b => {
+      const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1), w = canvas.clientWidth / 2, h = canvas.clientHeight / 2, out = [];
+      for (const [id, n] of entries) { if (!inMain(n) || n.t === 'classStart') continue; const x = (n.x - cam.x) * cam.z + w, y = (n.y - cam.y) * cam.z + h; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) out.push(id); }
+      return out;
+    };
     // Ascendancy penceresi en boş köşeye: alınan node'ları ve ortadaki sınıf resmini olabildiğince az örtsün (sağ üstte düğmeler var).
     function place() {
       const w = canvas.clientWidth, h = canvas.clientHeight, size = inset.offsetWidth || 160, pad = 8;
@@ -140,34 +217,66 @@
         const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id]));
         if (ids.length) paintOn(inset, fitTo(inset, ids, 500), inAsc, 2.5, false, 'all');
       }
+      if (upper) over();
     }
     const draw = () => { frame ||= requestAnimationFrame(paint); };
     if (art) art.onload = draw;
 
     const zoom = factor => { if (cam) { cam.z *= factor; held = true; draw(); } };
+    const entries = Object.entries(data.nodes);
     function nodeAt(node, view, keep, event) {
       const box = node.getBoundingClientRect();
       const x = (event.clientX - box.left - box.width / 2) / view.z + view.x, y = (event.clientY - box.top - box.height / 2) / view.z + view.y;
       let best = '', dist = Math.max(90, 12 / view.z);
-      for (const [id, n] of Object.entries(data.nodes)) {
+      for (const [id, n] of entries) {
         const d = keep(n) ? Math.hypot(n.x - x, n.y - y) : Infinity;
         if (d < dist) { best = id; dist = d; }
       }
       return best;
     }
+    let spot = null, listen = () => {};
     const showTip = (id, event) => {
       tip.hidden = !id;
       if (!id) return;
-      put(tip, ...tooltip(id));
+      put(tip, ...tooltip(id, event));
+      spot = event;
       const box = tip.parentElement.getBoundingClientRect();
-      tip.style.left = Math.min(event.clientX - box.left + 14, box.width - tip.offsetWidth - 6) + 'px';
+      const px = event.clientX - box.left, wide = tip.offsetWidth, right = px + 14 + wide <= box.width - 6;
+      // multi: kart sağa sığmazsa imlecin soluna geçer; hedefin ve yolun üstünü örtmez
+      tip.style.left = (multi && !right && px - wide - 14 >= 6 ? px - wide - 14 : Math.max(6, Math.min(px + 14, box.width - wide - 6))) + 'px';
       tip.style.top = Math.max(6, event.clientY - box.top - tip.offsetHeight - 10) + 'px';
     };
 
-    let drag = null;
-    canvas.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); };
+    let drag = null, last = null;
+    /* Çoklu seçim girdileri: Shift = yol, Ctrl/Cmd = geçici seçim, Shift + sürükle = alan. Telefonda aynı işi mod düğmeleri görür. */
+    const intent = e => (!multi ? '' : e.shiftKey ? 'path' : e.ctrlKey || e.metaKey ? 'pick' : multi.mode());
+    const point = e => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const hover = (id, e) => { if (multi) multi.hover(id && intent(e) === 'path' ? id : ''); };
+    const press = (id, e) => { const want = intent(e); if (want === 'path') { multi.path(id, e.shiftKey); tip.hidden = true; } else if (want === 'pick') multi.toggle(id); else onPick(id); };
+    if (multi) {
+      const keys = e => {      // Shift'e imleç dururken basılınca da önizleme gelir, bırakılınca gider
+        if (!node.isConnected) { if (joined) { removeEventListener('keydown', keys); removeEventListener('keyup', keys); joined = false; } return; }
+        if (e.key === 'Escape' && box) { marks = { ...marks, pick: new Set(box.base) }; box = null; drag = null; drawOver(); return; }
+        if (e.key !== 'Shift' || !last || drag || tip.hidden && e.type === 'keydown') return;
+        const held2 = { clientX: last.e.clientX, clientY: last.e.clientY, shiftKey: e.type === 'keydown' };
+        hover(last.id, held2); showTip(last.id, held2);
+      };
+      let joined = false;
+      listen = () => { if (!joined) { addEventListener('keydown', keys); addEventListener('keyup', keys); joined = true; } };
+    }
+    canvas.onpointerdown = e => {
+      if (multi && e.button) return;
+      if (multi && e.shiftKey && cam) { const [x, y] = point(e); box = { x0: x, y0: y, x1: x, y1: y, ids: [], live: false, base: [...(marks.pick || [])] }; tip.hidden = true; e.preventDefault(); }
+      drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); };
     canvas.onpointermove = e => {
       if (!cam) return;
+      if (drag && box) {
+        const [x, y] = point(e);
+        box.x1 = x; box.y1 = y;
+        drag.moved ||= Math.abs(x - box.x0) + Math.abs(y - box.y0) > 5;
+        if (drag.moved) { if (!box.live) { box.live = true; multi.hover(''); } box.ids = inBox(box); marks = { ...marks, pick: new Set([...box.base, ...box.ids]) }; drawOver(); }
+        return;
+      }
       if (drag) {
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         drag.moved ||= Math.abs(dx) + Math.abs(dy) > 3;
@@ -177,14 +286,18 @@
         draw();
         return;
       }
-      showTip(nodeAt(canvas, cam, inMain, e), e);
+      const id = nodeAt(canvas, cam, inMain, e);
+      last = { id, e };
+      if (multi) { listen(); hover(id, e); }
+      showTip(id, e);
     };
     canvas.onpointerup = e => {
-      if (drag && !drag.moved && cam) { const id = nodeAt(canvas, cam, inMain, e); if (id) { showTip(id, e); onPick(id); } }
-      drag = null;
+      if (drag && !drag.moved && cam) { const id = nodeAt(canvas, cam, inMain, e); if (id) { if (multi && e.pointerType !== 'mouse') hover(id, e); showTip(id, e); press(id, e); } }
+      else if (box?.live) { const ids = box.ids; box = null; multi.area(ids); }
+      drag = null; box = null; drawOver();
     };
-    canvas.onpointercancel = () => { drag = null; };
-    canvas.onpointerleave = () => { tip.hidden = true; };
+    canvas.onpointercancel = () => { drag = null; if (box) marks = { ...marks, pick: new Set(box.base) }; box = null; if (multi) multi.hover(''); drawOver(); };
+    canvas.onpointerleave = () => { tip.hidden = true; last = null; if (multi && !drag) multi.hover(''); };
     // Tekerlek (Ctrl gerekmez): imlecin altındaki nokta sabit kalacak biçimde yakınlaştır/uzaklaştır.
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
@@ -200,13 +313,16 @@
     if (inset) {
       inset.onpointermove = e => {
         const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id]));
-        showTip(ids.length ? nodeAt(inset, fitTo(inset, ids, 500), inAsc, e) : '', e);
+        const id = ids.length ? nodeAt(inset, fitTo(inset, ids, 500), inAsc, e) : '';
+        last = { id, e };
+        if (multi) { listen(); hover(id, e); }
+        showTip(id, e);
       };
       if (insetPick) inset.onclick = e => {
         const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id])), id = ids.length ? nodeAt(inset, fitTo(inset, ids, 500), inAsc, e) : '';
-        if (id) onPick(id);
+        if (id) press(id, e);
       };
-      inset.onpointerleave = () => { tip.hidden = true; };
+      inset.onpointerleave = () => { tip.hidden = true; last = null; if (multi) multi.hover(''); };
     }
     new ResizeObserver(() => { if (!held) cam = null; draw(); }).observe(canvas);
 
@@ -216,11 +332,12 @@
     // Ascendancy penceresini aç/kapat (seçim bu tarayıcıda hatırlanır).
     const ascBtn = inset ? el('button', { type: 'button', className: 'mini' + (ascOpen ? ' on' : ''), textContent: asc.name, ariaPressed: String(ascOpen),
       title: _('Ascendancy penceresini aç/kapat'), onclick: () => {
-        ascOpen = !ascOpen; inset.hidden = !ascOpen; ascBtn.ariaPressed = String(ascOpen); ascBtn.classList.toggle('on', ascOpen);
+        ascOpen = !ascOpen; inset.hidden = !ascOpen; if (upperInset) upperInset.hidden = !ascOpen; ascBtn.ariaPressed = String(ascOpen); ascBtn.classList.toggle('on', ascOpen);
         try { localStorage.setItem(ASC_KEY, ascOpen ? 'on' : 'off'); } catch { /* yok say */ }
         tip.hidden = true; draw();
       } }) : null;
     if (inset) inset.hidden = !ascOpen;
+    if (upperInset) upperInset.hidden = !ascOpen;
     // Büyük ekran: tarayıcının tam ekranı; desteklemeyen cihazlarda (ör. iPhone) sayfayı kaplayan pencere. Esc kapatır.
     const fullBtn = el('button', { type: 'button', className: 'mini', textContent: '⛶', title: _('Büyük ekran'), ariaLabel: _('Büyük ekran'), ariaPressed: 'false' });
     const isBig = () => document.fullscreenElement === node || node.classList.contains('big');
@@ -249,12 +366,16 @@
       },
       onFound: ids => { found = new Set(ids); if (!ids.length) focus = ''; draw(); },
     });
-    const node = el('div', { className: 'mt' }, canvas, inset, el('div', { className: 'mt-find' }, input, search.node),
+    const node = el('div', { className: 'mt' }, canvas, ...(upper ? [upper] : []), inset, ...(upperInset ? [upperInset] : []), el('div', { className: 'mt-find' }, input, search.node),
       el('div', { className: 'mt-tools' }, ...(ascBtn ? [ascBtn] : []), fullBtn, button('+', _('Yakınlaştır'), () => zoom(1.3)), button('−', _('Uzaklaştır'), () => zoom(1 / 1.3)), toggle), tip);
 
     return {
       node,
       set(ids) { taken = new Set(ids); if (!held) cam = null; draw(); },
+      // Üst katmanın işaretleri (yalnız multi ile): { route, over, pick, drop, bad } her biri kimlik listesi. Ağaç yeniden çizilmez.
+      overlay(next) { marks = Object.fromEntries(Object.entries(next).filter(([k]) => MARK[k]).map(([k, ids]) => [k, new Set(ids)])); drawOver(); },
+      // Açık bilgi kutusunun içini yenile (hasar tahmini sonradan gelir); kapalıysa bir şey yapmaz.
+      retip(id) { if (last?.id === id && !tip.hidden) showTip(id, spot); },
       // Bir mekaniğe değen node'lar: yeşil halka.
       highlight(ids) { lit = new Set(ids); draw(); },
       // Listedeki bir node'un üzerine gelince haritada işaretle; görünmüyorsa oraya kaydır.

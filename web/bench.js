@@ -68,6 +68,7 @@
   function swap(next) {
     BenchGear.forget();
     BenchStones.forget();
+    picks.forget();
     hush = false;
     build = next; undo = []; result = null; request = null; last = null; picked = null; view = null; openEdges = new Set(); chosenSkill = '';
     store(CUR, build.id);
@@ -519,43 +520,30 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
   /* ---------- pasif ağaç ---------- */
   const PASSIVE = () => [['now', _('Hemen fayda sağlar'), _('Satırının koşulu build\'inde karşılanıyor.')], ['needs', _('Başka bir mekanik gerektirir'), _('Önce yazan parçayı eklemelisin; o olmadan satır işlemez.')],
     ['other', _('Alternatif build yönü'), _('Başka bir tarza ait ya da oyunun bir kuralını değiştiriyor.')], ['unfit', _('Mevcut build\'e uygun değil'), _('Yakınında ama sana zarar verir ya da işlemez.')]];
-  function path(to) {   // alınanlardan (ya da başlangıçtan) hedefe en kısa yol
-    const cls = tree.classes.find(c => c.name === build.char.cls), mineAsc = cls?.asc.find(a => a.id === build.char.asc), target = tree.nodes[to];
-    if (!cls || !target || target.a && target.a !== mineAsc?.id) return null;
-    const begin = target.a ? mineAsc.start : cls.start, own = new Set([begin, ...build.nodes]), linked = new Set([begin]), queue = [begin];
-    const open = id => { const n = tree.nodes[id]; return n && (n.a || '') === (target.a || '') && !['classStart', 'ascStart', 'mastery'].includes(n.t) && (!n.req?.nodes || n.req.nodes.every(r => own.has(r))); };
-    for (const at of queue) for (const next of graph.get(at) || []) if (own.has(next) && !linked.has(next)) { linked.add(next); queue.push(next); }
-    const from = new Map([...linked].map(id => [id, null])), walk = [...linked];
-    for (const at of walk) {
-      if (at === to) { const out = []; for (let id = to; id && !linked.has(id); id = from.get(id)) out.push(id); return out.reverse(); }
-      for (const next of graph.get(at) || []) if (!from.has(next) && open(next)) { from.set(next, at); walk.push(next); }
-    }
-    return null;
+  // Rota, çoklu seçim ve toplu kaldırma: web/benchtree.js (ekran) + web/treepick.js (yol, puan). Yolun tek kaynağı odur.
+  const picks = BenchTree.create({ build: () => build, payload: (b = build) => D.payload(b, SITE_LANG), clean: D.clean, post, tree: () => tree, graph: () => graph, change: work => change(work, { left: false }), button, note, fold, MAX: D.MAX_NODES, road: () => road,
+    nodeLine: text => nodeLine(text), nodeIcon: id => nodeIcon(id), game: name => game(name), repaint: () => { road = []; if (view?.host) paintTree(view.node.parentNode || view.host); }, focus: id => { view.pick = id; view.map.mark(id); view.paintNode(); } });
+  function path(to) {   // alınanlardan (ya da başlangıçtan) hedefe en kısa yol; alınmışsa [], ulaşılamıyorsa null
+    const r = picks.model()?.route(to);
+    return !r ? null : r.ok ? r.ids : r.why === 'owned' ? [] : null;
   }
   // Hasar Danışmanı (web/damage.js): denemeler build'in kopyasında yapılır; build'i yalnız change değiştirir.
   const damageCtx = () => ({ build: () => build, change: work => change(work, { left: true }), post, payload: (b = build) => D.payload(b, SITE_LANG), clean: D.clean, loadTree, path, blocked, typeOf: item => typeOf(known(item) || item), go: key => show(key), repaint: paintTab, nodeName: id => tree.nodes[id].n,
     weapons: () => [...catalog.uniques.filter(u => u.slot === 'weapon').map(u => ({ name: u.name, type: typeOf(u), level: u.level || catalog.baseBy.get(u.base)?.req?.level, unique: true })), ...catalog.bases.filter(x => x.slot === 'weapon').map(x => ({ name: x.name, type: x.type, level: x.level || x.req?.level }))],
     skills: () => index.filter(g => !g.support && g.tier), nodes: () => Object.entries(tree.nodes).filter(([, n]) => ['notable', 'keystone'].includes(n.t)).map(([id, n]) => [n.n, id]),
     linesOf: item => { const row = known(item); return { lines: item.lines || row?.lines || [], base: item.base || row?.base || row?.name || '', type: typeOf(row || item) }; } });
-  function connected(nodes) {   // başlangıca bağlı kalan pasifler
-    const cls = tree.classes.find(c => c.name === build.char.cls), own = new Set(nodes), queue = [cls?.start, cls?.asc.find(a => a.id === build.char.asc)?.start].filter(Boolean), seen = new Set(queue);
-    for (const at of queue) for (const next of graph.get(at) || []) if (own.has(next) && !seen.has(next)) { seen.add(next); queue.push(next); }
-    return nodes.filter(id => seen.has(id));
-  }
   async function takeNode(id) {
     await loadTree();
     if (!build.char.cls) return _('Önce sol panelden sınıfını seç: ağaçta oradan başlarsın.');
     const node = tree.nodes[id], way = path(id);
     if (!way) return node?.a ? _('{0} için önce Ascendancy\'si seçilmeli.', node.n) : _('{0} düğümüne buradan ulaşılamıyor.', node?.n || id);
-    change(b => { b.nodes.push(...way); }, { left: false });
-    return '';
+    return way.length ? picks.take(way) : '';
   }
-  const counts = () => { const own = build.nodes.map(id => tree.nodes[id]).filter(Boolean); return [own.filter(n => !n.a).length, own.filter(n => n.a).length]; };
   // Pasif ağaç sekmesinin iki görünümü: harita ve Keystone Danışmanı.
   let treeMode = 'map', road = [];
   const stoneCtx = () => ({ build: () => build, change, post, payload: () => D.payload(build, SITE_LANG), loadTree, openAdvisor: key => { treeMode = 'stones'; BenchStones.show(key); show('tree'); },
     showNode: async (id, way = []) => { treeMode = 'map'; road = way; show('tree'); await loadTree(); if (!view) return; view.pick = id; view.map.mark(id); paintTree(view.node.parentNode || view.host); view.node.scrollIntoView({ block: 'nearest' }); },
-    takeNodes: nodes => { road = []; change(b => { b.nodes.push(...nodes); }, { left: false }); },
+    takeNodes: nodes => { road = []; const next = picks.model()?.take(nodes); if (next) change(b => { b.nodes = next; }, { left: false }); },
     openItem: u => { const slot = freeSlot(u.slot, typeOf(uniqueOf(u.name))); if (slot) itemDialog(slot, { name: u.name }); else navigate('/esyalar?ara=' + encodeURIComponent(u.name)); },
     addSkill: id => addSkill(id), addSupport: id => { const at = build.skills.findIndex(s => s.gem === (result?.main || '').replace(/^gem:/, '')); if (at < 0) return _('Önce gem olarak takılı bir ana skill seç.'); const why = blocked(build.skills[at].gem, id); if (!why) change(b => { b.skills[at].supports.push(id); }); return why; },
     // Keystone merkezli yeni build: ayrı bir kayıt; açık build'e dokunulmaz.
@@ -583,25 +571,27 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     const stats = id => Planner.statsOf(tree, cls, mineAsc, id);
     if (view?.key !== key) {
       const info = el('div', { className: 'wb-nodeinfo' }), near = el('div', {}), top = el('div', {});
-      const map = MiniTree.create(tree, cls, mineAsc, { stats, insetPick: true, tooltip: id => [el('b', { textContent: tree.nodes[id].n }), ...stats(id).map(s => el('span', { textContent: s }))], onPick: id => { view.pick = id; map.mark(id); paintNode(); } });
-      view = { key, map, info, near, top, pick: '', node: el('div', { className: 'wb-treetab' }, top, el('div', { className: 'wb-treegrid' }, el('div', {}, map.node, info), near)) };
+      const map = MiniTree.create(tree, cls, mineAsc, { stats, insetPick: true, multi: picks.multi, tooltip: id => picks.tip(id) || [el('b', { textContent: tree.nodes[id].n }), ...stats(id).map(s => el('span', { textContent: s }))], onPick: id => { view.pick = id; map.mark(id); paintNode(); } });
+      const parts = picks.attach(map, stats, build.id + '/' + key);
+      view = { key, map, info, near, top, pick: '', node: el('div', { className: 'wb-treetab' }, top, el('div', { className: 'wb-treegrid' }, el('div', {}, parts.tools, map.node, parts.panel, info), near)) };
     }
     const paintNode = () => {
       const id = view.pick, node = tree.nodes[id], said = el('p', { className: 'wb-note', role: 'status' });
       if (!node || ['classStart', 'ascStart'].includes(node.t)) return put(view.info, note(_('Haritada ya da listede bir düğüme dokun; özelliğini ve kaç puan uzakta olduğunu görürsün.')));
-      const own = build.nodes.includes(id), way = own ? [] : path(id), losing = own ? build.nodes.length - connected(build.nodes.filter(n => n !== id)).length : 0;
-      put(view.info, el('div', { className: 'wb-idea' }, nodeIcon(id, 40), el('div', {}, game(node.n), ...stats(id).map(s => nodeLine(s))),
-        own ? button(losing > 1 ? _('Bırak ({0} düğüm)', losing) : _('Bırak'), () => change(b => { b.nodes = connected(b.nodes.filter(n => n !== id)); }, { left: false })) : way ? button(_('Al ({0} puan)', way.length), async () => { said.textContent = await takeNode(id); }, 'wb-btn gold') : el('small', { textContent: _('Buradan ulaşılamıyor') })), said);
+      const own = build.nodes.includes(id), way = own ? [] : path(id), losing = own ? picks.model().drop([id]).ids.length : 0, set = picks.model().bound.get(id);
+      put(view.info, el('div', { className: 'wb-idea' }, nodeIcon(id, 40), el('div', {}, game(node.n), ...stats(id).map(s => nodeLine(s)), set ? note(_('Yalnız {0}. silah seti açıkken çalışır.', set)) : null),
+        own ? button(losing > 1 ? _('Bırak ({0} düğüm)', losing) : _('Bırak'), () => picks.ask([id])) : way ? button(_('Al ({0} puan)', way.length), async () => { said.textContent = await takeNode(id); }, 'wb-btn gold') : el('small', { textContent: _('Buradan ulaşılamıyor') })), said);
     };
-    const tests = FIND.filter(([k]) => nodeFind.has(k)), [used, ascUsed] = counts(), limit = build.char.points;
+    view.paintNode = paintNode;
+    const tests = FIND.filter(([k]) => nodeFind.has(k));
     const hits = tests.length ? Object.keys(tree.nodes).filter(id => { const n = tree.nodes[id]; return (!n.a || n.a === mineAsc?.id) && n.t !== 'mastery' && stats(id).some(s => tests.some(([, , test]) => test.test(s))); }) : [];
     view.map.set(build.nodes);
-    view.map.highlight(road.length ? road.filter(id => !build.nodes.includes(id)) : hits);
+    view.map.highlight(road.length ? [] : hits);
     view.host = host;
     const plans = (build.stones || []).filter(id => tree.nodes[id]);
-    put(view.top, road.length ? el('div', { className: 'wb-row' }, note(_('Haritada {0} yolu işaretli: {1} düğüm.', tree.nodes[road.at(-1)]?.n || '', road.length)), button(_('Yolu gizle'), () => { road = []; paintTree(host); }, 'wb-btn small')) : null, plans.length ? note(_('Planladığın Keystone: {0}. Alana kadar hesaba girmez.', plans.map(id => tree.nodes[id].n).join(', '))) : null, el('div', { className: 'wb-row' }, el('b', { textContent: _('{0} pasif, {1} ascendancy puanı', used, ascUsed) }), limit ? el('span', { className: used > limit ? 'wb-note bad' : 'wb-note', textContent: _('Harcayabileceğin: {0}', limit) }) : null,
+    put(view.top, road.length ? el('div', { className: 'wb-row' }, note(_('Haritada {0} yolu işaretli: {1} düğüm.', tree.nodes[road.at(-1)]?.n || '', road.length)), button(_('Yolu gizle'), () => { road = []; paintTree(host); }, 'wb-btn small')) : null, plans.length ? note(_('Planladığın Keystone: {0}. Alana kadar hesaba girmez.', plans.map(id => tree.nodes[id].n).join(', '))) : null, el('div', { className: 'wb-row' },
       build.nodes.length ? button(_('Ağaç sayfasında aç'), () => { Tree.pending = { cls: cls.name, asc: mineAsc?.id || '', nodes: [...build.nodes], skills: build.skills.map(s => ({ gem: s.gem, level: 20, supports: s.supports })) }; navigate('/agac'); }, 'wb-btn small') : null,
-      build.nodes.length ? button(_('Pasifleri temizle'), () => change(b => { b.nodes = []; }, { left: false }), 'wb-btn small') : null),
+      build.nodes.length ? button(_('Pasifleri temizle'), () => picks.ask([...build.nodes]), 'wb-btn small') : null),
       el('div', { className: 'wb-chips' }, ...FIND.map(([k, text]) => button(text, () => { if (!nodeFind.delete(k)) nodeFind.add(k); paintTree(host); }, 'wb-chip' + (nodeFind.has(k) ? ' on' : ''), { ariaPressed: String(nodeFind.has(k)) }))));
     const row = (id, extra, cost, more = [], mute = false) => el('div', { className: 'wb-idea', onclick: e => { if (!e.target.closest('button')) { view.pick = id; view.map.mark(id); paintNode(); } } }, nodeIcon(id), el('div', {}, game(tree.nodes[id].n), ...(extra ? [line(extra)] : stats(id).map(nodeLine)), ...more),
       mute ? null : cost ? button(_('Al ({0} puan)', cost), async e => { const t = e.target, why = await takeNode(id); if (why) t.replaceWith(el('small', { textContent: why })); }) : el('small', { textContent: _('Ulaşılamıyor') }));
@@ -616,6 +606,7 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     }
     paintNode();
     if (view.node.parentNode !== host) put(host, view.node);
+    picks.paint();
   }
   const nodeLine = text => { const node = line([text, '', '']); if (SITE_LANG === 'tr') translate(text).then(r => { if (r.tr) put(node, el('span', {}, ...rich(r.tr)), el('em', { className: 'expert', lang: 'en', textContent: text })); }, () => {}); return node; };
 

@@ -92,6 +92,26 @@ Okun üstündeki simge bağın türünü söyler: üretir, tüketir, güçlendir
 
 **Al** en kısa yolu alır; bir düğümü bırakırsan yalnız ona bağlı kalanlar da gider.
 
+### Yolu ve birçok pasifi birlikte almak
+
+Var olan karakterinin ağacını tek tek tıklamadan aktarabilirsin:
+
+| Ne yaparsın | Ne olur |
+| --- | --- |
+| Shift + üzerine gel | Hedefe giden en kısa yol açık mavi görünür. Bedeli, kalan puanın, toplanan satırlar ve tahmini vuruş değişimi yazar. Hiçbir şey alınmaz. |
+| Shift + tıkla | O yolun tamamı alınır |
+| Shift + sürükle | Alandaki pasifler geçici seçime girer (mor) |
+| Ctrl + tıkla | Tek pasifi seçime ekler ya da çıkarır (Mac'te ⌘) |
+| Sürükle | Haritayı kaydırır |
+
+- **Geçici seçim build'ine girmez.** Altta seçtiklerini karşılaştırırsın; bağlamak için gereken ek pasifler ve puanları ayrıca yazar. **Seçilenleri uygula** hepsini birlikte alır.
+- **Bırak** dediğinde önce etkisi görünür: bağlantısı kopup giden pasifler (kırmızı), geri kazanılan puan, kaybedilen satırlar, kopan mekanikler ve hasar değişimi. Onaylamadan kaldırılmaz.
+- Toplu alma da toplu kaldırma da tek **Geri al** adımıdır.
+- **Puan:** soldaki "Pasif puanı" kutusunu doldurursan kalan puan yazar ve bütçeyi aşan yol uygulanmaz. Boş bırakırsan kalan "bilinmiyor" kalır. Ascendancy puanları ayrı sayılır.
+- **Silah seti:** koddan gelen ve tek sete bağlı pasifler ayrı sayılır. Yeni aldığın pasifler ortaktır, bu yüzden yolları tek sete bağlı pasiflerden geçmez.
+- **Hasar tahmini** tek isabetin ortalamasıdır, DPS değildir. Koşullu satırlar sayıya katılmaz.
+- Telefonda **Çoklu seçim modu** ya da **Yol seçme modu** düğmesine basıp pasiflere dokun.
+
 ## Keystone Danışmanı
 
 Pasif ağaç sekmesinde **Keystone Danışmanı**'na geç. Keystone, build'inin bir kuralını değiştiren büyük pasiftir: bir şey verir, bedelini de ister. Her kartta kazancı, bedeli, eksik şartı ve kaç ek puan istediği yazar.

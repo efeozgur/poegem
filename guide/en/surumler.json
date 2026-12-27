@@ -1,4 +1,13 @@
 [
+  {"version": "1.57", "date": "27 December 2026", "title": "Selecting many passives at once", "maddeler": [
+    {"etiket": "yeni", "metin": "On the passive tree of the Build Workshop, Shift + click takes the shortest valid path from your passives to the target in one go. It is a single \"Undo\" step."},
+    {"etiket": "yeni", "metin": "Hold Shift and hover a passive to see the path before you take it: its cost, the points you have left, the sum of the lines on the way and the estimated change of your main skill's hit. Conditional lines and lines that do not work for your main skill are listed apart."},
+    {"etiket": "yeni", "metin": "Shift + drag selects the passives in an area for now, Ctrl + click adds them one by one. You can compare them, see which extra passives are needed to connect them, and take them all together."},
+    {"etiket": "yeni", "metin": "Before you remove a passive you see which others lose their connection, the points you get back, the lines you lose and the change in damage. Nothing is removed until you confirm."},
+    {"etiket": "iyilestirme", "metin": "Spent, left and previewed points are shown apart. Ascendancy and weapon set points have their own entries; a path over the passive points you entered can be previewed but is not applied."},
+    {"etiket": "iyilestirme", "metin": "On a phone, the \"Multi-select mode\" and \"Path mode\" buttons do the same."},
+    {"etiket": "duzeltme", "metin": "Lines such as \"increased Damage with Hits against Enemies affected by Ailments\" were read as not raising the hit; they now count as a conditional damage increase."}
+  ]},
   {"version": "1.56.2", "date": "27 December 2026", "title": "Resources you need and resources you do not", "maddeler": [
     {"etiket": "duzeltme", "metin": "Ice-Tipped Arrows no longer shows as idle without Frenzy Charges. The skill works on its normal cooldown; a Frenzy Charge only skips that cooldown. The same mistake is fixed for six Warcry skills."},
     {"etiket": "iyilestirme", "metin": "Why a skill mentions a resource is now read from the whole sentence: required, optional, cooldown bypass, damage condition, trigger or spent. The Workshop, Damage Advisor, Explore, Decoder, Gear Advisor and Synergy use the same answer."},

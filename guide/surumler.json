@@ -1,4 +1,13 @@
 [
+  {"version": "1.57", "date": "27 Aralık 2026", "title": "Pasif ağaçta toplu seçim", "maddeler": [
+    {"etiket": "yeni", "metin": "Build Atölyesi'nin pasif ağacında Shift + tıkla: aldığın pasiflerden hedefe giden en kısa geçerli yol tek seferde alınır. Hepsi tek \"Geri al\" adımıdır."},
+    {"etiket": "yeni", "metin": "Shift'e basıp bir pasifin üzerine gelince yol almadan önce görünür: kaç puan ister, geriye kaç puan kalır, yoldaki satırların toplamı ve ana skill'inin tahmini vuruş değişimi. Koşullu ve ana skill'ine işlemeyen satırlar ayrı yazılır."},
+    {"etiket": "yeni", "metin": "Shift + sürükle alandaki pasifleri, Ctrl + tıkla tek tek pasifleri geçici olarak seçer. Seçilenleri karşılaştırabilir, bağlamak için gereken ek pasifleri görüp hepsini birlikte alabilirsin."},
+    {"etiket": "yeni", "metin": "Pasif kaldırmadan önce bağlantısı kopacak pasifler, geri kazanacağın puan, kaybedeceğin satırlar ve hasar değişimi gösteriliyor. Onaylamadan hiçbir şey kaldırılmaz."},
+    {"etiket": "iyilestirme", "metin": "Harcanan, kalan ve önizlenen puan ayrı yazıyor. Ascendancy ve silah seti puanları kendi satırında; yazdığın pasif puanını aşan yol önizlenir ama uygulanmaz."},
+    {"etiket": "iyilestirme", "metin": "Telefonda aynı işler için \"Çoklu seçim modu\" ve \"Yol seçme modu\" düğmeleri var."},
+    {"etiket": "duzeltme", "metin": "\"Ailment'lardan etkilenen düşmanlara verilen hasar\" gibi satırlar vuruşu büyütmüyor sanılıyordu; artık koşullu hasar artışı olarak okunuyor."}
+  ]},
   {"version": "1.56.2", "date": "27 Aralık 2026", "title": "Zorunlu olan ve olmayan kaynaklar", "maddeler": [
     {"etiket": "duzeltme", "metin": "Ice-Tipped Arrows artık Frenzy Charge olmadan \"boşta\" görünmüyor. Skill normal cooldown süresiyle çalışır; Frenzy Charge yalnız cooldown'ı atlatır. Aynı yanlış altı Warcry skill'inde de düzeltildi."},
     {"etiket": "iyilestirme", "metin": "Bir skill bir kaynağı neden anıyor, artık bütün cümlesinden okunuyor: zorunlu, isteğe bağlı, cooldown atlatan, hasar koşulu, tetikleyen ya da harcanan. Atölye, Hasar Danışmanı, Keşfet, Çözümleyici, Eşya Danışmanı ve Sinerji aynı cevabı kullanıyor."},

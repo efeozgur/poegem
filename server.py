@@ -108,6 +108,8 @@ STATIC = {
     '/keystone.css': ('web/keystone.css', 'text/css'),
     '/damage.js': ('web/damage.js', 'text/javascript'),
     '/damage.css': ('web/damage.css', 'text/css'),
+    '/treepick.js': ('web/treepick.js', 'text/javascript'),
+    '/benchtree.js': ('web/benchtree.js', 'text/javascript'),
     '/bench.js': ('web/bench.js', 'text/javascript'),
     '/decodedata.js': ('web/decodedata.js', 'text/javascript'),
     '/decoder.js': ('web/decoder.js', 'text/javascript'),
