@@ -461,12 +461,15 @@
   }
 
   /* ---------- atölyeye aktarma ---------- */
-  async function transfer(ids) {
+  // load: aktarma özetini getiren iş. Kombo Keşfi (web/combo.js) aynı pencereyi kendi özetiyle açar; `extra(d)` özetin altına eklenir.
+  async function transfer(ids, load = () => ask('transfer', { ids, ...scope() }), extra = null) {
+    kit = Bench.kit;
     const body = el('div', { className: 'ex-move' }, bones(3)), win = kit.dialog(_('Atölyeye aktar'), 'small', body);
     let d, current;
-    try { await kit.prepare(); [d, current] = [await ask('transfer', { ids, ...scope() }), kit.current()]; } catch { return put(body, broken(() => { win.close(); transfer(ids); })); }
-    const parts = { char: d.char.cls ? d.char : {}, slots: Object.fromEntries(Object.entries(d.slots).map(([slot, name]) => [slot, { name }])), skills: d.skills.map((s, i) => ({ gem: s.gem, supports: s.supports, role: '' })), nodes: [], ...(d.stones.length && { stones: d.stones.map(x => x.id) }), style: d.style, goal: d.goal };
-    const ascName = nameOf('asc', d.char.asc), SLOT = kit.SLOT(), rows = [[_('Sınıf'), [d.char.cls, d.char.asc ? ascName : ''].filter(Boolean).join(' · ') || _('Seçilmedi')], ...Object.entries(d.slots).map(([slot, name]) => [SLOT[slot], name]), ...d.skills.map(s => [_('Skill'), [kit.gemName(s.gem), ...s.supports.map(kit.gemName)].join(' + ')]), ...d.stones.map(x => [_('Planlanan Keystone'), x.name]),
+    try { await kit.prepare(); [d, current] = [await load(), kit.current()]; } catch { return put(body, broken(() => { win.close(); transfer(ids, load, extra); })); }
+    if (d.blocked) return put(body, el('p', {}, mark('bad', '✕', _('Bu zincir aktarılamaz'))), note(d.blocked), el('div', { className: 'wb-row' }, button(_('Keşfe devam et'), () => win.close())));
+    const parts = { char: d.char.cls ? d.char : {}, slots: Object.fromEntries(Object.entries(d.slots).map(([slot, name]) => [slot, { name }])), skills: d.skills.map((s, i) => ({ gem: s.gem, supports: s.supports, role: s.role || '', ...(s.inside && { inside: s.inside }) })), nodes: [], ...(d.stones.length && { stones: d.stones.map(x => x.id) }), style: d.style, goal: d.goal };
+    const ascName = d.ascName || (d.char.asc ? nameOf('asc', d.char.asc) : ''), SLOT = kit.SLOT(), rows = [[_('Sınıf'), [d.char.cls, d.char.asc ? ascName : ''].filter(Boolean).join(' · ') || _('Seçilmedi')], ...Object.entries(d.slots).map(([slot, name]) => [SLOT[slot], name]), ...d.skills.map(s => [_('Skill'), [kit.gemName(s.gem) + (s.inside ? ` (${s.inside.map(x => kit.gemName(x.gem)).join(', ')})` : ''), ...s.supports.map(kit.gemName)].join(' + ')]), ...d.stones.map(x => [_('Planlanan Keystone'), x.name]),
       ...[[_('Tarz'), d.goal.styles], [_('Hedef mekanikler'), d.goal.events], [_('Hedef düğümler'), d.goal.nodes]].filter(([, x]) => x.length).map(([k, x]) => [k, x.join(', ')]), ...(d.goal.weapon ? [[_('İstenen silah'), d.goal.weapon]] : [])];
     const name = el('input', { maxLength: 60, ariaLabel: _('Yeni build\'in adı'), placeholder: _('Yeni build\'in adı') }), said = el('p', { role: 'status' });
     const done = (text, more = []) => put(body, el('p', { className: 'ex-done' }, mark('ok', '✓', text)), ...more, el('div', { className: 'wb-row' }, button(_('Atölyeyi aç'), () => { win.close(); navigate('/atolye'); }, 'wb-btn gold'), button(_('Keşfe devam et'), () => win.close())));
@@ -480,6 +483,7 @@
     put(body, nothing ? note(_('Aktarılacak bir şey yok: önce bir parça seç.')) : null, el('table', { className: 'ex-table' }, el('tbody', {}, ...rows.map(([k, v]) => el('tr', {}, el('th', { scope: 'row', textContent: k }), el('td', { textContent: v }))))),
       d.warnings.length ? section(_('Uyumsuzluklar'), warnings(d.warnings)) : null, d.goal.gaps.length ? section(_('Eksik kalanlar (hedef olarak gider)'), el('ul', { className: 'ex-plain' }, ...d.goal.gaps.map(g => el('li', { textContent: g })))) : null,
       d.out.length ? section(_('Aktarılamayanlar'), ...d.out.map(o => el('p', {}, el('b', { lang: 'en', textContent: o.card.name + ': ' }), o.why))) : null,
+      extra ? await extra(d, current) : null,
       nothing ? null : section(_('Yeni build olarak'), note(_('Atölyedeki build\'lerine dokunulmaz.')), name, button(_('Yeni build aç'), () => send('new'), 'wb-btn gold')),
       nothing || !current ? null : section(_('Açık build\'ine ekle: {0}', current), note(_('Yalnız boş yuvalara eklenir; dolu yuvalar, skill\'lerin ve ağacın değişmez.')), button(_('Boş yerlere ekle'), () => send('merge'))), said);
   }
@@ -536,4 +540,5 @@
   }
   function paintAll() { S = parse(); edge = null; shell.node.dataset.panel = 'mid'; was = ''; for (const [key, name] of Object.entries({ weapon2: 'weapon2', unique: 'unique', skill: 'skill', dmg: 'damage', trigger: 'trigger', defence: 'defence', resource: 'resource', focus: 'focus' })) if (S.f[name].length) open.add(key); for (const g of facets.groups) if (g.list.some(s => S.f.style.includes(s.key))) open.add(g.key); paint(); }
   window.openMechanics = start;
+  window.ExploreMove = (load, extra) => transfer([], load, extra);
 })();

@@ -1107,7 +1107,7 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     return { build: JSON.parse(JSON.stringify(build)), kept };
   }
   // Build Çözümleyici (web/decoder.js) aynı parçaları kullanır; ikinci bir çizim kodu yoktur.
-  const kit = { gate: gateBox, post, frame, more, TIE, tieOf, button, icon, note, rich, game, line, types, state, fold, box, dialog, nodeIcon, nodeLine, notice, drawGraph, edgeProof, imageOf, uniqueOf, loadTree, prepare, SLOT, EDGE, gemName, current: () => (build && !D.isEmpty(build) ? titleOf(build) : ''), builds: () => list, all: () => catalog.uniques };
+  const kit = { gate: gateBox, post, frame, more, TIE, tieOf, button, icon, note, rich, game, line, types, state, fold, box, dialog, nodeIcon, nodeLine, notice, drawGraph, edgeProof, imageOf, uniqueOf, loadTree, prepare, SLOT, EDGE, gemName, typeOf: item => typeOf(known(item) || item), tryItem: askGate, build: () => JSON.parse(JSON.stringify(build)), current: () => (build && !D.isEmpty(build) ? titleOf(build) : ''), builds: () => list, all: () => catalog.uniques };
   window.openBench = open;
   // Build'lerim sayfası: kayıtlı bir build'i açar ya da siler (kaydın sahibi atölyedir).
   async function openBuild(id) {

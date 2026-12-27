@@ -391,8 +391,8 @@ class Index:
 
     @staticmethod
     def weapon_needs(source):
-        """Kaynağın istediği (skill) ya da olduğu (unique silah) silah türleri; boş küme: silaha bağlı değil."""
-        if source['kind'] == 'unique':
+        """Kaynağın istediği (skill) ya da olduğu (unique ya da taban silah) silah türleri; boş küme: silaha bağlı değil."""
+        if source['kind'] in ('unique', 'base'):
             return {source['type']} if source['slot'] == 'weapon' and source.get('type') else set()
         need = source.get('weapon') or ''
         if source['kind'] != 'skill' or not need or need.startswith('Any'):

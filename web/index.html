@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/boss.css">
 <link rel="stylesheet" href="/decoder.css">
 <link rel="stylesheet" href="/explore.css">
+<link rel="stylesheet" href="/combo.css">
 <link rel="stylesheet" href="/ds.css">
 </head>
 <body>
@@ -30,6 +31,7 @@
   <button type="button" class="burger" id="burger" aria-label="Menü" aria-expanded="false">☰</button>
   <div class="links">
     <a class="core" id="nav-mechanics" href="/mekanik">Keşfet</a>
+    <a class="core" id="nav-combos" href="/kombo">Kombolar</a>
     <a class="core" id="nav-decode" href="/cozumle">Çözümle</a>
     <a class="core" id="nav-bench" href="/atolye">Atölye</a>
     <div class="dd"><button type="button" aria-haspopup="true" aria-expanded="false">Veritabanı<em id="nav-here"></em></button><div class="menu wide">
@@ -222,6 +224,7 @@
     <h1 class="title">Mekanik Keşfi</h1>
     <div id="mechanics-body"></div>
   </div>
+  <div id="combos" hidden></div>
   <div id="bench" hidden></div>
   <div id="decode" hidden></div>
   <div id="mybuilds" hidden>
@@ -337,6 +340,7 @@
 <script src="/boss.js"></script>
 <script src="/damage.js"></script>
 <script src="/explore.js"></script>
+<script src="/combo.js"></script>
 <script src="/decodedata.js"></script>
 <script src="/decoder.js"></script>
 <script src="/mybuilds.js"></script>

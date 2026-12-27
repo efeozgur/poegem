@@ -1,4 +1,31 @@
 [
+  {"version": "1.61.1", "date": "27 Aralık 2026", "title": "Kombolarda elle kullanım ve kaynak ayrımı", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Bir kaynağın dolması artık skill'in kendiliğinden kullanılması gibi anlatılmıyor. Kaynak, koşul, cooldown atlatma ve otomatik tetikleme her bağda ayrı yazıyor."},
+    {"etiket": "duzeltme", "metin": "Charge'ı şansla veren skill'ler kesin sayılmıyor. Harcanan kaynağa göre şansın hesabı gösteriliyor; kaç kaynağın biriktiği bilinmiyorsa bu da yazıyor."},
+    {"etiket": "duzeltme", "metin": "Sıradaki vuruşunu güçlendiren skill'ler (Barrage, Ice-Tipped Arrows gibi) kendi başına vuruyor sayılmıyor. Uyumlu bir saldırı yoksa zincir eksik görünüyor ve uygun skill'ler listeleniyor."},
+    {"etiket": "yeni", "metin": "Senin bastığın her parçada basma sırasını gösteren bir numara ve \"Sen basarsın\" işareti var."},
+    {"etiket": "yeni", "metin": "Zincirin istediği kaynağı açık build'indeki bir parça zaten sağlıyorsa önce o gösteriliyor; yeni eşya isteyen yol geriye düşüyor."},
+    {"etiket": "duzeltme", "metin": "Bir komboya girip \"Kombolara dön\" deyince ya da tarayıcının geri düğmesine basınca liste kaldığın yerden açılıyor; baktığın kart işaretli duruyor."}
+  ]},
+  {"version": "1.61", "date": "27 Aralık 2026", "title": "Kombo Keşfi güvenilirlik düzeltmeleri", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Bir skill'in etiketi artık tetik sayılmıyor. Detonator skill'i gaz bulutunu patlatır; bulut o skill'i başlatmaz. Patlatmayı senin yaptığın açıkça yazıyor."},
+    {"etiket": "duzeltme", "metin": "Özel öldürme şartları korunuyor: \"Empowered Attack ile öldürme\" isteyen pasif, sıradan öldürmeyle ya da minion'ın öldürmesiyle çalışır görünmüyor. Güçlendiren skill de zincirde bir adım."},
+    {"etiket": "duzeltme", "metin": "\"Sadece yürüyerek oynamak\" yalnız gerçekten kendiliğinden işleyen zincirleri getiriyor. İstersen bir tuşla başlayanları da gösterebilirsin. Barrage gibi basılan güçlendirmeler artık otomatik sayılmıyor."},
+    {"etiket": "duzeltme", "metin": "Spirit hesabı ayrılmış olanı düşüyor: toplam, ayrılmış, kullanılabilir, gereken ve eksik ayrı yazıyor; build'inde açık olan parça iki kez sayılmıyor."},
+    {"etiket": "duzeltme", "metin": "Pasif uzaklığı puanınla karşılaştırılıyor: alınmış, puanın yetiyor, ek puan gerekiyor ya da hesaplanamıyor. Ortak yol bir kez sayılır, Ascendancy puanı ayrıdır."},
+    {"etiket": "duzeltme", "metin": "Hasar ve etki türleri ayrıldı: Tornado savunma, crossbow'un buz mermisi yıldırım sayılmıyor. Temel, dönüşen ve ek hasar ayrı satırda."},
+    {"etiket": "yeni", "metin": "Her bağda neyin üretildiği, neyin beklendiği, neyin kesin olmadığı, yönü ve sonucu yazıyor. Her parçanın işi de belli: sen kullanırsın, önceden açarsın, kendiliğinden çalışır ya da yalnız takılı durur."},
+    {"etiket": "yeni", "metin": "Energy ile tetikleyen skill'lerde gereken Energy ve bir olayın düşman türüne göre ne verdiği gösteriliyor. Kesin sayı çıkarılamıyorsa bu açıkça söyleniyor."},
+    {"etiket": "iyilestirme", "metin": "Atölyeye aktarırken deneysel ve eksik zincirlerde uyarı çıkıyor, çalışmayan zincir aktarılmıyor. Yerine parça koyunca bütün zincir yeniden denetleniyor; elenenlerin nedeni yazıyor."}
+  ]},
+  {"version": "1.60", "date": "27 Aralık 2026", "title": "Kombo Keşfi", "maddeler": [
+    {"etiket": "yeni", "metin": "[Kombolar](/kombo) sayfası: nasıl oynamak istediğini seç, birbirini başlatan skill, eşya ve pasiflerden kurulan zincirleri gör. Zincirlerin hiçbiri elle yazılmadı; oyun metninden aranarak bulunur."},
+    {"etiket": "yeni", "metin": "Yedi başlangıç: oynayış, skill, eşya, silah, Ascendancy, istediğin sonuç ya da Atölye'deki build'in. Fikrin yoksa \"Beni şaşırt\"."},
+    {"etiket": "yeni", "metin": "Her kombo görsel bir zincirdir. Bir bağa tıklayınca onu kanıtlayan iki oyun cümlesi açılır; doğrulanmış, koşullu ve deneysel bağlar ayrı görünür."},
+    {"etiket": "yeni", "metin": "Her adımın yerine geçebilecek parçalar, eksik olanı sağlayanlar, zincirin ne zaman durduğu ve boss'ta çalışıp çalışmadığı aynı sayfada."},
+    {"etiket": "yeni", "metin": "Kombo Atölye'ye iskelet olarak aktarılır: yeni build açılır ya da yalnız boş yuvalara eklenir. Açık build'inde neyin değişeceği önce gösterilir."},
+    {"etiket": "yeni", "metin": "\"Neler tarandı?\" ekranı kaç parçanın okunduğunu, hangi satırların okunamadığını ve kaç denemenin neden elendiğini yazar."}
+  ]},
   {"version": "1.59", "date": "27 Aralık 2026", "title": "Boss danışmanı düzeltmeleri", "maddeler": [
     {"etiket": "duzeltme", "metin": "Skill'in kendisini senin kullanman ile onun doğurduğu ikincil hasar artık ayrı. Ice-Tipped Arrows için \"onu sen kullanmıyorsun\" yazmıyor; her skill'in kullanım türü kartında duruyor."},
     {"etiket": "duzeltme", "metin": "Seni koruyan satırlar düşmana yapılan şeylerle karışmıyor. \"You cannot be Chilled or Frozen\" artık ayrı bir savunma bölümünde; koşullu bağışıklık koşuluyla birlikte yazılıyor."},

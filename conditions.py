@@ -20,7 +20,7 @@ OF_RELATION = {'direct': 'verified', 'indirect': 'conditional', 'conditional': '
 
 _WEAPON = {'Mace': 'Mace', 'Axe': 'Axe', 'Sword': 'Sword', 'Bow': 'Bow', 'Crossbow': 'Crossbow', 'Spear': 'Spear', 'Quarterstaff': 'Quarterstaff', 'Quarterstave': 'Quarterstaff', 'Dagger': 'Dagger', 'Claw': 'Claw', 'Flail': 'Flail', 'Talisman': 'Talisman'}
 _WORDS = {'Attack': 'attack', 'Spell': 'spell', 'Hit': 'hit', 'Hitting': 'hit', 'Melee': 'melee', 'Projectile': 'projectile', 'Unarmed': 'unarmed', 'Critical': 'crit', 'Totem': 'tag:Totem', 'Minion': 'tag:Minion',
-          'Slam': 'tag:Slam', 'Strike': 'tag:Strike', 'Grenade': 'tag:Grenade', 'Warcry': 'tag:Warcry', 'Channelling': 'tag:Channelling', **{k: 'weapon:' + v for k, v in _WEAPON.items()}}
+          'Empowered': 'empowered', 'Boosted': 'boosted', 'Slam': 'tag:Slam', 'Strike': 'tag:Strike', 'Grenade': 'tag:Grenade', 'Warcry': 'tag:Warcry', 'Channelling': 'tag:Channelling', **{k: 'weapon:' + v for k, v in _WEAPON.items()}}
 _TOKEN = r'(?:[Nn]on-[A-Z]\w+|(?:' + '|'.join(sorted(_WORDS, key=len, reverse=True)) + r')s?|Warcries|Critically Hit)'
 _PHRASE = rf'{_TOKEN}(?:(?: or| and)? {_TOKEN})*'
 _FORMS = [re.compile(p) for p in (
@@ -30,7 +30,8 @@ _FORMS = [re.compile(p) for p in (
     rf'\b(?:with|by) (?P<said>Unarmed Melee) [Dd]amage',
     r'\b[Kk]ill\w* [^.]*with (?P<said>Attack|Spell) damage',
     rf'\b[Oo]n (?P<said>{_PHRASE})\b',
-    r'\b[Bb]y (?P<said>Attacking) enemies')]
+    r'\b[Bb]y (?P<said>Attacking) enemies',
+    r'\b(?P<said>(?:(?:Melee|Projectile) )?(?:Attack|Slam|Strike)s? Empowered)\b')]
 # Support'un "hangi skill'e takılır" kısmı koşul değildir: uyum listesi (supports) onu zaten söyler.
 _HOST = re.compile(r'^(?:Cannot Support|Can only [Ss]upport)[^.]*\.?|^Supports? [^.,]*[.,]?')
 DETONATOR = re.compile(r'Detonator Skill')
@@ -140,6 +141,8 @@ def able(ix, s, token):
         return 'met' if any(f['event'] == 'hit' and f['rel'] == 'produces' for f in s['facts']) else 'missing'
     if token == 'crit':
         return 'maybe' if any(f['event'] in ('hit', 'crit') and f['rel'] == 'produces' for f in s['facts']) else 'missing'
+    if token in ('empowered', 'boosted'):                 # güçlendirmeyi başka bir skill yapar: olmuş sayılmaz. Boosted, Empowered sayılır; tersi değil (oyun sözlüğü)
+        return 'met' if s.get('empowered') and token == 'empowered' else 'maybe' if s['type'] in ('Attack', 'Spell') else 'missing'
     if token == 'unarmed':
         return 'maybe' if not s['weapon'] or 'Unarmed' in s['weapon'] or s['weapon'].startswith('Any') else 'missing'
     return 'missing'

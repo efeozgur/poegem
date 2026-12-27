@@ -168,6 +168,8 @@ def fit_rules(defs, gems):
         active = [[bare(k for k, on in (e.get('skillTypes') or {}).items() if on), bare(k for k, on in (e.get('minionSkillTypes') or {}).items() if on), bool(e.get('cannotBeSupported'))] for e in defs[g['id']] if not e.get('support')]
         plugs = [[bare(seq(e.get('requireSkillTypes'))), bare(seq(e.get('excludeSkillTypes'))), bool(e.get('ignoreMinionTypes'))] for e in defs[g['id']] if e.get('support')]
         out[g['id']] = {'support': plugs} if g['support'] else {'active': active}
+        if not g['support'] and plugs:                       # meta gem: yuvasına hangi skill'ler girer ve onları tetikler mi (gizli "Support..." etkisi)
+            out[g['id']]['holds'] = [[*plug, bool(e.get('isTrigger'))] for plug, e in zip(plugs, (e for e in defs[g['id']] if e.get('support')))]
     return out
 
 

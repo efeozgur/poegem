@@ -1,4 +1,31 @@
 [
+  {"version": "1.61.1", "date": "27 December 2026", "title": "Combos: what you press and what only builds up", "maddeler": [
+    {"etiket": "duzeltme", "metin": "A full resource is no longer described as if the skill were used for you. Resource, condition, cooldown bypass and automatic trigger are named apart on every link."},
+    {"etiket": "duzeltme", "metin": "Skills that give a Charge by chance no longer count as certain. The chance is worked out from the resource consumed, and when the amount you hold is unknown the page says so."},
+    {"etiket": "duzeltme", "metin": "Skills that Empower your next attack (such as Barrage or Ice-Tipped Arrows) no longer count as hitting by themselves. Without a compatible attack the chain shows as incomplete, with a list of skills that fit."},
+    {"etiket": "yeni", "metin": "Every piece you press has a number for the order and a \"You press\" mark."},
+    {"etiket": "yeni", "metin": "When a piece of your open build already supplies the resource a chain needs, it is shown first, and the way that needs new items moves back."},
+    {"etiket": "duzeltme", "metin": "Going back from a combo, with the page button or the browser, returns to the same place in the list, and the card you opened is marked."}
+  ]},
+  {"version": "1.61", "date": "27 December 2026", "title": "Combo Discovery reliability fixes", "maddeler": [
+    {"etiket": "duzeltme", "metin": "A tag on a skill no longer counts as a trigger. A Detonator skill makes the gas cloud explode; the cloud does not start that skill. The page says that you do the detonating."},
+    {"etiket": "duzeltme", "metin": "Special kill conditions are kept: a passive that asks for a kill with an Empowered Attack no longer looks satisfied by an ordinary kill or by a minion. The skill that Empowers is a step in the chain too."},
+    {"etiket": "duzeltme", "metin": "\"Just walk\" only brings chains that really run by themselves. You can also choose to see those you start with a button. Buffs you cast, such as Barrage, no longer count as automatic."},
+    {"etiket": "duzeltme", "metin": "The Spirit check subtracts what is reserved: total, reserved, available, needed and short are listed apart, and a piece already on in your build is not counted twice."},
+    {"etiket": "duzeltme", "metin": "Passive distance is compared with your points: already taken, affordable, more points needed or cannot be worked out. A shared path is paid once and Ascendancy points are separate."},
+    {"etiket": "duzeltme", "metin": "Damage and effect types are separated: Tornado is not a defence and the ice bolts of a crossbow are not lightning. Base, converted and extra damage have their own lines."},
+    {"etiket": "yeni", "metin": "Every link says what is produced, what is expected, what is not certain, the direction and the result. Each piece has a job: you use it, you switch it on first, it works by itself or you only wear it."},
+    {"etiket": "yeni", "metin": "For skills triggered by Energy the page shows the Energy needed and what one event gives by enemy type. When no exact number can be worked out, it says so."},
+    {"etiket": "iyilestirme", "metin": "Sending an experimental or incomplete chain to the Workshop shows a warning, and a chain that does not work is not sent. A replacement makes the whole chain be checked again, with reasons for what was ruled out."}
+  ]},
+  {"version": "1.60", "date": "27 December 2026", "title": "Combo Discovery", "maddeler": [
+    {"etiket": "yeni", "metin": "The [Combos](/en/combos) page: pick how you want to play and see chains of skills, items and passives that start one another. No chain is written by hand; they are searched for in the game text."},
+    {"etiket": "yeni", "metin": "Seven ways to start: playstyle, skill, item, weapon, Ascendancy, the result you want, or your Workshop build. No idea yet? \"Surprise me\"."},
+    {"etiket": "yeni", "metin": "Every combo is a visual chain. Click a link to open the two game sentences that prove it; verified, conditional and experimental links look different."},
+    {"etiket": "yeni", "metin": "Replacements for each step, who can provide what is missing, when the chain stops and whether it works on bosses are on the same page."},
+    {"etiket": "yeni", "metin": "A combo moves to the Workshop as a skeleton: a new build, or only the empty slots of your open one. What would change in your open build is shown first."},
+    {"etiket": "yeni", "metin": "The \"What was scanned?\" screen tells how many pieces were read, which lines could not be read and why attempts were dropped."}
+  ]},
   {"version": "1.59", "date": "27 December 2026", "title": "Boss advisor fixes", "maddeler": [
     {"etiket": "duzeltme", "metin": "Using a skill yourself and the secondary damage it causes are now separate. Ice-Tipped Arrows no longer says you do not use it; every skill card shows how the skill is used."},
     {"etiket": "duzeltme", "metin": "Lines that protect you are no longer mixed up with what you do to enemies. \"You cannot be Chilled or Frozen\" now sits in its own defence section, and conditional immunity is shown with its condition."},

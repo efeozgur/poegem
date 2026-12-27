@@ -4,6 +4,7 @@ Kural yazmaz: kuşanım gearrules'tan, hasar ve öneriler discovery'den, döngü
 kullanıcının SEÇTİKLERİ bir araya getirilir. Puan, yüzde ve DPS yoktur; verisi olmayan alan 'unknown' kalır.
 """
 import re
+from itertools import permutations
 from collections import deque
 
 import conditions as rule
@@ -135,6 +136,49 @@ class Bench:
                 seen[to] = seen[at] + 1
                 queue.append(to)
         return seen
+
+    def route(self, cls, taken, goals, asc=''):
+        """Hedeflerin hepsini alınmış ağaca bağlayan, en az puanlı yolun node'ları (ortak yol bir kez); ulaşılamıyorsa None. asc: Ascendancy ağacı."""
+        nodes = self.d.tree.get('nodes') or {}
+        start = next((k for k, n in nodes.items() if n.get('t') == 'ascStart' and n.get('a') == asc), None) if asc else next((c['start'] for c in self.d.tree.get('classes') or [] if c['name'] == cls), None)
+        if not start or any(g not in nodes for g in goals):
+            return None
+        home = lambda k: k in nodes and (nodes[k].get('a') or '') == asc
+        def grown(have):
+            linked, queue = {start}, deque([start])
+            while queue:
+                for to in self.d.links.get(queue.popleft(), ()):
+                    if to in have and to not in linked:
+                        linked.add(to)
+                        queue.append(to)
+            return linked
+        def to(linked, goal):
+            back, queue = dict.fromkeys(linked), deque(linked)
+            while queue:
+                at = queue.popleft()
+                if at == goal:
+                    path = []
+                    while at not in linked:
+                        path.append(at)
+                        at = back[at]
+                    return path
+                for one in self.d.links.get(at, ()):
+                    if one not in back and home(one) and nodes[one].get('t') not in ('classStart', 'ascStart', 'mastery'):
+                        back[one] = at
+                        queue.append(one)
+            return None
+        base, best = {start, *(k for k in taken if home(k))}, None
+        for order in list(permutations(goals))[:24]:
+            have, new = set(base), []
+            for goal in order:
+                path = to(grown(have), goal)
+                if path is None:
+                    return None
+                new += [k for k in path if k not in have]
+                have |= set(path)
+            if best is None or len(new) < len(best):
+                best = new
+        return best
 
     # --- değerlendirme ---
     def setup(self, request, lang):

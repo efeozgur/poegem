@@ -36,6 +36,7 @@ import decoder  # noqa: E402
 import explore  # noqa: E402
 import keystones
 import boss
+import combo
 import scaling
 import mechanics  # noqa: E402
 import discovery  # noqa: E402
@@ -97,6 +98,8 @@ STATIC = {
     '/instill.js': ('web/instill.js', 'text/javascript'),
     '/workshop.js': ('web/workshop.js', 'text/javascript'),
     '/triggers.js': ('web/triggers.js', 'text/javascript'),
+    '/combo.js': ('web/combo.js', 'text/javascript'),
+    '/combo.css': ('web/combo.css', 'text/css'),
     '/explore.js': ('web/explore.js', 'text/javascript'),
     '/explore.css': ('web/explore.css', 'text/css'),
     '/mechanics.js': ('web/mechanics.js', 'text/javascript'),
@@ -685,8 +688,10 @@ GEAR = gearadvisor.Advisor(BENCH, EXPLORER, read_json(ROOT / 'data' / 'items.jso
 STONES = keystones.Keystones(BENCH, GEAR, DECODER)          # Atölyenin Keystone danışmanı
 DAMAGE = scaling.Scaling(BENCH, GEAR, STONES, DECODER, read_json(ROOT / 'data' / 'damage.json', {}))      # Atölyenin hasar danışmanı
 BOSS = boss.Boss(DAMAGE, read_json(ROOT / 'data' / 'damage.json', {}).get('foes'))      # tek hedef (Rare / Boss) analizi: DAMAGE'ın üstünde bir okuyucu
+COMBO = combo.Finder(DISCOVERY, BENCH, TREE, read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}), read_json(ROOT / 'data' / 'craft.json', {}), [{**b, 'img': ITEM_ART['bases'].get(b['name'], '')} for b in _CATALOG.get('bases', [])],
+                     read_json(ROOT / 'data' / 'fitrules.json', {}), read_json(ROOT / 'data' / 'keywords.json', []))      # Kombo Keşfi (/kombo): aynı mekanik dizinin üstünde zincir araması
 EXPLORER.stones = STONES                                    # Keşfet, Keystone ilişkilerini aynı yerden okur
-discover_cache, bench_cache, decode_cache, explore_cache = {}, {}, {}, {}
+discover_cache, bench_cache, decode_cache, explore_cache, combo_cache = {}, {}, {}, {}, {}
 MAX_DISCOVER, MAX_BENCH, DISCOVER_KEEP, MAX_DECODE = 16 * 1024, 128 * 1024, 200, 256 * 1024
 
 
@@ -718,6 +723,21 @@ def explore_body(raw):
         explore_cache[key] = EXPLORER.handle(request)
         return explore_cache.get(key)
     return explore_cache[key]
+
+
+def combo_body(raw):
+    """POST /api/combo: Kombo Keşfi'nin bütün istekleri (combo.Finder.handle). Bilinmeyen kimlik None (404), bozuk istek 400."""
+    request = json.loads(raw)
+    if not isinstance(request, dict):
+        raise ValueError
+    key = hashlib.md5(json.dumps(request, sort_keys=True).encode('utf-8')).hexdigest()
+    if key not in combo_cache:
+        answer = COMBO.handle(request, EXPLORER, fold)
+        if len(combo_cache) >= DISCOVER_KEEP:
+            combo_cache.clear()
+        combo_cache[key] = answer
+        return answer
+    return combo_cache[key]
 
 
 def decode_body(raw):
@@ -828,13 +848,14 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
     '/tetikleme': ('Tetikleme · Exilepedia', "Path of Exile 2'de kendiliğinden çalışan her şey: vurunca, kritik vurunca, öldürünce skill tetikleyen eşya, gem ve düğümler."),
     '/mekanik': ('Mekanik Keşfi · Exilepedia', "Path of Exile 2 build keşfi: silahından, unique'inden, skill'inden ya da oynayış tarzından başla; neyle birleştiğini ve neye dikkat edeceğini gör."),
+    '/kombo': ('Kombo Keşfi · Exilepedia', "Path of Exile 2 kombo keşfi: nasıl oynamak istediğini seç; birbirini tetikleyen skill, eşya ve pasiflerden kurulan zincirleri, her halkanın oyun metniyle birlikte gör."),
     '/atolye': ('Build Atölyesi · Exilepedia', "Path of Exile 2 build atölyesi: eşya, skill, support ve pasif seç; neyin neyle çalıştığını, eksikleri ve önerileri aynı ekranda gör."),
     '/cozumle': ('Build Çözümleyici · Exilepedia', "Path of Exile 2 build çözümleyici: Path of Building kodunu yapıştır; hangi eşya neyi mümkün kılıyor, zincir nasıl işliyor, bir parça çıkarsa ne bozulur, öğren."),
     '/buildlerim': ("Build'lerim · Exilepedia", "Path of Exile 2 build'lerin: Build Atölyesi'nde kurdukların, kaydettiğin Path of Building kodları ve son çözümlediğin build tek listede. Hepsi yalnız senin tarayıcında durur."),
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
 NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/esyalar', 'Eşyalar'), ('/craft', 'Craft rehberi'), ('/karsilastir', 'Eşya karşılaştır'),
-       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/tetikleme', 'Tetikleme'), ('/mekanik', 'Mekanik Keşfi'), ('/atolye', 'Build Atölyesi'), ('/cozumle', 'Build Çözümleyici'), ('/buildlerim', "Build'lerim"), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
+       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/tetikleme', 'Tetikleme'), ('/mekanik', 'Mekanik Keşfi'), ('/kombo', 'Kombo Keşfi'), ('/atolye', 'Build Atölyesi'), ('/cozumle', 'Build Çözümleyici'), ('/buildlerim', "Build'lerim"), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
 def page_meta(path, lang):
@@ -1418,6 +1439,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.discover(bench_body, MAX_BENCH)
         if post_path == '/api/explore':
             return self.discover(explore_body, MAX_DISCOVER)
+        if post_path == '/api/combo':
+            return self.discover(combo_body, MAX_DISCOVER)
         if post_path == '/api/decode':
             return self.discover(decode_body, MAX_DECODE)
         if post_path != '/api/dps-code':
