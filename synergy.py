@@ -9,6 +9,7 @@ vuruşu yakabilir). uses 'consume' = durumu tüketir ya da ona ihtiyaç duyar, '
 """
 import re
 
+import linerules
 import relevance
 
 # anahtar: (Türkçe ad, "sağlayan" fiili, "kullanan" için isim)
@@ -157,8 +158,13 @@ def analyse(gem):
             if re.search(r'\b[Cc]annot\b|\bless\b', sentence):
                 continue
             for state, pattern in GIVES_RE.items():
-                if state not in consumed and pattern.search(sentence):
+                if state in consumed:
+                    continue
+                made = linerules.makes(sentence, state, pattern)
+                if made:
                     gives.setdefault(state, (2, row))
+                elif made is False and state in linerules.AWAITED and not re.search(r'\bon you\b|you have Heavy Stun', sentence):           # "Shocking or Electrocuting targets ... imbues": yaratmaz, bekler
+                    uses.setdefault(state, ('benefit', row))
     tags = set(gem['tags'])
     for tag, state in TAG_GIVES.items():
         if tag in tags:

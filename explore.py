@@ -276,11 +276,19 @@ class Explorer:
         if s['kind'] == 'skill' and (f['weapon'] or loads):
             states = {self.fits(s, load) for load in loads}
             if not states & {'yes', 'set2', 'Shield', 'Buckler', 'dual'}:
+                law = next((x for load in loads for x in [self.d.barred(s, load)] if x), None)
+                if law:
+                    return {'code': 'law', 'need': law[1], 'line': law[2]}
                 return {'code': 'weapon', 'need': s['weapon']}
         if s['kind'] == 'unique' and s['slot'] == 'weapon' and s['name'] not in f['unique']:
             kinds = set(f['weapon']) | {load['main']['type'] for load in loads if load['main']} | set(f['weapon2'])
             if kinds and s.get('type') not in kinds:
                 return {'code': 'weapon', 'need': s.get('type') or ''}
+        if s['kind'] == 'unique' and f['skill'] and s['name'] not in f['unique']:            # seçtiğin skill'lerin hepsini kapatan eşya
+            item, mine = any(linerules.shutter(x) for x in s['text']) and self.d.item({'name': s['name']}), [self.ix.sources['gem:' + g] for g in f['skill'] if 'gem:' + g in self.ix.sources]
+            law = item and mine and [self.bench.gate.stops(item, x) for x in mine]
+            if law and all(law):
+                return {'code': 'law', 'need': s['name'], 'line': law[0]}
         if s['kind'] == 'unique' and s['slot'] == 'offhand' and s['name'] not in f['unique']:
             kinds = set(f['weapon']) | {load['main']['type'] for load in loads if load['main']} | set(f['weapon2'])
             if kinds and not any(k == 'Bow' if s.get('type') == 'Quiver' else WEAPONS[k][2] == 1 for k in kinds if k in WEAPONS):
@@ -293,9 +301,10 @@ class Explorer:
     def fits(self, s, load):
         kind = (load['main'] or {}).get('type', '')
         state = discovery.usable(s['weapon'], kind, (load['off'] or {}).get('type', ''))
-        if state != 'yes' and load['main2'] and discovery.usable(s['weapon'], load['main2']['type']) == 'yes':
+        law = self.d.barred(s, load)
+        if (state != 'yes' or law) and load['main2'] and discovery.usable(s['weapon'], load['main2']['type']) == 'yes' and not self.d.barred(s, load, True):
             return 'set2'
-        return state
+        return 'no' if law else state
 
     @staticmethod
     def arms(line, kinds):

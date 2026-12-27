@@ -47,6 +47,17 @@ _WITHS = {'Blood Loss': 'blood_loss', 'Fully Broken Armour': 'armour_break'}
 OPEN_ACTS = {'shatter'}
 
 
+# Olgunun sekiz ilişki türü. İngilizce oyun metninden okunan `rel` alanının okunur adı; çeviri motora girmez.
+KINDS = {'produces': 'Produces', 'requires': 'Requires', 'consumes': 'Consumes', 'triggers_on': 'Triggers', 'fills': 'Triggers', 'scales': 'Modifies', 'lowers': 'Modifies', 'benefits': 'Modifies', 'prevents': 'Prevents', 'diverts': 'Prevents', 'turns': 'Produces', 'grants': 'Grants', 'enables': 'Modifies', 'restricts': 'Modifies', 'mitigates': 'Modifies'}
+
+
+def kind(fact):
+    """Produces | Requires | Consumes | Triggers | Modifies | Prevents | Removes | Grants. Yalnız Produces ve Grants bir şey yaratır; zincir ve öneri bunlara bakar."""
+    if fact['rel'] in ('lowers', 'prevents', 'consumes', 'produces') and re.search(r'\bRemoves?\b', fact.get('said') or ''):
+        return 'Removes'
+    return KINDS.get(fact['rel'], 'Modifies')
+
+
 def act(sentence, event=''):
     """Eylemi yapanın koşulu: {'ways': [[nitelik, ...], ...], 'said': cümledeki sözcükler} ya da None. '!' olumsuzdur."""
     if DETONATOR.search(sentence) and event in ('explosion', 'kill_explosion', 'chain_explosion'):

@@ -279,7 +279,7 @@
     const bad = got.hidden ? el('div', { className: 'ex-bad' }, button(S.bad ? _('Uyumsuzları gizle') : _p(got.hidden, 'Seçimine uymayan {0} parçayı nedeniyle göster'), () => go({ bad: !S.bad }), 'ex-link'), ...(S.bad && got.bad ? got.bad.map(b => el('div', { className: 'ex-lined' }, cardButton(b.card), mark('bad', '✕', reason(b.why)))) : [])) : null;
     put(shell.body, tabs, ...[got.total ? rows : emptyView(_('Bu seçime metniyle uyan bir parça bulunamadı.')), bad].filter(Boolean));
   }
-  const reason = w => ({ weapon: _('Silah uymuyor, istenen: {0}', w.need), offhand: _('Yan el bu silahla boş değil: {0}', w.need), support: _('Şuna takılamıyor: {0}', w.need), asc: _('Başka bir Ascendancy\'nin: {0}', w.need), cls: _('Başka bir sınıfın: {0}', w.need) })[w.code] || w.need;
+  const reason = w => ({ law: _('{0} bu skill\'i kapatıyor: "{1}"', w.need, w.line), weapon: _('Silah uymuyor, istenen: {0}', w.need), offhand: _('Yan el bu silahla boş değil: {0}', w.need), support: _('Şuna takılamıyor: {0}', w.need), asc: _('Başka bir Ascendancy\'nin: {0}', w.need), cls: _('Başka bir sınıfın: {0}', w.need) })[w.code] || w.need;
   async function weaponView(mine) {
     let w = null;
     try { w = await ask('weapon', { ...scope(), bad: S.bad }); } catch (error) { if (error.message !== '404') throw error; }

@@ -16,7 +16,7 @@ import relevance
 
 # Bir sonucun ne kadar güvenilir olduğu (arayüzde renk + yazı). Zincir en zayıf halkası kadar güvenilirdir.
 TRUST = ('text', 'rule', 'conditional', 'verify', 'unknown', 'conflict')
-CLASSES = ('enabler', 'scaling', 'trigger', 'defence', 'stats', 'resource', 'utility', 'flexible', 'luxury', 'redundant', 'uncertain')
+CLASSES = ('blocker', 'enabler', 'scaling', 'trigger', 'defence', 'stats', 'resource', 'utility', 'flexible', 'luxury', 'redundant', 'uncertain')
 OF_CONF = {'text': 'text', 'data': 'rule', 'rule': 'rule', 'possible': 'conditional', 'verify': 'verify'}
 CHAIN = {'equip', 'link', 'resource', 'trigger', 'convert', 'scale'}         # kopunca "zincir bozuldu" denenler
 STATS = {'attribute', 'resist', 'life', 'mana', 'es', 'armour', 'evasion', 'stun', 'accuracy', 'spirit', 'find', 'maxres', 'ward'}
@@ -853,7 +853,11 @@ class Decoder(decoderoles.Roles):
         base, st = self.b.analyse(request, ideas=False), self.state(request, lang)
         source = st['source'] = self.sourcing(st, {**request, 'skills': request['asked']}, lang)
         roles, snap = self.roles(st, source, lang), self.snapshot(st)
-        items, supports = self.items(request, st, snap, lang), self.supports(st, lang)
+        items, supports, gates = self.items(request, st, snap, lang), self.supports(st, lang), self.b.gate.worn(st, lang)
+        for i in items:                                            # ana skill'i kapatan eşya "yükseltme" diye anılamaz; hükmü kapı verir
+            stop = next((g for g in gates if g['status'] == 'blocked' and g['item'] == i['name'] and i['key'].startswith(g['slot'])), None)
+            if stop:
+                i.update(classes=['blocker'], role=stop['text'])
         out = {k: base[k] for k in ('stones', 'verdict', 'sets', 'notes', 'warnings', 'skills', 'main', 'loop', 'checks', 'graph', 'rotations', 'directions', 'style', 'title', 'overview', 'needs', 'damage')}
         for e in out['graph']['edges']:
             e['trust'] = {'conflict': 'conflict', 'unverified': 'verify', 'conditional': 'conditional', 'missing': 'unknown'}.get(e['cls'], OF_CONF.get(e['conf'], 'rule'))
@@ -861,7 +865,7 @@ class Decoder(decoderoles.Roles):
         lost = [x if isinstance(x, str) else x.get('name') or x.get('base') or '?' for x, got in zip(request['loadout']['items'], kept) if not got] + \
                [x.get('name') or x.get('base') or '?' for k in discovery.SLOT_PARTS if isinstance(x := request['loadout'].get(k), dict) and not st['load'][k] and (x.get('name') or x.get('base'))]
         return {**out, 'dropped': [str(x)[:80] for x in lost], 'dna': self.dna(base, st, snap, items, supports, lang), 'story': self.story(base, st, snap, items, lang), 'items': items, 'supports': supports, 'passives': self.passives(st, lang), 'damages': self.damages(st, lang),
-                'defences': self.defences(request, st, lang), 'resources': self.resources(st, lang), 'config': self.config(request, st, lang), 'learn': self.learn(base, st, snap, items, supports, lang), 'mechanics': self.explain(st, snap, st.get('falls', {}), source, roles, lang), 'source': source, 'roles': roles, 'teach': self.teach(st, items, source, roles, snap, lang), 'versions': self.reads(request, items, lang)}
+                'defences': self.defences(request, st, lang), 'resources': self.resources(st, lang), 'config': self.config(request, st, lang), 'gates': gates, 'learn': self.learn(base, st, snap, items, supports, lang), 'mechanics': self.explain(st, snap, st.get('falls', {}), source, roles, lang), 'source': source, 'roles': roles, 'teach': self.teach(st, items, source, roles, snap, lang), 'versions': self.reads(request, items, lang)}
 
     def workshop(self, request):
         """POST /api/bench, içe aktarılmış build (full): atölyenin cevabı, ama ana hasar ve roller çözümleyiciyle aynı kararla. Kullanıcının işaretlediği skill hasar veriyorsa o kazanır."""
@@ -910,6 +914,8 @@ class Decoder(decoderoles.Roles):
                 extra.update(by=nodes[str(by['node'])].get('n') or '', **({'giver': 'node:' + str(by['node'])} if str(by['node']) in taken else {}))
             elif isinstance(by.get('item'), str):
                 extra.update(by=by['item'][:80], **({'giver': 'item:' + by['item']} if by['item'] in worn else {}))
+            extra.update({'off': True} if r.get('off') is True else {})
+            depth = {x['gem']: x['level'] for x in r.get('inside') or [] if isinstance(x, dict) and isinstance(x.get('gem'), str) and isinstance(x.get('level'), (int, float))} if isinstance(r.get('inside'), list) else {}
             inside = [x['gem'] for x in r.get('inside') or [] if isinstance(x, dict) and isinstance(x.get('gem'), str) and x['gem'] in self.d.gems][:6] if isinstance(r.get('inside'), list) else []
             sups = list(dict.fromkeys(str(i) for i in r['supports']))
             loose = r['gem'] in self.d.gems and (meta(r['gem']) or '{0}' in self.d.gems[r['gem']]['name'] or not self.d.gems[r['gem']]['supports'])
@@ -919,7 +925,7 @@ class Decoder(decoderoles.Roles):
             left = [i for i in sups if not any(i in able for able in takes.values())]
             role = r.get('role') if isinstance(r.get('role'), str) else ''
             out.append({'gem': r['gem'], 'role': role, 'supports': [i for i in sups if not inside or i in takes.get(r['gem'], ()) or i in left], 'unsure': left if loose else [], **extra, **{k: r[k] for k in ('level', 'supportLevels') if k in r}})
-            out += [{'gem': g, 'host': r['gem'], 'role': '', 'supports': [i for i in sups if i in takes[g]], **extra} for g in inside]
+            out += [{'gem': g, 'host': r['gem'], 'role': '', 'supports': [i for i in sups if i in takes[g]], **extra, **({'level': depth[g]} if g in depth else {})} for g in inside]
         return out
 
     def settled(self, request):
@@ -950,6 +956,15 @@ class Decoder(decoderoles.Roles):
             rows = [{**row, 'role': 'main'}, *(r for r in rows if r is not row)]
         return {**request, 'asked': asked, 'assumed': '' if found['state'] == 'sure' and found['candidates'][0]['named'] else found['main'] or 'auto', 'skills': rows}
 
+    @staticmethod
+    def pin(first, second):
+        """Ana skill'i kullanıcı seçmediyse biz tahmin ederiz; tahmin iki halde ayrı yapılırsa ilgisiz bir skill "değişti" görünür. İlk halin ana skill'i ikincide de duruyorsa orada da o kullanılır."""
+        spot = lambda r: (r['gem'], r.get('host'))
+        lead = next((spot(r) for r in first['skills'] if r.get('role') == 'main'), None)
+        if not lead or not second.get('assumed') or lead not in [spot(r) for r in second['skills']]:
+            return second
+        return {**second, 'assumed': first.get('assumed') or second['assumed'], 'skills': sorted(({**r, 'role': 'main' if spot(r) == lead else '' if r.get('role') == 'main' else r.get('role', '')} for r in second['skills']), key=lambda r: spot(r) != lead)}
+
     def whatif(self, request):
         """{op: 'whatif', before, after, lang}: iki hal arasındaki fark, zincirleme sonuçlarıyla. DPS farkı söylenmez."""
         lang = 'en' if request.get('lang') == 'en' else 'tr'
@@ -957,8 +972,10 @@ class Decoder(decoderoles.Roles):
         first, second = (self.clean({**(request.get(k) if isinstance(request.get(k), dict) else {}), 'lang': lang}) for k in ('before', 'after'))
         # Eşya ya da node çıkınca verdiği skill de gider. Vereni özgün build'de de bulunamayan skill'e dokunulmaz: o bu değişikliğin sonucu değildir.
         givers = {(r['gem'], r.get('host')): r['giver'] for r in first['skills'] if r.get('giver')}
+        first, second = self.alive(first), self.pin(first, second)          # iki taraf da aynı hazırlıktan geçer: önceden var olan bir sorun "yeni sonuç" diye çıkmaz
         second = self.alive({**second, 'skills': [{**r, **({'giver': givers[(r['gem'], r.get('host'))]} if (r['gem'], r.get('host')) in givers else {})} for r in second['skills']]})
         was, now = self.state(first, lang), self.state(second, lang)
+        first, was, _ = self.settle(first, was, was, lang)
         steps = []
         gone = [i['name'] for i in self.d.worn(was['load']) if i['slot'] != 'tree' and i['name'] not in {x['name'] for x in self.d.worn(now['load'])}]
         old, direct = self.snapshot(was), self.snapshot(now)
@@ -999,6 +1016,7 @@ class Decoder(decoderoles.Roles):
                'kept': [{**self.brief(new[k]), 'was': [x for x in row['by'] if x not in new[k]['by']]} for k, row in old.items() if k in new and set(row['by']) - set(new[k]['by']) and row['kind'] in ('keystone', 'grant', 'equip', 'scale', 'guard', 'sustain', 'trigger')],
                'needs': [{'key': k, 'from': (a['needs'].get(k) or {}).get('need', 0), 'to': (b['needs'].get(k) or {}).get('need', 0), 'have': (b['needs'].get(k) or a['needs'].get(k) or {}).get('have')} for k in ('level', 'str', 'dex', 'int', 'spirit') if (a['needs'].get(k) or {}).get('need', 0) != (b['needs'].get(k) or {}).get('need', 0)],
                'solved': [n for n in bad(a) if text(n) not in fresh], 'conflicts': [n for n in bad(raw) if text(n) not in seen and n['level'] == 'block'], 'warned': [n for n in bad(raw) if text(n) not in seen and n['level'] != 'block'],
+               'gates': [g for g in b['gates'] if (g['slot'], g['item'], g['status']) not in {(x['slot'], x['item'], x['status']) for x in a['gates']}],
                'same': [{'key': c['key'], 'name': c['name'], 'text': c['text']} for c in b['checks'] if c['state'] == 'missing' and (gaps.get(c['key']) or {}).get('state') == 'missing'],
                'missing': [{'key': c['key'], 'name': c['name'], 'text': c['text']} for c in b['checks'] if c['state'] == 'missing' and (gaps.get(c['key']) or {}).get('state') != 'missing'],
                'unsure': [self.brief(r) for k, r in new.items() if r['conf'] in ('verify', 'unknown') and (k not in old or old[k]['conf'] not in ('verify', 'unknown'))], 'steps': steps, 'fell': fell, 'loose': loose, 'verdict': [a['verdict'], raw['verdict']], 'alive': sorted(alive)[:40]}
@@ -1021,7 +1039,7 @@ class Decoder(decoderoles.Roles):
         dark = {r['name']: r['off'] for r in now['dark']}
         for name, p in gone.items():
             if name in dark:                                       # çıkarılmadı: yeni bir kural kapattı
-                out['chain'].append(row(name, t('Build\'de duruyor ama artık kullanılamaz: ', 'Still in the build, but no longer usable: ') + dark[name]['why'], [dark[name]['by']]))
+                out['chain'].append(row(name, t('Build\'de duruyor ama artık kullanılamaz: ', 'Still in the build, but no longer usable: ') + dark[name]['why'], [dark[name]['by'] or name]))
                 continue
             host, by = p.get('host') or '', p.get('by') or ''
             if host and host in gone:
@@ -1150,6 +1168,8 @@ class Decoder(decoderoles.Roles):
             grants = {line for line in u['lines'] if line in self.stones or line.startswith('Grants Skill')} & set(item['lines'])
             if not grants and heart and heart not in share:             # sayıyı taşıyan asıl satır (minion / skill seviyesi) yoksa aynı işi görmez
                 continue
+            if self.b.gate.light(st, self.d.item({'name': name}), key if hand else self.b.gate.place(slot)):          # ana skill'i kapatan eşya alternatif değildir
+                continue
             tries.append((-3 * len(grants), -len(share), name, rows, share))
         out = []
         for _, _, name, rows, share in sorted(tries, key=lambda r: r[:3])[:MAX_TRIES]:
@@ -1163,13 +1183,13 @@ class Decoder(decoderoles.Roles):
             if not kept and not {r['aim'] for r in rows if r['state'] == 'works'} & aims:
                 continue
             level, source = self.ix.sources['unique:' + name]['level'], self.ix.sources['unique:' + name]
-            short = [f'{r["need"]} {r["attr"]}' for part in after['equip'] for r in part['needs'] if r.get('have') is not None and r['have'] < r['need']] if hand else [f'{v} {dict(gearrules.ATTRIBUTES)[k]}' for i in after['load']['items'] if i['name'] == name for k, v in i['req'].items() if k in ('str', 'dex', 'int') and st['char'].get(k) is not None and st['char'][k] < v]
+            wear = self.b.gate.wear(st, self.d.item({'name': name}), key if hand else self.b.gate.place(slot), lang)
             whole = not [r for r in missed if r['key'] in core]
             blocked = bool(off) or not self.wearable(after)
             out.append((not (whole and not blocked), len([r for r in missed if r['key'] in core]), len(missed), -len(kept), -len(share), name, {
                 'same': [PURPOSE[a][1 if lang == 'en' else 0] for a in sorted(share) if a in PURPOSE][:6],
-                'name': name, 'card': self.ix.card(source['id'], lang), 'whole': whole and not blocked, 'kept': [self.brief(r) for r in kept][:8], 'lost': [self.brief(r) for r in missed][:8], 'gained': [self.brief(r) for r in fresh][:6],
-                'cost': [r['line'] for r in rows if r['state'] == 'cost'][:4], 'idle': [r['line'] for r in rows if r['state'] == 'idle'][:3], 'level': level, 'tooHigh': bool(st['char'].get('level') and level > st['char']['level']), 'short': short[:3],
+                'gate': self.b.gate.see(st, self.d.item({'name': name}), key if hand else self.b.gate.place(slot), lang), 'name': name, 'card': self.ix.card(source['id'], lang), 'whole': whole and not blocked, 'kept': [self.brief(r) for r in kept][:8], 'lost': [self.brief(r) for r in missed][:8], 'gained': [self.brief(r) for r in fresh][:6],
+                'cost': [r['line'] for r in rows if r['state'] == 'cost'][:4], 'idle': [r['line'] for r in rows if r['state'] == 'idle'][:3], 'level': level, 'tooHigh': any(r['key'] == 'level' for r in wear['missing']), 'short': [f'{r["need"]} {r["name"]}' for r in wear['missing'] if r['key'] != 'level'],
                 'change': t(f'{off} ile birlikte takılamaz; onu da değiştirmen gerekir.', f'It cannot be worn with {off}; you would have to change that too.') if off else '', 'state': 'conflict' if blocked else 'text' if whole and kept else 'conditional'}))
         rows = [row for *_, row in sorted(out, key=lambda r: r[:6])][:8]
         stones = [line for line in item['lines'] if line in self.stones]

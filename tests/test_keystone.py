@@ -413,7 +413,8 @@ class Context(Stone):
 
     def test_c06_one_dead_line_does_not_void_the_item(self):
         b = {**self.build('Ice Nova', items=[Accuracy.es]), 'nodes': [self.id('Chaos Inoculation')]}
-        rows = self.ask(b, 'uniques', 'body')['rows']
+        got = self.ask(b, 'uniques', 'body')
+        rows = got['rows'] + got['later'] + got['unsure']          # niteliği yazılmamış karakter: çoğu 'belli değil' grubunda
         mixed = [u for u in rows if u['pros'] and any('boşa gider' in x['why'] for x in u['cons'])]
         self.assertTrue(mixed)
         self.assertTrue(any(s['by'] == ['Chaos Inoculation'] for u in rows for s in u['shifts']))
@@ -550,12 +551,16 @@ class Paths(Stone):
 class GearBugs(Stone):
     def test_leech_conversion_is_not_damage(self):
         b = self.build('Boneshatter', main={'base': 'Oak Greathammer'}, items=[unique('Essentia Sanguis', 'gloves')])
-        rows = server.GEAR.handle({**b, 'op': 'uniques', 'slot': 'gloves'})['rows']
+        got = server.GEAR.handle({**b, 'op': 'uniques', 'slot': 'gloves'})
+        rows = got['rows'] + got['later'] + got['unsure']
+        self.assertIn('Essentia Sanguis', [r['name'] for r in rows])
         said = json.dumps([r for r in rows if r['name'] == 'Essentia Sanguis'], ensure_ascii=False)
         self.assertNotIn('hasar türünü', said)
 
     def test_unknown_attributes_are_not_wearable_for_sure(self):
-        rows = server.GEAR.handle({**self.build('Boneshatter', main={'base': 'Oak Greathammer'}, char={'level': 80}), 'op': 'uniques', 'slot': 'gloves'})['rows']
+        got = server.GEAR.handle({**self.build('Boneshatter', main={'base': 'Oak Greathammer'}, char={'level': 80}), 'op': 'uniques', 'slot': 'gloves'})
+        self.assertFalse([r['name'] for r in got['rows'] if any((r['req'] or {}).get(k) for k in ('str', 'dex', 'int'))])          # 'Kullanılabilir' grubuna giremez
+        rows = got['unsure']
         self.assertTrue(rows)
         self.assertNotIn('yes', {r['fit'] for r in rows if any((r['req'] or {}).get(k) for k in ('str', 'dex', 'int'))})
 

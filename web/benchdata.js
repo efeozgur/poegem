@@ -51,6 +51,7 @@
     if (/^\d{1,7}$/.test(node)) out.by = { node }; else if (item) out.by = { item };
     if (raw.hand === 1 || raw.hand === 2) out.hand = raw.hand;
     if (raw.full === true) out.full = true;
+    if (raw.off === true) out.off = true;                 // kullanıcı kapattı: build'de durur, hiçbir hesaba girmez
     const levels = raw.supportLevels && typeof raw.supportLevels === 'object' ? out.supports.map(id => [id, gemRow(raw.supportLevels[id] || {})]).filter(([, r]) => Object.keys(r).length) : [];
     if (levels.length) out.supportLevels = Object.fromEntries(levels);
     return out;
@@ -177,7 +178,7 @@
     const needs = [], keys = ['level', 'str', 'dex', 'int', 'spirit'], was = before.needs || {}, now = after.needs || {};
     for (const key of keys) if ((was[key]?.need || 0) !== (now[key]?.need || 0)) { const have = (now[key] || was[key]).have; needs.push({ key, from: was[key]?.need || 0, to: now[key]?.need || 0, have, short: have !== null && have !== undefined && have < (now[key]?.need || 0) }); }
     return { verdict: [before.verdict, after.verdict], better, gained: fresh(before.strong, after.strong, r => r.text), worse: lost, lost: fresh(after.strong, before.strong, r => r.text), same,
-      risks, warned: fresh(warns(before), warns(after), idOf), solved: fresh(warns(after), warns(before), idOf), needs };
+      gates: fresh(before.gates || [], after.gates || [], g => `${g.slot}|${g.item}|${g.status}`), risks, warned: fresh(warns(before), warns(after), idOf), solved: fresh(warns(after), warns(before), idOf), needs };
   }
 
   // İki değerlendirme arasında etkinleşen (on) ya da kalkan Keystone'lar; eşyanın verdikleri de sayılır. Planlanan burada görünmez.

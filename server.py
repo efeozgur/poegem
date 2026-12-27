@@ -27,6 +27,7 @@ import guide  # noqa: E402
 import goals  # noqa: E402
 import pobclean  # noqa: E402
 import synergy  # noqa: E402
+import linerules  # noqa: E402
 import slugs  # noqa: E402
 import treecode  # noqa: E402
 import triggers  # noqa: E402
@@ -34,6 +35,7 @@ import bench  # noqa: E402
 import decoder  # noqa: E402
 import explore  # noqa: E402
 import keystones
+import scaling
 import mechanics  # noqa: E402
 import discovery  # noqa: E402
 import workshop  # noqa: E402
@@ -104,6 +106,8 @@ STATIC = {
     '/gear.css': ('web/gear.css', 'text/css'),
     '/keystone.js': ('web/keystone.js', 'text/javascript'),
     '/keystone.css': ('web/keystone.css', 'text/css'),
+    '/damage.js': ('web/damage.js', 'text/javascript'),
+    '/damage.css': ('web/damage.css', 'text/css'),
     '/bench.js': ('web/bench.js', 'text/javascript'),
     '/decodedata.js': ('web/decodedata.js', 'text/javascript'),
     '/decoder.js': ('web/decoder.js', 'text/javascript'),
@@ -350,6 +354,26 @@ def anoints_body():
     return anoint_cache['body'], anoint_cache['etag']
 
 
+support_cache = {}
+
+
+def supports_body(lang):
+    """/api/supports?lang=: her support'un oyundaki metni, sayfanın dilinde: {id: [açıklama, satırlar]}. Çevirisi olmayan cümle İngilizce kalır."""
+    if lang not in support_cache:
+        def say(text, ready):
+            template, numbers = textkey.split(text)
+            return textkey.fill(ready[template], numbers) if lang == 'tr' and template in ready else text
+        out = {}
+        for g in gems.values():
+            if g['support']:
+                lines = [line for e in g['effects'] for part in e['sets'] for line in next(iter(part['lines'].values()), [])]
+                text = next((e['description'] for e in g['effects'] if e['description']), '')
+                out[g['id']] = [say(text, g['tr']) if text else '', [say(line, g['tr']) for line in dict.fromkeys(lines)]]
+        body = json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        support_cache[lang] = body, '"' + hashlib.md5(body).hexdigest() + '"'
+    return support_cache[lang]
+
+
 tree_search_cache = {'stamp': None, 'body': b'', 'etag': ''}
 
 
@@ -429,7 +453,7 @@ def catalog_body():
         for kind in ('uniques', 'bases'):
             for item in data[kind]:
                 if kind == 'uniques':
-                    item['req'] = needs.get(item['base'], {})
+                    item['req'] = linerules.required(needs.get(item['base'], {}), item['lines'])
                     item['level'] = item['level'] or item['req'].get('level', 0)
                 picture = art.get(kind, {}).get(item['name']) or (art.get('bases', {}).get(item['base']) if kind == 'uniques' else None)
                 item['img'] = '/icons/items/' + picture if picture else ''
@@ -653,9 +677,10 @@ def mod_tr(line):
 GEAR = gearadvisor.Advisor(BENCH, EXPLORER, read_json(ROOT / 'data' / 'items.json', {}), read_json(ROOT / 'data' / 'craft.json', {}), mod_tr,
                            lambda request: bench_body(json.dumps(request)), lambda request: DECODER.clean(request, mine=True))      # Atölyenin eşya danışmanı
 STONES = keystones.Keystones(BENCH, GEAR, DECODER)          # Atölyenin Keystone danışmanı
+DAMAGE = scaling.Scaling(BENCH, GEAR, STONES, DECODER, read_json(ROOT / 'data' / 'damage.json', {}))      # Atölyenin hasar danışmanı
 EXPLORER.stones = STONES                                    # Keşfet, Keystone ilişkilerini aynı yerden okur
 discover_cache, bench_cache, decode_cache, explore_cache = {}, {}, {}, {}
-MAX_DISCOVER, MAX_BENCH, DISCOVER_KEEP, MAX_DECODE = 16 * 1024, 64 * 1024, 200, 256 * 1024
+MAX_DISCOVER, MAX_BENCH, DISCOVER_KEEP, MAX_DECODE = 16 * 1024, 128 * 1024, 200, 256 * 1024
 
 
 def bench_body(raw):
@@ -668,7 +693,7 @@ def bench_body(raw):
         if len(bench_cache) >= DISCOVER_KEEP:
             bench_cache.clear()
         whole = DECODER.workshop if request.get('full') else BENCH.analyse          # içe aktarılmış build: alt skill'ler, verilen skill'ler ve jewel'lar çözümleyiciyle aynı biçimde okunur
-        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus'), GEAR.handle), **dict.fromkeys(keystones.OPS, STONES.handle)}.get(str(request.get('op')), whole)(request)
+        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus', 'gate', 'gates'), GEAR.handle), **dict.fromkeys(keystones.OPS, STONES.handle), **dict.fromkeys(scaling.OPS, DAMAGE.handle)}.get(str(request.get('op')), whole)(request)
         bench_cache[key] = answer
         return answer
     return bench_cache[key]
@@ -1332,6 +1357,9 @@ class Handler(BaseHTTPRequestHandler):
                                    for c in TREE.get('classes', [])])
         if url.path == '/api/index':
             return self.send(200, INDEX_BODY, 'application/json', INDEX_ETAG)
+        if url.path == '/api/supports':
+            body, etag = supports_body('en' if query.get('lang', [''])[0] == 'en' else 'tr')
+            return self.send(200, body, 'application/json', etag)
         if url.path == '/api/patch':
             body = patch_body(query.get('v', [''])[0] or None)
             return self.send(200, body) if body else self.send(404, {'error': 'bu sürümün farkı yok'})

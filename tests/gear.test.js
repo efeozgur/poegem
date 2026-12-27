@@ -31,6 +31,26 @@ test('ticaret: yalnız doğrulanmış kod, değerler değişebilir, kodsuz satı
   const none = JSON.parse(new URL(Items.tradeUrl(G.search(g, [], {}), 'Standard', 0)).searchParams.get('q')).query;
   assert.deepEqual(none.stats, [{ type: 'and', filters: [] }]);
 });
+test('ticaret: ana skill\'i kapatan satırı taşıyanlar aramadan çıkar, Unique\'ler karışmaz', () => {
+  const q = JSON.parse(new URL(Items.tradeUrl(G.search({ ...guide, avoid: [{ line: 'Cannot load or fire Ammunition', ids: ['implicit.stat_3663551379'] }] }, [], {}), 'Standard', 0)).searchParams.get('q')).query;
+  assert.deepEqual(q.stats.find(s => s.type === 'not').filters, [{ id: 'implicit.stat_3663551379', disabled: false }]);
+  assert.equal(q.filters.type_filters.filters.rarity.option, 'nonunique');
+});
+test('ticaret: takma şartı süzgeçleri yalnız bilinen sayılardan, tek tek kapatılabilir, avoid korunur', () => {
+  const wearable = [{ key: 'level', max: 70, state: 'ok' }, { key: 'str', max: 81, state: 'ok' }, { key: 'dex', max: null, state: 'unknown' }, { key: 'int', max: 83, state: 'ok' }];
+  const g = { ...guide, wearable, avoid: [{ line: 'x', ids: ['implicit.stat_3663551379'] }] };
+  const query = (caps, over = {}) => JSON.parse(new URL(Items.tradeUrl(G.search({ ...g, ...over }, [], {}), 'Standard', 0, caps)).searchParams.get('q')).query;
+  const q = query(G.caps(g));
+  assert.deepEqual(q.filters.req_filters.filters, { lvl: { max: 70 }, str: { max: 81 }, int: { max: 83 } });   // yazılmamış Dexterity: ne 0 ne süzgeç
+  assert.deepEqual(q.stats.find(s => s.type === 'not').filters, [{ id: 'implicit.stat_3663551379', disabled: false }]);
+  assert.deepEqual(query(G.caps(g, new Set(['level', 'int']))).filters.req_filters.filters, { str: { max: 81 } });
+  assert.equal(query(G.caps(g, new Set(['level', 'str', 'dex', 'int']))).filters.req_filters, undefined);
+  assert.equal(query(G.caps({ wearable: [] })).filters.req_filters, undefined);
+  assert.deepEqual(query({ level: NaN, str: undefined, dex: null, int: '5' }).filters.req_filters, undefined);
+  assert.equal(query(G.caps(g), { group: 'jewel', type: 'Ruby' }).filters.req_filters, undefined);
+  assert.deepEqual(query(60).filters.req_filters.filters, { lvl: { max: 60 } });                              // eski çağrı biçimi (/build)
+  assert.equal(query(undefined).filters.req_filters, undefined);
+});
 test('tercihler temizlenir, takılı eşyaya karışmaz, eski build aynen açılır', () => {
   const old = B.clean({ id: 'x', char: { level: 5 }, slots: {}, skills: [], nodes: [] });
   assert.ok(!('gear' in old));

@@ -78,6 +78,59 @@ def hits(effect, stat_set):
     return bool((effect.get('skillTypes') or {}).get('SkillType.Hit')) and not (stat_set.get('baseFlags') or {}).get('fakeHit') and 'display_statset_no_hit_damage' not in stats
 
 
+# Hasar bileşeninin oyundaki işaretleri: stat adı -> kısa ad (scaling.py okur).
+MARKS = {'projectiles_can_shotgun': 'shotgun', 'never_freeze': 'no_freeze', 'never_freeze_or_chill': 'no_freeze', 'never_shock': 'no_shock', 'never_ignite': 'no_ignite',
+         'active_skill_never_freeze_shock_ignite': 'no_ailment', 'cannot_cause_bleeding': 'no_bleed', 'cannot_poison': 'no_poison', 'global_cannot_crit': 'no_crit', 'global_always_hit': 'always_hit',
+         'attack_speed_cannot_be_modified': 'fixed_speed', 'spell_cast_time_cannot_be_modified': 'fixed_speed', 'number_of_projectiles_cannot_be_modified': 'fixed_count',
+         'base_skill_show_average_damage_instead_of_dps': 'no_dps', 'global_poison_on_hit': 'poisons', 'attacks_inflict_bleeding_on_hit': 'bleeds', 'display_skill_poisons_without_hit': 'poisons'}
+SOURCES = {'spell': 'spell', 'secondary': 'secondary', 'main_hand_weapon': 'own'}      # hasarın tabanı: gem'in kendi sayısı; own = silahın yerine geçen taban (Shapeshift, Unarmed)
+
+
+def damage_data(effect):
+    """Skill bileşenlerinin (stat kümesi) hesap verisi: [{label, hit, flags, marks, mult, crit, shots, base, dot}]. Değerler seviye sırasıyla; her seviyede aynıysa tek sayı."""
+    levels = effect.get('levels') or {}
+    numbers = sorted(k for k in levels if isinstance(k, int)) or [1]
+    pack = lambda row: None if all(x is None for x in row) else row[0] if all(x == row[0] for x in row) else row
+    out = []
+    for stat_set in seq(effect.get('statSets')):
+        try:
+            stats = [D.instance_stats(effect, stat_set, lv) for lv in numbers]
+        except (KeyError, TypeError, ZeroDivisionError):
+            stats = [{} for _ in numbers]
+        own = stat_set.get('levels') or {}
+        at = lambda key: pack([(own.get(lv) or own.get(1) or {}).get(key, (levels.get(lv) or {}).get(key)) for lv in numbers])
+        row = {'label': D.clean(stat_set.get('label', effect.get('name', ''))), 'hit': hits(effect, stat_set), 'flags': sorted(k for k, v in (stat_set.get('baseFlags') or {}).items() if v),
+               'marks': sorted({MARKS[k] for s in stats for k in s if k in MARKS}), 'mult': at('baseMultiplier'), 'crit': at('critChance'), 'speed': at('attackSpeedMultiplier'),
+               'shots': pack([s.get('base_number_of_projectiles') for s in stats])}
+        base, dot = {}, {}
+        for kind in ('physical', 'fire', 'cold', 'lightning', 'chaos'):
+            for word, name in SOURCES.items():
+                ends = [pack([s.get(f'{word}_{end}_base_{kind}_damage' if name != 'own' else f'{word}_{end}_{kind}_damage') for s in stats]) for end in ('minimum', 'maximum')]
+                if None not in ends:
+                    base[kind.capitalize()] = [name, *ends]
+            over = pack([s.get(f'base_{kind}_damage_to_deal_per_minute') for s in stats])
+            if over is not None:
+                dot[kind.capitalize()] = [round(x / 60, 1) for x in over] if isinstance(over, list) else round(over / 60, 1)
+        out.append({k: v for k, v in {**row, 'base': base, 'dot': dot}.items() if v not in (None, [], {})})
+    return {'levels': len(numbers), 'sets': out}
+
+
+def host_lines(effect, scopes):
+    """Support'un kendi seviyesi yoktur (levels: [1]) ama bazı değerleri takılı olduğu gem'in seviyesiyle büyür (ör. Ice Fragments için gereken Life kaybı): {seviye: [satır]}. Sabitse None."""
+    if not effect.get('support') or len([k for k in effect.get('levels') or {} if isinstance(k, int)]) > 1:
+        return None
+    out = {}
+    for stat_set in seq(effect.get('statSets')):
+        rows = {k: v for k, v in (stat_set.get('levels') or {}).items() if isinstance(k, int)}
+        if len(rows) < 2:
+            continue
+        lines = {lv: D.describe(D.instance_stats(effect, stat_set, lv), scopes.get(stat_set.get('statDescriptionScope', 'skill_stat_descriptions'))) for lv in rows}
+        if len({tuple(v) for v in lines.values()}) > 1:
+            for lv, row in lines.items():
+                out.setdefault(lv, []).extend(row)
+    return out or None
+
+
 def opened(gems, defs, supports):
     """{skill: {support b: [support a, ...]}}: b tek başına takılamaz ama aynı gruptaki a skill'e bir tür eklediği (addSkillTypes) için takılabilir. PoB'un kuralı (CalcActiveSkill); gems.json'daki `supports` bunu içermez."""
     adds = {i: {t for e in effects for t in seq(e.get('addSkillTypes'))} for i, effects in supports}
@@ -235,6 +288,7 @@ def main():
             g['recommended'] = [sid for sid in dict.fromkeys(id_of.get(r) for r in listed) if sid in compatible]
     (OUT.parent / 'opens.json').write_text(json.dumps(opened(out, defs, supports), separators=(',', ':')), encoding='utf-8')
     (OUT.parent / 'fitrules.json').write_text(json.dumps(fit_rules(defs, out), separators=(',', ':')), encoding='utf-8')
+    (OUT.parent / 'damage.json').write_text(json.dumps({'version': COMMIT, 'gems': {g['id']: [{**damage_data(e), **({'host': h} if (h := host_lines(e, scopes)) else {})} for e in defs[g['id']]] for g in out}}, separators=(',', ':')), encoding='utf-8')
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
     print(f'oyundan kaldırıldığı için alınmayan support: {len(skipped)}  ({"; ".join(sorted(skipped))})')

@@ -46,6 +46,20 @@ For Mana and Life we name how the source works: regeneration, Leech, on hit, on 
 - The "What changes if you equip it?" box shows what you gain, what you really lose, new risks, and higher and eased requirements before you equip it. Gaps you already had are listed under "Gaps that stay the same"; they do not count as a loss.
 - Under the item, the line that makes it special is explained: what it does, what strengthens it, when it is weak.
 
+### Does this item work in my build?
+
+Before an item is suggested or compared, we check: its requirements, the weapon your skill needs, the lines that forbid something, your Keystones, your mechanic chains, resources such as Spirit, Mana and Life, and your defences. Damage comes last.
+
+- **Compatible:** no line of it conflicts with your build.
+- **Conditionally compatible:** it has a requirement such as level or attributes, or it removes one of your defences.
+- **Partly incompatible:** your main skill works, but another skill, a chain or a defence is lost. For example, if you cannot Freeze there is no Shatter, and Herald of Ice does not trigger.
+- **Incompatible:** your main skill cannot be used with this item, or deals no damage at all. Such an item is never suggested in any list and its damage is not compared.
+- **Could not be verified:** the item has a restriction whose effect we cannot read for certain.
+
+The base item's own lines count too. The Trarthan Cannon base, for example, carries "Cannot load or fire Ammunition": skills that load bolts, such as Glacial Bolt, cannot be used with any copy of that base, while Grenade skills can.
+
+Items that do not fit are hidden from the list. Type the name or choose "Show the ones that do not fit" to see them with the reason. The trade link of a Rare search leaves out items carrying a line that turns off your main skill.
+
 ## Gear Advisor
 
 The aim is not to hand you an item list but to show how to choose items. At the top of the **Gear** tab is a summary of every slot: which item to start with, your resistances, and how you could spread the missing ones over the slots. Your goal, defence style and resistance targets are set here.
@@ -53,12 +67,12 @@ The aim is not to hand you an item list but to show how to choose items. At the 
 Clicking a slot opens five tabs:
 
 - **Pick an item:** every unique and base item.
-- **Unique suggestions:** only uniques that really touch your build. Each one lists its pros and cons, why to take it instead of a Rare, and when to switch to a Rare.
+- **Unique suggestions:** only uniques that really touch your build. Each one lists its pros and cons, why to take it instead of a Rare, and when to switch to a Rare. The list is split into groups: **Usable now** (you can equip it and it fits your main skill), **Usable later** (it fits, but your level or attributes are too low; what is missing is written as "Required level: 75/70" or "Missing Strength: 24"), **Incompatible** (it turns off your main skill or a mechanic you use; it also says which other mechanics it would work with). If one of your numbers is missing, the item waits under **Not certain**.
 - **Rare item guide:** every mod that can appear on that item, in six classes: required, high priority, useful, situational, not needed, conflicting. Each line shows its reason, its tiers and the item level it needs. Add the ones you want to the **target item template**. Combinations that cannot exist on a real item give a warning.
 - **Compare an item:** paste an item copied in game with Ctrl+C and see what you gain and lose against the current one. Lines we do not recognise are listed separately. A bad line that goes away counts as a gain, and a new one counts as a loss. Special mechanics you lose, changed requirements and anything that breaks in your build have their own headings.
 - **Which item should you start with?** Problems that stop the build and unmet requirements come first, then empty slots, then items whose lines are wasted. Missing resistances go to empty slots first. A unique your build is based on is never suggested for replacement.
 - **Which skill does a line work on?** Lines such as "Rain Skills" or "Melee Damage" are judged by the type the game data gives the skill. If a condition is not in our data, the result is marked as unverified.
-- **Trade search:** a search on the official trade site built from the template. You can change the filters before searching, or copy them as a list.
+- **Trade search:** a search on the official trade site built from the template. You can change the filters before searching, or copy them as a list. **Only items I can equip** adds your level, Strength, Dexterity and Intelligence as upper limits; you can turn each one off. An attribute you have not entered adds no filter. Attributes given by the item now in that slot are taken off, and the new item's own attributes do not count.
 
 > The template and the comparison never change your build. An item changes only when you press **Equip** or **Swap to this**. You can **lock** an item you want to keep; the other slots are then judged around it.
 
@@ -66,7 +80,7 @@ Enter your resistances under **Life and resistances** in the left panel for firm
 
 ## Skills and supports
 
-You can add up to 9 skills; give each one a role (main damage, boss, defence…). Drag a support onto the card or tap it. If you try one that does not fit, the reason is given with the support's own text. Two supports of one category, and supports a character can use only once, are blocked too.
+You can add up to 9 skills; give each one a role (main damage, boss, defence…). Drag a support onto the card or tap it. The list shows the game text of every support; point at one with the mouse for all details. Under a socketed support you see its text and numbers, and pressing its name opens the gem card. If you try one that does not fit, the reason is given with the support's own text. Two supports of one category, and supports a character can use only once, are blocked too.
 
 Every support gets two separate answers: **does it fit** and **does it do anything**. The second one looks at the final damage of the skill after your items convert it. If your Fire damage turns into Cold, for example, a Freeze support works.
 
@@ -103,6 +117,25 @@ The details sort the conditions under five headings: **Required** (what the text
 **Create a build around this Keystone** answers ten questions (mechanic, skills, weapons, uniques, Rare mods, Ascendancies, notables, resources, defence, obstacles) and opens a separate build with your picks. Your open build is not touched.
 
 > Once you take a Keystone, the mod priorities in the Gear Advisor change too. Items you locked are left alone; you are only told about a conflict. No DPS or toughness numbers are calculated.
+
+## Damage Advisor
+
+The **Damage** tab answers "why is my damage low?". It has seven topics:
+
+- **Where does my damage come from?** The hit of the projectile, its explosion and the Poison it leaves are separate cards. An increase can affect one and not another.
+- **What limits my damage?** A weak weapon base, a gem level you have not entered, nothing against boss resistance and similar reasons.
+- **My mechanic chains:** which skill creates which state, who uses it and where the damage comes out. A broken link is named.
+- **My current damage multipliers:** which layer each line goes into. Increased lines add up; each More multiplies on its own.
+- **Damage chances I am not using** and **Priority upgrades:** only options that affect the real parts of your build, with their condition, cost and whether they help on bosses or in maps. For passives you see what the target itself adds, what the path adds and the total points; if the start of the path is more efficient, stopping there is suggested.
+- **Simulation and comparison:** try a support, weapon, gem level, Rare mod, skill, passive or Keystone. Nothing is saved until you press **Apply to the build**, and **Undo** works afterwards.
+
+The numbers are **the average of one hit, not DPS**. Enemy resistance and armour, hits per second and how long conditions stay active are not included. Without a gem level there is no number. Minion damage cannot be calculated either; the card says why. If a number rests on an assumption, it is marked as an **Estimate**.
+
+**Where does the level come from?** A skill triggered by a support (such as the Ice Fragments of Splintering Ice) copies the level of the gem it is socketed in. A skill granted by an item uses the level in the item's line, and one granted by a passive uses your character level.
+
+**Skills you cannot use** stay in your build but deal no damage, make no chains and do not affect suggestions. If the weapon, level, attributes or Spirit are not enough, the reason is written under **Where does my damage come from?**. With **Turn off** in the Skills tab you can also switch a skill off without deleting it.
+
+> The Expert view opens the steps of the calculation, the rules used and their sources.
 
 ## Saving and sharing
 

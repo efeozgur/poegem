@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import linerules  # noqa: E402
 from build_data import pob  # noqa: E402
 from luadata import load_return  # noqa: E402
 
@@ -197,7 +199,11 @@ def main():
     stats = pob('Data/TradeSiteStats.lua')
     known = set(re.findall(r'\["id"\] = "(explicit\.stat_\d+)"', stats))
     files = {name: load_return(pob(f'Data/{name}.lua')) for name in ('ModFlask', 'ModCharm', 'ModCorrupted')}
-    out = {'slots': {}, 'corrupt': {}}
+    out = {'slots': {}, 'corrupt': {}, 'bars': {}}
+    # Bir skill'i kapatabilen satırların arama kodları ("Cannot load or fire Ammunition"): aramada "bu satırı taşımasın" diye kullanılır.
+    for key, text in re.findall(r'\["id"\] = "((?:implicit|explicit)\.stat_\d+)",\s*\["text"\] = "([^"]+)"', stats):
+        if linerules.shutter(text) and key not in out['bars'].setdefault(text, []):
+            out['bars'][text].append(key)
     for slot, (name, _tags, _armour, cat, group) in SLOTS.items():
         groups = {}
         for mid, m in (jewel_mods if group == 'jewel' else files[FLASKS[slot][3]] if group == 'flask' else mods).items():

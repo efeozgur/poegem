@@ -97,6 +97,7 @@ class Advisor:
         self.b, self.d, self.ix, self.x = bench, bench.d, bench.ix, explorer
         self.tr, self.answer, self.prepare = tr or self.ix.turkish, answer or bench.analyse, prepare or (lambda r: r)
         self.slots, self.limits, self.corrupt = items.get('slots') or {}, items.get('limits') or {}, items.get('corrupt') or {}
+        self.bars = items.get('bars') or {}                   # kısıtlayan satır -> ticaret kodları (tools/build_items.py)
         self.where, self.known = {}, {}                       # satır kalıbı -> onu taşıyabilen yuvalar; -> nereden geldiği
         for key, slot in self.slots.items():
             for mod in slot['mods']:
@@ -163,6 +164,9 @@ class Advisor:
         main = self.ix.sources.get(report.get('main') or '')
         everyone = [p['s'] for p in picks + given]
         main = next((s for s in everyone if main and s['id'] == main['id']), main)
+        if not main:                                             # ana skill'i takılı eşya kapatmışsa öneriler yine ona göre aranır (o eşyanın yerine)
+            lead = self.b.gate.lead({'load': load, 'picks': picks, 'given': given, 'main': None})
+            main = lead['s'] if lead and any(lead is p for p in picks + given) else None
         crew = [s for s in everyone if not main or s['id'] != main['id']]
         raw = request.get('char') if isinstance(request.get('char'), dict) else {}
         for key in ('life', 'es', *ELEMENTS):
@@ -196,7 +200,7 @@ class Advisor:
         gem, tags, text = self.d.gems[s['gem']], set(s['tags']), '\n'.join(s['text'])
         info = [row for e in gem['effects'] for row in e['info'].values()]
         blocked = [line for _, line in self.b.socket_lines([p for p in c['picks'] if p['s']['id'] == s['id']])] + s['text'] + [line for _, line in c['lines']]
-        nocrit = next((line for line in blocked if re.search(r'(?:cannot deal|never deal|Cannot) Critical(?:ly)? Hit', line, re.I)), '')
+        nocrit = next((line for line in blocked if re.search(r'(?:cannot deal|never deal|Cannot) Critical(?:ly)? Hit', line, re.I) or (linerules.limit(line) or {}).get('area') == 'crit'), '')
         return {'attack': s['type'] == 'Attack', 'spell': s['type'] == 'Spell', 'minion': 'Minion' in tags or 'Companion' in tags or s.get('who') == 'minion', 'totem': 'Totem' in tags, 'melee': 'Melee' in tags, 'projectile': 'Projectile' in tags,
                 'area': 'AoE' in tags, 'strike': 'Strike' in tags, 'slam': 'Slam' in tags, 'hits': bool(c['damage'].get('hits')), 'dot': bool(re.search(r'[Dd]amage per second|Damage over Time', text)) or not c['damage'].get('hits'),
                 'crit': not nocrit, 'nocrit': nocrit, 'triggered': s['use'] == 'triggered', 'cooldown': s.get('cooldown') or 0, 'ails': bool(re.search(r'\bPoison|\bBleed|\bIgnite', text)), 'mana': any(row.get('costMana') for row in info), 'levels': len(gem['effects'][0]['levels']) > 1,
@@ -204,11 +208,11 @@ class Advisor:
 
     def needs(self, c):
         """{'str': {need, have, short, who}, ..., 'spirit', 'level'}: karakterdeki sayı girilmediyse have None kalır. Boşaltılan yuvanın eşyası sayıdan düşülür."""
-        char, was = dict(c['char']), c['was']
+        char, was, now = dict(c['char']), c['was'], self.b.gate.have(c, c['slot'])
         out = {}
-        for key, word in ATTRS:
-            if key in char and was:
-                char[key] = max(0, round(char[key] - sum(values(line)[0] for line in was['lines'] if re.search(rf'^[+-]\S+ to (?:all Attributes|[\w ,]*\b{word}\b[\w ,]*)$', line))))
+        for key, _ in ATTRS:
+            if key in char:
+                char[key] = now[key]
         rows = self.b.attributes(c['load'], char, c['picks'], self.d.gear.check(c['load'], char, c['lang']))
         for key, word in ATTRS:
             row = rows.get(key) or {'need': 0, 'have': char.get(key), 'who': ''}
@@ -503,8 +507,7 @@ class Advisor:
             return out('maybe', 'cond', 'offence', t(f'Yalnız {word} skill\'lerine işler: {", ".join(other[:3])}.', f'Only for {word} skills: {", ".join(other[:3])}.'), other[:3]) if other else out('none', 'rule', 'offence', t(f'Yalnız {word} skill\'lerine işler; build\'inde öyle bir skill yok.', f'Only for {word} skills; your build has none.'))
         if re.search(r'\bAccuracy\b', line):
             return out('useful', 'text', 'offence', t('Attack\'ların isabet etmesini kolaylaştırır; vuruşu büyütmez.', 'Your Attacks hit more often; it does not make the hit bigger.'), [s['name']]) if n['attack'] else out('none', 'text', 'offence', t(f'Accuracy yalnız Attack içindir; {s["name"]} bir {s["type"]}.', f'Accuracy is only for Attacks; {s["name"]} is a {s["type"]}.'))
-        barred = re.match(r'^Cannot (?!be\b)[^.]*?\b(Attacks?|Spells?|Ammunition|Warcries|Projectiles?|Slam)\b', line)
-        if barred and barred.group(1).rstrip('s') in {w.rstrip('s') for w in n['words']}:
+        if linerules.shuts(line, s, False):
             return out('clash', 'clash', 'offence', t(f'{s["name"]} kullanılamaz: "{line}".', f'{s["name"]} cannot be used: "{line}".'), [s['name']])
         if re.search(r'Projectile Speed|Bolt Speed|Arrow Speed', line):
             return out('useful', 'text', 'area', t('Mermi daha hızlı gider ve daha uzağa ulaşır; vuruşu büyütmez.', 'Projectiles travel faster and farther; the hit does not grow.'), [s['name']])
@@ -672,7 +675,7 @@ class Advisor:
         bases = self.base_rows(key, c, on) if slot else []
         return {'slot': slot, 'key': key, 'name': SLOT_NAME.get(slot, (info['name'], SLOT_TYPE.get(key, info['name'])))[1 if lang == 'en' else 0], 'cat': info['cat'], 'group': info['group'], 'type': info.get('type', ''), 'cap': cap, 'ilvl': ilvl,
                 'base': base and base['name'], 'on': on, 'guards': sorted(c['guards']), 'locked': slot in c['locks'], 'main': c['main'] and c['main']['name'], 'types': c['damage']['types'],
-                'kinds': [{'key': k, 'name': n, 'ok': ok == 'yes', 'on': key == k} for k, n, ok, _ in self.kinds(slot, request, full)] if slot in HANDS else [], 'mods': rows, 'template': self.template(rows, cap, on, c), 'bases': bases,
+                'kinds': [{'key': k, 'name': n, 'ok': ok == 'yes', 'on': key == k} for k, n, ok, _ in self.kinds(slot, request, full)] if slot in HANDS else [], 'mods': rows, 'template': self.template(rows, cap, on, c), 'bases': bases, 'avoid': self.avoid(c, slot), 'wearable': self.b.gate.limits(c, slot, SLOT_TYPE.get(key, '')) if slot else [],
                 'loses': self.loses(c, full), 'job': self.job(slot, key, lang) if slot else '', 'only': self.special(key, c), 'source': 'PoB ModItem'}
 
     def row(self, mod, tiers, open_, c, key, info):
@@ -779,6 +782,11 @@ class Advisor:
         v = base.get('values') or {}
         return '_'.join(k for k, name in (('str', 'Armour'), ('dex', 'Evasion'), ('int', 'EnergyShield')) if v.get(name))
 
+    def avoid(self, c, slot):
+        """Ana skill'ini kapatan satırların ticaret kodları: arama bunları taşıyan eşyaları (aynı tabanın Unique'ini ve o tabanın Rare'ini) dışarıda bırakır."""
+        lead = self.b.gate.lead(c)
+        return [{'line': line, 'ids': ids} for line, ids in self.bars.items() if slot in HANDS and lead and linerules.shuts(line, lead['s'], False)]
+
     def base_rows(self, key, c, on):
         """Seviyene ve niteliklerine uyan tabanlar; savunma türün belliyse o türde. En yüksek seviyeli birkaçı, tür başına."""
         out, level, t = {}, c['char'].get('level'), c['t']
@@ -786,9 +794,12 @@ class Advisor:
             if self.base_key(base) != key or not base['req'] and key not in ('ring', 'amulet', 'belt'):
                 continue
             kind, need = self.armour_kind(base), base['req']
-            if level and need.get('level', 0) > level or any(k in c['char'] and need.get(k, 0) > c['char'][k] for k, _ in ATTRS):
+            thing = self.d.item({'base': base['name']})
+            if self.wear(thing, c['slot'] or self.b.gate.place(base['slot']), c)['ok'] is False:
                 continue
             if c['guards'] and kind and not KIND_OF.get(kind, set()) & c['guards']:
+                continue
+            if self.b.gate.light(c, thing, c['slot'] or self.b.gate.place(base['slot'])):     # tabanın kendi satırı ana skill'i kapatıyorsa Rare'i de çalışmaz
                 continue
             good = [j for line in base['lines'] if (j := self.judge(line, c, key, False))['cls'] in ('must', 'high', 'useful')]
             wrong = bool(kind) and bool(c['guards']) and not KIND_OF.get(kind, set()) <= c['guards']
@@ -806,7 +817,7 @@ class Advisor:
         t = full['t']
         worn = [i['name'] for part, i in [*((p, full['load'][p]) for p in HANDS)] if i] + [i['name'] for i in full['load']['items']]
         kinds = {k: ok for k, _, ok, _ in self.kinds(slot, request, full)} if slot in HANDS else {}
-        contexts, moves, rows, off = {}, {}, [], []
+        contexts, moves, rows, off, shut = {}, {}, [], [], []
         pool = self.by_slot.get(WORN.get(slot) or HANDS.get(slot), []) + (self.by_slot.get('weapon', []) if HANDS.get(slot) == 'offhand' else [])
         for u in pool:
             item = self.d.item({'name': u['name']})
@@ -818,12 +829,24 @@ class Advisor:
                 continue
             c = contexts.get(key) or contexts.setdefault(key, self.look(request, slot, {'name': SLOT_TYPE[key], 'type': SLOT_TYPE[key]} if slot in HANDS else None))
             row = self.unique(u, item, slot, key, c)
+            hold = self.b.gate.see(c, item, slot, full['lang'], brief=not row) if row or self.b.gate.bars(item) else None
+            if hold and (hold['status'] == 'blocked' or row and hold['critical']):      # ana skill'i ya da build'in kullandığı bir skill'i, zinciri kapatan eşya: hiçbir artısı onu öneri yapmaz
+                hold = self.b.gate.see(c, item, slot, full['lang'])
+                shut.append(hold | {'base': u['base'], 'img': (self.ix.sources.get(item['source']) or {}).get('img') or '', 'instead': self.b.gate.instead(c, item, slot, hold, full['lang'])})
+                continue
             if row:
+                row['gate'] = hold
                 moved = moves.get(key) or moves.setdefault(key, self.shift(request, c, slot, {'name': SLOT_TYPE[key], 'type': SLOT_TYPE[key]} if slot in HANDS else None))
                 rows.append({**row, 'shifts': [{'line': self.text(line, full['lang']), **x} for line in u['lines'] if not self.cost(line, c, key) and not line.startswith('Grants Skill') and line not in self.ix.keystones for x in [moved(line, key)] if x][:4], 'on': item['name'] in worn and c['was'] is not None and c['was']['name'] == item['name']})
         order = {'engine': 0, 'gap': 1, 'damage': 2, 'guard': 3}
-        rows.sort(key=lambda r: (not r['on'], not r['wear'], bool(r['clash']), order[r['job']], r['open'], -len(r['pros'])))
-        return {'slot': slot, 'locked': slot in full['locks'], 'main': full['main'] and full['main']['name'], 'rows': rows[:16], 'total': len(rows), 'banned': off}
+        rows.sort(key=lambda r: (not r['on'], bool(r['clash']) or r['gate']['status'] == 'partial', order[r['job']], -len(r['pros'])))
+        # Üç grup kapının hükmünden: now = şimdi takılır ve uyar · later = uyar ama seviye, nitelik ya da el yetmiyor · blocked = uymaz. Bilinmeyen sayı 'now' sayılmaz; ayrı durur (unsure).
+        group = lambda r: 'later' if r['fit'] == 'no' else 'unsure' if r['fit'] == 'unknown' or r['gate']['status'] == 'unknown' else 'now'
+        sets = {k: [r for r in rows if group(r) == k] for k in ('now', 'later', 'unsure')}
+        sets['later'].sort(key=lambda r: (not r['on'], bool(r['block']), sum(x['short'] for x in r['missing'] if x['key'] == 'level'), sum(x['short'] for x in r['missing'])))          # en yakında takılabilecek olan önce
+        shut.sort(key=lambda b: not b['instead'])
+        return {'slot': slot, 'locked': slot in full['locks'], 'main': full['main'] and full['main']['name'], 'rows': sets['now'][:16], 'later': sets['later'][:12], 'unsure': sets['unsure'][:16], 'total': len(sets['now']),
+                'totals': {**{k: len(v) for k, v in sets.items()}, 'blocked': len(shut)}, 'banned': off, 'blocked': shut[:12]}
 
     def unique(self, u, item, slot, key, c):
         """Tek unique: artıları, eksileri, koşulları, giyilebilirliği; Rare'de çıkmayan satırları. Artısı yoksa None."""
@@ -876,7 +899,7 @@ class Advisor:
             t(f'Rare bir {SLOT_TYPE.get(key, self.slots[key]["name"])} üzerinde şunlar çıkabilir, bunda yok: {"; ".join(offer)}. Bunlara daha çok ihtiyacın varsa Rare\'e geç.', f'A Rare {SLOT_TYPE.get(key, self.slots[key]["name"])} can roll these, this one cannot: {"; ".join(offer)}. If you need them more, take a Rare.') if offer and slot in HANDS else \
             t('Artıları build\'inde karşılık bulmaz olursa (ana skill ya da silah değişirse) Rare\'e geç.', 'Go back to a Rare when its strengths stop working for you (a new main skill or weapon).')
         art = self.ix.sources.get(item['source'], {})
-        return {'name': u['name'], 'base': u['base'], 'img': art.get('img') or '', 'level': item['level'], 'req': item['req'], 'job': job, 'pros': pros[:6], 'cons': cons[:4], 'conds': conds[:4], 'clash': clash[:3], 'wear': wear['ok'] is not False, 'fit': {True: 'yes', False: 'no', None: 'unknown'}[wear['ok']], 'open': wear['ok'] is None or bool(conds and not own), 'wearSay': wear['say'],
+        return {'name': u['name'], 'base': u['base'], 'img': art.get('img') or '', 'level': item['level'], 'req': item['req'], 'job': job, 'pros': pros[:6], 'cons': cons[:4], 'conds': conds[:4], 'clash': clash[:3], 'wear': wear['ok'] is not False, 'fit': {True: 'yes', False: 'no', None: 'unknown'}[wear['ok']], 'open': wear['ok'] is None or bool(conds and not own), 'wearSay': wear['say'], 'missing': wear['missing'], 'need': wear['open'], 'block': wear['block'],
                 'why': why, 'own': own[:4], 'rare': back, 'trust': 'clash' if clash else 'text' if any(p['trust'] == 'text' for p in pros) else 'cond' if all(p['trust'] == 'cond' for p in pros) else 'rule'}
 
     def offers(self, key, c, have):
@@ -891,28 +914,7 @@ class Advisor:
 
     def wear(self, item, slot, c):
         """Takılabilir mi: {ok: True | False | None (karakter sayısı yazılmamış), say: [neden]}. Silah kuralları gearrules'tan."""
-        t, char, say, blind = c['t'], c['char'], [], []
-        if item['level'] and 'level' in char and item['level'] > char['level']:
-            say.append(t(f'Seviye {item["level"]} istiyor, sen {char["level"]}.', f'Needs level {item["level"]}, you are {char["level"]}.'))
-        elif item['level'] and 'level' not in char:
-            blind.append(t(f'Seviye {item["level"]} istiyor; seviyeni yazmadın.', f'Needs level {item["level"]}; you have not entered yours.'))
-        if slot in HANDS:
-            for p in self.d.gear.check({**c['load'], slot: item}, char, c['lang']):
-                if p['set'] == (2 if slot.endswith('2') else 1):
-                    say += [x['text'] for x in p['notes'] if x['level'] == 'block']
-                    blind += [t(f'{r["need"]} {r["attr"]} istiyor; seninkini yazmadın.', f'Needs {r["need"]} {r["attr"]}; you have not entered yours.') for r in p['needs'] if r['ok'] is None and r['item'] == item['name']]
-        else:
-            own = {k: sum(values(line)[0] for line in item['lines'] if re.search(rf'^\+\S+ to (?:all Attributes|{word})$', line)) for k, word in ATTRS}
-            for key, word in ATTRS:
-                need = item['req'].get(key, 0)
-                if need and c['need'][key]['have'] is not None and need > c['need'][key]['have']:
-                    say.append(t(f'{need} {word} istiyor, bu yuvasız sende {c["need"][key]["have"]} var.', f'Needs {need} {word}, you have {c["need"][key]["have"]} without this slot.') + (t(' Eşyanın kendi niteliği onu takmaya yetmez.', ' The attribute on the item itself does not count for wearing it.') if own[key] else ''))
-                elif need and c['need'][key]['have'] is None:
-                    blind.append(t(f'{need} {word} istiyor; seninkini yazmadın.', f'Needs {need} {word}; you have not entered yours.'))
-        # Tabanın nitelik gereksinimi verimizde yoksa "yok" demek değildir; takı ve kemerin nitelik gereksinimi olmaz.
-        if WORN.get(slot) not in ('ring', 'amulet', 'belt') and item['base'] and not item['req'] and not item['pasted']:
-            blind.append(t(f'{item["base"]}: tabanının nitelik gereksinimi verimizde yok, oyunda bak.', f'{item["base"]}: we have no attribute requirement for its base, check it in game.'))
-        return {'ok': False if say else None if blind else True, 'say': say or blind}
+        return self.b.gate.wear(c, item, slot, c['lang'])
 
     # ---------- iki eşya ----------
     def versus(self, request):
@@ -966,11 +968,14 @@ class Advisor:
         grants = [g for g in self.d.grants(now['load']) if g not in self.d.grants(then['load'])]
         worn = lambda c: {i['type'] for i in (c['load'][h] for h in HANDS) if i}
         fit = lambda x, c: not x['weapon'] or x['weapon'].startswith('Any') or bool(set(re.split(r', | & | or ', x['weapon'])) & worn(c))
-        stuck = [{'name': x['name'], 'weapon': x['weapon']} for x in bare['crew'] if slot in HANDS and x['use'] != 'triggered' and fit(x, now) and not fit(x, then)]
+        stuck = [{'name': x['name'], 'weapon': x['weapon']} for x in now['crew'] if slot in HANDS and x['use'] != 'triggered' and fit(x, now) and not fit(x, then)]
         reqs = [{'name': name, 'from': a, 'to': b, 'have': have, 'ok': None if have is None else have >= b} for k, name in (('level', t('Seviye', 'Level')), *ATTRS)
                 if (a := int((was['level'] if k == 'level' else was['req'].get(k, 0)) or 0) if was else 0) != (b := int((item['level'] if k == 'level' else item['req'].get(k, 0)) or 0))
                 for have in [bare['char'].get('level') if k == 'level' else bare['need'][k]['have']]]
-        weapon = self.weapon(request, slot, bare, was, item)
+        hold = self.b.gate.see(now, item, slot, lang)
+        weapon = None if hold['invalid'] else self.weapon(request, slot, bare, was, item)
+        if hold['invalid']:                                          # ana skill kapalıyken hasar satırlarının "kazancı" yoktur
+            gained, moved = [r for r in gained if r['kind'] != 'offence'], [r for r in moved if r['kind'] != 'offence']
         numbers = []
         for el in ELEMENTS:
             a, b = resists(was['lines'] if was else [])[el], resists(item['lines'])[el]
@@ -989,11 +994,18 @@ class Advisor:
         open_ = [f'{r["name"]} Resistance' for el, r in then['res'].items() if r['short'] and not now['res'][el]['short']]
         unread = [r['line'] for r in new_lines if r['known'] == 'unknown']
         verdict = self.verdict(c=bare, wear=wear, usable=usable, clash=clash, broken=broken, grants=grants and bool(bare['main']) and bare['main']['name'] in grants, gained=gained, lost=lost, moved=moved, weapon=weapon, short=short, unread=unread, was=was, relief=relief, worse=worse, stuck=stuck)
+        bad = [r['text'] for r in hold['reasons'] if r['level'] in ('hard', 'part')]
+        if hold['status'] == 'blocked':
+            verdict = 'blocked', hold['head'], list(dict.fromkeys(bad + [t('Hasar karşılaştırması geçersiz: ana skill\'in bu eşyayla çalışmıyor.', 'The damage comparison is not valid: your main skill does not work with this item.')]))
+        elif hold['status'] == 'partial' and verdict[0] in ('better', 'guard', 'glass', 'shell', 'same', 'mixed', 'lack'):
+            verdict = 'partial', hold['head'], list(dict.fromkeys(bad + list(verdict[2])))
+        elif hold['status'] == 'unknown' and verdict[0] in ('better', 'guard', 'glass', 'shell', 'same'):
+            verdict = 'unknown', hold['head'], [r['text'] for r in hold['reasons'] if r['level'] == 'open'] + list(verdict[2])
         stops = (wear['say'] if wear['ok'] is False else []) + ([t(f'{bare["main"]["name"]} bu silah türüyle kullanılamaz.', f'{bare["main"]["name"]} cannot be used with this weapon type.')] if not usable else []) \
             + [t(f'{g} skill\'i eşyayla gider.', f'The skill {g} leaves with the item.') for g in grants if g in {s['name'] for s in [bare['main'], *bare['crew'], *(p['s'] for p in now['picks'])] if s}] \
             + [t(f'{x} artık oluşmaz; build\'in onu kullanıyor.', f'{x} no longer happens; your build uses it.') for x in broken] + [r['why'] for r in clash] \
             + [t(f'{r["name"]} {r["short"]} eksik kalır ({r["who"]}).', f'You end up {r["short"]} {r["name"]} short ({r["who"]}).') for r in short if not (wear['ok'] is False and r['who'] == item['name'])] + [t(f'{r["name"]} kullanılamaz: {r["weapon"]} ister.', f'{r["name"]} cannot be used: it needs {r["weapon"]}.') for r in stuck]
-        return {'slot': slot, 'locked': slot in bare['locks'], 'was': was and was['name'], 'name': item['name'], 'verdict': verdict[0], 'say': verdict[1], 'reasons': verdict[2], 'wear': wear, 'usable': usable, 'gained': gained, 'lost': lost, 'moved': moved, 'clash': clash, 'solved': solved, 'worse': worse, 'relief': relief, 'drops': drops, 'reqs': reqs, 'stops': list(dict.fromkeys(stops)), 'stuck': stuck,
+        return {'slot': slot, 'gate': hold, 'invalid': hold['invalid'], 'locked': slot in bare['locks'], 'was': was and was['name'], 'name': item['name'], 'verdict': verdict[0], 'say': verdict[1], 'reasons': verdict[2], 'wear': wear, 'usable': usable, 'gained': gained, 'lost': lost, 'moved': moved, 'clash': clash, 'solved': solved, 'worse': worse, 'relief': relief, 'drops': drops, 'reqs': reqs, 'stops': list(dict.fromkeys(stops)), 'stuck': stuck,
                 'types': {'before': before, 'after': after}, 'gone': gone, 'broken': broken, 'grants': grants, 'weapon': weapon, 'numbers': numbers, 'ranged': ranged, 'short': short, 'open': open_, 'unread': unread, 'lines': new_lines}
 
     @staticmethod
@@ -1114,7 +1126,11 @@ class Advisor:
         if clash:
             rank = min(rank, 1)
             why = clash + why
-        core = self.core(item, judged, slot, key, request, c) if item else None
+        hold = self.b.gate.see(c, item, slot, c['lang']) if item and self.b.gate.bars(item) else None
+        if hold and hold['status'] in ('blocked', 'partial'):
+            rank = 0 if hold['status'] == 'blocked' else min(rank, 1)
+            why = [hold['text']] + why
+        core = self.core(item, judged, slot, key, request, c) if item and not (hold and hold['status'] == 'blocked') else None
         if core:
             if rank == 0 and wear['ok'] is False:
                 why.append(t(f'Build\'in temeli bu eşya ("{core}"): değiştirmek yerine önce şartını karşıla.', f'Your build is based on this item ("{core}"): meet its requirement before you think of replacing it.'))
@@ -1188,4 +1204,27 @@ class Advisor:
         rows.sort(key=lambda r: (r['locked'], r['rank'] if r['rank'] < 2 or not r['open'] else 2, -r['weak'], line.index(r['slot'])))
 
     def handle(self, request):
-        return {'gear': self.overview, 'rare': self.rare, 'uniques': self.uniques, 'versus': self.versus}[request['op']](request)
+        return {'gear': self.overview, 'rare': self.rare, 'uniques': self.uniques, 'versus': self.versus, 'gate': self.gate, 'gates': self.gates}[request['op']](request)
+
+    # ---------- uyumluluk kapısı ----------
+    def gate(self, request):
+        """{op: 'gate', slot, item}: tek eşyanın hükmü (gate.Gate.see), nedenleriyle."""
+        slot = str(request.get('slot') or '')
+        item = slot in SLOT_NAME and self.b.gate.item(request.get('item'), slot)
+        return self.b.gate.see(self.look(request), item, slot, 'en' if request.get('lang') == 'en' else 'tr') if item else None
+
+    def gates(self, request):
+        """{op: 'gates', slot}: o yuvaya takılabilecek bütün unique ve tabanların durumu; listede uymayanlar gizlenir ya da işaretlenir. {'rows': {'unique:Ad' | 'base:Ad': durum}}."""
+        slot = str(request.get('slot') or '')
+        if slot not in SLOT_NAME:
+            return None
+        c, kinds, rows = self.look(request), {'weapon', 'offhand'} if HANDS.get(slot) == 'offhand' else {HANDS.get(slot) or WORN.get(slot)}, {}
+        for key, pool, field in (('unique', self.d.uniques, 'name'), ('base', self.d.bases, 'base')):
+            for name, u in pool.items():
+                if u['slot'] in kinds:
+                    item = self.b.gate.item({field: name}, slot)
+                    if item and (HANDS.get(slot) or self.b.gate.bars(item)):
+                        got = self.b.gate.see(c, item, slot, 'en', brief=True)['status']
+                        if got in ('blocked', 'partial'):
+                            rows[f'{key}:{name}'] = got
+        return {'slot': slot, 'main': c['main'] and c['main']['name'], 'rows': rows}

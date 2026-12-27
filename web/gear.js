@@ -101,15 +101,26 @@
       if (!host.isConnected) return;
       if (!got) return host.replaceChildren(failed(load));
       const ban = name => { write(ctx, g => { g.ban = [...(g.ban || []), name]; }); load(); };
-      const card = u => el('article', { className: 'ga-unique' + (u.wear ? '' : ' off') }, el('div', { className: 'wb-itemhead' }, icon(u.img, 'wb-art'), el('div', {}, game(u.name), el('small', { textContent: [u.base, ctx.needText({ ...u.req, level: u.level })].filter(Boolean).join(' · ') }), el('small', { textContent: JOB[u.job] }), el('span', { className: 'wb-state s-' + { yes: 'ok', no: 'missing', unknown: 'unknown' }[u.fit], textContent: { yes: _('Takılabilir'), no: _('Takılamaz'), unknown: _('Takılabilir mi belli değil') }[u.fit] }))), trust(u.trust),
-        u.wearSay.length ? el('div', { className: 'ga-bad' + (u.wear ? '' : ' hard') }, ...u.wearSay.map(x => el('span', { textContent: x }))) : null,
+      const lacks = u => (u.wear ? null : el('div', { className: 'ga-lack', role: 'note' }, el('b', { textContent: _('Şimdi takamazsın') }), el('ul', {}, ...u.wearSay.map(x => el('li', { textContent: x })))));
+      const card = (u, later) => el('article', { className: 'ga-unique' + (later ? ' later' : '') }, el('div', { className: 'wb-itemhead' }, icon(u.img, 'wb-art'), el('div', {}, game(u.name), el('small', { textContent: [u.base, ctx.needText({ ...u.req, level: u.level })].filter(Boolean).join(' · ') }), el('small', { textContent: JOB[u.job] }), el('span', { className: 'wb-state s-' + { yes: 'ok', no: 'conditional', unknown: 'unknown' }[u.fit], textContent: { yes: _('Takılabilir'), no: _('Gelecekte kullanılabilir'), unknown: _('Takılabilir mi belli değil') }[u.fit] }))), lacks(u), trust(u.trust),
+        u.gate && !['ok', 'cond'].includes(u.gate.status) ? K().gate(u.gate) : null,
+        u.wear && u.wearSay.length ? el('div', { className: 'ga-bad' }, ...u.wearSay.map(x => el('span', { textContent: x }))) : null,
         u.shifts?.length ? el('div', {}, el('h4', { textContent: _('Keystone\'ların bunu nasıl değiştirdi?') }), el('ul', { className: 'ga-list' }, ...u.shifts.map(x => el('li', { className: 'c-' + (x.up ? 'high' : 'none') }, line(x.line), el('small', { textContent: x.text }))))) : null,
         list(_('Çelişkisi'), u.clash, 'clash'), list(_('Artıları'), u.pros, 'high'), list(_('Eksileri'), u.cons, 'none'), list(_('Koşullu ya da kontrol etmen gereken'), u.conds, 'maybe'),
         el('div', {}, el('h4', { textContent: _('Neden Rare yerine?') }), el('p', { textContent: u.why }), ...u.own.slice(0, 2).map(line)), el('div', {}, el('h4', { textContent: _('Ne zaman Rare\'e geçmeli?') }), el('p', { textContent: u.rare })),
-        el('div', { className: 'wb-row' }, u.on ? el('span', { className: 'wb-state s-ok', textContent: _('Şu an takılı') }) : button(_('İncele ve karşılaştır'), () => ctx.inspect({ name: u.name }), 'wb-btn gold small'), el('a', { className: 'wb-btn small', href: Items.uniqueUrl(u.name, u.base, league()), target: '_blank', rel: 'noopener', textContent: _('Trade\'de ara') + ' ↗' }), u.on ? null : button(_('Önerme'), () => ban(u.name), 'wb-btn small', { title: _('Bu eşyayı bir daha önerme') })));
+        el('div', { className: 'wb-row' }, u.on ? el('span', { className: 'wb-state s-ok', textContent: _('Şu an takılı') }) : button(_('İncele ve karşılaştır'), () => ctx.inspect({ name: u.name }), 'wb-btn gold small'), el('a', { className: 'wb-btn small', href: Items.uniqueUrl(u.name, u.base, league()), target: '_blank', rel: 'noopener', textContent: (later ? _('İleride kullanmak için Trade\'de ara') : _('Trade\'de ara')) + ' ↗' }), u.on ? null : button(_('Önerme'), () => ban(u.name), 'wb-btn small', { title: _('Bu eşyayı bir daha önerme') })));
+      const head = (k, title, n, sub) => el('div', { className: 'ga-group g-' + k }, el('h3', { textContent: `${title} (${n})` }), note(sub));
+      const more = (rows, n) => (n > rows.length ? note(_('{0} adaydan ilk {1} tanesi gösteriliyor.', n, rows.length)) : null);
+      const jump = [['now', _('Kullanılabilir'), true], ['unsure', _('Belli değil'), got.unsure.length], ['later', _('Gelecekte kullanılabilir'), got.later.length], ['blocked', _('Uyumsuz'), got.blocked.length]].filter(([, , n]) => n)
+        .map(([k, title]) => button(`${title} (${got.totals[k]})`, () => host.querySelector('.ga-group.g-' + k)?.scrollIntoView({ block: 'start' }), 'wb-btn small'));
       host.replaceChildren(...[!got.main ? note(_('Ana skill seçmedin: yalnız savunmana ve eksiklerine değen unique\'ler bulunabilir.')) : note(_('Yalnız build\'inin mekanizmasına ya da bir eksiğine gerçekten değen unique\'ler. Unique olmak daha iyi olmak demek değildir; sıra bir güç sırası değildir.')),
         got.banned.length ? el('div', { className: 'wb-row' }, el('small', { textContent: _('Önerme dediklerin: {0}', got.banned.join(', ')) }), button(_('Hepsini geri al'), () => { write(ctx, g => { g.ban = (g.ban || []).filter(x => !got.banned.includes(x)); }); load(); }, 'wb-btn small')) : null,
-        got.rows.length ? el('div', { className: 'ga-uniques' }, ...got.rows.map(card)) : note(_('Bu yuvada build\'ine kanıtlanabilir bir katkısı olan unique bulamadık. Rare rehberine bak.')), got.total > got.rows.length ? note(_('{0} adaydan ilk {1} tanesi gösteriliyor.', got.total, got.rows.length)) : null].filter(Boolean));
+        jump.length > 1 ? el('div', { className: 'wb-row' }, ...jump) : null,
+        head('now', _('Kullanılabilir'), got.totals.now, _('Karakterin şimdi takabilir ve ana skill\'inle uyumlu.')),
+        got.rows.length ? el('div', { className: 'ga-uniques' }, ...got.rows.map(u => card(u))) : note(_('Bu yuvada şimdi takabileceğin ve build\'ine kanıtlanabilir bir katkısı olan unique bulamadık. Rare rehberine bak.')), more(got.rows, got.totals.now),
+        ...(got.unsure.length ? [head('unsure', _('Belli değil'), got.totals.unsure, _('Uyuyor olabilir ama kesin söyleyemiyoruz; nedeni kartta yazıyor. Eksik karakter sayılarını sol panele yazarsan yerini bulur.')), el('div', { className: 'ga-uniques' }, ...got.unsure.map(u => card(u))), more(got.unsure, got.totals.unsure)] : []),
+        ...(got.later.length ? [head('later', _('Gelecekte kullanılabilir'), got.totals.later, _('Build\'ine uyuyor ama seviyen, niteliğin ya da şu anki kuşanımın yetmiyor. Şimdi alırsan takamazsın.')), el('div', { className: 'ga-uniques' }, ...got.later.map(u => card(u, true))), more(got.later, got.totals.later)] : []),
+        ...(got.blocked.length ? [head('blocked', _('Uyumsuz'), got.totals.blocked, _('Ana skill\'ini ya da build\'inin kullandığı bir mekaniği devre dışı bırakır; önerilmez.')), el('div', { className: 'ga-uniques' }, ...got.blocked.map(b => el('article', { className: 'ga-unique bad' }, el('div', { className: 'wb-itemhead' }, icon(b.img, 'wb-art'), el('div', {}, game(b.item), el('small', { textContent: b.base }))), K().gate(b), b.instead ? el('p', {}, el('b', { textContent: _('Başka mekanikle: ') }), b.instead) : null))), more(got.blocked, got.totals.blocked)] : [])].filter(Boolean));
     };
     load();
   }
@@ -134,6 +145,7 @@
       const sum = x => `${x > 0 ? '+' : ''}${x}`;
       out.replaceChildren(...[got.raw.unidentified ? el('p', { className: 'ga-bad', textContent: _('Bu eşya tanımlanmamış: modları metinde yok.') }) : null,
         el('div', { className: 'ga-verdict v-' + v.verdict, role: 'status' }, el('b', { textContent: v.say }), ...v.reasons.map(r => el('p', { textContent: r })), el('small', { textContent: v.was ? _('{0} ile karşılaştırıldı.', v.was) : _('Bu yuva boştu.') })),
+        v.gate && ['blocked', 'partial', 'unknown'].includes(v.gate.status) ? K().gate(v.gate) : null, v.invalid ? el('p', { className: 'ga-bad hard', textContent: _('Hasar karşılaştırması geçersiz: ana skill\'in bu eşyayla çalışmıyor. Aşağıda yalnız hasar dışındaki farklar var.') }) : null,
         v.stops.length ? el('div', { className: 'ga-bad', role: 'alert' }, el('b', { textContent: _('Takarsan build\'inde bozulacaklar') }), ...v.stops.map(x => el('span', { textContent: x }))) : null,
         v.wear.ok === null ? el('div', { className: 'ga-bad' }, ...v.wear.say.map(x => el('span', { textContent: x }))) : null,
         el('div', { className: 'ga-cols' }, rows(_('Kazandıkların'), v.gained, 'high'), rows(_('Kaybettiklerin'), v.lost, 'clash'), rows(_('Kalkan bedeller'), v.relief, 'high'), rows(_('Gelen bedeller'), v.worse, 'clash'), rows(_('Giden özel mekanizmalar'), v.drops, 'clash'), rows(_('Oluşan çelişki'), v.clash, 'clash'), rows(_('Kalkan çelişki'), v.solved, 'high'),
@@ -147,7 +159,7 @@
         v.open.length ? el('p', { className: 'ga-bad', textContent: _('Yeni açılan direnç eksiği: {0}', v.open.join(', ')) }) : null,
         v.unread.length ? el('div', { className: 'ga-bad' }, el('b', { textContent: _('Tanınmayan satırlar ({0})', v.unread.length) }), ...v.unread.map(x => el('span', { lang: 'en', textContent: x[0] })), el('small', { textContent: _('Verimizde eşi yok; karşılaştırmaya katılmadı.') })) : null,
         K().fold(_('Yeni eşyanın bütün satırları'), false, ...v.lines.map(r => el('article', { className: 'ga-mod c-' + r.cls }, el('header', {}, cls(r.cls), trust(r.trust)), line(r.line), el('p', { textContent: r.why })))),
-        v.locked ? note(_('Bu yuva kilitli. Değiştirmek istersen önce kilidi aç.')) : el('div', { className: 'wb-row' }, button(v.was ? _('Bununla değiştir') : _('Tak'), () => ctx.wear(got.item), 'wb-btn gold'), note(_('Bu düğmeye basmadıkça build\'in değişmez.')))].filter(Boolean));
+        v.locked ? note(_('Bu yuva kilitli. Değiştirmek istersen önce kilidi aç.')) : el('div', { className: 'wb-row' }, button(v.was ? _('Bununla değiştir') : _('Tak'), () => ctx.wear(got.item), v.invalid ? 'wb-btn' : 'wb-btn gold'), note(_('Bu düğmeye basmadıkça build\'in değişmez.')))].filter(Boolean));
     }
     host.replaceChildren(el('div', { className: 'ga-grid' }, el('div', {}, el('h3', { textContent: _('Oyundaki eşyanı yapıştır') }), note(_('Oyunda eşyanın üstüne gel, Ctrl+C yap ve buraya yapıştır. Oyunun Türkçe istemcisi olmadığı için metin İngilizcedir. Metin yalnız bu tarayıcıda durur; karşılaştırma için sunucuya gider ama saklanmaz.')), area,
       el('div', { className: 'wb-row' }, button(_('Oku ve karşılaştır'), run, 'wb-btn gold'), button(_('Temizle'), () => { area.value = ''; DRAFT.delete(key); said.textContent = ''; out.replaceChildren(); })), said, ctx.worn(key) ? el('div', { className: 'wb-itemhead' }, icon(ctx.image(ctx.worn(key)), 'wb-art'), el('div', {}, el('small', { textContent: _('Şu an takılı') }), el('b', { lang: 'en', textContent: ctx.worn(key).name || ctx.worn(key).base }))) : null), out));
@@ -155,6 +167,7 @@
   }
 
   /* ---------- Trade ---------- */
+  const REQ_OFF = new Set();        // kapatılan takma şartı süzgeçleri; sayfa açık kaldıkça bütün yuvalarda geçerli
   function tradeTab(ctx, key, host, go) {
     const { note, button } = K();
     const load = async () => {
@@ -163,13 +176,13 @@
       try { g = await guideAsk(ctx, key); } catch { /* aşağıda söylenir */ }
       if (!host.isConnected) return;
       if (!g) return host.replaceChildren(failed(load));
-      const plan = gearOf(ctx).plan?.[key], picked = G.filters(g, G.rowsOf(g, plan)), price = gearOf(ctx).price || {}, level = ctx.build().char.level;
-      const opt = { base: plan?.base || '', rarity: 'nonunique', ilvl: plan?.ilvl || null, level: Boolean(level), need: null, max: price.max ?? null, cur: price.cur || '' };
+      const plan = gearOf(ctx).plan?.[key], picked = G.filters(g, G.rowsOf(g, plan)), price = gearOf(ctx).price || {};
+      const opt = { base: plan?.base || '', rarity: 'nonunique', ilvl: plan?.ilvl || null, need: null, max: price.max ?? null, cur: price.cur || '' };
       const soft = () => picked.filter(f => f.on && f.stat && f.cls !== 'must').length;
       const link = el('a', { className: 'wb-btn gold ga-open', target: '_blank', rel: 'noopener' }), count = el('div', {}), done = el('span', { role: 'status', className: 'wb-note' });
       const refresh = () => {
         const n = soft(), need = Math.min(opt.need ?? Math.min(3, n), n), rec = G.search(g, picked, { base: opt.base, rarity: opt.rarity, ilvl: opt.ilvl, price: opt.max || opt.cur ? { max: opt.max ?? undefined, option: opt.cur } : undefined });
-        link.href = Items.tradeUrl(rec, league(), need, opt.level && level ? level : undefined);
+        link.href = Items.tradeUrl(rec, league(), need, G.caps(g, REQ_OFF));
         link.textContent = (picked.some(f => f.on) ? _('Resmi ticaret sitesinde ara') : _('Yalnız eşya türünü ara')) + ' ↗';
         const pick = el('select', { ariaLabel: _('En az kaç mod') }, ...Array.from({ length: n + 1 }, (_unused, i) => el('option', { value: i, textContent: i, selected: i === need })));
         pick.onchange = () => { opt.need = Number(pick.value); refresh(); };
@@ -184,19 +197,27 @@
       };
       const lig = el('input', { value: league(), maxLength: 60, ariaLabel: _('Lig') });
       lig.onchange = () => { try { localStorage.setItem(LEAGUE, lig.value.trim() || DEFAULT_LEAGUE); } catch { /* kayıt kapalı */ } refresh(); };
-      const lvl = el('input', { type: 'checkbox', checked: opt.level });
-      lvl.onchange = () => { opt.level = lvl.checked; refresh(); };
+      /* Takma şartı: her sınır ayrı kapanır; yazılmamış sayı süzgeç olmaz (0 sayılmaz). */
+      const limit = r => {
+        const name = r.key === 'level' ? _('Seviye') : r.name, on = r.state === 'ok', box = el('input', { type: 'checkbox', checked: on && !REQ_OFF.has(r.key), disabled: !on });
+        box.onchange = () => { REQ_OFF[box.checked ? 'delete' : 'add'](r.key); refresh(); };
+        const why = r.state === 'free' ? _('Build\'indeki bir kural bu şartı kaldırıyor; süzgeç gerekmez.') : !on ? _('Sol panelde yazmadın; süzgeç eklenmez, 0 sayılmaz.') : r.times > 1 ? _('Sende {0}; build\'indeki bir kural silah şartını {1} katına çıkarıyor.', r.have, r.times) : r.about ? _('Yaklaşık: bu yuvadaki eşyanın verdiği nitelik kesin bilinmiyor.') : '';
+        return el('label', { className: 'ga-check' + (on ? '' : ' off') }, box, el('span', {}, on ? _('{0}: en fazla {1}', name, r.max) : name + ':', why ? el('small', { textContent: ' ' + why }) : null));
+      };
+      const wearable = g.wearable?.length ? el('fieldset', { className: 'ga-req' }, el('legend', { textContent: _('Yalnız takabileceğim eşyalar') }), ...g.wearable.map(limit),
+        el('small', { textContent: g.wearable.length > 1 ? _('Sınırlar sol paneldeki karakterinden gelir; onu değiştirince burası da değişir. Bu yuvadaki eşyanın verdiği nitelik düşülür. Yeni eşyanın kendi niteliği şartını karşılamaya sayılmaz.') : _('Bu eşya türünün nitelik şartı olmaz; yalnız seviyen süzülür.') })) : null;
       const keep = () => write(ctx, x => { if (opt.max) x.price = { max: opt.max, cur: opt.cur }; else delete x.price; });
       const copy = button(_('Süzgeçleri kopyala'), () => paste(G.asText(g, picked, [[opt.base || g.type || g.kinds.find(k => k.on)?.name || g.name, opt.ilvl && `ilvl ${opt.ilvl}+`].filter(Boolean).join(', ')]), done));
       const issues = G.problems(g, G.rowsOf(g, plan));
       host.replaceChildren(el('div', { className: 'ga-grid' }, el('div', {}, el('h3', { textContent: _('Arama süzgeçleri') }), note(_('Rare rehberindeki şablondan gelir. Aramadan önce istediğini kapat ya da değerini değiştir.')),
         issues.length ? el('div', { className: 'ga-bad hard' }, el('b', { textContent: _('Şablonda sorun var; hepsini birden taşıyan bir eşya bulunmaz.') }), ...issues.map(p => el('span', { textContent: PROBLEM(p) }))) : null,
+        g.avoid?.length ? note(_('Aramadan çıkarılanlar (ana skill\'ini kapatır): {0}', g.avoid.map(x => x.line).join(', '))) : null,
         ...picked.map(row), picked.length ? null : note(_('Şablon boş. Rare rehberinden mod ekle ya da yalnız eşya türünü ara.')), button(_('Şablonu düzenle'), () => go('rare'))),
       el('div', {}, el('h3', { textContent: _('Eşya ve fiyat') }), el('div', { className: 'ga-form' }, el('label', {}, el('span', { textContent: _('Lig') }), lig),
         select(_('Taban'), [['', _('Fark etmez')], ...[...new Set([plan?.base, ...g.bases.map(b => b.name)])].filter(Boolean).map(b => [b, b])], opt.base, v => { opt.base = v; refresh(); }),
         select(_('Nadirlik'), [['nonunique', _('Unique olmayan')], ['rare', 'Rare'], ['magic', 'Magic'], ['normal', 'Normal'], ['', _('Hepsi')]], opt.rarity, v => { opt.rarity = v; refresh(); }), number(_('Eşya seviyesi (en az)'), opt.ilvl, 100, v => { opt.ilvl = v; refresh(); }),
         number(_('En yüksek fiyat'), opt.max, 999999, v => { opt.max = v; keep(); refresh(); }), select(_('Para birimi'), Items.CURRENCIES.map(([v, t]) => [v, t]), opt.cur, v => { opt.cur = v; keep(); refresh(); })),
-        level ? el('label', { className: 'ga-check' }, lvl, _('Yalnız seviyemin yettiği eşyalar (Sv {0})', level)) : null, el('div', { className: 'ga-form' }, count), el('div', { className: 'wb-row' }, link, copy, done),
+        wearable, el('div', { className: 'ga-form' }, count), el('div', { className: 'wb-row' }, link, copy, done),
         note(_('Bağlantı, resmi Path of Exile ticaret sitesini senin tarayıcında açar. Biz siteye istek atmayız, eşya almayız, kimseye mesaj göndermeyiz; fiyat bilgisi göstermeyiz.')))));
       refresh();
     };

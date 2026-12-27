@@ -53,6 +53,7 @@ EVENTS = {
     'electrocute': ('element', 'Electrocute', 'Electrocute', 'electrocute|elektrik carp'),
     'ignite': ('element', 'Ignite', 'Ignite', 'ignite|yakma|yanan|yaksin'),
     'exposure': ('element', 'Exposure', 'Exposure', 'exposure'),
+    'ice_crystal': ('element', 'Ice Crystal', 'Ice Crystal', 'ice crystal|buz kristal|kristal'),
     'bleed': ('physical', 'Bleeding', 'Bleeding', 'bleed|kanama|kanat|kanayan'),
     'blood_loss': ('physical', 'Blood Loss', 'Blood Loss', 'blood loss|kan kayb'),
     'corrupted_blood': ('physical', 'Corrupted Blood', 'Corrupted Blood', 'corrupted blood'),
@@ -104,7 +105,7 @@ WIDER = {'sprinting': {'sprinting', 'moving'}}                       # koşarken
 EXCLUSIVE = ({'moving', 'stationary'}, {'sprinting', 'stationary'})  # aynı anda olamaz
 # Düşmanın üstündeki durum ya da yerdeki nesne: kimin yarattığı fark etmez. Diğer olaylarda sahip (sen / minion / müttefik) aynı olmalı.
 BLASTS = {'explosion', 'kill_explosion', 'corpse_explosion', 'chain_explosion'}
-SHARED = {'kill_explosion', 'corpse_explosion', 'chain_explosion', 'freeze', 'chill', 'shock', 'electrocute', 'ignite', 'exposure', 'bleed', 'blood_loss', 'corrupted_blood', 'poison', 'impale',
+SHARED = {'kill_explosion', 'corpse_explosion', 'chain_explosion', 'freeze', 'chill', 'shock', 'electrocute', 'ignite', 'exposure', 'ice_crystal', 'bleed', 'blood_loss', 'corrupted_blood', 'poison', 'impale',
           'armour_break', 'pin', 'stun', 'parried', 'mark', 'curse', 'corpse', 'detonate', 'explosion', 'enemy_dies'}
 # Her skill'in kendi havuzu (oyun sözlüğü, Glory: "Different Skills gain and lose their own Glory separately"): bir skill'in kendine ürettiği başka skill'i doldurmaz.
 PRIVATE = {'glory'}
@@ -163,6 +164,10 @@ RULES = [
     ('requires', 'chill', r'\bChilled\b(?! Ground)|(?:on|[Ff]ractures?|[Cc]onverts?|areas of|boosted by|turn nearby) Chilled Ground'),
     ('produces', 'exposure', r'(?:[Ii]nflicts?|[Aa]ppl\w+)[^.]{0,30}Exposure'),
     ('requires', 'exposure', r'with (?:\w+ )?Exposure|Exposed enemies'),
+    # Ice Crystal: yaratan skill, ona bağlanan support ("created by Supported Skills") ve onu kıran / patlatan etki ayrı işlerdir.
+    ('produces', 'ice_crystal', r'^(?!Supports?\b)(?!.*\b(?:around|near|created by) )[^.]*\b(?:[Cc]reat(?:e|es|ing)|[Cc]all forth) (?:[a-z-]+ ){0,6}Ice Crystals?\b'),
+    ('requires', 'ice_crystal', r'\bIce Crystals? created by Supported Skills|\bSkills? (?:which|that) creates? Ice Crystals'),
+    ('triggers_on', 'ice_crystal', r'Ice Crystals? created by Supported Skills Trigger|on an Ice Crystal created by Supported Skills|\b(?:[Dd]estroy(?:s|ing)?|hit) (?:an? |enough )?Ice Crystals?\b|Ice Crystals hit by|cause Ice Crystals to explode'),
     ('produces', 'blood_loss', r'(?:[Ii]nflicts?|(?<!taken this way )causes?)\b[^.]{0,20}Blood Loss'),
     ('prevents', 'corrupted_blood', r'Immune to Corrupted Blood|cannot be inflicted with Corrupted Blood'),
     ('produces', 'corrupted_blood', r'[Ii]nflicts? (?:\w+ )?Corrupted Blood'),

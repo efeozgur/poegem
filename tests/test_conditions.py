@@ -252,7 +252,7 @@ class Parts(Real):
     def test_charge_spender_needs_a_producer(self):
         spend = next(i for i, s in self.ix.sources.items() if s['kind'] == 'skill' and s['use'] == 'used' and any(e == ('frenzy',) for e, _, _ in rule.asks(s)) and 'frenzy' not in rule.made(self.ix, (i,)))
         self.assertTrue(rule.lacking(self.ix, (spend,)))
-        maker = next(i for i in self.e.givers('frenzy') if self.ix.fits(i, spend) and self.ix.sources[i]['kind'] == 'skill')
+        maker = next(i for i in self.e.givers('frenzy') if self.ix.fits(i, spend) and self.ix.sources[i]['kind'] == 'skill' and not rule.lacking(self.ix, (i,)))          # kendisi de bir şey bekleyen üretici (ör. Rage harcayan) eksiği kapatmaz
         self.assertFalse(rule.lacking(self.ix, (maker, spend)))
 
     def test_defence_lines_do_not_cost_life(self):

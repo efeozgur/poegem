@@ -153,6 +153,58 @@ def named(text):
     return [event for event, word in _NAMED.items() if word.search(text) and not (event == 'stun' and _NAMED['heavy_stun'].search(text))]
 
 
+# ---------- olay cümlede koşul mu, sonuç mu ----------
+# Koşulu başlatan sözler ("when you Freeze", "on Shocking", "against", "per"). "if possible / if able" koşul değildir.
+_IF = re.compile(r"\b(?:when(?:ever)?|if(?! (?:possible|able)\b)|while|after|once|against|per|each time|every time|for each|(?<!based )on(?=(?: (?:\w+ )?(?:or )?[A-Za-z]+ing\b| Culling| Critical| Kill| Hit\b)))\b", re.I)
+# Koşulun bittiği yer: virgül (durum listesindeki virgül hariç) ya da yeni bir sonuç fiili. Öznesi koşulun içinde olan fiil ("when you inflict") bitirmez.
+_THEN = re.compile(r"[.;:]|,(?! (?:or |and )?(?:Freez|Shock|Ignit|Electrocut|Chill|Poison|Bleed|Pin|Stun|Heavy|Daz|Maim|Blind))|\bto\b|\bwill\b|\band (?:you|is|has|can|releas\w*)\b"
+                   r"|(?<!you )(?<!they )(?<!it )(?<!skill )(?<!skills )(?<!that )(?<!which )\b(?:creat(?:e|es|ing)|inflicts?|caus(?:e|es|ing)|gains?|grants?|appl(?:y|ies|ying)|triggers?|deals?|have|releases?|leaves?|generates?|are)\b", re.I)
+_VERBS = r'(?:imbue|cause|grant|create|trigger|give|gain|restore|recover|deal|make|refund|reset|release|spread|generate|build|leave|spawn|applie|inflict|consume|ha|i)s\b|\b(?:will|can|create|causes)\b'
+# "Shocking or Electrocuting targets with Supported Skills imbues ...": özne bir eylemdir, yani koşul.
+_DOING = re.compile(rf"^(?:Fully |Heavy |Successfully )?[A-Z][a-z]+ing\b(?=[^.,]*?\b(?:{_VERBS}))")
+# "Supports Skills which inflict Parried", "Hits that Freeze targets always ...", "Targets you Armour Break count as ...": kimin / neyin anlatıldığı, yapılan iş değil.
+_WHO = re.compile(r"^(?:Supports? (?:[\w,-]+ ){0,6}?)?(?:[A-Z][\w-]+ ){0,3}(?:Skills?|Attacks?|Hits?|Spells?|Strikes?|enem(?:y|ies)|targets?) (?:that|which|you)\b", re.I)
+_OWN = re.compile(r"^\w+s? you inflict\b")
+
+
+AWAITED = {'freeze', 'ignite', 'shock', 'electrocute', 'bleed', 'poison', 'stun', 'parried', 'armour_break', 'pin'}        # düşmanda beklenen durumlar
+
+
+@functools.lru_cache(maxsize=60000)
+def asked(sentence, start):
+    """Cümlenin bu yerinde adı geçen durum KOŞUL mu ("when you Freeze", "on Shocking or Electrocuting", "against", "Hits that Freeze ...")? False: cümlenin yaptığı iş.
+    Bir durumu üretmek ile onu beklemek ayrı şeylerdir; bu ayrımı yalnız burası yapar."""
+    before = sentence[:start]
+    if sentence.startswith('Break', start) and not re.search(r'\b(?:you|they|it|fully|that|which|weapon) $', before, re.I):      # "Hits against targets ... Break Armour": cümlenin kendi fiili
+        return False
+    if re.search(r'\b(?:consum(?:e|es|ing)|removes?) (?:[a-z]+ ){0,2}$', before, re.I):          # "Consumes Freeze": harcar, yaratmaz
+        return True
+    for opener in (_IF, _WHO):
+        last = None
+        for m in opener.finditer(sentence):                       # cümlenin tamamında aranır: "on" sözünün koşul olduğunu ardındaki fiil söyler ("on Shocking")
+            if m.end() > start:
+                break
+            last = m
+        if last and not _THEN.search(sentence, last.end(), start):
+            return True
+    doing = _DOING.match(sentence)
+    if doing:
+        verb = re.compile(rf'\b(?:{_VERBS})').search(sentence, doing.end())
+        if verb and start < verb.start():
+            return True
+    return bool(_OWN.match(sentence)) and start == 0
+
+
+def makes(sentence, event, pattern=None):
+    """Cümle bu durumu kendisi mi yaratıyor? True: en az bir yerde sonuç olarak geçer. False: yalnız koşul olarak geçer. None: adı geçmiyor."""
+    word = _NAMED.get(event)
+    spots = []
+    for m in (pattern or word).finditer(sentence) if pattern or word else ():
+        inner = [w.start() for w in word.finditer(sentence, m.start(), m.end())] if pattern and word else []
+        spots += [inner[-1] if inner else m.start()] + ([w.start() for w in word.finditer(sentence)] if pattern and word else [])
+    return any(not asked(sentence, at) for at in spots) if spots else None
+
+
 @functools.lru_cache(maxsize=60000)
 def sway(sentence, event):
     """Cümle bu olayı 'up' büyütür / yaratır, 'down' azaltır, 'stop' engeller, 'mixed' ikisini de yapar, 'away' seni ya da sana yapılanı anlatır; olay geçmiyorsa ''."""
@@ -276,6 +328,7 @@ SCOPES = {'Projectile': (('Projectile',), ('Projectile', 'ProjectileNumber', 'Pr
           'Detonator': (('Detonator',), ('Detonator',)), 'Travel': (('Travel',), ('Travel',)), 'Bear': (('Bear',), ('Bear',)), 'Wolf': (('Werewolf',), ('Wolf',)), 'Wyvern': (('Wyvern',), ('Wyvern',)), 'Triggered': ((), ('Triggered',)), 'Meta': (('Meta',), ('Meta',))}
 _NOUN = r"(?:Skills?|Attacks?|Spells?|Hits?|Damage|Critical|Projectiles?|Strike Range|Area|Speed|Weapon)"
 _SCOPED = [(name, re.compile(rf'(?<!Non-)\b{name}(?: [A-Z][\w-]+)*? {_NOUN}\b')) for name in SCOPES if name not in ('Projectile', 'Area')]
+_LABEL = re.compile(r'^[•·]\s*([^:]{2,40}): ')
 _CLAUSE = re.compile(r"^(?:When|While|If|During)\b[^,]*,\s*|\s*\b(?:if|while|when|during|unless|until|for each|for every|per|against|equal to)\b.*$")
 _NO_SCOPE = re.compile(r'^Grants Skill|^Triggers?\b|^Cannot\b|\btaken\b|\b[Aa]void\b|chance to Block|Block chance|\bto you\b|\bon you\b|\b[Ee]nem(?:y|ies) |reflected|Requirements?\b')
 _PLAIN_WORDS = {'Attack', 'Spell', 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Elemental', 'All', 'Your', 'No', 'Always', 'Passive', 'Critical', 'Base', 'Enemy', 'Minion', 'Added', 'Extra', 'Skill', 'Global', 'Can', 'That', 'Trigger',
@@ -289,8 +342,10 @@ def scope(line):
     line = re.sub(r'^(?:Small|Notable) Passive Skills in Radius also grant ', '', line)
     if _NO_SCOPE.search(line) or OTHERS.match(line):
         return (), False, (), ()
-    own = _CLAUSE.sub('', line)
+    label = _LABEL.match(line)                                   # "•First Trap: 50% increased Damage": etiket de kapsamdır
+    own = _CLAUSE.sub('', line[label.end():] if label else line)
     words = [name for name, pattern in _SCOPED if pattern.search(own)]
+    words += [w for w in SCOPES if w not in words and w not in ('Projectile', 'Area', 'Curse') and (label and re.search(rf'\b{w}s?\b', label.group(1)) or re.search(rf'\bwith {w[:-1] + "ies" if w.endswith("y") else w + "s"}\b', own))]
     words += ['Curse'] if re.search(r'\bof Curses\b', own) and 'Curse' not in words else []
     many = bool(re.search(r'\badditional Projectiles?\b|\bnumber of Projectiles\b', own))
     words += ['Projectile'] if many or re.search(r'\bProjectiles?\b|\bPierce\b', own) else []
@@ -332,6 +387,15 @@ def outside(line, skill, lang='tr'):
         word = ', '.join(row['open'])
         return 'open', f'Our data cannot confirm the "{word}" condition for {skill["name"]}.' if en else f'"{word}" koşulunun {skill["name"]} için sağlandığı verimizden doğrulanamıyor.'
     return '', ''
+
+
+def headed(head, skill, kind):
+    """Maddeli satır ("•...") başlığının kapsamına bağlıdır ("Storm and Plant Spells:", "Skills used by Overgrown Totems have:"). '' | başlığın istediği, skill'in olmadığı şey. Başlıktaki sözlerden biri yeter."""
+    words = [w for w in SCOPES if re.search(rf'\b{w[:-1] + "(?:y|ies)" if w.endswith("y") else w + "s?"}\b', head) and w != 'Triggered']
+    parts, tags = skill.get('scope') or (), set(skill.get('tags') or ())
+    if words and not any(tags & set(SCOPES[w][0]) or any(part & set(SCOPES[w][1]) for part in parts) for w in words):
+        return '/'.join(words)
+    return '' if fits(head, kind) else 'Spell' if kind == 'Attack' else 'Attack'
 
 
 def clause(line):
@@ -537,6 +601,13 @@ _BANS = (
     (re.compile(r'^Maximum Life is 1$'), lambda line, m: _back(line, 'Life', ('leech', 'regen')) and not re.search(r'Regeneration|Energy Shield', line)),
     (re.compile(r'^(?:You )?[Cc]annot use (Charm|Flask)s$'), lambda line, m: bool(re.search(rf'\b{m.group(1)}s?\b', line))),
     (re.compile(r'^(?:You )?[Dd]eal no Damage over Time$'), lambda line, m: bool(re.search(r'(?:increased|more) (?:Magnitude of (?:Bleed|Poison|Ignite|Damaging)|Damage over Time\b|(?:Bleeding|Poison|Ignite|Burning) Damage)|Damaging Ailments deal|Damage over Time Multiplier', line)) and 'taken' not in line),
+    (re.compile(r'^You have no Critical Damage Bonus$'), lambda line, m: 'against you' not in line and 'Critical Damage Bonus' in line),
+    (re.compile(r'^(?:You )?[Cc]annot Leech(?: (Life|Mana))?$'), lambda line, m: bool(re.search(rf'\bLeech[^.]*\b{m.group(1) or ""}', line))),
+    (re.compile(r'^You have no (Life|Mana) Regeneration$'), lambda line, m: sustain(line, m.group(1)) == 'regen' or f'{m.group(1)} Regeneration' in line),
+    (re.compile(r'^(?:You )?[Cc]annot gain (?:(Power|Frenzy|Endurance) )?Charges$'), lambda line, m: bool(re.search(rf'\b[Gg]ain[^.]*\b{m.group(1) or "(?:Power|Frenzy|Endurance)"} Charge', line))),
+    (re.compile(r'^(?:You )?[Cc]annot Block$'), lambda line, m: bool(re.search(r'\bBlock chance\b|chance to Block|maximum Block', line))),
+    (re.compile(r'^(?:You )?[Cc]annot have Energy Shield$'), lambda line, m: bool(re.search(r'(?:to|increased|more) maximum Energy Shield$|Energy Shield Recharge', line))),
+    (re.compile(r'^You have no (?:Elemental Resistances|(Fire|Cold|Lightning|Chaos) Resistance)$'), lambda line, m: bool(re.match(rf'^[+-]\S+ to (?:{m.group(1)}|(?!)) Resistance$' if m.group(1) else r'^[+-]\S+ to (?:all Elemental|(?:Fire|Cold|Lightning)(?: and (?:Fire|Cold|Lightning))?) Resistances?$', line))),
     (re.compile(r'^Converts all Evasion Rating to Armour$'), lambda line, m: bool(re.search(r'Deflection Rating equal to[^.]*Evasion', line))),
     (re.compile(r'^Convert 100% of maximum Energy Shield to '), lambda line, m: bool(re.search(r'Energy Shield Recharge|\bRegenerate[^.]*Energy Shield|Leech[^.]*Energy Shield', line))),
 )
@@ -558,6 +629,7 @@ _SHUTS = (
     (re.compile(r'^You have no Spirit$'), 'spirit', lambda s, worn: bool(s.get('spirit'))),
     (re.compile(r'^(?:You )?[Cc]annot use Skills granted by Equipment$'), 'granted', lambda s, worn: worn),
     (re.compile(r'^(?:You )?[Cc]annot use Projectile Attacks$'), 'type', lambda s, worn: s['type'] == 'Attack' and 'Projectile' in s['tags']),
+    (re.compile(r'^(?:You )?[Cc]annot load(?: or fire)? Ammunition$'), 'ammo', lambda s, worn: 'Ammunition' in s['tags']),
     (re.compile(r'^(?:You )?[Cc]annot use Warcries$'), 'type', lambda s, worn: 'Warcry' in (s['type'], *s['tags'])),
     (re.compile(r'^(?:You )?[Cc]annot use Shield Skills$'), 'type', lambda s, worn: 'Shield' in (s.get('weapon') or '') or 'Shield' in s['tags']),
 )
@@ -566,6 +638,108 @@ _SHUTS = (
 def shuts(law, skill, worn=False):
     """law kuralı varken bu skill hiç kullanılamaz mı: 'spirit' | 'granted' | 'type' | ''. Başka birinin (minion, totem) kullandığı skill senin yasağına girmez; onu çağıranla birlikte kapanır."""
     return next((why for pattern, why, test in _SHUTS if pattern.search(law) and test(skill, worn)), '') if not skill.get('host') else ''
+
+
+@functools.lru_cache(maxsize=20000)
+def shutter(line):
+    """Satır bir skill'i kapatabilecek türden mi."""
+    return any(pattern.search(line) for pattern, _, _ in _SHUTS)
+
+
+# ---------- kısıtlamalar ----------
+# Bir şeyi yasaklayan satırların sınıfı: (kalıp, alan, kapsam). Eşya, taban, pasif, Ascendancy ve Keystone satırları aynı tablodan okunur; ad yoktur.
+# alan: skill | damage | base | ailment | crit | critbonus | leech | charge | resource | recovery | defence | curse | flask | equip | rarity | move
+# kapsam: char (karakterin tamamı) | set (yalnız o silahın takılı olduğu silah seti) | weapon (yalnız o silahla yapılan vuruş)
+_KIND = r'(?:Physical|Fire|Cold|Lightning|Chaos|Elemental)'
+_LIMITS = tuple((re.compile(p), area, scope) for p, area, scope in (
+    (r'^(?:You )?[Cc]annot load(?: or fire)? Ammunition$', 'skill', 'set'),
+    (r'^(?:You )?[Cc]annot use (?:Projectile Attacks|Warcries|Shield Skills|Skills granted by Equipment)$', 'skill', 'set'),
+    (rf'^(?:You |Supported (?:Skills|Attacks|Spells) )?(?:[Dd]eal no|[Cc]annot deal) (?P<what>(?:Non-)?{_KIND}) Damage$', 'damage', 'set'),
+    (r'^(?:You )?[Dd]eal no Damage over Time$', 'damage', 'char'),
+    (rf'^No (?P<what>{_KIND}) Damage$', 'base', 'weapon'),
+    (r'^(?:You )?[Cc]annot (?:inflict|cause) (?P<what>(?:Elemental |Damaging )?Ailments|(?:(?:Freeze|Chill|Shock|Ignite|Electrocution|Bleeding|Poison|Pin|Heavy Stun)(?:, | or | and )?)+)$', 'ailment', 'char'),
+    (r'^(?:You )?[Cc]annot (?P<what>Freeze|Chill|Shock|Ignite|Electrocute|Poison|Immobilise)(?: [Ee]nemies)?$', 'ailment', 'char'),
+    (r'^(?:You |Your Hits )?(?:[Nn]ever|[Cc]annot) deal Critical(?:ly)? Hits?$|^(?:Your )?Hits cannot be Critical Hits$', 'crit', 'char'),
+    (r'^(?:You|Your Hits) have no Critical Damage Bonus$', 'critbonus', 'char'),
+    (r'^Hits with this Weapon have no Critical Damage Bonus$', 'critbonus', 'weapon'),
+    (r'^(?:You )?[Cc]annot Leech(?: (?P<what>Life|Mana))?$', 'leech', 'char'),
+    (r'^(?:You )?[Cc]annot gain (?:(?P<what>Power|Frenzy|Endurance) )?Charges$', 'charge', 'char'),
+    (r'^You have no (?P<what>Spirit|Mana)$', 'resource', 'char'),
+    (r'^(?:You )?[Cc]annot have (?P<what>Energy Shield)$', 'resource', 'char'),
+    (r'^[Cc]annot gain (?P<what>Spirit) from Equipment$', 'resource', 'char'),
+    (r'^Has [Nn]o (?P<what>Spirit)$', 'own', 'weapon'),
+    (r'^You have no (?P<what>Life|Mana) Regeneration$|^No inherent (?P<what2>Mana) Regeneration$', 'recovery', 'char'),
+    (r'^(?:You )?[Cc]annot (?:Recover|Regenerate) (?P<what>Life|Mana|Energy Shield)\b|^You cannot Recover (?P<what2>Energy Shield)\b', 'recovery', 'char'),
+    (r'^(?P<what>Life|Mana) Recovery other than \w+ cannot Recover', 'recovery', 'char'),
+    (r'^(?:Your )?(?P<what>Energy Shield) (?:does not|cannot) Recharge$', 'recovery', 'char'),
+    (r'^(?:You )?[Cc]annot (?P<what>Block)$', 'defence', 'char'),
+    (r'^(?:You )?[Cc]annot (?P<what>Evade)(?: Enemy Attacks)?$', 'defence', 'char'),
+    (r'^You have no (?P<what>Elemental Resistances|(?:Fire|Cold|Lightning|Chaos) Resistance)$', 'defence', 'char'),
+    (r'^(?P<what>(?:Fire|Cold|Lightning|Chaos) Resistance) is zero$', 'defence', 'char'),
+    (r'^Maximum Life is 1$', 'resource', 'char'),
+    (r'^Magnitudes of Curses you inflict are zero$', 'curse', 'char'),
+    (r'^(?:You )?[Cc]annot use (?:Life |Mana )?(?P<what>Flask|Charm)s$|^(?P<what2>Charm|Flask)s cannot be Used$', 'flask', 'char'),
+    (r"^Can(?:'t|not) use (?P<what>Body Armour|other Rings|Helmets?|Gloves|Boots)$|^Can only use a Normal (?P<what2>Body Armour)$", 'equip', 'char'),
+    (r'^(?:You )?[Cc]annot Sprint$', 'move', 'char'),
+    (r'^You cannot increase the Rarity of Items found$', 'rarity', 'char'),
+))
+# Kısıtlayan bir söz taşıyıp seni kısıtlamayan satırlar: sana yapılamayan etkiler, düşmana konan yasaklar, eşyanın kendi soketi, bedelsiz kullanım.
+_HARMLESS = re.compile(r"cannot be (?:Blinded|Chilled|Frozen|Shocked|Ignited|Electrocuted|Poisoned|Knocked|Light|Heavy|Critically|inflicted|killed|damaged|Broken|Rerolled|Converted|Used|Instant|applied|modified)|\bcannot die\b"
+                       r"|^(?:Enem|Targets|Minions?|Shades|Totems?|Strikes|Curses|Offerings|Pinned|Withered|Exposure|Corrupted|Undead|Damag|Deflected|Dodge|Your (?:Totems|Aura|Hits cannot be Evaded))|no (?:Charges|charge|Activation|Attribute|Accuracy Penalty|Movement|Extra Damage|more than)"
+                       r"|Inherent loss|Socket|Requirements|while you have no|if you have no|if no |if you haven't", re.I)
+_BARRING = re.compile(r"^(?:You |Your \w+ )?(?:[Cc]annot|[Cc]an't|[Cc]an only|[Hh]ave no|[Dd]eal no|[Nn]ever|[Hh]as [Nn]o|No)\b|\bcannot\b|\bhave no\b|\b(?:is|are) zero\b|does not (?:Recharge|affect)|\bdo not (?:apply|recover)\b")
+
+
+@functools.lru_cache(maxsize=20000)
+def limit(line):
+    """Satır seni ya da bir parçanı kısıtlıyor mu: {'area', 'scope', 'what', 'line'} ya da None. Kısıtladığı belli ama sınıfını tanımadığımız satır area 'open' döner: etkisi yok sayılmaz."""
+    for pattern, area, scope in _LIMITS:
+        m = pattern.search(line)
+        if m:
+            named = m.groupdict()
+            return {'area': area, 'scope': scope, 'what': named.get('what') or named.get('what2') or '', 'line': line}
+    return {'area': 'open', 'scope': 'char', 'what': '', 'line': line} if _BARRING.search(line) and not _HARMLESS.search(line) and not line.startswith('Grants Skill') else None
+
+
+_ALL = ('Physical', 'Fire', 'Cold', 'Lightning', 'Chaos')
+
+
+def denied(lines):
+    """Bu satırlar varken hiç verilemeyen hasar türleri ("Deal no Elemental Damage", "Deal no Non-Fire Damage")."""
+    out = set()
+    for line in lines:
+        got = limit(line)
+        if got and got['area'] == 'damage' and got['what']:
+            word = got['what'].removeprefix('Non-')
+            named = {'Fire', 'Cold', 'Lightning'} if word == 'Elemental' else {word}
+            out |= set(_ALL) - named if got['what'].startswith('Non-') else named
+    return out
+
+
+_GROUPS = {'Elemental Ailments': ('freeze', 'chill', 'shock', 'ignite', 'electrocute'), 'Damaging Ailments': ('ignite', 'bleed', 'poison'), 'Ailments': ('freeze', 'chill', 'shock', 'ignite', 'electrocute', 'bleed', 'poison'), 'Immobilise': ('freeze', 'electrocute', 'pin', 'heavy_stun')}
+_STEMS = (('Freeze', 'freeze'), ('Chill', 'chill'), ('Shock', 'shock'), ('Ignite', 'ignite'), ('Electrocut', 'electrocute'), ('Bleed', 'bleed'), ('Poison', 'poison'), ('Pin', 'pin'), ('Heavy Stun', 'heavy_stun'))
+
+
+@functools.lru_cache(maxsize=20000)
+def withheld(line):
+    """Bu satır varken senin veremediğin durumlar: {'freeze', ...}. Oyunda "Immobilise" = Freeze, Electrocute, Pin ve Heavy Stun."""
+    got = limit(line)
+    if not got or got['area'] != 'ailment':
+        return frozenset()
+    return frozenset(_GROUPS.get(got['what']) or (event for word, event in _STEMS if word in got['what']))
+
+
+_MUTE = re.compile(r'^Supported (?:Skills|Attacks|Spells) (cannot|deal no) (?:themselves )?(.+?)(?: themselves)?\.?$')
+
+@functools.lru_cache(maxsize=20000)
+def muted(line):
+    """Support'un takılı olduğu skill'e koyduğu hasar türü ya da Ailment yasağı, eşya satırıyla aynı kalıpta ("Cannot inflict Freeze"); yasak yoksa ''."""
+    found = _MUTE.match(line)
+    if not found:
+        return ''
+    plain = re.sub(r'^build up (.+)$', r'cause \1', re.sub(r' [Bb]uild-?up$', '', found.group(2)))
+    plain = f'{"Cannot" if found.group(1) == "cannot" else "Deal no"} {plain}'
+    return plain if withheld(plain) or denied([plain]) else ''
 
 
 # ---------- satırın amacı ----------
@@ -647,3 +821,46 @@ def purpose(line):
     if turn and turn['kind'] not in ('', 'damage') and turn['to'] and not OTHERS.match(line):
         return turn['to']
     return next((key for key, pattern in AIMS if pattern.search(line)), '')
+
+
+# ---------- nitelik: verilen ve istenen ----------
+_ATTR = '(?:Strength|Dexterity|Intelligence)'
+_BONUS = re.compile(rf'^([+-])(?:\((-?[\d.]+)-(-?[\d.]+)\)|([\d.]+)) to (all Attributes|{_ATTR}(?:(?:,| and|, and) {_ATTR})*)$')
+_DEMAND = re.compile(rf'^(?:(?P<pct>[\d.]+|\([\d.]+-[\d.]+\))% (?P<way>increased|reduced) (?P<all>Attribute|{_ATTR}) Requirements?|(?P<flat>[+-]\d+) (?P<one>{_ATTR}) Requirement)$')
+_ATTRS = {'str': 'Strength', 'dex': 'Dexterity', 'int': 'Intelligence'}
+
+
+def attributes(lines):
+    """Satırların karaktere verdiği nitelik: {'str','dex','int', 'about'}. about: aralıklı değer (ortası alınır) ya da yüzde artış var, sonuç yaklaşıktır."""
+    out = {'str': 0, 'dex': 0, 'int': 0, 'about': False}
+    for line in lines:
+        got = _BONUS.match(line)
+        if got:
+            sign, low, high, plain, names = got.groups()
+            amount = (float(low) + float(high)) / 2 if low else float(plain)
+            out['about'] = out['about'] or bool(low)
+            for key, word in _ATTRS.items():
+                if names == 'all Attributes' or word in names:
+                    out[key] += amount if sign == '+' else -amount
+        elif re.search(rf'% increased (?:{_ATTR}|Attributes)$', line):
+            out['about'] = True
+    return out
+
+
+def required(req, lines):
+    """Tabanın şartından eşyanın gerçek şartı: "Has no Attribute Requirements", "50% increased Strength Requirement", "+150 Strength Requirement" yalnız bu eşyaya işler."""
+    if 'Has no Attribute Requirements' in lines:
+        return {'level': req.get('level', 0)}
+    out = dict(req)
+    for flat in (False, True):                                # önce yüzde, sonra düz sayı
+        for line in lines:
+            got = _DEMAND.match(line)
+            if not got or bool(got['flat']) != flat:
+                continue
+            for key, word in _ATTRS.items():
+                if flat and got['one'] == word:
+                    out[key] = max(0, out.get(key, 0) + int(got['flat']))
+                elif not flat and got['all'] in ('Attribute', word) and out.get(key):
+                    ends = [float(x) for x in re.findall(r'[\d.]+', got['pct'])]
+                    out[key] = int(out[key] * (1 + (1 if got['way'] == 'increased' else -1) * sum(ends) / len(ends) / 100))
+    return out

@@ -234,6 +234,11 @@ class Index:
             turn = f['rel'] in ('produces', 'scales') and linerules.turns(said)
             if turn and turn['lost'] and f['event'] in (*turn['lost'], *turn['got']):
                 continue
+            if f['rel'] == 'produces' and f['conf'] == 'text' and said and (linerules.makes(said, f['event']) is False or f['event'] in linerules.AWAITED and re.search(r'\bon you\b|\byou (?:have|are)\b', said) and not re.search(r'\benem|\btarget', said, re.I)):      # adı yalnız koşulda geçiyor: üretici değil, bekleyen
+                if not any(x['event'] == f['event'] and x['rel'] in ('requires', 'consumes', 'triggers_on', 'fills') and x['eff'] in (f['eff'], via + '*') for x in facts + out):
+                    if not re.search(r'\bon you\b|\byou (?:have|are)\b', said):          # senin üstündeki durum (Heavy Stun birikimi) düşmandaki durumu beklemek değildir
+                        out.append({**f, 'rel': 'requires'})
+                continue
             way = linerules.sway(said, f['event']) if f['rel'] in ('produces', 'scales') and f['conf'] != 'possible' else ''
             if way == 'away':
                 continue
@@ -242,6 +247,13 @@ class Index:
             elif way == 'mixed':
                 f = {**f, 'mixed': True}
             out.append(f)
+        for f in list(out):                                        # "on Shocking a target", "when you Freeze", "Shocking or Electrocuting": cümlenin beklediği durum da yazılır
+            said = f.get('said') or ''
+            if f['conf'] != 'text' or f['rel'] not in ('produces', 'requires', 'grants') or re.search(r'\bon you\b|\byou (?:have|are)\b|\bkilled or\b|\bcan (?:also )?Consume\b', said):      # "killed or ...", "can Consume": zorunlu değil
+                continue
+            for event in linerules.named(said):
+                if event in linerules.AWAITED and event != f['event'] and linerules.makes(said, event) is False and not any(x['event'] == event and x.get('said') == said for x in facts + out) and not any(x['event'] == event and x['rel'] in DRIVES and x['eff'] in (f['eff'], via + '*') for x in out):
+                    out.append({**f, 'rel': 'requires', 'event': event})
         for line, sentence, eff, when in self._sentences(lines):
             turn = linerules.turns(sentence)
             for rel, events in (('diverts', turn['lost'] if not turn['mods'] else ()), ('turns', turn['got'])) if turn else ():
@@ -363,6 +375,9 @@ class Index:
         for x, y in ((a, b), (b, a)):
             if x['kind'] == 'support':
                 return y['kind'] == 'skill' and x['gem'] in y['supports']
+        for x, y in ((a, b), (b, a)):                             # eşyanın kendi satırı skill'i kullanılamaz yapıyorsa birlikte olmazlar
+            if x['kind'] == 'unique' and y['kind'] == 'skill' and any(linerules.shutter(line) and linerules.shuts(line, y, False) for line in x['text']):
+                return False
         needs = [self.weapon_needs(s) for s in (a, b)]
         return not all(needs) or bool(needs[0] & needs[1])
 

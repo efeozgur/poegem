@@ -65,12 +65,14 @@
   function search(guide, picked, { base, rarity = 'nonunique', ilvl, price, must = [] } = {}) {
     const good = picked.filter(f => f.on && f.stat), num = v => (Number.isFinite(v) ? Math.floor(v * 100) / 100 : null);
     const hard = good.filter(f => f.cls === 'must' || must.includes(f.id)), soft = good.filter(f => !hard.includes(f));
-    return { cat: guide.cat, group: guide.group, type: guide.group === 'jewel' ? guide.type : base || undefined, rarity: rarity || undefined, ilvl: whole(ilvl, 1, 100) || undefined, price,
+    return { cat: guide.cat, group: guide.group, type: guide.group === 'jewel' ? guide.type : base || undefined, rarity: rarity || undefined, avoid: (guide.avoid || []).flatMap(x => x.ids), ilvl: whole(ilvl, 1, 100) || undefined, price,
       prefixes: soft.map(f => ({ trade: [f.stat], min: num(f.min), tierMin: null })), suffixes: [], must: hard.map(f => ({ id: f.stat, min: num(f.min) })) };
   }
+  /* Takma şartı süzgeçleri: guide.wearable (sunucu: gate.limits) -> { level, str, dex, int }. Yalnız bilinen sayılar; `off` = kullanıcının kapattıkları. */
+  const caps = (guide, off = new Set()) => Object.fromEntries((guide.wearable || []).filter(r => r.state === 'ok' && Number.isFinite(r.max) && !off.has(r.key)).map(r => [r.key, r.max]));
   // Kopyalanacak düz liste (arama yapılamadığında da işe yarar).
   const asText = (guide, picked, head = []) => [...head, ...picked.filter(f => f.on || !f.stat).map(f => `- ${f.line}${f.min != null ? ` (≥ ${f.min})` : ''}`)].join('\n');
 
-  const api = { SLOTS, GOALS, DEFENCES, ITEMS, CLASSES, STEPS, ELEMENTS, clean, prefs, modOf, tierOf, clsOf, rowsOf, problems, blocked, filters, search, asText, VALID };
+  const api = { SLOTS, GOALS, DEFENCES, ITEMS, CLASSES, STEPS, ELEMENTS, clean, prefs, modOf, tierOf, clsOf, rowsOf, problems, blocked, filters, search, caps, asText, VALID };
   if (typeof module !== 'undefined') module.exports = api; else window.GearData = api;
 })();

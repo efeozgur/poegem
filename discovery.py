@@ -142,12 +142,11 @@ def category(s, status):
 
 # ---------- hasar dönüşümü ----------
 AID = re.compile(r'\bincreased\b|\bmore\b|\bGain|\bExtra\b|Penetrat|Resistance|Exposure')      # yardımcı skill'in sana verdiği fayda (kendi vurduğu hasar değil)
-SKILL_CONVERT = re.compile(rf'Converts? (\d+)% of ({ANY}|Elemental) [Dd]amage to ({ANY})')
+SKILL_CONVERT = re.compile(rf'(?:Converts? |^)(\d+)% of (?:[A-Z][a-z]+ )??({ANY}|Elemental) [Dd]amage (?:Converted )?to ({ANY})')      # "100% of Explosion Physical Damage Converted to Cold Damage" da aynı şeydir
 ITEM_CONVERT = (re.compile(rf'\(?([\d.-]+)\)?% of (?:({ANY}|Elemental) )?[Dd]amage Converted to ({ANY})', re.I),
                 re.compile(rf'Converts? \(?([\d.-]+)\)?% of (?:({ANY}|Elemental) )?Damage (?:with (\w+) Skills )?to ({ANY})', re.I))
 SPELL_CONVERT = re.compile(rf'({ANY}) Spells Convert (\d+)% of ({ANY}) Damage to ({ANY})')
 EXTRA = re.compile(rf'^(?:Attacks with this Weapon )?Gain \(?([\d.-]+)\)?% of (?:({ANY}|Elemental) )?[Dd]amage as Extra ({ANY}) [Dd]amage(.*)$', re.I)
-ONLY_DEAL = re.compile(rf'^(?:You )?[Dd]eal no Non-({ANY}) Damage$')
 EACH = re.compile(r'Gain \(?([\d.-]+)\)?% of Physical damage as extra damage of each Element', re.I)
 LOCAL_ADD = re.compile(rf'^Adds (.+?) to (.+?) ({ANY}) Damage(?: to Attacks)?$')
 
@@ -223,6 +222,8 @@ def ailments(types, struck, parts, texts, lines, attack):
         worn = sorted((row for row in (read(source, line) for source, line in lines) if row[2] and row[2]['to'] == 'enemy' and row[2]['by'] == 'you' and linerules.fits(row[1], kind)), key=lambda row: (row[2]['when'], row[2]['how'] != 'sure'))
         fixed = any('as though dealing' in line for _, line, _ in own)              # kendi sabit hasarından hesaplanır, silahın türüne bakmaz
         if not feeds & set(types) and not fixed:
+            continue
+        if any(event in linerules.withheld(line) for _, line in lines):              # giydiğin bir parça bu durumu vermeni yasaklıyor
             continue
         free = {k for p in parts if p['hits'] and not any(linerules.forbids(line, event) for line in p['text']) for k in p['types']}
         natural = how != 'source' and bool(feeds & free)
@@ -304,8 +305,8 @@ def convert(gem, weapon, lines, mana=0):
         if found and attack:
             extra += [([('Physical', to, numbers(found.group(1))[0])], name, line, '') for to in ELEMENTAL]
             used.append((name, line))
-    # "Deal no Non-Fire Damage": dönüşümden sonra geriye kalan öteki türler hiç verilmez.
-    only = {m.group(1) for _, line in lines for m in [ONLY_DEAL.search(line)] if m}
+    # "Deal no Non-Fire Damage", "Deal no Elemental Damage": dönüşümden sonra geriye kalan yasak türler hiç verilmez.
+    only = set(DAMAGE) - linerules.denied([line for _, line in lines])
     parts, every = [], []
     for effect in gem['effects']:
         for part in effect['sets']:
@@ -318,8 +319,7 @@ def convert(gem, weapon, lines, mana=0):
             for gains, _, _, _ in extra:                # ek hasar, 2. adımdan önceki miktardan gelir ve o adımda dönüşmez
                 for source, to, share in gains:
                     final[to] += first[source] * share / 100
-            if only:
-                final = {kind: amount if only == {kind} else 0 for kind, amount in final.items()}
+            final = {kind: amount if kind in only else 0 for kind, amount in final.items()}
             row = {'label': part.get('label') or gem['name'], 'own': [[k, t, s] for k, t, s in own], 'base': shares(base), 'first': shares(first), 'final': shares(final)}
             if row['final']:
                 every.append({'label': row['label'], 'types': list(row['final']), 'text': rows, 'hits': hit})
@@ -328,7 +328,7 @@ def convert(gem, weapon, lines, mana=0):
         # Metni olmayan ama vuran bileşen (Poisonburst Arrow'un oku): türü skill'in ilk hali gibidir.
         if every and effect['sets'] and 'Hit' in (effect.get('kinds') or ()):
             named = {p.get('label') for p in effect['sets']}
-            every += [{'label': label, 'types': [k for k in shares(shift(base, moves)) if not only or only == {k}], 'text': [], 'hits': True} for label, hit in effect.get('parts') or () if hit and label not in named]
+            every += [{'label': label, 'types': [k for k in shares(shift(base, moves)) if k in only], 'text': [], 'hits': True} for label, hit in effect.get('parts') or () if hit and label not in named]
     types = [kind for kind in DAMAGE if any(kind in p['final'] for p in parts)]
     struck = [kind for kind in DAMAGE if any(p['hits'] and kind in p['types'] for p in every)]
     if moves and extra:
@@ -547,13 +547,16 @@ class Discovery:
         if not base and lines and name not in self.kinds and name not in self.bases:      # Magic eşyanın adı tabanını içerir: "Hexing Attuned Wand of Ice"
             base = max((b for b in (*self.kinds, *self.bases) if re.search(rf'\b{re.escape(b)}\b', name)), key=len, default='')
         kind = item_type(str(raw.get('type') or '')) or self.kinds.get(base, '')
+        if not known and base in self.bases:                         # tabanın kendi satırı eşyanın her kopyasında vardır: taban seçildiyse hepsi, mod yazıldıysa kısıtlayan satırları eksikse eklenir
+            own = self.bases[base].get('lines') or []
+            lines = [line for line in own if line not in lines and linerules.limit(line)] + lines if lines else list(own)
         slot = (known or {}).get('slot') or (self.bases.get(base) or {}).get('slot') or (raw.get('slot') if raw.get('slot') in WEAR else '')
         if not kind and slot not in WEAR and not known:
             return None
         damage = raw.get('damage') if isinstance(raw.get('damage'), dict) else {}
         row = self.bases.get(base) or {}
-        return {'name': name or base or kind, 'base': base, 'type': kind, 'pasted': bool(raw.get('lines')), 'lines': lines or (known or {}).get('lines', []),
-                'values': row.get('values') or {}, 'typical': self.typical.get(kind, 0), 'req': self.asked(raw) or row.get('req') or {}, 'level': int((known or {}).get('level') or (self.art.get('levels') or {}).get(base) or row.get('req', {}).get('level') or 0),
+        return {'name': name or base or kind, 'base': base, 'type': kind, 'pasted': bool(raw.get('lines')), 'lines': lines or list((known or {}).get('lines', [])),
+                'values': row.get('values') or {}, 'typical': self.typical.get(kind, 0), 'req': self.asked(raw) or linerules.required(row.get('req') or {}, lines or (known or {}).get('lines', [])), 'level': int((known or {}).get('level') or (self.art.get('levels') or {}).get(base) or row.get('req', {}).get('level') or 0),
                 'damage': {k: v for k, v in damage.items() if k in DAMAGE and isinstance(v, (int, float)) and 0 <= v < 1e6},
                 'source': 'unique:' + name if known else '', 'slot': slot or ('weapon' if kind in WEAPONS else 'offhand')}
 
@@ -706,11 +709,41 @@ class Discovery:
                     out[line] = i['name']
         return out
 
+    def barred(self, s, load, second=False, granted=False, lines=None):
+        """Bu silah setinde skill'i kapatan kural: (neden, veren, satır) ya da None. Silahın kendi yasağı yalnız o silahın takılı olduğu sette geçerlidir."""
+        if s.get('host'):
+            return None
+        rows = self.shutters(load, second) if lines is None else lines
+        return next(((why, name, line) for name, line in rows for why in [linerules.shuts(line, s, granted)] if why), None)
+
+    def shutters(self, load, second=False):
+        return [(name, line) for name, line in dict.fromkeys(self.lines(load, second)) if linerules.shutter(line)]
+
+    def halted(self, s, load, granted=False, rows=None):
+        """Skill hiçbir silah setinde kullanılamıyor mu, bir kural yüzünden: (neden, veren, satır) ya da None. Öteki sette serbestse kapalı sayılmaz."""
+        one, two = rows or (self.shutters(load), self.shutters(load, True))
+        first, second = self.barred(s, load, False, granted, one), self.barred(s, load, True, granted, two)
+        if not load['main2'] and not load['off2']:
+            return first
+        able = lambda main, off: s.get('who') == 'minion' or usable(s['weapon'], (main or {}).get('type', ''), (off or {}).get('type', ''), self.gear.martial(off)) == 'yes'
+        sets = [hit for fit, hit in ((able(load['main'], load['off']), first), (able(load['main2'], load['off2']), second)) if fit]
+        return first if not sets else None if None in sets else sets[0]
+
+    def wield(self, s, load, on=None):
+        """Skill bu kuşanımla kullanılabiliyor mu: 'yes' | 'set2' | 'no' | eksik parça. Silah şartını yalnız burası karara bağlar."""
+        main, off, main2, off2 = (load[k] for k in ('main', 'off', 'main2', 'off2'))
+        on = self.gear.effects(load, ('main', 'off')) if on is None else on
+        status = usable(s['weapon'], (main or {}).get('type', ''), (off or {}).get('type', ''), self.gear.martial(off))
+        if status != 'yes' and s['weapon'] and ('any_grenade' in on and 'Grenade' in s['tags'] and self.gear.martial(main) or 'palm' in on and not main and not off and 'Quarterstaff' in s['weapon']):
+            status = 'yes'                                              # silah şartını kaldıran bir kural var (keystone ya da eşya)
+        if (status != 'yes' or self.barred(s, load)) and main2 and usable(s['weapon'], main2['type'], (off2 or {}).get('type', ''), self.gear.martial(off2)) == 'yes' and not self.barred(s, load, True):
+            status = 'set2'
+        elif status == 'yes' and self.barred(s, load):
+            status = 'no'                                               # silah türü uyuyor ama takılı bir kural bu skill'i kapatıyor
+        return status
+
     def skills(self, load):
         """[(kaynak, durum, görev)]: bu kuşanımla kullanılabilen skill'ler; hiç uymayanlar düşer."""
-        main, off = load['main'], load['off']
-        kind, side = (main or {}).get('type', ''), (off or {}).get('type', '')
-        kind2, side2 = (load['main2'] or {}).get('type', ''), (load['off2'] or {}).get('type', '')
         grants, out, on = self.grants(load), [], self.gear.effects(load, ('main', 'off'))
         given = {}                              # aynı adda birkaç skill olabilir (Spark ve kendiliğinden tetiklenen Spark): eşya elle kullanılanı verir
         auto = {name for name in grants for i in self.worn(load) for line in i['lines'] if re.search(rf'\bTriggers? (?:Level \d+ )?{re.escape(name)}\b', line)}      # "Trigger Decompose every 1.2 metres travelled"
@@ -722,11 +755,7 @@ class Discovery:
                 continue
             if not s['tier']:
                 continue
-            status = usable(s['weapon'], kind, side, self.gear.martial(off))
-            if status != 'yes' and s['weapon'] and ('any_grenade' in on and 'Grenade' in s['tags'] and self.gear.martial(main) or 'palm' in on and not main and not off and 'Quarterstaff' in s['weapon']):
-                status = 'yes'                                          # silah şartını kaldıran bir kural var (keystone ya da eşya)
-            if status != 'yes' and kind2 and usable(s['weapon'], kind2, side2, self.gear.martial(load['off2'])) == 'yes':
-                status = 'set2'
+            status = self.wield(s, load, on)
             if status != 'no' and status != 'unarmed':
                 out.append((s, status, category(s, status)))
         return out
@@ -806,7 +835,10 @@ class Discovery:
     def damage(self, s, load, char):
         if s.get('who') == 'minion':                    # minion'un kullandığı spell: senin silahın, dönüşüm satırların ve Mana'n ona işlemez
             return convert(self.gems[s['gem']], None, [], 0)
-        return convert(self.gems[s['gem']], load['main'], self.lines(load), char.get('mana', 0))
+        own = (load.get('muted') or {}).get(s['id']) or []           # takılı support'un yalnız bu skill'e koyduğu yasaklar
+        if load.get('main2') and self.wield(s, load) == 'set2':      # yalnız ikinci silah setiyle kullanılabilen skill o setin silahıyla vurur
+            return convert(self.gems[s['gem']], load['main2'], self.lines(load, True) + own, char.get('mana', 0))
+        return convert(self.gems[s['gem']], load['main'], self.lines(load) + own, char.get('mana', 0))
 
     def directions(self, load, char, skills, lang):
         n, out = 1 if lang == 'en' else 0, []

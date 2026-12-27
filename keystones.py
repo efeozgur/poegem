@@ -850,7 +850,10 @@ class Keystones:
 
     def holds(self, u, c, after):
         """Bu unique eldeki silahla birlikte tutulabilir ve ana skill onunla çalışır mı (Keystone alınmış haliyle). Silah ya da yan el değilse her zaman."""
-        main = c['main']
+        main, item = c['main'], self.d.item({'name': u['name']})
+        spot = self.b.gate.place(u.get('slot') or '')
+        if item and (self.b.gate.wear(c, item, spot)['missing'] or self.b.gate.light(c, item, spot)):          # takılamayan ya da ana skill'i kapatan eşya Keystone'a uysa da önerilmez
+            return False
         if u.get('slot') == 'weapon':
             return not (main and main['weapon']) or discovery.usable(main['weapon'], u.get('type') or '') in ('yes', 'Shield', 'Buckler', 'dual')
         if u.get('slot') != 'offhand' or not c['load']['main']:

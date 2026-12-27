@@ -1,4 +1,28 @@
 [
+  {"version": "1.56.1", "date": "27 December 2026", "title": "Items you can equip", "maddeler": [
+    {"etiket": "iyilestirme", "metin": "Trade search now filters by your Strength, Dexterity and Intelligence as well as your level. You can turn each limit off; an attribute you have not entered adds no filter."},
+    {"etiket": "iyilestirme", "metin": "Unique suggestions are split into groups: usable now, usable later and incompatible. Missing levels and attributes are shown as numbers, and an incompatible item says which mechanics it would work with."},
+    {"etiket": "duzeltme", "metin": "Attributes given by an item no longer count towards that item's own requirement. Attributes given by the item you take off are subtracted too."},
+    {"etiket": "duzeltme", "metin": "Lines on unique items such as \"50% increased Strength Requirement\" and \"Has no Attribute Requirements\" are now applied to their requirement."},
+    {"etiket": "iyilestirme", "metin": "The Skills tab now tells you what each support does: its game text in the list, all details when you point at it, and the text with its numbers under every support you socket."}
+  ]},
+  {"version": "1.56", "date": "27 December 2026", "title": "Damage Advisor", "maddeler": [
+    {"etiket": "yeni", "metin": "Item compatibility check: items and bases that stop your main skill from working are no longer suggested in any list; pick one and a red warning tells you why. Example: Trarthan Cannon and Redemption block skills that load bolts, such as Glacial Bolt."},
+    {"etiket": "yeni", "metin": "A Damage tab in the workshop: which parts your damage comes from, which lines affect each part and which are wasted."},
+    {"etiket": "yeni", "metin": "What limits your damage, your mechanic chains, chances you are not using and a few priority steps. It says which suggestion helps on bosses and which while clearing maps."},
+    {"etiket": "yeni", "metin": "Simulation: try a support, weapon, gem level, Rare mod, skill, passive or Keystone on a copy of your build, then apply it or drop it."},
+    {"etiket": "yeni", "metin": "Compare two supports: which one makes the hit bigger, which one the area, and what it costs."},
+    {"etiket": "iyilestirme", "metin": "The Damage tab of the decoder has a short summary of the same analysis."},
+    {"etiket": "duzeltme", "metin": "A damage conversion written on only one part of a skill is now read."},
+  {
+   "etiket": "duzeltme",
+   "metin": "A condition such as \"on Shocking\" no longer counts as creating Shock."
+  },
+  {
+   "etiket": "yeni",
+   "metin": "You can turn a skill off without deleting it. Skills without the right weapon, level or attributes do not count, and the reason is written."
+  }
+  ]},
   {"version": "1.55.1", "date": "27 December 2026", "title": "Suggestion style moved up", "maddeler": [
     {"etiket": "iyilestirme", "metin": "In the workshop's live analysis, the choice of which style the suggestions follow moved from the bottom to the top, right under the status."}
   ]},

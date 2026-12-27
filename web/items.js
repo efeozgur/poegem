@@ -13,7 +13,10 @@
 
   /* pathofexile.com/trade2 arama adresi: slot kategorisi + önerilen modlardan en az `need` tanesi (alt değerleriyle).
      need: aranan modlardan en az kaçı tutmalı; maxLevel: gereken seviyesi en fazla bu olan eşyalar (ara seviye araması). */
-  function tradeUrl(rec, league, need, maxLevel) {
+  // maxReq: sayı (yalnız seviye) ya da { level, str, dex, int }; sitenin "Requirements" süzgeçlerinin üst sınırı. Verilmeyen ya da sayı olmayan alan adrese hiç yazılmaz: bilinmeyen nitelik 0 değildir.
+  const REQ = [['level', 'lvl'], ['str', 'str'], ['dex', 'dex'], ['int', 'int']];
+  function tradeUrl(rec, league, need, maxReq) {
+    const top = maxReq && typeof maxReq === 'object' ? maxReq : { level: maxReq }, maxLevel = Number.isFinite(top.level) && top.level > 0 ? top.level : undefined;
     const filters = [...rec.prefixes, ...rec.suffixes].filter(m => m.trade.length).map(m => {
       const f = { id: m.trade[0], disabled: false };
       if (m.min != null) f.value = { min: m.min };   // kullanıcının yazdığı alt değer her aramada geçerli
@@ -25,10 +28,12 @@
     const stats = [];
     if (filters.length) stats.push({ type: 'count', value: { min: Math.min(need ?? 3, filters.length) }, filters });
     if (must.length || !filters.length) stats.push({ type: 'and', filters: must });   // hiç mod yoksa yalnız kategori (ve seviye)
+    if (rec.avoid?.length) stats.push({ type: 'not', filters: rec.avoid.map(id => ({ id, disabled: false })) });   // ana skill'i kapatan satırı taşıyanlar çıkmasın
     const query = { status: { option: BUYOUT }, stats };
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat }, ...(rec.rarity && { rarity: { option: rec.rarity } }), ...(rec.ilvl && { ilvl: { min: rec.ilvl } }) } };
-    if (maxLevel && rec.group !== 'jewel') group.req_filters = { filters: { lvl: { max: maxLevel } } };
+    const req = Object.fromEntries(REQ.filter(([k]) => (k === 'level' ? maxLevel : Number.isFinite(top[k]) && top[k] >= 0)).map(([k, id]) => [id, { max: Math.floor(top[k]) }]));
+    if (Object.keys(req).length && rec.group !== 'jewel') group.req_filters = { filters: req };
     const price = {};   // rec.price = { option, max }: para birimi ve en yüksek fiyat
     if (rec.price?.option) price.option = rec.price.option;
     if (rec.price?.max != null) price.max = rec.price.max;

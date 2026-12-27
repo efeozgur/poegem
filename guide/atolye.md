@@ -40,6 +40,20 @@ Mana ve Life için kaynağın nasıl geldiği ayrı yazılır: yenilenme, Leech,
 - "Takarsan ne değişir?" kutusu, eşyayı takmadan önce yeni kazandıklarını, gerçekten kaybettiklerini, yeni riskleri, artan ve hafifleyen gereksinimleri gösterir. Önceden de olmayan eksikler "Değişmeyen eksiklikler" altında durur; kayıp sayılmaz.
 - Eşyanın altında onu özel yapan satır açıklanır: ne yapar, ne güçlendirir, ne zaman verimsiz kalır.
 
+### Bu eşya build'imde çalışır mı?
+
+Bir eşya önerilmeden ya da karşılaştırılmadan önce şunlara bakılır: takma şartı, skill'inin silah şartı, eşyanın yasaklayan satırları, Keystone'ların, mekanik zincirlerin, Spirit, Mana ve Life gibi kaynakların ve savunman. Hasar en son gelir.
+
+- **Uyumlu:** build'inle çakışan bir satırı yok.
+- **Koşullu uyumlu:** seviye ya da nitelik gibi bir şartı var, ya da bir savunmanı kaldırıyor.
+- **Kısmen uyumsuz:** ana skill'in çalışır ama başka bir skill'in, bir zincirin ya da bir savunman gider. Örnek: Freeze veremezsen Shatter de olmaz, Herald of Ice tetiklenmez.
+- **Tamamen uyumsuz:** ana skill'in bu eşyayla kullanılamaz ya da hiç hasar vermez. Böyle bir eşya hiçbir listede önerilmez ve hasarı karşılaştırılmaz.
+- **Doğrulanamadı:** eşyada etkisini kesin okuyamadığımız bir kısıtlama var.
+
+Taban eşyanın kendi satırları da sayılır. Örneğin Trarthan Cannon tabanı "Cannot load or fire Ammunition" taşır: Glacial Bolt gibi mermi yükleyen skill'ler o tabanın hiçbir kopyasıyla kullanılamaz, Grenade skill'leri kullanılabilir.
+
+Uymayan eşyalar listede gizlidir. Adını yazarsan ya da "Uymayanları da göster" dersen nedeniyle birlikte görürsün. Rare aramasının ticaret bağlantısı, ana skill'ini kapatan satırı taşıyan eşyaları dışarıda bırakır.
+
 ## Eşya danışmanı
 
 Amaç sana bir eşya listesi vermek değil, eşya seçmeyi göstermektir. **Ekipman** sekmesinin üstünde bütün yuvaların özeti durur: hangi eşyadan başlaman gerektiği, dirençlerin ve eksikleri yuvalara nasıl dağıtabileceğin. Hedefini, savunma tarzını ve direnç hedeflerini buradan seçersin.
@@ -47,12 +61,12 @@ Amaç sana bir eşya listesi vermek değil, eşya seçmeyi göstermektir. **Ekip
 Bir yuvaya dokununca beş sekme açılır:
 
 - **Eşya seç:** bütün unique ve taban eşyalar.
-- **Unique Önerileri:** yalnız build'ine gerçekten değen unique'ler. Artısı, eksisi, neden Rare yerine seçileceği ve ne zaman Rare'e geçileceği yazar.
+- **Unique Önerileri:** yalnız build'ine gerçekten değen unique'ler. Artısı, eksisi, neden Rare yerine seçileceği ve ne zaman Rare'e geçileceği yazar. Liste gruplara ayrılır: **Kullanılabilir** (şimdi takabilirsin ve ana skill'inle uyumlu), **Gelecekte kullanılabilir** (uyuyor ama seviyen ya da niteliğin yetmiyor; eksik olan "Gerekli seviye: 75/70", "Eksik Strength: 24" gibi yazar), **Uyumsuz** (ana skill'ini ya da kullandığın bir mekaniği kapatır; başka hangi mekanikle çalışacağı da yazar). Karar için bir sayın eksikse eşya **Belli değil** bölümünde durur.
 - **Rare Eşya Rehberi:** o eşyada çıkabilen bütün modlar altı sınıfta: zorunlu, yüksek öncelik, faydalı, duruma bağlı, gereksiz, çelişkili. Her satırda nedeni, kademeleri ve gereken eşya seviyesi var. İstediklerini **hedef eşya şablonuna** eklersin. Gerçek bir eşyada olamayacak birleşimler uyarı verir.
 - **Eşya Karşılaştır:** oyunda Ctrl+C ile kopyaladığın eşyayı yapıştır; şu ankine göre ne kazanıp ne kaybedeceğini görürsün. Tanınmayan satırlar ayrıca yazılır. Kötü bir satırın gitmesi kazanç, gelmesi kayıp sayılır. Kaybolan özel mekanizmalar, değişen gereksinimler ve build'inde bozulacak şeyler ayrı başlıklarda görünür.
 - **Hangi eşyadan başlamalı?** Önce build'i durduran sorunlar ve karşılanmayan şartlar, sonra boş yuvalar, en son satırları boşa giden eşyalar gelir. Eksik dirençler önce boş yuvalara dağıtılır. Build'inin temeli olan unique için değiştirme önerilmez.
 - **Bir satır hangi skill'e işler?** "Rain Skills" ya da "Melee Damage" gibi satırlar, skill'in oyun verisindeki türüne göre değerlendirilir. Verimizde olmayan bir koşul varsa sonuç doğrulanmamış olarak yazılır.
-- **Trade Ara:** şablondan resmi ticaret sitesi araması. Süzgeçleri aramadan önce değiştirebilir, liste olarak kopyalayabilirsin.
+- **Trade Ara:** şablondan resmi ticaret sitesi araması. Süzgeçleri aramadan önce değiştirebilir, liste olarak kopyalayabilirsin. **Yalnız takabileceğim eşyalar** kutusu seviyeni, Strength, Dexterity ve Intelligence değerlerini üst sınır olarak ekler; her birini kapatabilirsin. Yazmadığın nitelik için süzgeç eklenmez. Bu yuvada takılı eşyanın verdiği nitelik düşülür, yeni eşyanın kendi niteliği sayılmaz.
 
 > Şablon ve karşılaştırma build'ini değiştirmez. Eşya ancak **Tak** ya da **Bununla değiştir** düğmesine basınca değişir. Vazgeçmek istemediğin eşyayı **kilitleyebilirsin**; diğer yuvalar ona göre değerlendirilir.
 
@@ -60,7 +74,7 @@ Dirençlerini sol paneldeki **Can ve dirençler** bölümüne yazarsan öneriler
 
 ## Skill ve support
 
-En çok 9 skill ekleyebilirsin; her birine bir görev ver (ana hasar, boss, savunma…). Support'u karta sürükle ya da dokun. Uymayan bir support'u denersen nedeni, support'un kendi metniyle yazılır. Aynı kategoriden iki support ve karakterde tek olabilen support'lar da engellenir.
+En çok 9 skill ekleyebilirsin; her birine bir görev ver (ana hasar, boss, savunma…). Support'u karta sürükle ya da dokun. Listede her support'un oyundaki açıklaması yazar; fareyle üzerine gelince bütün ayrıntısı açılır. Taktığın support'un altında açıklaması ve sayıları durur, adına basınca gem kartı açılır. Uymayan bir support'u denersen nedeni, support'un kendi metniyle yazılır. Aynı kategoriden iki support ve karakterde tek olabilen support'lar da engellenir.
 
 Her support için iki ayrı cevap verilir: **takılır mı** ve **işe yarar mı**. İkincisi, skill'in eşyalarınla dönüşen son hasarına bakar. Örneğin Fire hasarın Cold'a dönüyorsa Freeze support'u işler.
 
@@ -103,6 +117,25 @@ Ayrıntıda koşullar beş başlıktadır: **Zorunlu koşul** (metnin istediği)
 **Keystone merkezli build oluştur** on soruyu cevaplar (mekanik, skill, silah, unique, Rare modları, Ascendancy, notable, kaynak, savunma, engeller) ve seçtiklerinle ayrı bir build açar. Açık build'ine dokunulmaz.
 
 > Keystone'u aldığında eşya danışmanındaki mod öncelikleri de değişir. Kilitlediğin eşyalara dokunulmaz, yalnız çelişki varsa söylenir. DPS ve dayanıklılık sayısı hesaplanmaz.
+
+## Hasar Danışmanı
+
+**Hasar** sekmesi "hasarım neden düşük?" sorusunu cevaplar. Yedi başlığı var:
+
+- **Hasarım nereden geliyor?** Bir skill'in merminin vuruşu, patlaması, bıraktığı Poison gibi parçaları ayrı kartlardır. Bir artış birine işleyip ötekine işlemeyebilir.
+- **Hasarımı ne sınırlıyor?** Zayıf silah tabanı, yazılmamış gem seviyesi, boss direncine karşı bir şeyin olmaması gibi sebepler.
+- **Mekanik zincirlerim:** hangi skill hangi durumu yaratıyor, onu kim kullanıyor, hasar nerede çıkıyor. Kopuk halka varsa yazar.
+- **Mevcut hasar çarpanlarım:** satırların hangi katmana girdiği. Increased'ler birbiriyle toplanır; More'ların her biri ayrı çarpar.
+- **Kullanmadığım hasar fırsatları** ve **Öncelikli geliştirmeler:** yalnız build'inin gerçek parçalarına işleyen seçenekler; şartı, bedeli ve boss'ta mı haritada mı işe yaradığı yanında yazar. Pasiflerde hedefin kendi katkısı, yoldakilerin katkısı ve toplam puan ayrı yazılır; yolun başı daha verimliyse orada durman önerilir.
+- **Simülasyon ve karşılaştırma:** support, silah, gem seviyesi, Rare mod, skill, pasif ya da Keystone'u dene. **Build'e uygula** demeden hiçbir şey kaydedilmez; uyguladıktan sonra **Geri al** çalışır.
+
+Sayılar **tek isabetin ortalamasıdır, DPS değildir**. Düşmanın direnci ve zırhı, saniyedeki isabet sayısı ve koşulların ne kadar açık kaldığı içinde yoktur. Gem seviyesini yazmadıysan sayı verilmez. Minyon hasarı da hesaplanamaz; nedeni kartta yazar. Sayı bir varsayıma dayanıyorsa yanında **Tahmin** yazar.
+
+**Seviye nereden geliyor?** Support'un tetiklediği skill (ör. Splintering Ice'ın Ice Fragments'ı) takılı olduğu gem'in seviyesini kopyalar. Eşyanın verdiği skill satırındaki seviyeyi, pasifin verdiği skill karakter seviyeni kullanır.
+
+**Kullanılamayan skill'ler** build'inde durur ama hasar vermez, zincir kurmaz ve önerileri etkilemez. Silah, seviye, nitelik ya da Spirit yetmiyorsa nedeni **Hasarım nereden geliyor?** başlığının altında yazar. Skill'ler sekmesindeki **Devre dışı bırak** ile bir skill'i silmeden sen de kapatabilirsin.
+
+> Uzman görünümünde hesabın adımları, kullanılan kurallar ve kaynakları açılır.
 
 ## Kaydetmek ve paylaşmak
 

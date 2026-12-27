@@ -1,4 +1,28 @@
 [
+  {"version": "1.56.1", "date": "27 Aralık 2026", "title": "Takabileceğin eşyalar", "maddeler": [
+    {"etiket": "iyilestirme", "metin": "Trade Ara artık seviyenin yanında Strength, Dexterity ve Intelligence değerlerine göre de süzüyor. Her sınırı ayrı ayrı kapatabilirsin; yazmadığın nitelik için süzgeç eklenmez."},
+    {"etiket": "iyilestirme", "metin": "Unique Önerileri gruplara ayrıldı: şimdi kullanılabilir, gelecekte kullanılabilir ve uyumsuz. Eksik seviye ve nitelik sayıyla yazıyor; uyumsuz eşyanın hangi mekanikle çalışacağı da belirtiliyor."},
+    {"etiket": "duzeltme", "metin": "Bir eşyanın kendi verdiği nitelik, o eşyanın şartını karşılıyor sayılmıyor. Çıkaracağın eşyanın verdiği nitelik de hesaptan düşülüyor."},
+    {"etiket": "duzeltme", "metin": "Unique eşyaların \"50% increased Strength Requirement\" ve \"Has no Attribute Requirements\" gibi kendi satırları artık gereksinime işleniyor."},
+    {"etiket": "iyilestirme", "metin": "Skill'ler sekmesinde support'ların ne yaptığı artık okunuyor: listede oyundaki açıklaması, üzerine gelince bütün ayrıntısı, taktığın support'un altında açıklaması ve sayıları duruyor."}
+  ]},
+  {"version": "1.56", "date": "27 Aralık 2026", "title": "Hasar Danışmanı", "maddeler": [
+    {"etiket": "yeni", "metin": "Eşya uyumluluk kontrolü: ana skill'ini çalışmaz hale getiren eşya ve tabanlar artık hiçbir listede önerilmiyor; seçersen nedenini kırmızı uyarıyla görüyorsun. Örnek: Trarthan Cannon ve Redemption, Glacial Bolt gibi mermi yükleyen skill'leri engeller."},
+    {"etiket": "yeni", "metin": "Atölyede Hasar sekmesi: hasarının hangi parçalardan geldiğini, her parçaya hangi satırların işlediğini ve hangilerinin boşa gittiğini gösteriyor."},
+    {"etiket": "yeni", "metin": "Hasarını sınırlayan şeyler, mekanik zincirlerin, kullanmadığın fırsatlar ve öncelikli birkaç adım. Hangi önerinin boss'ta, hangisinin harita temizlerken işe yaradığı yazıyor."},
+    {"etiket": "yeni", "metin": "Simülasyon: support, silah, gem seviyesi, Rare mod, skill, pasif ya da Keystone'u build'in kopyasında dene; istersen uygula, istersen vazgeç."},
+    {"etiket": "yeni", "metin": "İki support'u karşılaştır: hangisi vuruşu, hangisi alanı büyütüyor ve bedeli ne."},
+    {"etiket": "iyilestirme", "metin": "Çözümle'nin Hasar sekmesinde aynı analizin kısa özeti var."},
+    {"etiket": "duzeltme", "metin": "Bir skill'in yalnız bir parçasında yazan hasar dönüşümü artık okunuyor."},
+  {
+   "etiket": "duzeltme",
+   "metin": "\"Shock verdiğinde\" gibi bir koşul artık Shock yaratıyor sayılmıyor."
+  },
+  {
+   "etiket": "yeni",
+   "metin": "Skill'i silmeden devre dışı bırakabilirsin. Silahı, seviyesi ya da niteliği yetmeyen skill'ler hesaba girmez, nedeni yazar."
+  }
+  ]},
   {"version": "1.55.1", "date": "27 Aralık 2026", "title": "Öneri tarzı seçimi yukarıda", "maddeler": [
     {"etiket": "iyilestirme", "metin": "Atölyenin canlı analizinde \"Öneriler hangi tarza göre gelsin?\" seçimi en alttan yukarı, durum satırının hemen altına alındı."}
   ]},

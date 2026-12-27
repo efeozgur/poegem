@@ -82,6 +82,7 @@ class Gear:
             for row in needs:
                 if row['ok'] is False:
                     say('block', (f'{row["item"]}: {row["need"]} {row["attr"]} gerekiyor, sende {row["have"]} var.', f'{row["item"]}: needs {row["need"]} {row["attr"]}, you have {row["have"]}.'))
+                    notes[-1]['need'] = True                     # sayı eksiği; eksik listesi (gate.wear) bunu 'needs' satırından okur
             if 'triple' in on or 'double' in on:
                 key, times = ('triple', ('üç', 'tripled')) if 'triple' in on else ('double', ('iki', 'doubled'))
                 hit = [i['name'] for i in (main, off) if self.martial(i)]
