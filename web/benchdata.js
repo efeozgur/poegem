@@ -117,6 +117,15 @@
     const next = { ...clean(build), updated: now }, rest = list.filter(b => b.id !== next.id);
     return rest.length >= MAX_BUILDS ? { list, full: true } : { list: [next, ...rest], build: next };
   };
+  // Tarayıcıdaki son liste. Okunamıyorsa (kayıt kapalı) eldeki liste kalır.
+  const latest = (text, held) => (text == null || text === '' ? held : parse(text));
+  // Aktarılan meta gem build'de zaten varsa: içi boşsa ve yuvası yetiyorsa skill'i içine alır, dolu yuvaya dokunmaz. Döner: içine giren gem'ler.
+  function seat(now, sent) {
+    const sink = (sent.inside || []).filter(x => !(now.inside || []).some(k => k.gem === x.gem));
+    if (!sink.length || now.inside?.length || sink.length + (now.supports || []).length > MAX_SUPPORTS) return [];
+    now.inside = sink.map(x => ({ ...x }));
+    return sink.map(x => x.gem);
+  }
   const copy = (build, name) => ({ ...clean(JSON.parse(JSON.stringify(build))), id: uid(), name: text(name, 60) });
   const isEmpty = b => !b.skills.length && !Object.keys(b.slots).length && !b.nodes.length && !b.char.cls && !b.goal && !b.stones;
 
@@ -261,6 +270,6 @@
   /* Adım listesinde bir sonrakine geçiş: ok yalnız gerçek bağımlılıkta çizilir; 'or' seçenek, 'also' birbirinden bağımsız. Dönen değer li'ye eklenen sınıftır. */
   const arrow = next => { const how = next?.link || (next?.joined === false ? 'also' : 'then'); return how === 'then' ? '' : ' n-' + how; };
 
-  const api = { mergeGoal, MAX_BUILDS, MAX_SKILLS, MAX_SUPPORTS, MAX_NODES, HANDS, SLOTS, ROLES, NUMBERS, RESISTS, kindOf, clean, cleanItem, parse, save, copy, isEmpty, payload, cleanSkill, cleanExtra, encode, decode, diff, stoneMoves, touched, layout, route, fit, arrow };
+  const api = { mergeGoal, seat, latest, MAX_BUILDS, MAX_SKILLS, MAX_SUPPORTS, MAX_NODES, HANDS, SLOTS, ROLES, NUMBERS, RESISTS, kindOf, clean, cleanItem, parse, save, copy, isEmpty, payload, cleanSkill, cleanExtra, encode, decode, diff, stoneMoves, touched, layout, route, fit, arrow };
   if (typeof module !== 'undefined') module.exports = api; else window.BenchData = api;
 })();

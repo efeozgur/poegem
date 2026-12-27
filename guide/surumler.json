@@ -1,4 +1,20 @@
 [
+  {"version": "1.63", "date": "27 Aralık 2026", "title": "Kombo düzeltmeleri", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Cast on Elemental Ailment gibi meta gem'lerin içindeki skill artık Atölye'de kaybolmuyor. Skill kartında, mekanik grafiğinde, Oynanış, Hasar ve Boss bölümlerinde tetiklenen skill olarak görünüyor; Spirit yetmiyorsa çalışıyor sayılmıyor."},
+    {"etiket": "duzeltme", "metin": "Kombo listesindeki kart ile kombonun sayfası artık aynı zinciri, aynı eksikleri ve aynı durumu gösteriyor. Zincir build'indeki bir skill'le tamamlandıysa kartta da yazıyor."},
+    {"etiket": "duzeltme", "metin": "Silah şartı elindeki gerçek silaha göre kontrol ediliyor. Uygun silahın varsa soru işareti çıkmıyor; türü uyan ama kuralı skill'i engelleyen silah da uygun sayılmıyor."},
+    {"etiket": "duzeltme", "metin": "Bütün parçalar build'inde olsa bile Spirit toplamı yetmiyorsa kombo hazır görünmüyor."},
+    {"etiket": "duzeltme", "metin": "Atölye iki sekmede açıkken bir sekmede açtığın build, öteki sekmenin kaydıyla artık silinmiyor."}
+  ]},
+  {"version": "1.62", "date": "27 Aralık 2026", "title": "Kombolar senin karakterinde", "maddeler": [
+    {"etiket": "yeni", "metin": "Kombo sayfasında \"Karakterinde nasıl kurarsın?\" bölümü: neye sahipsin, ne alman gerekiyor, hangi eşyan çıkmalı, neyin eksik ve neyi elle yapacaksın."},
+    {"etiket": "duzeltme", "metin": "Skill'i bir eşyadan gelen kombolarda o eşya artık zorunlu gereksinim olarak yazıyor. Takılı değilse \"bilinen gereksinim yok\" denmiyor."},
+    {"etiket": "yeni", "metin": "Takılı eşyanı değiştirmen gerekiyorsa ne kaybedip ne kazanacağını (Life, direnç, nitelik, hasar türü, etkilenen skill'ler) Atölye'nin danışmanları gösteriyor. Hesaplanamayan oran yazılmıyor."},
+    {"etiket": "yeni", "metin": "Zincirin eksik parçası önce kendi build'inde aranıyor; uyan skill'in varsa zincir onunla tamamlanıp yeniden doğrulanıyor."},
+    {"etiket": "iyilestirme", "metin": "Atölye'ye aktarınca eklenenler, zaten olanlar, değişmesi gerekenler ve eklenemeyenler ayrı yazılıyor. Zorunlu bir parça giremediyse kombo tamam sayılmıyor ve parça hedeflerinde kalıyor."},
+    {"etiket": "iyilestirme", "metin": "Kombo bağlantıları oyun yamalarından sonra da açılıyor. Eski bağlantı yeniden doğrulanıyor; değişen ya da artık kurulamayan halka adıyla yazıyor ve yeni seçenekler öneriliyor."},
+    {"etiket": "duzeltme", "metin": "Pasif puanı yetmediğinde ağacı yeniden dağıtmanın yetip yetmeyeceği ve Ascendancy puanının dolup dolmadığı da söyleniyor."}
+  ]},
   {"version": "1.61.1", "date": "27 Aralık 2026", "title": "Kombolarda elle kullanım ve kaynak ayrımı", "maddeler": [
     {"etiket": "duzeltme", "metin": "Bir kaynağın dolması artık skill'in kendiliğinden kullanılması gibi anlatılmıyor. Kaynak, koşul, cooldown atlatma ve otomatik tetikleme her bağda ayrı yazıyor."},
     {"etiket": "duzeltme", "metin": "Charge'ı şansla veren skill'ler kesin sayılmıyor. Harcanan kaynağa göre şansın hesabı gösteriliyor; kaç kaynağın biriktiği bilinmiyorsa bu da yazıyor."},

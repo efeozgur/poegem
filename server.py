@@ -690,6 +690,7 @@ DAMAGE = scaling.Scaling(BENCH, GEAR, STONES, DECODER, read_json(ROOT / 'data' /
 BOSS = boss.Boss(DAMAGE, read_json(ROOT / 'data' / 'damage.json', {}).get('foes'))      # tek hedef (Rare / Boss) analizi: DAMAGE'ın üstünde bir okuyucu
 COMBO = combo.Finder(DISCOVERY, BENCH, TREE, read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}), read_json(ROOT / 'data' / 'craft.json', {}), [{**b, 'img': ITEM_ART['bases'].get(b['name'], '')} for b in _CATALOG.get('bases', [])],
                      read_json(ROOT / 'data' / 'fitrules.json', {}), read_json(ROOT / 'data' / 'keywords.json', []))      # Kombo Keşfi (/kombo): aynı mekanik dizinin üstünde zincir araması
+COMBO.ready.gear, COMBO.ready.damage = GEAR, DAMAGE            # hazırlık özeti atölyenin kendi danışmanlarına sorar
 EXPLORER.stones = STONES                                    # Keşfet, Keystone ilişkilerini aynı yerden okur
 discover_cache, bench_cache, decode_cache, explore_cache, combo_cache = {}, {}, {}, {}, {}
 MAX_DISCOVER, MAX_BENCH, DISCOVER_KEEP, MAX_DECODE = 16 * 1024, 128 * 1024, 200, 256 * 1024
@@ -700,6 +701,7 @@ def bench_body(raw):
     request = json.loads(raw)
     if not isinstance(request, dict):
         raise ValueError
+    request = bench.nested(request)
     key = json.dumps(request, sort_keys=True)
     if key not in bench_cache:
         if len(bench_cache) >= DISCOVER_KEEP:
@@ -1440,7 +1442,7 @@ class Handler(BaseHTTPRequestHandler):
         if post_path == '/api/explore':
             return self.discover(explore_body, MAX_DISCOVER)
         if post_path == '/api/combo':
-            return self.discover(combo_body, MAX_DISCOVER)
+            return self.discover(combo_body, MAX_BENCH)
         if post_path == '/api/decode':
             return self.discover(decode_body, MAX_DECODE)
         if post_path != '/api/dps-code':

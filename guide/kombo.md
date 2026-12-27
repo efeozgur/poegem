@@ -62,14 +62,22 @@ Atölye'de açık bir build'in varsa, zincirin istediği kaynağı zaten sağlay
 ## Kombo sayfasında ne var?
 
 - **Nasıl işliyor?** Adım adım ne olduğu ve her adımın oyun metni. "Yerine ne koyabilirim?" aynı olayla başlayıp aynı işi yapan parçaları getirir.
-- **Karakterim bunu şu an kullanabilir mi?** Ascendancy, seviye, silah, Spirit (toplam, ayrılmış, kullanılabilir, gereken, eksik) ve pasif puanı. Puan karşılaştırması için Atölye'de pasif puanını yaz. Bilinmeyen bilgi soru işaretiyle yazılır, sağlanmış sayılmaz.
+- **Karakterinde nasıl kurarsın?** Atölye'de açık build'ine göre sahip oldukların, alman gerekenler, değiştirmen gerekenler, eksikler ve elle yapacakların. Skill'i bir eşya veriyorsa o eşya zorunludur. "Kullanabilirsin" demek "sende var" demek değildir; ikisi ayrı yazılır.
+- **Bu eşyaları takınca ne kazanır, ne kaybederim?** Çıkacak eşyanın verdikleri, yeni eşyanın getirdikleri ve etkilenen skill'lerin.
+- **Karakter kontrolleri.** Ascendancy, seviye, silah, Spirit, Mana ve pasif puanı. Atölye'de karakterinin sayılarını yazarsan daha çoğu kesinleşir. Bilinmeyen bilgi soru işaretiyle yazılır, sağlanmış sayılmaz.
 - **Ne zaman durur?** Kaynak biterse, düşman ölmezse, cooldown sürüyorsa.
 - **Energy:** Meta gem'in yuvadaki skill için ne kadar Energy istediği ve bir olayın ne kadar verdiği. Skill her vuruşta değil, Energy dolunca tetiklenir.
-- **Kime karşı çalışır?** Normal düşman, Rare, tek başına boss, yanında düşman olan boss, dirençli boss. Bu, zincirin kurulup kurulamayacağını söyler; güçlü olup olmadığını Atölye > Hasar > Boss hesaplar.
+- **Haritada ve boss'ta çalışır mı?** Normal düşman, Rare, tek başına boss, yanında düşman olan boss, dirençli boss. Bu, zincirin kurulup kurulamayacağını söyler; güçlü olup olmadığını Atölye > Hasar > Boss hesaplar.
 
 ## Atölyeye aktarma
 
-"Atölyeye aktar" yeni bir build açar ya da açık build'inin yalnız **boş** yuvalarını doldurur. Dolu yuvalar değişmez. Açık build'in varsa önce o eşyanın sende neyi bozacağı gösterilir.
+"Atölyeye aktar" yeni bir build açar ya da açık build'inin yalnız **boş** yuvalarını doldurur. Dolu yuvalar değişmez. Zorunlu bir eşya dolu yuvaya denk gelirse kombo tamamlanmış sayılmaz; hangi eşyanın değişmesi gerektiği yazılır ve build'inin hedeflerinde kalır.
+
+Meta gem'in içine giren skill, Atölye'de o gem'in kartında **Tetiklenen skill** olarak durur. Ayrı bir skill yuvası tutmaz, Spirit'i ikinci kez saymaz. Aynı meta gem sende zaten varsa ve içi boşsa skill oraya girer; içinde başka bir skill varsa dokunulmaz ve sana söylenir.
+
+## Bağlantı paylaşma
+
+"Bağlantıyı kopyala" kombonun kalıcı adresini verir. Oyun yamasından sonra açılan bağlantı bugünkü veriyle yeniden doğrulanır. Bir halka değiştiyse farkı yazar; zincir artık kurulamıyorsa nedenini söyler ve aynı parçalardan yeni kombolar gösterir.
 
 Gelen şey bir iskelettir: savunma, destek gem'leri ve öteki eşyalar sana kalır. Eksikler, Ascendancy düğümleri ve zorunlu silah türü build'in hedeflerine yazılır. Deneysel ya da eksik zincirde uyarı çıkar; onu ayrı bir build'de dene.
 

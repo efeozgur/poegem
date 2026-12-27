@@ -32,6 +32,16 @@ SOLVE = {'mana': ('items', 'passives', 'supports'), 'life': ('items', 'passives'
 SOLVE_LIMIT = 8
 
 
+def nested(request):
+    """Meta gem'in içinde skill taşıyan build (elle kurulmuş olsa da) içe aktarılan build'le aynı yoldan okunur: ilişkiyi açan tek yer Decoder.unfold'dur.
+    Deneme gövdelerindeki `before` / `after` build'leri de aynı kurala uyar. Gövde değiştirilmez."""
+    if not isinstance(request, dict):
+        return request
+    out = {**request, **{k: nested(request[k]) for k in ('before', 'after') if isinstance(request.get(k), dict)}}
+    rows = request.get('skills') if isinstance(request.get('skills'), list) else ()
+    return {**out, 'full': True} if any(isinstance(r, dict) and isinstance(r.get('inside'), list) and r['inside'] for r in rows) else out
+
+
 class Bench:
     def __init__(self, engine, opens=None, fits=None):
         self.d, self.ix, self.loop = engine, engine.ix, engine.loop
@@ -307,7 +317,8 @@ class Bench:
                 return say('cond' if own else 'blocked', 'attr', f'{level}. seviye {name} yaklaşık {ask} {word} ister; seninki {char[key]}.', f'A level {level} {name} needs about {ask} {word}; you have {char[key]}.')
         if got not in ('yes', 'set2'):
             return say('unknown', 'noweapon', f'{name} için {need} gerekiyor; silah seçilmedi.', f'{name} needs {need}; no weapon is chosen.')
-        if s.get('spirit') and char.get('spirit') is not None and not p.get('host'):
+        home = next((x['s'] for x in everyone if x['s']['name'] == p['host'] and not x.get('host')), {}) if p.get('host') else s
+        if home.get('spirit') and char.get('spirit') is not None:                # içindeki skill, meta gem açık kalamıyorsa çalışamaz
             total = sum(x['s'].get('spirit') or 0 for x in everyone if not x.get('host') and not x.get('off'))
             if total > char['spirit']:
                 return say('cond', 'spirit', f'Spirit ayıran skill\'lerin toplamı {total}, elindeki {char["spirit"]}: hepsi aynı anda açık kalamaz.', f'Your Spirit skills reserve {total} in total and you have {char["spirit"]}: they cannot all be active.')
@@ -851,6 +862,12 @@ class Bench:
             edge(a['name'], event, 'conditional' if look == 'conditional' else 'direct', say, link['conf'], self.ix.row(link['made']['line'], lang, a['name']), when, deep=deep, tie='make')
             nodes[event]['res'] = link['event'] in rules.RESOURCES
             edge(event, b['name'], look, say, link['conf'], self.ix.row(link['used']['line'], lang, b['name']), when, deep=deep, tie=ties.get(link['rel'], 'boost'))
+        for p in picks:                                          # meta gem -> içindeki skill: her zaman koşullu, çünkü dolma hızını bilmiyoruz
+            home = p.get('host') and next((x for x in picks if x['s']['name'] == p['host'] and not x.get('host')), None)
+            if home:
+                hold = load['avail'][home['at']] if load.get('avail') else {'code': ''}
+                edge(home['s']['name'], p['s']['name'], 'missing' if hold['code'] == 'spirit' else 'conditional', self.inside_say(p, home, lang) + (' ' + t(*hold['why']) if hold['code'] == 'spirit' else ''),
+                     'text', self.ix.row(next((x for x in home['s']['text'] if 'ocketed' in x), (home['s']['text'] or [''])[0]), lang, home['s']['name']), tie='trigger')
         for p in picks:
             for i in p['supports']:
                 s = self.ix.sources['gem:' + i]
@@ -893,6 +910,15 @@ class Bench:
             if not n.get('card') and into and all(e['maybe'] for e in into):
                 n['state'] = 'suggested'
         return {'nodes': list(nodes.values()), 'edges': edges}
+
+    def inside_say(self, p, home, lang):
+        """Meta gem'in içindeki skill'i kim, ne zaman kullanıyor (metinde Energy geçiyorsa o da söylenir)."""
+        name, inner = home['s']['name'], p['s'].get('plain') or p['s']['name']
+        if p['s'].get('who') != 'triggered':
+            return f'{name} uses {inner}; you do not press it.' if lang == 'en' else f'{inner} skill\'ini {name} kullanır; sen basmazsın.'
+        if any('Energy' in x for x in home['s']['text']):
+            return f'{name} triggers {inner} once it has enough Energy; you do not press it.' if lang == 'en' else f'{name}, yeterli Energy dolunca {inner} skill\'ini tetikler; sen basmazsın.'
+        return f'{name} starts {inner} when its condition is met; you do not press it.' if lang == 'en' else f'{name}, koşulu gerçekleşince {inner} skill\'ini çalıştırır; sen basmazsın.'
 
     # --- oynanış döngüleri ---
     def rotations(self, main, picks, rows, loop, load, lang):
@@ -937,6 +963,10 @@ class Bench:
         if burst and burst['id'] != main['id'] or burst and burst['waits']:
             steps.append(step(burst, t('Dolunca ya da cooldown bitince kullan; sonra ana vuruşa dön.', 'Use it when it is full or off cooldown, then go back to your main hit.')))
         add('boss', t('Boss dövüşü', 'Boss fight'), steps, [m['text'] for m in loop['missing']], '' if burst else t('Büyük tek vuruş (burst) seçmedin; bu zorunlu değil.', 'You picked no burst skill; that is optional.'))
+        homes = [(p, row, home) for p, row in zip(picks, rows) if p.get('host') and p['s'].get('who') == 'triggered' and row['status'] in ('yes', 'set2') for home in picks if home['s']['name'] == p['host'] and not home.get('host')]
+        if homes:                                                               # meta gem'in içindekiler: basılmaz, neyin başlattığı söylenir
+            short = [t(*load['avail'][home['at']]['why']) for _, _, home in homes if load['avail'][home['at']]['code'] == 'spirit']
+            add('auto', t('Kendiliğinden çalışanlar', 'Runs by itself'), [step(row, self.inside_say(p, home, lang)) for p, row, home in homes[:6]], list(dict.fromkeys(short)))
         steps = [{'id': s['ids'][0] if s['ids'] else '', 'name': s['name'], 'why': s['text'], 'state': s['role'] == 'state', 'sure': s['sure'], 'suggested': s['suggested'], 'link': 'then' if s['joined'] else 'also',
                   'img': self.ix.sources[s['ids'][0]].get('img', '') if s['ids'] else ''} for s in loop['chain']] if loop['burst'] or len(loop['chain']) > 1 else []
         add('resource', t('Kaynak üretimi', 'Resource generation'), steps, [m['text'] for m in loop['missing']], '' if steps or loop['missing'] else t('Seçtiğin skill\'ler Glory, charge gibi bir kaynak beklemiyor; ayrı bir döngü gerekmiyor.', 'Your skills do not wait for a resource such as Glory or charges; no separate loop is needed.'))

@@ -150,3 +150,40 @@ test('eski paylaşım kodu (1.57 biçimi) aynen açılır; dövüş koşulları 
   assert.deepEqual([b.char.asc, b.nodes, b.slots.main.name, b.slots.off.name, b.skills[0].gem, b.skills[0].level], ['Huntress3', ['30233'], "Lioneye's Glare", 'Drillneck', 'SkillGemIceShot:IceShot', 18]);
   assert.ok(!('foe' in B.clean({ ...b, foe: { on: ['freeze'] }, count: { pierced: 2 } })));
 });
+
+/* Meta gem'in içindeki skill (inside): build kaydında ayrı skill ya da support olmaz, hiçbir işlemde kaybolmaz (1.63). */
+const META = { name: 'Meta', char: { cls: 'Ranger', level: 90 }, skills: [{ gem: 'ice', role: 'main', supports: [] }, { gem: 'meta', supports: ['s1'], inside: [{ gem: 'tornado', level: 12 }] }] };
+const inner = b => b.skills.find(s => s.gem === 'meta').inside;
+test('meta ilişkisi: temizleme, kayıt, paylaşım kodu, çoğaltma ve geri alma onu korur', async () => {
+  const b = B.clean(META), want = [{ gem: 'tornado', level: 12 }];
+  assert.deepEqual(b.skills.map(s => s.gem), ['ice', 'meta']);                 // ayrı bir skill yuvası değil
+  assert.deepEqual(b.skills[1].supports, ['s1']);                              // support da değil
+  assert.deepEqual(inner(b), want);
+  assert.deepEqual(inner(B.parse(JSON.stringify(B.save([], b).list))[0]), want);
+  assert.deepEqual(inner(await B.decode(await B.encode(b))), want);
+  assert.deepEqual(inner(B.copy(b, 'Kopya')), want);
+  assert.deepEqual(inner(B.clean(JSON.parse(JSON.stringify(b)))), want);        // geri alma yığını JSON metnidir
+  assert.deepEqual(inner(B.payload(b, 'tr')), want);
+});
+test('meta ilişkisi: eski kayıtta alan yoksa hiçbir şey eklenmez', () => {
+  assert.ok(!('inside' in B.clean({ ...META, skills: [{ gem: 'meta', supports: [] }] }).skills[0]));
+});
+test('meta ilişkisi: açık build\'e eklerken yalnız boş yuva dolar, kopya oluşmaz', () => {
+  const sent = { gem: 'meta', supports: [], inside: [{ gem: 'tornado' }] }, free = { gem: 'meta', supports: ['a'] };
+  assert.deepEqual(B.seat(free, sent), ['tornado']);
+  assert.deepEqual(B.seat(free, sent), []);                                     // ikinci aktarma kopya yaratmaz
+  assert.deepEqual(free.inside, [{ gem: 'tornado' }]);
+  const busy = { gem: 'meta', supports: [], inside: [{ gem: 'spark' }] };
+  assert.deepEqual([B.seat(busy, sent), busy.inside], [[], [{ gem: 'spark' }]]);
+  assert.deepEqual(B.seat({ gem: 'meta', supports: ['1', '2', '3', '4', '5'] }, sent), []);
+});
+
+test('iki sekme: öteki sekmede açılan build, bu sekmenin kaydıyla silinmez', () => {
+  const here = B.save([], B.clean({ name: 'burada', skills: [{ gem: 'spark' }] })), stale = here.list;
+  const there = B.save(stale, B.clean({ name: 'aktarılan', skills: [{ gem: 'meta', inside: [{ gem: 'tornado' }] }] }));
+  const now = B.save(B.latest(JSON.stringify(there.list), stale), { ...here.build, name: 'değişti' }).list;
+  assert.deepEqual(now.map(b => b.name).sort(), ['aktarılan', 'değişti']);
+  assert.deepEqual(now.find(b => b.name === 'aktarılan').skills[0].inside.map(x => x.gem), ['tornado']);
+  assert.equal(B.latest(null, stale), stale);
+  assert.deepEqual(B.latest('[]', stale), []);
+});

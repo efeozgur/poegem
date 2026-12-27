@@ -278,7 +278,9 @@ def passives(F, ids, me):
     """Pasif puanı bütçesi, ağaç ve Ascendancy ayrı: [{name, asc, state, cost, free, short}] + toplam. Ortak yol iki kez sayılmaz."""
     rows, taken = [], [n for n in me.get('nodes') or () if n in F.nodes]
     sets = me.get('sets') or {}
-    normal = [n for n in taken if not F.nodes[n].get('a') and F.nodes[n].get('t') not in ('classStart', 'mastery') and not F.nodes[n].get('free')]
+    price = lambda n: not F.nodes[n].get('free') and not F.nodes[n].get('parent') and F.nodes[n].get('t') not in ('classStart', 'ascStart', 'mastery')      # web/treepick.js `price` ile aynı
+    normal = [n for n in taken if not F.nodes[n].get('a') and price(n)]
+    inner = sum(1 for n in taken if F.nodes[n].get('a') and price(n))
     pairs = [sum(1 for n in normal if sets.get(n) == k) for k in (1, 2)]
     spent, points = len(normal) - min(pairs), me.get('points')
     for asc in (False, True):
@@ -298,15 +300,18 @@ def passives(F, ids, me):
                 if path is None:
                     out['state'], out['cost'] = 'clash', None
                 else:
-                    out['cost'], out['path'] = len(path), path
+                    out['cost'], out['path'] = sum(map(price, path)), path
                     if asc:
-                        out['state'] = 'asc'
+                        out['free'] = max(0, book.ASC_POINTS - inner)
+                        out['short'] = max(0, out['cost'] - out['free'])
+                        out['state'] = 'ascfull' if out['short'] else 'asc'
                     elif points is None:
                         out['state'] = 'open'
                     else:
                         out['free'] = max(0, points - spent)
-                        out['short'] = max(0, len(path) - out['free'])
-                        out['state'] = 'reach' if not out['short'] else 'respec' if me.get('level') == 100 else 'more'
+                        out['short'] = max(0, out['cost'] - out['free'])
+                        clean = out['short'] and F.bench.route(me['cls'], [], [s['node'] for s in want], '')      # aynı puanla sıfırdan dağıtılsa yeter mi
+                        out['state'] = 'reach' if not out['short'] else 'respec' if me.get('level') == 100 or clean and sum(map(price, clean)) <= points else 'more'
         rows.append({**out, 'total': points, 'spent': spent})
     return rows
 

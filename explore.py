@@ -1999,7 +1999,7 @@ class Explorer:
         ids = list(dict.fromkeys([*known, *('unique:' + u for u in f['unique']), *('gem:' + g for g in f['skill'])]))
         pieces = [self.ix.sources[i] for i in ids if not i.startswith('e:')]
         out, slots, skills, nodes, stones = [], {}, [], [], []
-        leave = lambda s, why: out.append({'card': self.ix.card(s['id'], lang), 'why': why})
+        leave = lambda s, why, given=False: out.append({'card': self.ix.card(s['id'], lang), 'why': why, 'given': given})      # given: eksik değil, eşyasıyla gelir
         ascs = list(dict.fromkeys([f['asc']] * bool(f['asc']) + [s['asc'] for s in pieces if s.get('asc')]))
         asc = ascs[0] if ascs else ''
         char = {'cls': self.ix.asc_names[asc][1] if asc else f['cls'], 'asc': asc}
@@ -2020,7 +2020,7 @@ class Explorer:
         for s in (s for s in pieces if s['kind'] == 'skill'):
             if not s.get('tier'):
                 given = next((g for g in slots.values() if s['name'] in (self.ix.sources['unique:' + g].get('grants') or ())), '')
-                leave(s, t(f'{given} ile kendiliğinden gelir.', f'Comes with {given}.') if given else t('Gem olarak alınmaz; onu veren eşya ya da düğüm gerekir.', 'Not a gem you can socket; you need the item or node that grants it.'))
+                leave(s, t(f'{given} ile kendiliğinden gelir.', f'Comes with {given}.') if given else t('Gem olarak alınmaz; onu veren eşya ya da düğüm gerekir.', 'Not a gem you can socket; you need the item or node that grants it.'), bool(given))
             elif len(skills) >= 9:
                 leave(s, t('Bir karakter en çok 9 skill gem\'i taşır.', 'A character holds at most 9 skill gems.'))
             else:

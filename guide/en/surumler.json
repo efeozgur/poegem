@@ -1,4 +1,20 @@
 [
+  {"version": "1.63", "date": "27 December 2026", "title": "Combo fixes", "maddeler": [
+    {"etiket": "duzeltme", "metin": "A skill socketed inside a meta gem, such as Cast on Elemental Ailment, no longer disappears in the Workshop. It shows as a triggered skill on the skill card, in the mechanic graph and in the Rotation, Damage and Boss parts, and does not count as working when your Spirit is too low."},
+    {"etiket": "duzeltme", "metin": "The card in the combo list and the page of the combo now show the same chain, the same gaps and the same state. If a skill of your build completes the chain, the card says so too."},
+    {"etiket": "duzeltme", "metin": "The weapon requirement is checked against the weapon you really hold. A suitable weapon no longer shows as unverified, and a weapon of the right type whose own rule blocks the skill does not count as suitable."},
+    {"etiket": "duzeltme", "metin": "A combo no longer looks ready when all its pieces are in your build but your total Spirit is too low."},
+    {"etiket": "duzeltme", "metin": "With the Workshop open in two tabs, a build you made in one tab is no longer removed when the other tab saves."}
+  ]},
+  {"version": "1.62", "date": "27 December 2026", "title": "Combos on your character", "maddeler": [
+    {"etiket": "yeni", "metin": "Combo pages have a new part, \"How do you set it up on your character?\": what you have, what to get, which item has to come off, what is missing and what you do by hand."},
+    {"etiket": "duzeltme", "metin": "When a skill comes from an item, that item is now listed as a mandatory requirement. If you do not wear it, the page no longer says there is no known requirement."},
+    {"etiket": "yeni", "metin": "If you have to swap an item you wear, the Workshop advisors show what you lose and gain (Life, resistances, attributes, damage types, affected skills). A ratio that cannot be worked out is not written."},
+    {"etiket": "yeni", "metin": "A missing piece of the chain is looked for in your own build first; if a skill of yours fits, the chain is completed with it and checked again."},
+    {"etiket": "iyilestirme", "metin": "After sending to the Workshop you see separately what was added, what was already there, what has to be changed and what could not be added. If a mandatory piece did not fit, the combo is not called complete and the piece stays among your goals."},
+    {"etiket": "iyilestirme", "metin": "Combo links keep working after game patches. An old link is checked again; a link of the chain that changed or no longer works is named, and new options are offered."},
+    {"etiket": "duzeltme", "metin": "When passive points are short, the page also says whether a respec would be enough and whether your Ascendancy points are used up."}
+  ]},
   {"version": "1.61.1", "date": "27 December 2026", "title": "Combos: what you press and what only builds up", "maddeler": [
     {"etiket": "duzeltme", "metin": "A full resource is no longer described as if the skill were used for you. Resource, condition, cooldown bypass and automatic trigger are named apart on every link."},
     {"etiket": "duzeltme", "metin": "Skills that give a Charge by chance no longer count as certain. The chance is worked out from the resource consumed, and when the amount you hold is unknown the page says so."},

@@ -62,14 +62,22 @@ If you have a build open in the Workshop, a piece of yours that already supplies
 ## What is on a combo page?
 
 - **How does it work?** What happens step by step, with the game text of each step. "What could replace it?" brings pieces that start from the same event and do the same job.
-- **Can my character use this right now?** Ascendancy, level, weapon, Spirit (total, reserved, available, needed, short) and passive points. Enter your passive points in the Workshop for the comparison. Unknown information gets a question mark and never counts as met.
+- **How do you set it up on your character?** Measured against the build open in the Workshop: what you have, what to get, what to change, what is missing and what you do by hand. If an item grants the skill, that item is mandatory. "You can use it" does not mean "you own it"; the two are written apart.
+- **What do I gain and lose by wearing these items?** What the item you take off gave you, what the new one brings and which of your skills it affects.
+- **Character checks.** Ascendancy, level, weapon, Spirit, Mana and passive points. Enter the numbers of your character in the Workshop and more of it becomes certain. Unknown information gets a question mark and never counts as met.
 - **When does it stop?** When a resource runs out, no enemy dies or a cooldown is running.
 - **Energy:** how much Energy the Meta gem needs for the skill in its socket and how much one event gives. The skill fires when Energy is full, not on every hit.
-- **Who does it work against?** Normal enemies, Rares, a lone boss, a boss with adds, a resistant boss. This says whether the chain can be set up; Workshop > Damage > Boss works out whether it is strong.
+- **Does it work on maps and on a boss?** Normal enemies, Rares, a lone boss, a boss with adds, a resistant boss. This says whether the chain can be set up; Workshop > Damage > Boss works out whether it is strong.
 
 ## Moving it to the Workshop
 
-"Send to Workshop" opens a new build or fills only the **empty** slots of your open one. Filled slots do not change. If you have an open build, you first see what the item would break in it.
+"Send to Workshop" opens a new build or fills only the **empty** slots of your open one. Filled slots do not change. If a mandatory item belongs in a filled slot, the combo is not called complete; the page names the item to change and keeps it among the goals of the build.
+
+A skill that goes inside a meta gem sits on that gem's card in the Workshop as a **Triggered skill**. It takes no skill slot of its own and its Spirit is not counted twice. If you already have the same meta gem and it is empty, the skill goes in there; if another skill is inside, nothing is touched and you are told.
+
+## Sharing a link
+
+"Copy link" gives the permanent address of the combo. A link opened after a game patch is checked again with today's data. If a link of the chain changed, the difference is written; if the chain no longer works, you see why, along with new combos from the same pieces.
 
 What arrives is a skeleton: defences, supports and the other items are up to you. Missing pieces, Ascendancy nodes and the weapon type the chain needs are written into the goals of the build. An experimental or incomplete chain shows a warning; try it in a separate build.
 

@@ -10,8 +10,10 @@ import hashlib
 import re
 from collections import Counter
 
+import combolink
 import comborules as book
 import comboproof as proof
+import comboready
 import conditions as rule
 import fitrules
 import linerules
@@ -200,6 +202,7 @@ class Finder:
         self.stamp = hashlib.md5(('rules' + book.RULES + '|').encode() + '|'.join(f'{s.sid}{s.group}{s.into}{",".join(sorted(s.outs))}' for s in self.steps).encode()).hexdigest()[:5]
         self.cache = {}
         self.bench_fold = str.lower
+        self.names, self.legacy, self.ready = combolink.Names(self.sources, self.by_sid), combolink.Legacy(), comboready.Ready(self)      # server.py eşya ve hasar danışmanını bağlar
         self.arts = {}
 
     # ---------- adımlar ----------
@@ -868,13 +871,18 @@ class Finder:
             return {'bad': stop}
         for i, code, least in notes:                          # bütün zincire bakınca ortaya çıkan şart ilgili halkaya yazılır (önbellekteki halka değişmez)
             links[i] = {**links[i], 'rank': max(links[i]['rank'], least), 'why': [*links[i]['why'], code]}
-        x['needs'] = self.needs(x)
+        x['needs'], x['met'] = self.needs(x), []
+        if q.get('ctx') and x['needs']:                       # eksik halka önce açık build'de aranır
+            x['met'] = self.ready.met(x, q['ctx'])
+            x['needs'] = [n for n in x['needs'] if not any(m[0] is n for m in x['met'])]
         x['loop'] = self.loop(x)
-        x['have'] = self.have(x, (q.get('me') or q)['own'])
+        x['have'] = self.have(x, set(self.ready.everything(q['ctx'])) if q.get('ctx') else (q.get('me') or q)['own'])
         rank = max([l['rank'] for l in links] + [st.conf for st in steps])
         x['hands'] = steps[0].into == 'block' and self.twohand(ids)
         x['soft'] = [e for st in steps for options in (st.fact or {}).get('need') or () if not set(options) & ({e for o in steps if o is not st for e, m in o.outs.items() if not self.luck(e, m)} | set(events)) for e in options[:1]]      # düşmandaki durumu bir skill ancak hasar türüyle yapabilir: kesin değil
         if x['hands'] or x['soft'] or any(st.chance or st.dead or st.own for st in steps) or any(w['level'] == 'conditional' and w['code'] not in ('slot',) for w in warns):
+            rank = max(rank, 1)
+        if any(not sure for *_, sure in x['met']):
             rank = max(rank, 1)
         if any(w['level'] == 'uncertain' for w in warns):
             rank = max(rank, 2)
@@ -1126,21 +1134,65 @@ class Finder:
 
     # ---------- kimlik ----------
     def code(self, path):
-        return self.stamp + '.' + '-'.join(base36(st.n) + ('_' + base36(self.events.index(e)) if e else '') for st, e in path)
+        """Kalıcı kimlik (combolink.py): parça adları ve olaylar; sıra numarası taşımaz."""
+        return self.names.write(path, self.ix.version, book.RULES, self.ranks(path))
+
+    def ranks(self, path):
+        """Halkaların tek tek güveni; bağlantı sonradan açılınca neyin değiştiğini söylemeye yarar. Kurulamayan halka 9."""
+        autos = self.autos(path)
+        links = [self.edge(a, b, e, autos[i]) for i, ((a, e), (b, _)) in enumerate(zip(path, path[1:]))]
+        return [link['rank'] if link else 9 for link in links]
 
     def decode(self, code):
-        """Paylaşılan zincir kimliği -> yol. Veri değiştiyse 'old'; bozuksa None."""
-        stamp, _, body = str(code or '')[:200].partition('.')
-        if stamp != self.stamp:
-            return 'old' if re.fullmatch(r'[0-9a-f]{5}', stamp) else None
-        path = []
-        try:
-            for part in body.split('-'):
-                n, _, e = part.partition('_')
-                path.append((self.steps[int(n, 36)], self.events[int(e, 36)] if e else ''))
-        except (ValueError, IndexError):
+        """Paylaşılan zincir kimliği -> yol. Parçaları bugünkü veride yoksa 'old'; bozuksa None."""
+        got = self.resolve(code)
+        return got and (got['path'] or 'old')
+
+    def resolve(self, code, lang='tr'):
+        """Bağlantıyı bugünkü parçalara çevirir: {'path', 'updated', 'notes', 'sids', 'lost'}. Doğru saymaz; zinciri `build` yeniden doğrular."""
+        if combolink.OLD.match(str(code or '')):
+            code = self.legacy.modern(code)
+            if code == 'lost':
+                return {'path': None, 'updated': True, 'notes': [], 'sids': [], 'lost': True}
+        read = self.names.read(code, book.LIMITS['stages'])
+        if not read:
             return None
-        return tuple(path) if 0 < len(path) <= book.LIMITS['stages'] and all(e for _, e in path[:-1]) and not path[-1][1] else None
+        say = lambda key, *a: self.t(book.LINKS[key], lang).format(*a)
+        out = {'path': None, 'updated': (read['game'], read['rules']) != (self.ix.version, book.RULES), 'notes': [], 'sids': [r['sid'] for r in read['steps'] if r['sid']], 'lost': False, 'game': read['game']}
+        for r in read['steps']:
+            if not r['sid']:
+                out['notes'].append(say('gone', r['name']))
+            elif not r['step']:
+                name = self.sources[r['sid']]['name']
+                out['notes'].append(say('job', name, self.label(r['event'] or r['into'], lang) if (r['event'] or r['into']) in self.events else r['event'] or r['into']))
+        if out['notes']:
+            return out
+        out['path'] = tuple((r['step'], r['event']) for r in read['steps'])
+        now = self.ranks(out['path'])
+        if len(read['ranks']) == len(now):
+            name = lambda n: self.t(book.TRUST[book.ORDER[n]], lang)
+            for i, (a, b) in enumerate(zip(read['ranks'], now)):
+                if a != b and a < 3 and b < 3:
+                    out['notes'].append(say('trust', *(self.sources[out['path'][k][0].sid]['name'] for k in (i, i + 1)), name(a), name(b)))
+        return out
+
+    def broken(self, got, q, lang, why=''):
+        """Artık kurulamayan bağlantı: neden, hangi parçaları duruyor ve aynı uçlardan bugün çıkan zincirler. Eski zincir geçerli sayılmaz."""
+        notes, path = list(got['notes']), got['path']
+        for i, ((a, e), (b, _)) in enumerate(zip(path or (), (path or ())[1:])):
+            auto = self.autos(path)[i]
+            if not self.edge(a, b, e, auto):
+                before = Counter(self.cut)
+                self._edge(a, b, e, auto)
+                code = next(iter((Counter(self.cut) - before).keys()), '')
+                notes.append(self.t(book.LINKS['link'], lang).format(self.sources[a.sid]['name'], self.sources[b.sid]['name'], self.label(e, lang)) + (' ' + self.t(book.CUT[code], lang) if code in book.CUT else ''))
+        ends, rows = list(dict.fromkeys(got['sids'])), []
+        for raw in ([{'from': ends[:1], 'to': ends[-1:]}] if len(ends) > 1 else []) + ([{'from': ends[:1]}, {'from': ends[-1:]}] if ends else []):
+            clean = self.query({**raw, 'lang': lang})
+            rows = [self.listed(x, {**clean, **{k: q[k] for k in ('me', 'ctx') if q.get(k)}}, lang) for x in self.discover(clean)['rows'][:3]]
+            if rows:
+                break
+        return {'bad': 'changed' if got['updated'] or got['notes'] else 'link', 'why': why or self.t(book.LINKS['bad'], lang), 'notes': notes, 'pieces': [self.card(i, lang) for i in ends], 'list': rows}
 
     # ---------- anlatım ----------
     @staticmethod
@@ -1245,7 +1297,26 @@ class Finder:
         return {'have': [{'event': self.label(h['event'], lang), 'at': h['at'], 'to': h['to'], 'toName': self.sources[h['to']]['name'], 'by': [{'card': self.card(sid, lang), 'line': self.row(said, lang, sid)} for sid, said in h['by'][:4]], 'fresh': [self.card(s, lang)['name'] for s in h['fresh']]} for h in x['have']], 'startPress': bool(steps[0].into in book.ACTS and book.ACTS[steps[0].into][2]), 'id': self.code(x['path']), 'title': self.title(x, lang), 'start': self.t(book.ACTS[steps[0].into], lang) if steps[0].into in book.ACTS else '', 'steps': rows, 'press': [self.sources[i]['name'] for i in x['press']], 'keys': x['keys'], 'level': x['level'], 'levelName': self.t(book.LEVEL[x['level']], lang),
                 'ready': [self.sources[i]['name'] for i in x['ready']], 'worn': [self.card(i, lang)['name'] for i in x['ids'] if self.sources[i]['kind'] not in ('skill', 'support')],
                 'auto': [self.sources[st.sid]['name'] for i, st in enumerate(steps) if x['autos'][i] and i not in x['hand'] and proof.job(self, x, i) == 'auto'], 'trust': x['trust'], 'trustName': self.t(book.TRUST[x['trust']], lang), 'boss': x['boss'], 'clear': x['scores']['clear'][0] if isinstance(x['scores']['clear'], tuple) else x['scores']['clear'],
-                'loop': self.t(book.LOOPS[x['loop']['cls']], lang) if x['loop'] else '', 'needs': [self.need(n, lang) for n in x['needs']], 'more': len(x.get('kin') or ()), 'novel': x['scores']['novel'], 'mine': sum(i in q['own'] for i in x['ids']), 'total': len(x['ids'])}
+                'loop': self.t(book.LOOPS[x['loop']['cls']], lang) if x['loop'] else '', 'needs': [self.need(n, lang) for n in x['needs']], 'more': len(x.get('kin') or ()), 'novel': x['scores']['novel'], 'mine': sum(self.ready.owns(q['ctx'], i)[0] for i in x['ids']) if q.get('ctx') else sum(i in q['own'] for i in x['ids']), 'total': len(x['ids'])}
+
+    def listed(self, x, q, lang):
+        """Liste kartı. Açık build varsa ayrıntı sayfasıyla aynı çözüm ve aynı hazırlık özeti kullanılır; kimlik değişmez, böylece bağlantı herkeste aynı zinciri açar."""
+        if not q.get('ctx'):
+            return self.brief(x, lang, q)
+        path, sid = self.ready.settle(x['path'], q)
+        y = self.build(path, q)
+        if y.get('bad'):
+            return self.brief(x, lang, q)
+        y['scores'], y['kin'] = self.scores(y, q), x.get('kin') or []
+        fit = self.ready.report(y, q['me'], q['ctx'], self.me(y, q['me'], lang, q['ctx']), lang, [m[1] for m in y['met']])
+        return {**self.brief(y, lang, q), 'id': self.code(x['path']), 'state': {'key': fit['state'], 'name': fit['name']}, 'filled': [self.sources[i]['name'] for i in dict.fromkeys([*([sid] if sid else []), *(m[1] for m in y['met'])])]}
+
+    def mine(self, raw, q, lang):
+        """İstekteki açık build'i sorguya ekler (süzgeç değildir): liste, ayrıntı ve aktarma aynı yerden okur."""
+        if isinstance(raw.get('me'), dict):
+            q['me'] = self.person(raw['me'], q['own'])
+            q['ctx'] = self.ready.read({**q['me'], 'build': raw['me'].get('build')}, lang)
+        return q
 
     def need(self, n, lang):
         sid, events, said = n
@@ -1257,8 +1328,8 @@ class Finder:
         names = (' or ' if lang == 'en' else ' ya da ').join(dict.fromkeys(self.label(e, lang) for e in events))
         return {'by': self.sources[sid]['name'], 'what': names, 'events': events, 'line': self.row(said, lang, sid)}
 
-    def full(self, path, q, lang):
-        """Tek komboun bütün cevabı."""
+    def full(self, path, q, lang, filled=None):
+        """Tek komboun bütün cevabı. filled: eksik halkayı dolduran, build'de zaten olan skill."""
         x = self.build(path, q)
         if x.get('bad'):
             return {'bad': x['bad'], 'why': self.t(book.CUT.get(x['bad'], book.CUT['link']), lang)}
@@ -1286,7 +1357,12 @@ class Finder:
         out['scores'] = [{'key': k, 'name': self.t(v, lang), 'level': x['scores'][k], 'say': self.t(book.LEVELS[x['scores'][k]], lang)} for k, v in book.SCORES.items()]
         out['scenes'] = self.scenes(x, lang)
         me = q.get('me') or {**q, 'known': False}
-        out['me'], out['spirit'] = self.me(x, me, lang), self.spirit(x, me, lang)
+        out['me'], out['spirit'] = self.me(x, me, lang, q.get('ctx')), self.spirit(x, me, lang)
+        out['ready'] = self.ready.report(x, me, q.get('ctx'), out['me'], lang, [m[1] for m in x['met']])
+        # Eşya satırları hazırlık özetinden gelir: "gereksinim yok" cümlesi takılı olmayan bir eşya varken yazılamaz.
+        out['me'] = [{'ok': 'yes' if p['group'] == 'have' else 'no' if q.get('ctx') else 'unknown', 'key': 'item', 'say': self.t(book.READY_ITEM['have' if p['group'] == 'have' else 'clash' if p['out'] else 'none' if q.get('ctx') else 'open'], lang).format(p['card']['name'], ', '.join(p['out']))} for p in out['ready']['pieces'] if p['card']['kind'] in ('unique', 'base')] + out['me']
+        out['filled'] = ([{'card': self.card(filled, lang), 'by': self.sources[path[-2][0].sid]['name'], 'say': self.t(book.FILLED['sure'], lang).format(self.sources[filled]['name']), 'line': None}] if filled else []) + [
+            {'card': self.card(sid, lang), 'by': self.need(n, lang)['what'], 'say': self.t(book.FILLED['sure' if sure else 'maybe'], lang).format(self.sources[sid]['name']), 'line': self.row(said, lang, sid)} for n, sid, said, sure in x['met']]
         out['energy'], out['bossRows'], out['levelSay'] = proof.energy(self, x, lang), proof.boss(self, x, lang), self.t(book.LEVEL_SAY[x['level']], lang)
         out['stops'] = self.stops(x, lang)
         out['soft'] = [f'{self.label(e, lang)}: not certain that the chain makes it itself.' if en else f'{self.label(e, lang)}: zincirin bunu kendisinin yaptığı kesin değil.' for e in dict.fromkeys(x['soft'])]
@@ -1360,49 +1436,80 @@ class Finder:
                 out.append(f'{self.sources[st.sid]["name"]}: "{st.rate}"')
         return list(dict.fromkeys(out))[:8]
 
-    def me(self, x, q, lang):
+    def me(self, x, q, lang, ctx=None):
         """Teorik uyumdan ayrı: karakterin bunu ŞU AN kullanabilir mi. Bilinmeyen alan 'unknown' kalır, sağlanmış sayılmaz."""
         en, rows = lang == 'en', []
-        def add(ok, tr, eng):
-            rows.append({'ok': ok, 'say': eng if en else tr})
+        def add(ok, tr, eng, key=''):
+            rows.append({'ok': ok, 'say': eng if en else tr, 'key': key})
+        works = lambda i: bool(ctx) and self.ready.owns(ctx, i)[0]
         ascs = {self.sources[i]['asc'] for i in x['ids'] if self.sources[i].get('asc')}
         for a in sorted(ascs):
             name = self.ix.asc_names.get(a, (a, ''))
-            add('yes' if q['asc'] == a else 'unknown' if not q['asc'] else 'no', f'Ascendancy: {name[0]} ({name[1]}) gerekli.', f'Ascendancy: needs {name[0]} ({name[1]}).')
+            add('yes' if q['asc'] == a else 'unknown' if not q['asc'] else 'no', f'Ascendancy: {name[0]} ({name[1]}) gerekli.', f'Ascendancy: needs {name[0]} ({name[1]}).', 'asc')
         cost = proof.spirit(self, x['ids'], q)
         if cost['need'] or cost['have']:
             say = lambda key, *args: tuple(p.format(*args) for p in book.SPIRIT[key])
-            if not cost['need']:
-                add('yes', *say('have', ', '.join(cost['have'])))
+            if not cost['need'] and cost['free'] is not None and cost['free'] < 0:      # hepsi sende ama aynı anda açık kalamıyor
+                add('no', *say('over', cost['total'], cost['held'], -cost['free']), 'spirit')
+            elif not cost['need']:
+                add('yes', *say('have', ', '.join(cost['have'])), 'spirit')
             elif cost['short']:
-                add('no', *say('short', cost['total'], cost['held'], cost['free'], cost['need'], cost['short']))
+                add('no', *say('short', cost['total'], cost['held'], cost['free'], cost['need'], cost['short']), 'spirit')
             elif cost['short'] == 0:
-                add('yes', *say('ok', cost['total'], cost['held'], cost['free'], cost['need']))
+                add('yes', *say('ok', cost['total'], cost['held'], cost['free'], cost['need']), 'spirit')
             elif cost['total'] is not None and cost['total'] < cost['need']:
-                add('no', *say('never', cost['need'], cost['total']))
+                add('no', *say('never', cost['need'], cost['total']), 'spirit')
             else:
-                add('unknown', *say('open', cost['need']))
-        level = max([self.sources[i].get('level') or 0 for i in x['ids'] if self.sources[i]['kind'] in ('unique', 'base')] or [0])
-        if level > 1:
-            add('unknown' if q['level'] is None else 'yes' if level <= q['level'] else 'no', f'Seviye: eşyalar için en az {level}.', f'Level: at least {level} for the items.')
+                add('unknown', *say('open', cost['need']), 'spirit')
+        level = max([self.sources[i].get('level') or 0 for i in x['ids'] if self.sources[i]['kind'] in ('unique', 'base') and not works(i)] or [0])
+        if level > 1 and (not ctx or q['level'] is not None and level <= q['level']):      # build açıkken eksik seviyeyi eşyanın kendi takma şartı söyler
+            add('unknown' if q['level'] is None else 'yes' if level <= q['level'] else 'no', f'Seviye: eşyalar için en az {level}.', f'Level: at least {level} for the items.', 'level')
         arms = set.intersection(*[n for n in (self.ix.weapon_needs(self.sources[i]) for i in x['ids'] if self.sources[i]['kind'] in ('skill', 'unique', 'base')) if n] or [set()])
-        if arms:
-            add('yes' if q['weapon'] & arms else 'unknown' if not q['weapon'] else 'no', f'Silah: {", ".join(sorted(arms))}.', f'Weapon: {", ".join(sorted(arms))}.')
+        if ctx and (arms or any(self.sources[i]['kind'] == 'skill' and self.sources[i].get('weapon') for i in x['ids'])):
+            ok, say = self.ready.arms(x, ctx, arms, lang)
+            rows.append({'ok': ok, 'say': say, 'key': 'weapon'})
+        elif arms:
+            q = {**q, 'weapon': q['weapon'] | {self.sources[i].get('type') for i in x['ids'] if self.sources[i].get('slot') == 'weapon'} & arms}      # silahı zincirin kendisi getiriyorsa eksik değildir
+            add('yes' if q['weapon'] & arms else 'unknown' if not q['weapon'] else 'no', f'Silah: {", ".join(sorted(arms))}.', f'Weapon: {", ".join(sorted(arms))}.', 'weapon')
         for row in proof.passives(self, x['ids'], q):
             names = ', '.join(row['missing'] or row['names'])
             if row['state'] == 'clash' and row['asc']:        # başka Ascendancy: yukarıda zaten söylendi
                 continue
             args = (names, row['cost'], *(() if row['asc'] else (row['free'], row['short'])))
-            add(book.PASSIVE_OK[row['state']], *(('Pasif: ' if n == 0 and not row['asc'] else 'Passive: ' if not row['asc'] else 'Ascendancy: ') + p.format(*args) for n, p in enumerate(book.PASSIVE[row['state']])))
-        for name in sorted({self.sources[i]['name'] for i in x['press'] if self.mana(self.sources[i])}):
-            add('unknown', f'Mana: {name} her kullanımda Mana harcar; yetip yetmediği bu ekranda hesaplanmaz.', f'Mana: {name} costs Mana on every use; whether yours is enough is not worked out here.')
-        gems = [self.sources[i]['name'] for i in x['ids'] if self.sources[i]['kind'] in ('skill', 'support') and (self.sources[i].get('tier') or self.sources[i]['kind'] == 'support')]
+            add(book.PASSIVE_OK[row['state']], *(('Pasif: ' if n == 0 and not row['asc'] else 'Passive: ' if not row['asc'] else 'Ascendancy: ') + p.format(*args) for n, p in enumerate(book.PASSIVE[row['state']])), 'ascpoints' if row['asc'] else 'passive')
+        for name in sorted({self.sources[i]['name'] for i in x['press'] if self.mana(self.sources[i]) and not works(i)}):
+            row = ctx and self.able(next(i for i in x['press'] if self.sources[i]['name'] == name), ctx)
+            pool = ctx and ctx['c']['char'].get('mana')
+            if row and pool is not None and row[1] is not None:
+                ok = 'yes' if row[1] <= pool else 'no'
+                add(ok, *(p.format(name, row[1], pool) for p in book.GEM_CAN['mana' if ok == 'yes' else 'dry']), 'mana')
+                continue
+            add('unknown', f'Mana: {name} her kullanımda Mana harcar; yetip yetmediği bu ekranda hesaplanmaz.', f'Mana: {name} costs Mana on every use; whether yours is enough is not worked out here.', 'mana')
+        settled = set()                                       # karakterin sayıları yazılıysa gem'in hangi seviyesine yettiği söylenir
+        for i in x['ids'] if ctx else ():
+            s = self.sources[i]
+            row = self.able(i, ctx) if s['kind'] == 'skill' and s.get('tier') and not works(i) else None
+            if row and row[0] is not None:
+                settled.add(i)
+                add('yes' if row[0] else 'no', *(p.format(s['name'], row[0]) for p in book.GEM_CAN['yes' if row[0] else 'no']), 'attr')
+        gems = [self.sources[i]['name'] for i in x['ids'] if i not in settled and self.sources[i]['kind'] in ('skill', 'support') and (self.sources[i].get('tier') or self.sources[i]['kind'] == 'support') and not works(i)]
         if gems:
-            add('unknown', f'Attribute: {", ".join(gems)} için gereken Strength, Dexterity ve Intelligence Atölye\'de görünür.', f'Attributes: the Workshop shows the Strength, Dexterity and Intelligence needed for {", ".join(gems)}.')
+            add('unknown', f'Attribute: {", ".join(gems)} için gereken Strength, Dexterity ve Intelligence Atölye\'de görünür.', f'Attributes: the Workshop shows the Strength, Dexterity and Intelligence needed for {", ".join(gems)}.', 'attr')
         lock = [w for w in x['warns'] if w['code'] in ('hidden', 'locked')]
         for w in lock:
-            add('unknown', f'{w["names"][0]}: önce başka bir düğüm ya da görev gerekir.', f'{w["names"][0]}: needs another node or quest first.')
+            add('unknown', f'{w["names"][0]}: önce başka bir düğüm ya da görev gerekir.', f'{w["names"][0]}: needs another node or quest first.', 'lock')
         return rows
+
+    def able(self, sid, ctx):
+        """Karakterin bu gem'i kullanabildiği en yüksek seviye ve o seviyedeki Mana bedeli: (seviye | 0 | None, bedel | None). İstenen nitelik ya da seviye yazılmadıysa None."""
+        gem, char, b = self.d.gems[self.sources[sid]['gem']], ctx['c']['char'], self.bench
+        needed = [key for word, key in b.ATTRS if (gem.get('req') or {}).get(word)]
+        if not char.get('level') or char.get('about') or any(char.get(k) is None for k in needed) or not gem['effects']:
+            return None, None
+        level = b.highest(gem, gem.get('maxLevel') or 20, char)
+        info = (gem['effects'][0].get('info') or {}).get(str(level)) or {}
+        fits = level and (info.get('levelRequirement') or 0) <= char['level'] and not any((b.gem_need(gem, level, (gem.get('req') or {}).get(word)) or 0) > char[key] for word, key in b.ATTRS if key in needed)
+        return (level if fits else 0), info.get('costMana')
 
     def mana(self, s):
         gem = self.d.gems.get(s.get('gem')) or {}
@@ -1477,7 +1584,8 @@ class Finder:
         got = self.discover({k: v for k, v in q.items() if k not in ('cls', 'nodes')})
         size, page = book.LIMITS['page'], q['page']
         rows = got['rows'][page * size:(page + 1) * size]
-        out = {'list': [self.brief(x, lang, q) for x in rows], 'total': len(got['rows']), 'page': page, 'size': size, 'unknown': q['unknown'], 'stats': {k: v for k, v in got['stats'].items() if k != 'cut'}, 'cut': self.reasons(got['stats']['cut'], lang)}
+        self.mine(raw, q, lang)
+        out = {'list': [self.listed(x, q, lang) for x in rows], 'total': len(got['rows']), 'page': page, 'size': size, 'unknown': q['unknown'], 'stats': {k: v for k, v in got['stats'].items() if k != 'cut'}, 'cut': self.reasons(got['stats']['cut'], lang)}
         if q['mode'] == 'asc' and q['asc'] and not any(self.sources[st.sid].get('asc') == q['asc'] for st in self.steps):
             out['plain'] = True
         if not got['rows']:
@@ -1513,12 +1621,31 @@ class Finder:
     def combo(self, raw, lang):
         q = self.query(raw)
         q['cls'], q['nodes'] = str(raw.get('cls') or '')[:40], [str(n) for n in raw.get('nodes') or () if isinstance(n, (str, int)) and str(n) in self.bench.d.tree['nodes']][:200] if isinstance(raw.get('nodes'), list) else []
-        if isinstance(raw.get('me'), dict):                    # karakter ayrı gelir: süzgeç değildir, yalnız "şu an kullanabilir miyim" sorusuna bakar
-            q['me'] = self.person(raw['me'], q['own'])
-        path = self.decode(raw.get('id'))
-        if path == 'old':
-            return {'old': True}
-        return self.full(path, q, lang) if path else None
+        self.mine(raw, q, lang)
+        got = self.resolve(raw.get('id'), lang)
+        if not got:
+            return None
+        if got['lost']:
+            return {'old': True, 'why': self.t(book.OLD, lang)}
+        if not got['path']:
+            return self.broken(got, q, lang)
+        path, sid = self.ready.settle(got['path'], q)
+        out = self.full(path, q, lang, sid)
+        if out.get('bad'):
+            return self.broken(got, q, lang, out['why'])
+        out['link'] = {'id': self.code(got['path']), 'updated': got['updated'], 'notes': got['notes'], 'say': self.t(book.LINKS['changed' if got['notes'] else 'same'], lang).format(got.get('game') or '?') if got['updated'] or got['notes'] else ''}
+        return out
+
+    def impact(self, raw, lang):
+        """Zincirin istediği eşyalar takılınca ne kaybedilir, ne kazanılır (comboready.Ready.impact). Yalnız açık build varsa."""
+        q, path = self.query(raw), self.decode(raw.get('id'))
+        me = raw.get('me') if isinstance(raw.get('me'), dict) else None
+        if not path or path == 'old' or not me:
+            return None
+        q['me'] = self.person(me, q['own'])
+        ctx = self.ready.read({**q['me'], 'build': me.get('build')}, lang)
+        x = ctx and self.build(path, q)
+        return self.ready.impact(x, ctx, lang) if x and not x.get('bad') else None
 
     def swap(self, raw, lang):
         q, path, i = self.query(raw), self.decode(raw.get('id')), raw.get('at')
@@ -1574,7 +1701,7 @@ class Finder:
             return {'blocked': got.get('why') or self.t(book.OLD, lang)} if got else None
         if got['trust'] == 'invalid':                         # çalışmayan zincir taşınmaz
             return None
-        path, en = self.decode(raw.get('id')), lang == 'en'
+        path, en = self.decode(got['id']), lang == 'en'       # build'deki skill'le tamamlanan zincir de aynı kimlikle okunur
         known = [i for i in got['ids'] if i in explorer.ix.sources]
         out = explorer.transfer({'ids': known, 'lang': lang, 'filters': raw.get('filters') or {}})
         inside = {}
@@ -1609,6 +1736,7 @@ class Finder:
         if arms and not out['goal'].get('weapon'):
             out['goal']['weapon'] = sorted(arms)[0]           # zincirin zorunlu silah türü kaybolmaz
         out['risk'], out['trust'], out['trustName'], out['spirit'] = self.t(book.RISK[got['trust']], lang) if got['trust'] in book.RISK else '', got['trust'], got['trustName'], got['spirit']
+        out['ready'], out['filled'], out['merge'] = got['ready'], got['filled'], {**{p['slot']: p['card']['name'] for p in got['ready']['pieces'] if p['group'] == 'have' and p['slot'] and p['card']['kind'] == 'unique'}, **got['ready']['merge']}
         out['me'], out['skeleton'], out['ascName'] = got['me'], True, self.ix.asc_names.get(out['char'].get('asc') or '', ('',))[0]
         return out
 
@@ -1651,7 +1779,7 @@ class Finder:
             return self.diag(lang)
         if op == 'transfer':
             return self.transfer(raw, lang, explorer)
-        ops = {'art': self.art, 'search': self.search, 'find': self.find, 'combo': self.combo, 'swap': self.swap, 'fill': self.fill}
+        ops = {'art': self.art, 'search': self.search, 'find': self.find, 'combo': self.combo, 'swap': self.swap, 'fill': self.fill, 'impact': self.impact}
         if op not in ops:
             raise ValueError
         return ops[op](raw, lang)

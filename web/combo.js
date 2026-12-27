@@ -57,7 +57,7 @@
     // held: Spirit ayırabilen her şey (gem'ler ve eşyalar); own bunlara pasifleri ekler ve kısaltılabilir.
     const held = [...new Set([...b.skills.flatMap(s => [s.gem, ...(s.supports || []), ...(s.inside || []).map(x => x.gem)]).map(g => 'gem:' + g), ...Object.values(b.slots).filter(x => x?.name).map(x => 'unique:' + x.name)])];
     return { held: held.slice(0, 60), ...(Number.isInteger(b.char.points) && { points: b.char.points }), ...(b.extra?.sets && { sets: b.extra.sets }), own: [...held, ...b.nodes.map(n => 'node:' + n)].slice(0, 118),
-      cls: b.char.cls || '', asc: b.char.asc || '', nodes: b.nodes.slice(0, 200), weapon: arms, ...(Number.isInteger(b.char.level) && { level: b.char.level }), ...(Number.isInteger(Number(spirit)) && Number(spirit) > 0 && { spirit: Number(spirit) }) };
+      cls: b.char.cls || '', asc: b.char.asc || '', nodes: b.nodes.slice(0, 200), weapon: arms, build: BenchData.payload(b, SITE_LANG), ...(Number.isInteger(b.char.level) && { level: b.char.level }), ...(Number.isInteger(Number(spirit)) && Number(spirit) > 0 && { spirit: Number(spirit) }) };
   }
   function wish(s = S) {
     const m = mine(), body = { style: s.s, goal: s.g, from: s.f, to: s.t, asc: s.a, weapon: s.w, boss: s.boss, semi: s.semi, trust: s.tr, seed: s.n };
@@ -149,15 +149,16 @@
     return el('a', { className: 'cb-card', href: L('/kombo') + '?' + query({ ...S, c: x.id }), onclick: e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); e.stopPropagation(); go({ c: x.id }); } },
       el('div', { className: 'cb-flow' }, ...flow), el('h3', {}, x.title.first, ' → ', el('span', { lang: 'en', textContent: x.title.end })), x.title.pay ? el('p', { className: 'cb-pay', textContent: x.title.pay }) : null,
       el('dl', {}, ...[[_('Sen'), x.keys ? [x.start, ...x.press].filter(Boolean).join(' + ') : `${x.start} (${_('tuşa basmazsın')})`], [_('Önceden aç'), x.ready.join(', ')], [_('Kendiliğinden'), x.auto.join(', ')], [_('Yalnız takılı'), x.worn.join(', ')]].filter(r => r[1]).flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]), x.needs.length ? el('dt', { textContent: _('Eksik') }) : null, x.needs.length ? el('dd', { className: 'warn', textContent: x.needs.map(n => n.what).join(', ') }) : null),
+      x.filled?.length ? el('p', { className: 'cb-held' }, _('Build\'indeki {0} ile tamamlandı', x.filled.join(', '))) : null,
       x.have.some(h => h.fresh.length) ? el('p', { className: 'cb-held' }, _('Build\'inde zaten var: {0}', x.have.filter(h => h.fresh.length).map(h => `${h.event} (${h.by.map(b => b.card.name).join(', ')})`).join(', '))) : null,
-      el('div', { className: 'cb-marks' }, trust(x.trust, x.trustName), el('span', { className: 'cb-trust ' + boss[1] }, el('i', { ariaHidden: 'true', textContent: boss[2] }), boss[0]), el('span', { className: 'cb-own', textContent: x.levelName }), x.mine ? el('span', { className: 'cb-own', textContent: _('{0} parçanın {1} tanesi sende', x.total, x.mine) }) : null, x.more ? el('span', { className: 'cb-own', textContent: _p(x.more, '+{0} benzeri') }) : null));
+      el('div', { className: 'cb-marks' }, trust(x.trust, x.trustName), el('span', { className: 'cb-trust ' + boss[1] }, el('i', { ariaHidden: 'true', textContent: boss[2] }), boss[0]), el('span', { className: 'cb-own', textContent: x.levelName }), x.state ? el('span', { className: 'cb-state ' + STATE[x.state.key][0] }, el('i', { ariaHidden: 'true', textContent: STATE[x.state.key][1] }), x.state.name) : null, x.mine ? el('span', { className: 'cb-own', textContent: _('{0} parçanın {1} tanesi sende', x.total, x.mine) }) : null, x.more ? el('span', { className: 'cb-own', textContent: _p(x.more, '+{0} benzeri') }) : null));
   }
   // Gezilen listeler: komboya girip dönünce yüklenmiş kartlar ve kaydırma yeri aynen geri gelir.
   const lists = new Map();
   let open = null, seen = '';
   async function results(turn, from = '') {
     if (S.mine && !kit.current()) { put(box, filters(null), el('div', { className: 'ds-empty' }, el('b', { textContent: _('Açık bir build yok') }), el('p', { textContent: _('Önce Atölye\'de bir build aç ya da başka bir yerden başla.') }), el('a', { className: 'wb-btn gold', href: L('/atolye'), textContent: _('Atölyeyi aç') }))); return; }
-    const body = wish(), key = JSON.stringify(body), kept = from && lists.get(key);
+    const m = mine(), { own: _unused, ...me } = m || {}, body = { ...wish(), ...(m && { me }) }, key = JSON.stringify(body), kept = from && lists.get(key);
     if (!kept) put(box, filters(null), bones(4));
     const d = kept ? kept.d : await ask('search', body);
     if (turn !== call) return;
@@ -216,7 +217,13 @@
     put(box, el('div', { className: 'cb-bar' }, back()), bones(5));
     const m = mine(), { own = [], ...me } = m || {}, d = await ask('combo', { ...wish(), id: S.c, own, ...(m && { me }) });
     if (turn !== call) return;
-    if (d.old || d.bad) return put(box, el('div', { className: 'cb-bar' }, back()), el('div', { className: 'ds-empty' }, el('b', { textContent: d.old ? _('Bu bağlantı eski oyun verisinden kalma') : _('Bu kombo kurulamıyor') }), el('p', { textContent: d.old ? _('Oyun verisi değişti; komboyu yeniden ara.') : d.why }), button(_('Başa dön'), () => go(blank()), 'wb-btn gold')));
+    if (d.old || d.bad) {
+      const pieces = d.pieces || [], list = d.list || [];
+      return put(box, el('div', { className: 'cb-bar' }, back()), el('div', { className: 'ds-empty' }, el('b', { textContent: d.bad === 'changed' || d.old ? _('Bu eski bağlantı artık geçerli değil') : _('Bu kombo kurulamıyor') }), el('p', { textContent: d.why }), ...(d.notes || []).map(n => el('p', { textContent: n })), pieces.length ? el('div', { className: 'cb-row cb-left' }, ...pieces.map(c => el('span', { className: 'cb-owned' }, picture(c, 32), named(c)))) : null,
+          pieces.length ? button(_('Bu parçalarla yeniden ara'), () => go({ ...blank(), f: [pieces[0].id], t: pieces.length > 1 ? [pieces.at(-1).id] : [] }), 'wb-btn gold') : button(_('Başa dön'), () => go(blank()), 'wb-btn gold')),
+        list.length ? section(_('Aynı parçalardan bugün çıkan kombolar'), el('div', { className: 'cb-list' }, ...list.map(comboCard))) : null);
+    }
+    if (d.link?.id && d.link.id !== S.c) { S.c = d.link.id; history.replaceState(null, '', location.pathname + '?' + query(S)); }      // eski biçimdeki bağlantı kalıcı kimliğe döner
     for (const s of d.steps) names.set(s.card.id, named(s.card));
     const how = el('ol', { className: 'cb-steps' }, ...d.steps.map((s, i) => {
       const holder = el('div', { className: 'cb-swaps' });
@@ -227,18 +234,60 @@
     const OK = { yes: ['ok', '✓', _('Tamam')], no: ['bad', '✕', _('Eksik')], unknown: ['unk', '?', _('Bilinmiyor')], some: ['warn', '◐', _('Bazen')] };
     const line = (state, title, say) => el('li', { className: OK[state][0] }, el('i', { textContent: OK[state][1], title: OK[state][2], ariaLabel: OK[state][2] }), el('span', {}, title ? el('b', { textContent: title + ': ' }) : null, say));
     const needs = d.needs.map(n => { const holder = el('div', {}); return el('div', { className: 'cb-need' }, el('p', {}, el('b', { textContent: n.what }), ' · ', _('isteyen: {0}', n.by)), n.say ? note(n.say) : null, n.line ? text(n.line) : null, button(_('Kim sağlayabilir?'), e => { e.target.remove(); fill(d, n, holder); }), holder); });
+    const scenes = section(_('Haritada ve boss\'ta çalışır mı?'), el('ul', { className: 'cb-checks' }, ...d.scenes.map(s => line(s.level, s.name, s.say))), el('details', { className: 'cb-deep' }, el('summary', { textContent: _('Tek boss\'ta ayrıntı') }), el('ul', { className: 'cb-checks' }, ...d.bossRows.map(r => line(r.ok, '', r.say)))));
     put(box, el('div', { className: 'cb-bar' }, back(), button(_('Bağlantıyı kopyala'), async e => { try { await navigator.clipboard.writeText(location.href); e.target.textContent = _('Kopyalandı'); } catch { e.target.textContent = _('Kopyalanamadı'); } })),
       el('header', { className: 'cb-top' }, el('div', {}, el('h1', {}, d.title.first, ' → ', el('span', { lang: 'en', textContent: d.title.end })), el('p', {}, trust(d.trust, d.trustName), ' ', d.trustSay), el('p', {}, el('b', { textContent: d.levelName + ': ' }), d.levelSay)), button(_('Atölyeye aktar'), () => move(d), 'wb-btn gold cb-big')),
-      chain(d),
+      d.link?.say ? el('div', { className: 'cb-risk', role: 'status' }, el('p', { textContent: d.link.say }), ...d.link.notes.map(n => el('p', { textContent: n }))) : null,
+      chain(d), prepared(d, m, needs, line),
       d.have.length ? section(_('Build\'inde bunu sağlayan var'), ...d.have.map(h => el('div', { className: 'cb-need' }, el('p', {}, el('b', { textContent: h.event }), ' · ', el('b', { lang: 'en', textContent: h.by.map(b => named(b.card)).join(', ') })), ...h.by.map(b => text(b.line)), h.fresh.length ? note(_('{0} için şunlar şart değil: {1}. Önce build\'indekinin koşulu sana yetiyor mu ona bak.', h.event, h.fresh.join(', '))) : null,
         button(_('Build\'indekiyle ara'), () => go({ ...blank(), f: [h.by[0].card.id], t: [h.to] }))))) : null,
-      el('div', { className: 'cb-cols' }, el('div', {}, section(_('Nasıl işliyor?'), d.start ? el('p', { className: 'cb-say' }, d.startPress ? el('span', { className: 'cb-hand' }, el('i', { textContent: 1 }), _('Sen yaparsın')) : null, _('Başlangıç: {0}', d.start)) : null, how), d.energy.length ? section('Energy', ...d.energy.flatMap(e => e.say.map(s => note(s)))) : null),
-        el('div', {}, needs.length ? section(_('Eksik olan'), ...needs) : null,
-          section(_('Karakterim bunu şu an kullanabilir mi?'), m ? note(_('Atölyedeki açık build\'ine göre: {0}', kit.current())) : note(_('Açık bir build\'in yok; bilinmeyenler soru işaretiyle yazılır.')), d.me.length ? el('ul', { className: 'cb-checks' }, ...d.me.map(r => line(r.ok, '', r.say))) : note(_('Bu komboda bilinen bir gereksinim yok.')),
+      el('div', { className: 'cb-cols' }, el('div', {}, section(_('Nasıl çalışır?'), d.start ? el('p', { className: 'cb-say' }, d.startPress ? el('span', { className: 'cb-hand' }, el('i', { textContent: 1 }), _('Sen yaparsın')) : null, _('Başlangıç: {0}', d.start)) : null, how), d.energy.length ? section('Energy', ...d.energy.flatMap(e => e.say.map(s => note(s)))) : null),
+        el('div', {}, scenes,
+          section(_('Karakter kontrolleri'), d.me.length ? el('ul', { className: 'cb-checks' }, ...d.me.map(r => line(r.ok, '', r.say))) : note(_('Parçaların kendisi dışında bilinen bir şart yok.')),
             d.spirit ? el('div', { className: 'cb-budget' }, el('b', { textContent: 'Spirit' }), el('dl', {}, ...d.spirit.rows.map(r => el('div', { className: r.key === 'short' && r.value ? 'bad' : '' }, el('dt', { textContent: r.name }), el('dd', { textContent: r.value ?? '?' })))), ...d.spirit.notes.map(n => note(n))) : null),
           section(_('Ne zaman durur?'), d.stops.length ? el('ul', { className: 'cb-plain' }, ...d.stops.map(s => el('li', { textContent: s }))) : note(_('Metinde zinciri durduran bir şart yazmıyor.'))),
-          section(_('Kime karşı çalışır?'), el('ul', { className: 'cb-checks' }, ...d.scenes.map(s => line(s.level, s.name, s.say))), el('details', { className: 'cb-deep' }, el('summary', { textContent: _('Tek boss\'ta ayrıntı') }), el('ul', { className: 'cb-checks' }, ...d.bossRows.map(r => line(r.ok, '', r.say))))),
           el('details', { className: 'cb-deep' }, el('summary', { textContent: _('Değerlendirme') }), note(_('Ölçülmüş hasar değildir; zincirin yapısından okunan kaba düzeylerdir.')), el('dl', { className: 'cb-scores' }, ...d.scores.flatMap(s => [el('dt', { textContent: s.name }), el('dd', { className: 'l' + s.level, textContent: s.say })]))))));
+  }
+  /* ---------- kendi karakterinde kurmak: cevabı sunucu verir (comboready.py), burada yalnız gruplara dağıtılır ---------- */
+  const STATE = { ready: ['ok', '✓'], fits: ['ok', '✓'], change: ['warn', '⇄'], missing: ['bad', '✕'], unknown: ['unk', '?'], theory: ['unk', '?'] };
+  function prepared(d, m, needs, line) {
+    const r = d.ready, [tone, sign] = STATE[r.state], short = named;
+    const piece = (p, tags = true) => el('li', {}, picture(p.card, 36), el('div', {}, el('b', { lang: 'en', textContent: short(p.card) }), p.slotName ? el('small', { textContent: ' · ' + p.slotName }) : null, tags && p.tags.length ? el('small', { className: 'cb-tags', textContent: p.tags.map(t => t.name).join(' · ') }) : null, ...p.say.map(s => el('small', { className: 'cb-tags', textContent: s }))));
+    const group = (title, kids) => (kids.length ? el('div', {}, el('h3', { textContent: title }), el('ul', { className: 'cb-pieces' }, ...kids)) : null);
+    const said = (rows, cls, mark) => rows.map(s => el('li', { className: 'say ' + cls }, el('i', { ariaHidden: 'true', textContent: mark }), el('span', { textContent: s })));
+    const of = (...keys) => r.pieces.filter(p => keys.includes(p.group));
+    const have = [...of('have').map(p => piece(p)), ...d.filled.map(f => el('li', { className: 'say ok' }, el('i', { ariaHidden: 'true', textContent: '✓' }), el('span', { textContent: f.by ? `${f.by}: ${f.say}` : f.say }), f.line ? text(f.line) : null))];
+    const effect = r.known && r.pieces.some(p => p.slot && p.group === 'get') ? impactBox(d) : null;
+    return el('section', { className: 'cb-ready' }, el('header', {}, el('h2', { textContent: _('Karakterinde nasıl kurarsın?') }), el('p', {}, el('span', { className: 'cb-state ' + tone }, el('i', { ariaHidden: 'true', textContent: sign }), r.name), ' ', r.say), note(m ? _('Atölyedeki açık build\'ine göre: {0}', kit.current()) : _('Atölyede bir build açarsan elindekiler ve eksikler burada ayrılır.'))),
+      el('div', { className: 'cb-groups' }, group(_('Zaten sahip oldukların'), have), group(r.known ? _('Alman gerekenler') : _('Gereken parçalar'), of('get', 'open').map(p => piece(p))),
+        group(_('Değiştirmen gerekenler'), [...r.pieces.filter(p => p.group === 'have' && p.slotName && r.swaps.length).map(p => el('li', { className: 'say ok' }, el('i', { ariaHidden: 'true', textContent: '=' }), el('span', { textContent: _('{0}: {1} kalır', p.slotName, p.card.name) }))),
+          ...r.swaps.map(s => el('li', { className: 'say warn' }, el('i', { ariaHidden: 'true', textContent: '⇄' }), el('span', { textContent: _('{0}: {1} çıkar, {2} takılır', s.slotName, s.out.join(' + '), s.in) })))].slice(r.swaps.length ? 0 : 99)),
+        group(_('Eksik gereksinimler'), [...said(r.short.map(s => s.say), 'bad', '✕'), ...of('fix').filter(p => !p.told).map(p => el('li', { className: 'say bad' }, el('i', { ariaHidden: 'true', textContent: '✕' }), el('span', { textContent: p.say.join(' ') || p.card.name }))), ...needs.map(n => el('li', { className: 'wide' }, n))]),
+        group(_('Doğrulayamadıklarımız'), said(r.open.map(s => s.say), 'unk', '?')), group(_('Senin yapacakların'), said([...(d.startPress ? [d.start] : []), ...r.hand], 'gold', '•'))), effect);
+  }
+  // Eşya değişince ne gider ne gelir: atölyenin Eşya ve Hasar danışmanları, ilk açılışta sorulur.
+  function impactBox(d) {
+    const holder = el('div', { className: 'cb-impact' });
+    let asked = false;
+    const load = async () => {
+      if (asked) return;
+      asked = true;
+      put(holder, bones(2));
+      try { put(holder, ...impactView(await ask('impact', { ...wish(), id: d.id, ...sender() }))); } catch { asked = false; put(holder, note(_('Yüklenemedi, tekrar dene.'), 'bad'), button(_('Tekrar dene'), load)); }
+    };
+    return el('details', { className: 'cb-deep', ontoggle: e => { if (e.target.open) load(); } }, el('summary', { textContent: _('Bu eşyaları takınca ne kazanır, ne kaybederim?') }), holder);
+  }
+  function impactView(got) {
+    const lines = (title, rows) => (rows.length ? [el('b', { textContent: title }), ...rows] : []), say = s => note(s);
+    const out = got.list.map(x => el('div', { className: 'cb-need' }, el('p', {}, el('b', { textContent: x.slotName + ': ' }), x.out.length ? _('{0} çıkar, {1} takılır', x.out.join(' + '), x.in) : _('{0} takılır, yuva boş', x.in)),
+      x.numbers.length ? el('table', { className: 'cb-table' }, el('tbody', {}, ...x.numbers.map(n => el('tr', {}, el('th', { scope: 'row', textContent: n.name }), el('td', { textContent: `${n.from} → ${n.to}` }), el('td', { className: n.to < n.from ? 'bad' : 'ok', textContent: (n.to > n.from ? '+' : '') + (n.to - n.from) }))))) : null,
+      x.numbers.length && x.ranged ? note(_('Aralıklı satırların ortası alındı; gerçek değer eşyanın kendi zarına bağlıdır.')) : null,
+      ...lines(_('Kaybettiklerin'), x.lost.map(r => text(r.line))), ...lines(_('Azalanlar'), x.weaker.map(r => el('div', { className: 'cb-pair' }, text(r.old), text(r.line)))), ...lines(_('Kazandıkların'), [...x.fresh.map(g => note(_('Skill verir: {0}', g))), ...x.gained.map(r => text(r.line))]),
+      ...lines(_('Etkilenen skill\'lerin'), [...x.skills.map(s => note(_('{0} bu eşyayla kullanılamaz.', s), 'bad')), ...x.grants.map(s => note(_('{0} çıkan eşyayla gider.', s), 'bad'))]), ...lines(_('Dikkat'), x.stops.map(say))));
+    const D = got.damage, PART = { gone: _('kalkar'), new: _('yeni') };
+    if (D) out.push(el('div', { className: 'cb-need' }, el('b', { textContent: _('Hasara etkisi') }), D.invalid ? note(_('Karşılaştırma yapılamaz: ana skill\'in bu haliyle çalışmıyor.'), 'bad') : null, ...D.parts.map(p => note(`${p.name}: ` + (PART[p.change] || [p.was.join('/') === p.types.join('/') ? p.types.join(' + ') : `${p.was.join(' + ')} → ${p.types.join(' + ')}`, p.ratio === null ? _('oran hesaplanamıyor') : !p.ratio ? _('Vuruş aynı') : `${p.ratio > 0 ? '+' : ''}${p.ratio}%`].join(' · ')) + (p.why ? '. ' + p.why : ''))),
+      ...lines(_('Açılan bağlar'), D.chains.gained.map(say)), ...lines(_('Kopan bağlar'), [...new Set([...D.chains.lost, ...D.chains.broken.map(b => b.text || b.name || b)])].filter(b => typeof b === 'string').map(say))));
+    return out.length ? out : [note(_('Eşyanın etkisi okunamadı.'))];
   }
   const back = () => button('← ' + (begun(S) ? _('Kombolara dön') : _('Başa dön')), () => go({}));
 
@@ -247,19 +296,12 @@
   function move(d) {
     ExploreMove(() => ask('transfer', { ...wish(), id: d.id, ...sender() }), async (t, current) => {
       const skeleton = note(_('Bu bir iskelettir, bitmiş build değildir: destek gem\'ler, savunma ve öteki eşyalar sana kalır.'));
-      const checks = t.me.length ? el('ul', { className: 'cb-plain' }, ...t.me.filter(r => r.ok !== 'yes').map(r => el('li', { textContent: (r.ok === 'no' ? '✕ ' : '? ') + r.say }))) : null;
-      const risk = t.risk ? el('p', { className: 'cb-risk', role: 'alert' }, trust(t.trust, t.trustName), ' ', t.risk) : null;
-      if (!current) return el('div', { className: 'cb-move' }, risk, skeleton, checks);
-      // Açık build'e takılsa ne değişir: atölyenin kendi uyumluluk denetimi, build'e dokunmadan.
-      const b = kit.build(), trials = [];
-      for (const [slot, name] of Object.entries(t.slots)) {
-        const had = b.slots[slot];
-        let gate = null;
-        try { gate = await kit.tryItem(slot, { name }); } catch { /* denetlenemedi yazılır */ }
-        trials.push(el('div', { className: 'cb-need' }, el('p', {}, el('b', { lang: 'en', textContent: name }), had ? ' · ' + _('şu an takılı: {0} (değiştirilmez)', had.name || had.base) : ' · ' + _('yuva boş')), gate ? kit.gate(gate) : note(_('Uyumluluk denetlenemedi.'))));
-      }
-      const have = t.skills.filter(s => b.skills.some(x => x.gem === s.gem)).map(s => kit.gemName(s.gem));
-      return el('div', { className: 'cb-move' }, risk, skeleton, checks, trials.length || have.length ? el('details', { className: 'cb-deep', open: true }, el('summary', { textContent: _('Açık build\'ine takılsa ne olur?') }), ...trials, have.length ? note(_('Sende zaten olan skill\'ler: {0}', have.join(', '))) : null) : null);
+      const risk = t.risk ? el('p', { className: 'cb-risk', role: 'alert' }, trust(t.trust, t.trustName), ' ', t.risk) : null, r = t.ready, plain = (title, rows) => (rows.length ? [el('b', { textContent: title }), el('ul', { className: 'cb-plain' }, ...rows.map(x => el('li', { textContent: x })))] : []);
+      // Kombo sayfasıyla aynı hazırlık cevabı; burada ikinci bir denetim yapılmaz.
+      return el('div', { className: 'cb-move' }, risk, el('p', {}, el('span', { className: 'cb-state ' + STATE[r.state][0] }, el('i', { ariaHidden: 'true', textContent: STATE[r.state][1] }), r.name), ' ', r.say), skeleton,
+        current ? el('div', { className: 'cb-need' }, ...plain(_('Zaten sahip oldukların'), r.pieces.filter(p => p.group === 'have').map(p => p.card.name)), ...plain(_('Boş yere eklenecekler'), [...Object.entries(r.merge).map(([, name]) => name), ...t.skills.filter(s => !kit.build().skills.some(x => x.gem === s.gem)).map(kit.carrying), ...t.skills.flatMap(s => { const now = kit.build().skills.find(x => x.gem === s.gem); return now ? BenchData.seat(now, s).map(g => _('{0} ({1} içine)', kit.gemName(g), kit.gemName(s.gem))) : []; })]),
+          ...plain(_('Değiştirmen gerekenler (kendiliğinden değişmez)'), r.swaps.map(s => _('{0}: {1} çıkar, {2} takılır', s.slotName, s.out.join(' + '), s.in)))) : null,
+        ...plain(_('Eksik gereksinimler'), r.short.map(s => s.say)), ...plain(_('Doğrulayamadıklarımız'), r.open.map(s => s.say)));
     });
   }
 

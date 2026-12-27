@@ -36,13 +36,16 @@
   const imageOf = item => known(item)?.img || uniqueOf(item?.name)?.img || catalog?.baseBy.get(item?.base)?.img || '';
   const asc = b => overview?.ascendancies.find(a => a.id === (b || build).char.asc);
 
+  // Atölye iki sekmede açık olabilir: liste her yazmadan önce yeniden okunur, yoksa öteki sekmede açılan build silinirdi.
+  const sync = () => { list = D.latest(load(KEY), list); };
   function restore() {
-    list = D.parse(load(KEY));
+    sync();
     build = list.find(b => b.id === load(CUR)) || list[0] || fresh();
   }
   // Yeni build boş başlar: sınıf ve Ascendancy'yi yalnız kullanıcı seçer (sitenin başka yerindeki seçim buraya taşınmaz).
   const fresh = () => D.clean({ name: '', char: {} });
   function persist() {
+    sync();
     if (D.isEmpty(build) && !list.some(b => b.id === build.id)) return;
     const out = D.save(list, build);
     if (out.full) return say(_('En çok {0} build saklanabiliyor. Eskilerden birini sil.', D.MAX_BUILDS), true);
@@ -448,15 +451,22 @@
       const id = mine.supports[i], s = id && (row.supports.find(x => x.gem === id) || result.skills.filter(r => r.host === row.name).flatMap(r => r.supports).find(x => x.gem === id));          // meta gem'in support'u içindeki skill'e işleyebilir
       return s ? peek(el('div', { className: `wb-sock c-${s.colour}${s.bad ? ' bad' : s.weak ? ' weak' : ''}` }, icon(s.img), el('b', { lang: 'en', textContent: s.name }), button('✕', () => change(b => { const k = b.skills.find(x => x.gem === row.gemId); k.supports = k.supports.filter(x => x !== s.gem); }), 'wb-x', { ariaLabel: _('Çıkar: {0}', s.name) })), s.gem)
         : button('+', () => openTray(row.gemId), 'wb-sock empty', { ariaLabel: _('Support ekle') }); })) : null;
+    // Meta gem'in içindeki skill: support değildir ve ayrı bir skill yuvası tutmaz. İlişki build kaydında `inside` olarak durur.
+    const inner = mine?.inside?.length ? el('div', { className: 'wb-inside' }, ...mine.inside.map(x => {
+      const r = result.skills.find(k => k.host === row.name && k.gemId === x.gem), label = !r || r.who === 'triggered' ? _('Tetiklenen skill') : r.who === 'totem' ? _('Totemin kullandığı skill') : _('Minion\'ın kullandığı skill');
+      const depth = el('input', { type: 'number', min: 1, max: 40, value: x.level || '', placeholder: '–', ariaLabel: _('Gem seviyesi: {0}', gemName(x.gem)), onchange: e => { const n = Math.round(Number(e.target.value)); change(b => { const k = b.skills.find(s => s.gem === row.gemId)?.inside?.find(s => s.gem === x.gem); if (!k) return; if (n >= 1 && n <= 40) k.level = n; else delete k.level; }, { left: false }); } });
+      return el('div', { className: 'wb-innergem' }, el('i', { ariaHidden: 'true', textContent: '↳' }), icon(r?.img || byId.get(x.gem)?.icon, 'wb-gem'), el('div', {}, el('small', { textContent: label }), peek(button(gemName(x.gem), () => openGem(x.gem), 'wb-supname', { lang: 'en', ariaLabel: _('Gem kartı: {0}', gemName(x.gem)) }), x.gem)), el('label', { className: 'wb-lvl' }, el('small', { textContent: _('Gem seviyesi') }), depth),
+        button('✕', () => change(b => { const s = b.skills.find(k => k.gem === row.gemId); s.inside = s.inside.filter(k => k.gem !== x.gem); if (!s.inside.length) delete s.inside; }), 'wb-x', { ariaLabel: _('Çıkar: {0}', gemName(x.gem)) }));
+    })) : null;
     const FIT = { no: _('Takılamaz'), wasted: _('Takılır, işe yaramaz'), if: _('Takılır, koşullu işler'), part: _('Takılır, bir bölüme işler'), works: _('Takılır, işler'), open: _('Takılır, etkisi okunamadı'), unsure: _('Belirsiz'), off: _('Takılı, şu an aktif değil') };
-    const node = el('article', { className: 'wb-skill' + (mine && chosenSkill === row.gemId ? ' on' : '') + (row.status === 'no' ? ' off' : shut ? ' off shut' : '') },
-      el('header', {}, icon(row.img || g.icon, 'wb-gem'), el('div', {}, el('b', { lang: 'en', textContent: row.name }), row.host ? el('small', { textContent: _('{0} kullanır; sen basmazsın', row.host) }) : row.by ? el('small', { textContent: _('Veren: {0}', row.by) }) : more ? el('small', { textContent: _('Aktarılan ek skill: atölyenin dokuz yuvasına sığmadı') }) : null, types(row.types)), roles, mine ? button(mine.off ? _('Devreye al') : _('Devre dışı bırak'), () => change(b => { const s = b.skills.find(x => x.gem === row.gemId); if (s.off) delete s.off; else s.off = true; }, { left: false }), 'wb-btn small', { ariaPressed: String(!mine.off), title: _('Kapatınca build\'inde kalır ama hesaba girmez.') }) : null, mine ? button('✕', () => change(b => { b.skills = b.skills.filter(s => s.gem !== row.gemId); }), 'wb-x', { ariaLabel: _('Skill\'i çıkar: {0}', row.name) }) : null),
+    const node = el('article', { className: 'wb-skill' + (row.host ? ' inner' : '') + (mine && chosenSkill === row.gemId ? ' on' : '') + (row.status === 'no' ? ' off' : shut ? ' off shut' : '') },
+      el('header', {}, icon(row.img || g.icon, 'wb-gem'), el('div', {}, el('b', { lang: 'en', textContent: row.name }), row.host ? el('small', { textContent: (row.who === 'triggered' ? _('Tetiklenen skill') + ' · ' : '') + _('{0} kullanır; sen basmazsın', row.host) }) : row.by ? el('small', { textContent: _('Veren: {0}', row.by) }) : more ? el('small', { textContent: _('Aktarılan ek skill: atölyenin dokuz yuvasına sığmadı') }) : null, types(row.types)), row.host ? null : roles, mine ? button(mine.off ? _('Devreye al') : _('Devre dışı bırak'), () => change(b => { const s = b.skills.find(x => x.gem === row.gemId); if (s.off) delete s.off; else s.off = true; }, { left: false }), 'wb-btn small', { ariaPressed: String(!mine.off), title: _('Kapatınca build\'inde kalır ama hesaba girmez.') }) : null, mine ? button('✕', () => change(b => { b.skills = b.skills.filter(s => s.gem !== row.gemId); }), 'wb-x', { ariaLabel: _('Skill\'i çıkar: {0}', row.name) }) : null),
       el('div', { className: 'wb-facts' }, fact(_('Silah'), row.weapon || _('Şart yok'), STATUS[row.status] ? 'bad' : ''), fact(_('Nitelik'), row.attr), level ? el('label', { className: 'wb-lvl' }, el('small', { textContent: _('Gem seviyesi') }), level) : null, price ? fact(price.unit === 'both' ? _('Bedeli (Mana ve Life)') : price.unit === 'Life' ? _('Bedeli (Life)') : _('Bedeli (Mana)'), amount) : null,
         fact('Spirit', row.spirit ? String(row.spirit) : ''), fact(_('Bekleme'), row.cooldown ? _('{0} sn', row.cooldown) : ''), fact(_('Koşul'), row.when.join(', ')), fact(_('Hasar koşulu'), (row.hurts || []).join(', '))),
       ...(row.perks || []).filter(p => p.role === 'bypass' || p.role === 'open' || p.on || mode === 'expert').map(p => el('div', { className: 'wb-perk' + (p.on ? ' on' : '') }, el('b', { textContent: (p.on ? '✓ ' : 'ℹ ') + (p.role === 'open' ? _('Belirsiz: metin söylemiyor') : p.role === 'bypass' ? (p.on ? _('Sinerji: cooldown atlatma') : _('İsteğe bağlı: cooldown atlatma')) : p.on ? _('Sinerji: ek etki') : _('İsteğe bağlı: ek etki')) }), el('p', { textContent: p.text }), ...(p.notes || []).map(n => el('p', { className: 'wb-perknote', textContent: '• ' + n })), line(p.line))),
       STATUS[row.status] ? el('p', { className: 'wb-note bad', textContent: STATUS[row.status] + (row.weapon ? ': ' + row.weapon : '') }) : null,
       shut ? el('div', { className: 'wb-shut' }, el('b', { textContent: _('Şu an kullanılamaz') }), el('p', { textContent: row.off.why }), line(row.off.line), el('small', { textContent: row.off.by ? _('Seçimin duruyor: {0} kalkınca kendiliğinden geri gelir.', row.off.by) : row.off.kind === 'user' ? _('Seçimin duruyor; açınca yeniden hesaba girer.') : _('Seçimin duruyor; şart sağlanınca kendiliğinden geri gelir.') })) : null, row.status === 'no' && row.off ? el('p', { className: 'wb-note', textContent: _('Hasara, zincirlere ve önerilere katılmıyor. Seçimin duruyor.') }) : null,
-      row.avail?.state === 'cond' && row.avail.why ? el('p', { className: 'wb-note', textContent: _('Koşullu: {0}', row.avail.why) }) : null, sockets,
+      row.avail?.state === 'cond' && row.avail.why ? el('p', { className: 'wb-note', textContent: _('Koşullu: {0}', row.avail.why) }) : null, inner, sockets,
       price && !shut && price.state !== 'calc' ? el('p', { className: 'wb-note', textContent: price.say }) : null,
 row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(s => mode === 'expert' || s.fit !== 'open').map(s => el('li', { className: 'f-' + s.fit }, peek(button(s.name, () => openGem(s.gem), 'wb-supname', { lang: 'en', ariaLabel: _('Gem kartı: {0}', s.name) }), s.gem), el('span', { className: 'wb-tag', textContent: FIT[s.fit] }), el('small', { textContent: s.bad || s.fitWhy }), supportSays(s.gem)))) : null, said,
       row.carries.length ? fold(_('Silahın gücünü nasıl kullanıyor?'), mode === 'expert', ...row.carries.map(c => el('div', { className: 'wb-carry c-' + c.state }, el('p', {}, ...rich(c.why)), line(c.line)))) : null,
@@ -510,7 +520,8 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
       result.main === 'gem:' + row.gemId && bad.length ? fold(_('Uyar ama bu build\'e ters ({0})', bad.length), false, ...bad.map(b => el('p', { className: 'wb-note warn', textContent: `${b.name}: ${b.why}` }))) : null);
   }
   function skillsTab() {
-    const rows = result.skills, active = rows.find(r => !r.host && r.gemId === chosenSkill && build.skills.some(s => s.gem === r.gemId)) || rows.find(r => !r.host && build.skills.some(s => s.gem === r.gemId));
+    // İçindeki skill, onu taşıyan meta gem'in hemen altında durur.
+    const own = result.skills.filter(r => !r.host), hung = r => result.skills.filter(x => x.host === r.name), rows = [...own.flatMap(r => [r, ...hung(r)]), ...result.skills.filter(r => r.host && !own.some(x => x.name === r.host))], active = rows.find(r => !r.host && r.gemId === chosenSkill && build.skills.some(s => s.gem === r.gemId)) || rows.find(r => !r.host && build.skills.some(s => s.gem === r.gemId));
     if (active) chosenSkill = active.gemId;
     if (!supportText && rows.some(r => r.supports.length)) loadSupportText().then(() => { if (supportText && shell?.body.querySelector('.wb-skillgrid')) paintTab(); });
     return [el('div', { className: 'wb-row' }, button('+ ' + _('Skill ekle'), () => skillDialog(), 'wb-btn gold'), el('small', { textContent: _('{0} / {1} skill', build.skills.length, D.MAX_SKILLS) })),
@@ -965,11 +976,12 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
   /* ---------- build'lerim, karşılaştırma, paylaşım ---------- */
   const titleOf = b => b.name || [asc(b)?.name || b.char.cls, b.slots.main?.name || b.slots.main?.base, b.skills[0] && gemName(b.skills[0].gem)].filter(Boolean).join(' · ') || _('Adsız build');
   function buildsDialog() {
+    sync();
     const body = el('div', {});
     const paint = () => put(body, note(_('Build\'lerin yalnız bu tarayıcıda durur (en çok {0}). Tarayıcı verilerini silersen ya da başka cihaza geçersen gelmezler; saklamak için paylaşım bağlantısını kullan.', D.MAX_BUILDS)),
       ...list.map(b => el('div', { className: 'wb-buildrow' + (b.id === build.id ? ' on' : '') }, el('div', {}, el('b', { textContent: titleOf(b) }), el('small', { textContent: [b.char.level ? _('Sv {0}', b.char.level) : '', _('{0} skill', b.skills.length), _('{0} eşya', Object.keys(b.slots).length), new Date(b.updated).toLocaleString(SITE_LANG)].filter(Boolean).join(' · ') })),
-        button(_('Aç'), () => { win.close(); swap(D.clean(b)); }, 'wb-btn gold'), button(_('Çoğalt'), () => { const out = D.save(list, D.copy(b, _('{0} (kopya)', titleOf(b)))); if (out.full) return say(_('En çok {0} build saklanabiliyor. Eskilerden birini sil.', D.MAX_BUILDS), true); list = out.list; store(KEY, JSON.stringify(list)); paint(); paintHead(); }), button(_('Karşılaştır'), () => { win.close(); compareDialog(b.id); }, 'wb-btn', { disabled: b.id === build.id }),
-        button(_('Sil'), e => { if (e.target.dataset.sure) { list = list.filter(x => x.id !== b.id); store(KEY, JSON.stringify(list)); if (b.id === build.id) swap(list[0] ? D.clean(list[0]) : fresh()); paint(); paintHead(); } else { e.target.dataset.sure = '1'; e.target.textContent = _('Emin misin?'); } }))), list.length ? null : note(_('Henüz kayıtlı build yok. İlk seçimini yapınca kendiliğinden kaydedilir.')));
+        button(_('Aç'), () => { win.close(); swap(D.clean(b)); }, 'wb-btn gold'), button(_('Çoğalt'), () => { sync(); const out = D.save(list, D.copy(b, _('{0} (kopya)', titleOf(b)))); if (out.full) return say(_('En çok {0} build saklanabiliyor. Eskilerden birini sil.', D.MAX_BUILDS), true); list = out.list; store(KEY, JSON.stringify(list)); paint(); paintHead(); }), button(_('Karşılaştır'), () => { win.close(); compareDialog(b.id); }, 'wb-btn', { disabled: b.id === build.id }),
+        button(_('Sil'), e => { if (e.target.dataset.sure) { sync(); list = list.filter(x => x.id !== b.id); store(KEY, JSON.stringify(list)); if (b.id === build.id) swap(list[0] ? D.clean(list[0]) : fresh()); paint(); paintHead(); } else { e.target.dataset.sure = '1'; e.target.textContent = _('Emin misin?'); } }))), list.length ? null : note(_('Henüz kayıtlı build yok. İlk seçimini yapınca kendiliğinden kaydedilir.')));
     const win = dialog(_('Build\'lerim'), 'builds', body);
     paint();
   }
@@ -987,7 +999,7 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
         const row = (label, f) => el('tr', {}, el('th', { textContent: label }), el('td', {}, f(one, build)), el('td', {}, f(two, b)));
         put(body, el('div', { className: 'wb-tablewrap' }, el('table', { className: 'wb-compare' }, el('thead', {}, el('tr', {}, el('th', {}), el('th', { textContent: titleOf(build) }), el('th', { textContent: titleOf(b) }))), el('tbody', {}, row(_('Durum'), r => VERDICT_OF(r.verdict)), row(_('Ana skill'), name), row(_('Hasar türleri'), r => (r.damage ? types(r.damage.types) : '–')),
           row(_('Eksikler'), r => listOf(r.checks.filter(c => c.state === 'missing').map(c => c.name))), row(_('Bilinmeyenler'), r => listOf(r.checks.filter(c => c.state === 'unknown').map(c => c.name))), row(_('Güçlü yönler'), r => listOf(r.strong.map(s => s.text))), row(_('Uyarılar'), r => listOf(r.notes.filter(n => n.level !== 'info').map(n => n.text))),
-          row(_('Skill\'ler'), (r, x) => listOf(x.skills.map(s => `${gemName(s.gem)}${s.supports.length ? ': ' + s.supports.map(supportName).join(', ') : ''}`))), row(_('Eşyalar'), (r, x) => listOf(items(x))), row(_('Pasifler'), (r, x) => String(x.nodes.length)), row('Keystone', (r, x) => listOf([...x.nodes.filter(id => tree.nodes[id]?.t === 'keystone').map(id => tree.nodes[id].n), ...(x.stones || []).filter(id => tree.nodes[id]).map(id => _('{0} (planlandı)', tree.nodes[id].n))]))))), note(_('Hangisinin daha güçlü olduğunu söylemeyiz: DPS hesaplanmıyor.')));
+          row(_('Skill\'ler'), (r, x) => listOf(x.skills.map(s => `${gemName(s.gem)}${s.inside?.length ? ' → ' + s.inside.map(k => gemName(k.gem)).join(', ') : ''}${s.supports.length ? ': ' + s.supports.map(supportName).join(', ') : ''}`))), row(_('Eşyalar'), (r, x) => listOf(items(x))), row(_('Pasifler'), (r, x) => String(x.nodes.length)), row('Keystone', (r, x) => listOf([...x.nodes.filter(id => tree.nodes[id]?.t === 'keystone').map(id => tree.nodes[id].n), ...(x.stones || []).filter(id => tree.nodes[id]).map(id => _('{0} (planlandı)', tree.nodes[id].n))]))))), note(_('Hangisinin daha güçlü olduğunu söylemeyiz: DPS hesaplanmıyor.')));
       } catch { put(body, note(_('Karşılaştırma yapılamadı.'))); }
     };
     pick.onchange = run;
@@ -1081,9 +1093,10 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
   }
   addEventListener('hashchange', () => { if (!root()?.hidden && location.hash.startsWith('#b=')) open(); });
   /* Build Çözümleyici'den gelen build: 'new' = atölyede ayrı bir kayıt (açık olan build'e dokunulmaz), 'merge' = açık build'in yalnız BOŞ yerlerine. Döner: { build, kept: [yazılmayanlar] } ya da { full: true }. */
+  const carrying = s => gemName(s.gem) + (s.inside?.length ? ` (${s.inside.map(x => gemName(x.gem)).join(', ')})` : '');      // meta gem, içindekiyle birlikte anılır
   async function receive(parts, { how = 'new', name = '' } = {}) {
     await prepare();
-    const kept = [];
+    const kept = [], added = [], had = [], swap = [], stuck = [];      // kept: yazılmayanların hepsi; swap / stuck: nedenine göre ayrılmış hali (Keşfet ve Kombo penceresi)
     if (how === 'new' && list.length >= D.MAX_BUILDS) return { full: true };
     let next;
     if (how === 'new') next = D.copy({ ...fresh(), ...parts }, name);
@@ -1091,23 +1104,36 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
       next = JSON.parse(JSON.stringify(build));
       if (!next.char.cls && parts.char.cls) next.char = { ...next.char, cls: parts.char.cls, asc: parts.char.asc || '' };
       for (const [k, v] of Object.entries(parts.char)) if (next.char[k] === undefined) next.char[k] = v;
-      for (const [slot, item] of Object.entries(parts.slots)) if (next.slots[slot]) kept.push(item.name || item.base); else next.slots[slot] = item;
-      for (const s of parts.skills) if (next.skills.some(x => x.gem === s.gem) || next.skills.length >= D.MAX_SKILLS) kept.push(gemName(s.gem)); else next.skills.push({ ...s, role: s.role === 'main' && next.skills.some(x => x.role === 'main') ? '' : s.role });
+      for (const [slot, item] of Object.entries(parts.slots)) {
+        const now = next.slots[slot], named = item.name || item.base;
+        if (!now) { next.slots[slot] = item; added.push(named); }
+        else { kept.push(named); if (now.name === item.name && now.base === item.base || now.name && now.name === item.name) had.push(named); else swap.push(_('{0}: {1} yerine {2}', SLOT()[slot], now.name || now.base || now.type, named)); }
+      }
+      for (const s of parts.skills) {
+        const now = next.skills.find(x => x.gem === s.gem);
+        if (now) {
+          kept.push(gemName(s.gem)); had.push(gemName(s.gem));
+          // Meta gem zaten sende ve içi boşsa skill onun yuvasına girer; içinde başka bir skill varsa dokunulmaz, sana söylenir.
+          added.push(...D.seat(now, s).map(g => _('{0} ({1} içine)', gemName(g), gemName(s.gem))));
+          for (const g of [...(s.supports || []).filter(g => !(now.supports || []).includes(g)), ...(s.inside || []).map(x => x.gem).filter(g => !(now.inside || []).some(x => x.gem === g))]) stuck.push(_('{0}: {1} skill\'ine takılmalı', gemName(g), gemName(s.gem)));
+        } else if (next.skills.length >= D.MAX_SKILLS) { kept.push(gemName(s.gem)); stuck.push(_('{0}: skill yuvası kalmadı', gemName(s.gem))); }
+        else { next.skills.push({ ...s, role: s.role === 'main' && next.skills.some(x => x.role === 'main') ? '' : s.role }); added.push(carrying(s)); }
+      }
       if (parts.nodes.length) { if (!next.nodes.length && next.char.cls === parts.char.cls) next.nodes = parts.nodes; else kept.push(_('Pasif ağaç')); }
       // Yuvası olmayan parçalar: açık build'in kendisinde yoksa eklenir, varsa onunkiler kalır.
       if (parts.extra) { const had = next.extra || {}, fresh2 = Object.entries(parts.extra).filter(([k]) => !had[k] && (k !== 'config' && k !== 'custom' && k !== 'sets' && k !== 'attrs' || !Object.keys(build.slots).length && !build.nodes.length)); next.extra = { ...had, ...Object.fromEntries(fresh2) }; if (fresh2.length < Object.keys(parts.extra).length) kept.push(_('jewel, flask ve Configuration bilgisinin bir bölümü')); }
       if (parts.stones) next.stones = [...new Set([...(next.stones || []), ...parts.stones])];
-      if (parts.goal) next.goal = D.mergeGoal(next.goal, parts.goal);
+      if (parts.goal) next.goal = D.mergeGoal(next.goal, parts.track ? { ...parts.goal, gaps: [...swap, ...stuck, ...(parts.goal.gaps || [])] } : parts.goal);      // yazılamayan zorunlu parça kaybolmaz, hedef olarak kalır
       if (parts.style && !next.style) next.style = parts.style;
       undo.push(JSON.stringify(build));
     }
-    if (how === 'new') undo = [];
+    if (how === 'new') { undo = []; added.push(...Object.values(parts.slots).map(i => i.name || i.base), ...parts.skills.map(carrying)); }
     build = D.clean(next); result = null; picked = null; view = null; chosenSkill = ''; openEdges = new Set();
     persist();
-    return { build: JSON.parse(JSON.stringify(build)), kept };
+    return { build: JSON.parse(JSON.stringify(build)), kept, added, had, swap, stuck };
   }
   // Build Çözümleyici (web/decoder.js) aynı parçaları kullanır; ikinci bir çizim kodu yoktur.
-  const kit = { gate: gateBox, post, frame, more, TIE, tieOf, button, icon, note, rich, game, line, types, state, fold, box, dialog, nodeIcon, nodeLine, notice, drawGraph, edgeProof, imageOf, uniqueOf, loadTree, prepare, SLOT, EDGE, gemName, typeOf: item => typeOf(known(item) || item), tryItem: askGate, build: () => JSON.parse(JSON.stringify(build)), current: () => (build && !D.isEmpty(build) ? titleOf(build) : ''), builds: () => list, all: () => catalog.uniques };
+  const kit = { gate: gateBox, post, frame, more, TIE, tieOf, button, icon, note, rich, game, line, types, state, fold, box, dialog, nodeIcon, nodeLine, notice, drawGraph, edgeProof, imageOf, uniqueOf, loadTree, prepare, SLOT, EDGE, gemName, typeOf: item => typeOf(known(item) || item), carrying, tryItem: askGate, build: () => JSON.parse(JSON.stringify(build)), current: () => (build && !D.isEmpty(build) ? titleOf(build) : ''), builds: () => list, all: () => catalog.uniques };
   window.openBench = open;
   // Build'lerim sayfası: kayıtlı bir build'i açar ya da siler (kaydın sahibi atölyedir).
   async function openBuild(id) {
@@ -1117,7 +1143,7 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     if (b && b.id !== build.id) swap(D.clean(b));
   }
   function drop(id) {
-    if (!ready) list = D.parse(load(KEY));
+    sync();
     list = list.filter(b => b.id !== id);
     store(KEY, JSON.stringify(list));
     if (build?.id === id) { build = list[0] ? D.clean(list[0]) : fresh(); undo = []; result = null; last = null; if (shell) swap(build); }

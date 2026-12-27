@@ -950,6 +950,8 @@ class Decoder(decoderoles.Roles):
             found = {**found, 'main': own['name'], 'state': 'sure', 'candidates': [own]}
         if any(x['pick']['role'] == 'main' for x in load['shut']):                                 # seçilen ana skill kapalı: yerine başkası geçirilmez
             return {**request, 'asked': request['skills'], 'assumed': ''}
+        if mine and not any(c['named'] for c in found['candidates']) and any(p['role'] == 'main' and load['avail'][p['at']]['code'] == 'noweapon' for p in picks):
+            return {**request, 'asked': request['skills'], 'assumed': ''}                          # silah henüz seçilmedi: kullanıcının ana skill'i yine odur, tetiklenen skill onun yerine geçmez
         asked, rows = request['skills'], [{**r, 'role': ''} for r in request['skills']]
         top = next((p for p in picks + given if p['s']['name'] == found['main']), None)
         if top:

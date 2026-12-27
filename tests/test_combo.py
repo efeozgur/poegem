@@ -345,7 +345,7 @@ class Moves(Real):
         for x in self.rows(style='auto')[:20]:
             self.assertEqual([(s.n, e) for s, e in self.f.decode(self.f.code(x['path']))], [(s.n, e) for s, e in x['path']])
         self.assertEqual(self.f.decode('00000.1-2'), 'old')
-        for junk in ('', None, self.f.stamp + '.', self.f.stamp + '.zzzzzz', self.f.stamp + '.1_zz-??'):
+        for junk in ('', None, self.f.stamp + '.', self.f.stamp + '.zzzzzz', self.f.stamp + '.1_zz-??', '2.', '2.1.3.0.zz'):
             self.assertIsNone(self.f.decode(junk), junk)
 
     def test_transfer_puts_the_spell_inside_its_host(self):
