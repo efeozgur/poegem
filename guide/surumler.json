@@ -1,5 +1,5 @@
 [
-  {"version": "1.54", "date": "26 Aralık 2026", "title": "Keşfet, Çözümle, Atölye: yeni düzen", "maddeler": [
+  {"version": "1.54", "date": "27 Aralık 2026", "title": "Keşfet, Çözümle, Atölye: yeni düzen", "maddeler": [
     {"etiket": "yeni", "metin": "Atölyede eşya danışmanı: bir yuvaya dokununca unique önerileri, Rare eşya rehberi, eşya karşılaştırma ve ticaret araması açılıyor. Her önerinin nedeni oyun satırıyla yazıyor."},
     {"etiket": "yeni", "metin": "Rare eşya rehberi: o eşyada çıkabilen bütün modlar build'ine göre altı sınıfta; kademeler, eşya seviyesi ve gerçek bir eşyada olabilecek hedef şablon."},
     {"etiket": "yeni", "metin": "Oyundan kopyaladığın eşyayı takılı olanla karşılaştır: kazandıkların, kaybettiklerin, yeni eksikler ve çelişkiler. Sen onaylamadan build'in değişmiyor."},
