@@ -175,6 +175,7 @@ HANDS = ('Block şansı bir Shield ya da başka bir parça ister; bu silah iki e
 RELATION = {'bypass': ('cooldown\'ı atlatır', 'skips the cooldown of'), 'detonates': ('patlatabilir', 'can be detonated by'), 'empowers': ('güçlendirir', 'empowers'), 'adds': ('ek etkisini açar', 'adds an effect to'), 'opens': ('kullanılabilir kılar', 'makes usable'), 'triggers_on': ('başlatır', 'triggers'), 'consumes': ('harcanır', 'is consumed by'), 'requires': ('gerekir', 'is needed by'), 'fills': ('doldurur', 'fills'), 'fired': ('çalıştırır', 'fires'), 'proxy': ('senin yerine kullanır', 'uses for you')}
 # Neden elendi: kod -> (Türkçe, İngilizce)
 CUT = {
+    'level': ('Zincirdeki bir parça, yazdığın seviyeden sonra açılıyor.', 'A piece in the chain unlocks after the level you entered.'),
     'not_use': (GAME['not_use'][2], GAME['not_use'][1]), 'energy': (GAME['energy'][2], GAME['energy'][1]), 'channel': (GAME['channel'][2], GAME['channel'][1]),
     'meta': (GAME['meta'][2], GAME['meta'][1]), 'by_hand': ('Metin "kendin kullandığın" skill istiyor; tetiklenen skill uymuyor.', 'The text asks for a skill you use yourself; a triggered one does not fit.'),
     'tag': ('Yalnız etiketi (ör. Detonator) olaya benziyor; metninde o olayla başladığı yazmıyor. Yön ters ya da bağ yok.', 'Only its tag (such as Detonator) resembles the event; its text does not say the event starts it. The direction is wrong or there is no link.'),

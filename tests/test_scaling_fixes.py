@@ -35,6 +35,29 @@ class Fix(Scale):
         return load['avail'][p['at']]
 
 
+class Landing(Fix):
+    """"Nasıl vurulur?" (1.68): büyük parçanın nasıl çıktığı yalnız oyun metninden."""
+
+    def test_snipe(self):
+        got = {c['part']: c['when'] for c in self.report(self.make('Snipe', main={'type': 'Bow', 'name': 'Crude Bow'}))['comps'] if c['skill'] == 'Snipe'}
+        self.assertIn('tutmasa da', got['Arrow']['text'])
+        self.assertIn('Perfect Timing anında bırak', got['Explosion']['text'])
+        self.assertNotIn('Freeze', got['Explosion']['text'])
+        self.assertIn('Freeze uygula', got['Icy Blast']['text'])
+        self.assertTrue(all(w['how'] for w in got.values()))
+
+    def test_only_what_the_text_says(self):
+        text = lambda name: SOURCES['gem:' + self.gem[name]]['text'][0]
+        see = lambda name, part_: linerules.opened(text(name), part_)
+        self.assertEqual(see('Detonating Arrow', 'Explosion')[0], 'stages')
+        self.assertIsNone(see('Detonating Arrow', 'Arrow'))
+        self.assertIsNone(see('Concussive Trap', 'Icy Blast'))              # üç durumdan hangisi, bu kuralla okunmaz
+        self.assertEqual(see('Fangs of Frost', 'Explosion'), ('state', 'Parried', False))
+        self.assertEqual(see('Bloodied Blade', 'Explosion'), ('state', 'Parried', True))
+        self.assertEqual(see('Explosive Spear', 'Frenzy-Charged')[:2], ('spend', 'Frenzy Charge'))
+        self.assertIsNone(see('Ice Shot', 'Shards'))
+
+
 class Levels(Fix):
     def test_inner_skill_follows_the_gem_it_is_socketed_in(self):
         base = arm('Tense Crossbow')

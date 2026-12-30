@@ -19,6 +19,7 @@ import fitrules
 import linerules
 import mechrules as rules
 from discovery import WEAPONS
+from levelskill import LevelSkill
 from mechanics import CHANCE, DRIVES, clash
 
 ON_KILL = {'kill', 'killing_blow', 'enemy_dies', 'shatter'}
@@ -179,6 +180,7 @@ class Finder:
         self.field = Field(engine.ix, tree, slots, craft, bases, engine.gems)
         self.ix, self.sources = self.field.ix, self.field.ix.sources
         self.nodes = {k: v for k, v in (tree.get('nodes') or {}).items()}
+        self.base_at = {b['name']: (b.get('req') or {}).get('level') or 0 for b in bases}
         self.terms = {t.get('term') or t.get('name'): t.get('text') or '' for t in terms}
         self.types = {}                                       # skill kimliği -> [(oyun türleri, minion türleri)]
         for gid, row in self.fit.items():
@@ -567,11 +569,28 @@ class Finder:
             return False
         if q.get('level') and (s.get('level') or 0) > q['level']:
             return False
+        if self.late(step.sid, q):
+            return False
         if q['weapon'] and not s.get('armed_ok'):
             need = self.ix.weapon_needs(s)
             if need and not need & q['weapon']:
                 return False
         return not (s['kind'] == 'support' and s.get('tier') == 0)
+
+    def at(self, sid):
+        """Parçanın açıldığı karakter seviyesi; oyun verisinde yazmıyorsa None. Pasif puanı ve Ascendancy sınavı seviye şartı değildir: 0."""
+        s = self.sources[sid]
+        if s['kind'] == 'support':
+            return LevelSkill.support_at(self.d.gems[s['gem']])
+        if s['kind'] == 'skill':
+            return max(LevelSkill.opens(s) if s.get('tier') else 0, s.get('level') or 0)
+        if s['kind'] in ('unique', 'base'):
+            return max(s.get('level') or 0, self.base_at.get(s['name'] if s['kind'] == 'base' else s.get('base'), 0)) or None
+        return s.get('level') or 0
+
+    def late(self, sid, q):
+        """Seviye sınırı açıkken bu parça henüz alınamıyor mu (noasc: karakterin Ascendancy'si yok)."""
+        return bool(q.get('cap')) and ((self.at(sid) or 0) > q['cap'] or q.get('noasc', False) and self.sources[sid]['kind'] == 'ascendancy')
 
     def order(self, step, q):
         """Adımın sırası. q['_kept']: bir arama boyunca (grow) puan bir kez hesaplanır; aynı adım on binlerce kez sorulur."""
@@ -738,7 +757,7 @@ class Finder:
         num = lambda key, top: raw[key] if isinstance(raw.get(key), int) and not isinstance(raw.get(key), bool) and 0 <= raw[key] <= top else None
         q = {'style': style if style in book.STYLES else '', 'goal': goal if goal in book.EFFECTS else '', 'from': ids('from'), 'to': ids('to'), 'own': set(ids('own')), 'must': set(), 'ban': set(ids('ban')), 'asc': asc if asc in self.ix.asc_names else '',
              'weapon': {w for w in many('weapon', 6) if w in WEAPON.values()}, 'kinds': {k for k in many('kinds', 8) if k in REAL}, 'stages': [max(2, min(stages[0], 5)), max(2, min(max(stages), book.LIMITS['stages']))], 'seed': num('seed', 10 ** 6) or 0,
-             'level': num('level', 100), 'spirit': num('spirit', 1000), 'trust': raw.get('trust') if raw.get('trust') in book.ORDER[:3] else 'conditional' if num('seed', 10 ** 6) else 'experimental', 'buttons': num('buttons', 9), 'boss': raw.get('boss') is True, 'page': num('page', 200) or 0,
+             'level': num('level', 100), 'cap': num('cap', 100) or None, 'noasc': raw.get('noasc') is True, 'spirit': num('spirit', 1000), 'trust': raw.get('trust') if raw.get('trust') in book.ORDER[:3] else 'conditional' if num('seed', 10 ** 6) else 'experimental', 'buttons': num('buttons', 9), 'boss': raw.get('boss') is True, 'page': num('page', 200) or 0,
              'mode': str(raw.get('mode') or ''), 'semi': raw.get('semi') is True, 'lang': 'en' if raw.get('lang') == 'en' else 'tr', 'unknown': [x for x in dict.fromkeys([*many('from'), *many('to')]) if x not in self.sources]}
         q['must'] = {*q['from'], *q['to']}
         q['spread'] = 2.5 if q['seed'] else 1.6 if q['style'] or q['goal'] else 0.6
@@ -852,7 +871,7 @@ class Finder:
             if s['kind'] == 'skill' and not s.get('tier'):
                 have = [g for g in self.givers(st.sid) if g in self.sources]
                 pick = ''
-                for g in sorted(have, key=lambda g: (g not in q['own'], g not in q['must'], self.sources[g].get('level') or 0, g)):
+                for g in sorted(have, key=lambda g: (self.late(g, q), g not in q['own'], g not in q['must'], self.sources[g].get('level') or 0, g)):
                     y = self.sources[g]
                     if (not y.get('asc') or not q['asc'] or y['asc'] == q['asc']) and all(self.pair(y, self.sources[i]) for i in ids):
                         pick = g
@@ -880,6 +899,7 @@ class Finder:
         if hard:
             return {'bad': hard['code']}
         x = {'path': path, 'steps': steps, 'events': events, 'links': links, 'autos': autos, 'ids': ids, 'givers': givers, 'warns': warns}
+        x['at'], x['unsaid'] = max([self.at(i) or 0 for i in ids] + [1]), [i for i in ids if self.at(i) is None]      # bütün parçaların açıldığı seviye
         x['hand'] = {i for i, st in enumerate(steps) if autos[i] and st.sid in self.holds and any(INVOKE.search(t) for t in self.sources[st.sid].get('text') or ())}      # Invocation: Energy kendiliğinden dolar ama tuşuna sen basarsın
         x['press'] = [st.sid for i, (st, a) in enumerate(zip(steps, autos)) if not a or i in x['hand']]
         x['keys'] = len(x['press']) + (steps[0].into in book.ACTS and book.ACTS[steps[0].into][2])
@@ -1055,6 +1075,9 @@ class Finder:
             x = self.build(path, q)
             if x.get('bad'):
                 self.no(x['bad'], path[0][0], end)
+                continue
+            if any(self.late(i, q) for i in x['ids']):              # seçilen parça ya da skill'i veren eşya henüz açılmamış
+                bad['level'] += 1
                 continue
             if x['trust'] == 'missing':
                 self.no('needs' if x['needs'] else 'budget', path[0][0], end)
@@ -1313,7 +1336,7 @@ class Finder:
                 rows[-1]['press'] = keys
             if st.sid in x['givers']:
                 rows[-1]['giver'] = self.card(x['givers'][st.sid], lang)
-        return {'have': [{'event': self.label(h['event'], lang), 'at': h['at'], 'to': h['to'], 'toName': self.sources[h['to']]['name'], 'by': [{'card': self.card(sid, lang), 'line': self.row(said, lang, sid)} for sid, said in h['by'][:4]], 'fresh': [self.card(s, lang)['name'] for s in h['fresh']]} for h in x['have']], 'startPress': bool(steps[0].into in book.ACTS and book.ACTS[steps[0].into][2]), 'id': self.code(x['path']), 'title': self.title(x, lang), 'start': self.t(book.ACTS[steps[0].into], lang) if steps[0].into in book.ACTS else '', 'steps': rows, 'press': [self.sources[i]['name'] for i in x['press']], 'keys': x['keys'], 'level': x['level'], 'levelName': self.t(book.LEVEL[x['level']], lang),
+        return {'have': [{'event': self.label(h['event'], lang), 'at': h['at'], 'to': h['to'], 'toName': self.sources[h['to']]['name'], 'by': [{'card': self.card(sid, lang), 'line': self.row(said, lang, sid)} for sid, said in h['by'][:4]], 'fresh': [self.card(s, lang)['name'] for s in h['fresh']]} for h in x['have']], 'startPress': bool(steps[0].into in book.ACTS and book.ACTS[steps[0].into][2]), 'id': self.code(x['path']), 'title': self.title(x, lang), 'start': self.t(book.ACTS[steps[0].into], lang) if steps[0].into in book.ACTS else '', 'steps': rows, 'press': [self.sources[i]['name'] for i in x['press']], 'keys': x['keys'], 'at': x['at'], 'unsaid': [self.sources[i]['name'] for i in x['unsaid']], 'asc': any(self.sources[i]['kind'] == 'ascendancy' for i in x['ids']), 'pas': any(self.sources[i]['kind'] == 'passive' for i in x['ids']), 'level': x['level'], 'levelName': self.t(book.LEVEL[x['level']], lang),
                 'ready': [self.sources[i]['name'] for i in x['ready']], 'worn': [self.card(i, lang)['name'] for i in x['ids'] if self.sources[i]['kind'] not in ('skill', 'support')],
                 'auto': [self.sources[st.sid]['name'] for i, st in enumerate(steps) if x['autos'][i] and i not in x['hand'] and proof.job(self, x, i) == 'auto'], 'trust': x['trust'], 'trustName': self.t(book.TRUST[x['trust']], lang), 'boss': x['boss'], 'clear': x['scores']['clear'][0] if isinstance(x['scores']['clear'], tuple) else x['scores']['clear'],
                 'loop': self.t(book.LOOPS[x['loop']['cls']], lang) if x['loop'] else '', 'needs': [self.need(n, lang) for n in x['needs']], 'more': len(x.get('kin') or ()), 'novel': x['scores']['novel'], 'mine': sum(self.ready.owns(q['ctx'], i)[0] for i in x['ids']) if q.get('ctx') else sum(i in q['own'] for i in x['ids']), 'total': len(x['ids'])}
@@ -1564,8 +1587,9 @@ class Finder:
                 continue
             path = (*x['path'][:i], (to, event), *x['path'][i + 1:])
             y = self.build(path, q)
-            if y.get('bad') or y['trust'] == 'missing' and x['trust'] != 'missing':
-                drop(y.get('bad') or 'worse')
+            late = not y.get('bad') and any(self.late(i, q) for i in y['ids'] if i not in x['ids'])
+            if y.get('bad') or late or y['trust'] == 'missing' and x['trust'] != 'missing':
+                drop(y.get('bad') or ('level' if late else 'worse'))
                 continue
             if tuple(book.LEVEL).index(y['level']) > tuple(book.LEVEL).index(x['level']) or y['keys'] > x['keys']:      # daha çok tuş isteyen parça aynı oynanış değildir
                 drop('style')
@@ -1629,7 +1653,7 @@ class Finder:
         """Hiç zincir çıkmadıysa: tek tek süzgeci kaldırınca sonuç veren istekler. Uydurma öneri yok."""
         out = []
         base = {k: v for k, v in q.items() if k not in ('cls', 'nodes')}
-        for key, empty, tr, en in (('style', '', 'Oynanış seçimini kaldır', 'Drop the playstyle'), ('goal', '', 'Sonuç seçimini kaldır', 'Drop the result'), ('asc', '', 'Ascendancy seçimini kaldır', 'Drop the Ascendancy'), ('weapon', set(), 'Silah seçimini kaldır', 'Drop the weapon'), ('buttons', None, 'Tuş sınırını kaldır', 'Drop the button limit'),
+        for key, empty, tr, en in (('cap', None, 'Seviye sınırını kaldır', 'Drop the level limit'), ('noasc', False, 'Ascendancy isteyenleri de göster', 'Include the ones that need an Ascendancy'), ('style', '', 'Oynanış seçimini kaldır', 'Drop the playstyle'), ('goal', '', 'Sonuç seçimini kaldır', 'Drop the result'), ('asc', '', 'Ascendancy seçimini kaldır', 'Drop the Ascendancy'), ('weapon', set(), 'Silah seçimini kaldır', 'Drop the weapon'), ('buttons', None, 'Tuş sınırını kaldır', 'Drop the button limit'),
                                    ('boss', False, 'Yalnız boss süzgecini kaldır', 'Drop the boss filter'), ('trust', 'experimental', 'Deneysel zincirleri de göster', 'Include experimental chains'), ('to', [], 'İkinci parçayı kaldır', 'Drop the second piece')):
             if q[key] and q[key] != empty:
                 n = len(self.discover({**base, key: empty, 'must': {*base['from'], *(base['to'] if key != 'to' else [])}})['rows'])

@@ -168,7 +168,7 @@ Ayrıntıda koşullar beş başlıktadır: **Zorunlu koşul** (metnin istediği)
 
 **Hasar** sekmesi "hasarım neden düşük?" sorusunu cevaplar. Yedi başlığı var:
 
-- **Hasarım nereden geliyor?** Bir skill'in merminin vuruşu, patlaması, bıraktığı Poison gibi parçaları ayrı kartlardır. Bir artış birine işleyip ötekine işlemeyebilir.
+- **Hasarım nereden geliyor?** Bir skill'in merminin vuruşu, patlaması, bıraktığı Poison gibi parçaları ayrı kartlardır. Bir artış birine işleyip ötekine işlemeyebilir. Bir parça ancak doğru oynayınca çıkıyorsa kartta **Nasıl vurulur?** yazar; örneğin Snipe'ta önce dondur, tuşu basılı tut, tam anında bırak.
 - **Hasarımı ne sınırlıyor?** Zayıf silah tabanı, yazılmamış gem seviyesi, boss direncine karşı bir şeyin olmaması gibi sebepler.
 - **Mekanik zincirlerim:** hangi skill hangi durumu yaratıyor, onu kim kullanıyor, hasar nerede çıkıyor. Kopuk halka varsa yazar.
 - **Mevcut hasar çarpanlarım:** satırların hangi katmana girdiği. Increased'ler birbiriyle toplanır; More'ların her biri ayrı çarpar.

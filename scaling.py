@@ -683,7 +683,7 @@ class Scaling:
         t, lang, rows = c['t'], c['lang'], self.judged(comp, c)
         out = {k: comp[k] for k in ('id', 'skill', 'source', 'by', 'part', 'kind', 'minion', 'totem', 'hit', 'dot', 'ail', 'types', 'level', 'shots', 'cooldown', 'stored', 'use', 'main', 'second', 'lacks')}
         out['avail'] = self.b.avail(comp['_pick'], c['load'], lang)
-        out.update(name=self.title(comp), icon=self.icon(comp), calc=self.solve(comp, c, None if comp['kind'] == 'ailment' else rows), facts=self.about(comp, c), when=self.trigger(comp, c), clear=self.clear_only(comp))
+        out.update(name=self.title(comp), icon=self.icon(comp), calc=self.solve(comp, c, None if comp['kind'] == 'ailment' else rows), facts=self.about(comp, c), when=self.how(comp, c) or self.trigger(comp, c), clear=self.clear_only(comp))
         out['calc'].pop('raw', None)
         layers = []
         for key in rules.LAYERS:
@@ -750,6 +750,32 @@ class Scaling:
         out.append([t('Saniyede kaç kez', 'Times per second'), none + t(' (oyun döngüne bağlı)', ' (depends on how you play)')])
         out.append([t('Kaynak', 'Source'), f'PathOfBuilding-PoE2 {self.version[:10]}' + t(' · oyunda ölçülmedi', ' · not measured in game')])
         return out
+
+    def how(self, comp, c):
+        """Kendin kullandığın, çok parçalı bir skill'in bu parçası nasıl vurulur (Perfect Timing, harcanan durum ya da Charge, duruş, aşama). Metin söylemiyorsa None."""
+        t, part, gem = c['t'], comp['part'], comp['_gem']
+        if comp['_support'] or comp['minion'] or comp['kind'] == 'ailment' or not part or comp['use'] in ('triggered', 'persistent'):
+            return None
+        source = self.ix.sources['gem:' + gem['id']]
+        text, name = source['text'][0] if source['text'] else '', comp['skill']      # yalnız açıklama: sayı satırları hangi parçanın olduğunu söylemez
+        sets = next((e['sets'] for e in self.gems.get(gem['id']) or [] if comp['_part'].get('label') in [x.get('label') for x in e.get('sets') or []]), [])
+        timed = [x.get('label') for x in sets if 'perfect' in (x.get('marks') or ())]
+        state, got = linerules.enhanced(text), linerules.opened(text, part)
+        if part in timed:
+            say = t(f'{name} tuşunu basılı tut, tam Perfect Timing anında bırak. Erken ya da geç bırakırsan bu parça çıkmaz.', f'Hold the {name} key and release it exactly on Perfect Timing. Too early or too late and this part does not happen.')
+            if state and part != timed[0]:
+                say = t(f'Önce düşmana {state} uygula. Sonra {name} tuşunu basılı tut, tam Perfect Timing anında bırak. Vuruşun {state} durumunu harcar ve "{timed[0]}" yerine bu parça çıkar.', f'First apply {state} to the enemy. Then hold the {name} key and release it exactly on Perfect Timing. The hit consumes {state}, and this part happens instead of "{timed[0]}".')
+        elif timed:
+            say = t('Perfect Timing tutmasa da çıkar. Asıl hasar öteki parçalarda; onun için tuşu tam anında bırak.', 'Happens even without Perfect Timing. The big damage is in the other parts; release the key at the right moment for those.')
+        elif got:
+            kind, what, other = got
+            say = {'spend': t(f'{name} kullanırken {what} harcarsan çıkar. Önce {what} kazanman gerekir.', f'Happens when {name} spends a {what}. You need to gain the {what} first.'),
+                   'stance': t(f'{name} skill\'ini {what} durumundayken kullanırsan çıkar.', f'Happens when you use {name} from {what}.'),
+                   'state': t(f'Düşman {what} durumundayken {name} ile vurursan çıkar.', f'Happens when you hit a {what} enemy with {name}.'),
+                   'stages': t(f'{name} tuşunu en üst aşamaya kadar basılı tutarsan çıkar.', f'Happens when you hold {name} until maximum stages.')}[kind] + (t(' Başka bir yolu da var; aşağıdaki metinde yazıyor.', ' There is another way too; it is in the text below.') if other else '')
+        else:
+            return None
+        return {'text': say, 'line': self.ix.row(source['text'][0], c['lang'], source['name']), 'how': True}
 
     def trigger(self, comp, c):
         """Bu parça ne zaman hasar verir: metnin kendi cümlesi."""

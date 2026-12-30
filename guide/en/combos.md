@@ -22,6 +22,12 @@ The chains do not come from a ready-made list. The site reads the text of skills
 
 When there is no result, the page says so and tells which choice to remove to get one.
 
+## Listing by your level
+
+At first every combo is listed. Press **For my level** and enter your level to keep only those built from skills, supports and items that unlock by then. If you have no Ascendancy yet, tick **I have no Ascendancy yet** to leave out the ones that need it. **Show all** removes the limit.
+
+Even without the limit every card has a mark such as "Lv 23+": by that level every piece of the chain is unlocked. A question mark next to it means the game data has no level requirement for one of the items. "Ascendancy" or "passive" next to it means the chain also needs an Ascendancy or passive tree node; whether you have the points is not checked.
+
 ## Reading the chain
 
 Boxes are pieces, arrows are events. You press the box with a gold frame; the one with a purple frame does not wait for a button. The job of each piece is written under its box: a skill you use, a persistent skill you switch on once, a skill triggered by itself, or an item you only wear. Every piece you press has a **You press** mark with its order. Click an arrow to open the proof: the event produced, the event expected, what matches and what is not certain, the direction, the result and the two game sentences.

@@ -44,6 +44,42 @@ class Real(unittest.TestCase):
         return self.f.pair(self.f.sources[a], self.f.sources[b])
 
 
+class Level(Real):
+    """Seviyeye göre listeleme (1.68): isteğe bağlı üst sınır."""
+
+    def test_every_piece_is_unlocked(self):
+        for cap in (10, 20, 45):
+            rows = self.rows(cap=cap)
+            self.assertTrue(rows, cap)
+            for x in rows:
+                self.assertLessEqual(x['at'], cap)
+                self.assertTrue(all((self.f.at(i) or 0) <= cap for i in x['ids']))
+
+    def test_without_an_ascendancy(self):
+        rows = self.rows(cap=20, noasc=True)
+        self.assertTrue(rows)
+        self.assertFalse(any(self.f.sources[i]['kind'] == 'ascendancy' for x in rows for i in x['ids']))
+
+    def test_off_by_default(self):
+        self.assertEqual(self.f.query({})['cap'], None)
+        self.assertEqual(self.f.query({'cap': 0})['cap'], None)
+        self.assertTrue(any(x['at'] > 45 for x in self.rows()))
+        self.assertEqual([x['ids'] for x in self.rows()], [x['ids'] for x in self.rows(cap=100)])
+
+    def test_levels_come_from_the_data(self):
+        self.assertEqual(self.f.at(self.sid("Berek's Pass", 'unique')), 42)
+        self.assertEqual(self.f.at(self.sid('Wake of Destruction', 'unique')), 16)      # yalnız tabanda yazıyor
+        self.assertIsNone(self.f.at(self.sid('Blackheart', 'unique')))                  # veride yok: bilinmiyor
+
+    def test_late_piece_says_so_and_link_still_opens(self):
+        late = next(x for x in self.rows() if x['at'] > 45)
+        sid = max(late['ids'], key=lambda i: self.f.at(i) or 0)
+        got = self.ask('search', **{'from': [sid]}, cap=5)
+        self.assertEqual(got['list'], [])
+        self.assertIn('cap', [o['drop'] for o in got['other']])
+        self.assertEqual(self.ask('combo', id=self.f.code(late['path']), cap=5)['at'], late['at'])
+
+
 class Finds(Real):
     """Olumlu senaryolar: zincirler gerçekten bulunuyor."""
 

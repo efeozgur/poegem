@@ -89,7 +89,7 @@
   function from(ctx, got) {
     const { note, game, icon, line, fold } = K();
     const card = c => el('article', { className: 'dm-card' + (c.main ? '' : ' side') }, el('header', {}, icon(c.icon, 'wb-ico'), el('div', {}, el('h4', {}, game(c.name)), small(KIND(c) + (c.clear ? ' · ' + _('tek boss\'ta beklenmez') : '')))),
-      shares(c), result(c), c.when ? el('div', { className: 'dm-when' }, el('p', {}, el('b', { textContent: _('Ne zaman? ') }), c.when.text), line(c.when.line)) : null, c.avail?.state === 'cond' && c.avail.why ? small(_('Koşullu: {0}', c.avail.why)) : null, c.lacks ? el('p', { className: 'bad', textContent: _('Şu silahı ister: {0}', c.lacks) }) : null,
+      shares(c), result(c), c.when ? el('div', { className: 'dm-when' }, el('p', {}, el('b', { textContent: c.when.how ? _('Nasıl vurulur? ') : _('Ne zaman? ') }), c.when.text), line(c.when.line)) : null, c.avail?.state === 'cond' && c.avail.why ? small(_('Koşullu: {0}', c.avail.why)) : null, c.lacks ? el('p', { className: 'bad', textContent: _('Şu silahı ister: {0}', c.lacks) }) : null,
       el('div', { className: 'expert' }, c.calc.steps.length ? fold(_('Hesabın adımları'), false, table(c.calc.steps)) : null, crits(c), fold(_('Parçanın kaydı'), false, table(c.facts))));
     const mine = got.comps.filter(c => c.main), rest = got.comps.filter(c => !c.main);
     return [note(_('Bir skill tek bir hasar vermez. Her kart ayrı bir hasar kaynağıdır; bir artış birine işleyip ötekine işlemeyebilir.')), el('div', { className: 'dm-cards' }, ...mine.map(card)), rest.length ? el('h3', { textContent: _('Öteki skill\'lerin') }) : null, rest.length ? el('div', { className: 'dm-cards' }, ...rest.map(card)) : null,

@@ -1054,6 +1054,30 @@ def enhanced(text):
     return m.group(1) if m else ''
 
 
+def opened(text, label):
+    """Çok parçalı bir skill'in adı `label` olan parçası neyle çıkar: (tür, ad, başka yolu var mı) ya da None. Yalnız metnin açıkça söylediği; parça adı metinle doğrulanır."""
+    m = re.match(r'(\w+)-(Infused|Charged|Enhanced)$', label)
+    if m and m.group(2) == 'Infused' and re.search(rf'\b{m.group(1)} Infusion', text):
+        return 'spend', f'{m.group(1)} Infusion', False
+    if m and m.group(2) == 'Charged' and re.search(rf'\b(?:Consum\w+|[Ee]xpending) (?:an?|your|all) {m.group(1)} Charges?\b', text):
+        return 'spend', f'{m.group(1)} Charge', False
+    if m and m.group(2) == 'Enhanced' and re.search(rf'from (?:\w+ or )?{m.group(1)}(?: or \w+)? Stances?\b', text):
+        return 'stance', f'{m.group(1)} Stance', bool(re.search(rf'\b{m.group(1)}-Enhanced\b', text))
+    m = re.match(r'Vs (Frozen|Shocked|Ignited)$', label)
+    if m and re.search(rf'\b{m.group(1)}\b', text):
+        return 'state', m.group(1), False
+    word = (label.split() or [''])[-1].lower()                          # "Icy Blast" -> blast
+    for said in re.split(r'(?<=\.)\s+', text):
+        if len(word) < 5 or not re.search(rf'\b{word}\b|\b{word[:-3]}(?:des?|ding)\b' if word == 'explosion' else rf'\b{word}\b', said, re.I):
+            continue
+        if re.search(rf'\b[Aa]t maximum [Ss]tages\b.*\bwill\b.*\b{word}\b', said, re.I):
+            return 'stages', '', False
+        states = set(re.findall(r'\b(Parried|Frozen|Shocked|Ignited)\b', said))
+        if len(states) == 1 and re.search(r'\bConsum', said) and re.search(r'\bHit|\btarget\b', said):
+            return 'state', states.pop(), bool(re.search(r'\bCharge to (?:use|cause)\b', text))
+    return None
+
+
 # ---------- dövüş koşulları ----------
 _WORDS_ON = '|'.join(sorted(ON_ENEMY, key=len, reverse=True))
 _ON_FOES = re.compile(rf"\s*\b(?:against|to|with|of) (?:[Ee]nem(?:y|ies) that are |targets that are )?((?:{_WORDS_ON})(?:(?:, or |, | or | and )(?:{_WORDS_ON}))*)(?: (?:[Ee]nem(?:y|ies)|[Tt]argets?|[Mm]onsters?))")

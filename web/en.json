@@ -3325,6 +3325,7 @@
  "Sayı verilemiyor": "No number possible",
  "tek boss'ta beklenmez": "not expected on a lone boss",
  "Ne zaman? ": "When? ",
+ "Nasıl vurulur? ": "How to land it: ",
  "Şu silahı ister: {0}": "It needs this weapon: {0}",
  "Hesabın adımları": "Steps of the calculation",
  "Parçanın kaydı": "Record of this part",
@@ -4081,5 +4082,16 @@
  "Bunu seç": "Pick this",
  "Ascendancy'de yapacağın seçimler": "Choices to make in your Ascendancy",
  "Bu build'de hangisinin seçildiği yazmıyor. Build'i bu özellikten önce yüklediysen kodunu yeniden yükle.": "This build does not say which one was picked. If you loaded it before this feature existed, load its code again.",
- "Şunlardan birini seçersin:": "You pick one of these:"
+ "Şunlardan birini seçersin:": "You pick one of these:",
+ "Karakterinin seviyesi": "Your character level",
+ "Hangi kombolar listelensin?": "Which combos should be listed?",
+ "Tamamını gör": "Show all",
+ "Seviyeme göre": "For my level",
+ "Uygula": "Apply",
+ "Yalnız {0}. seviyeye kadar açılan skill, support ve eşyalarla kurulanlar. Pasif puanının yetip yetmediğine bakılmaz.": "Only those built from skills, supports and items that unlock by level {0}. Whether your passive points are enough is not checked.",
+ "Seviye şartı oyun verisinde yazmayan: {0}": "No level requirement in the game data for: {0}",
+ "Zincirdeki bütün parçaların açıldığı seviye": "The level at which every piece of the chain is unlocked",
+ "Kurabileceğin seviye": "Level you can build it at",
+ "Ascendancy'm yok": "I have no Ascendancy yet",
+ "pasif": "passive"
 }

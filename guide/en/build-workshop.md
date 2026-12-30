@@ -168,7 +168,7 @@ The details sort the conditions under five headings: **Required** (what the text
 
 The **Damage** tab answers "why is my damage low?". It has seven topics:
 
-- **Where does my damage come from?** The hit of the projectile, its explosion and the Poison it leaves are separate cards. An increase can affect one and not another.
+- **Where does my damage come from?** The hit of the projectile, its explosion and the Poison it leaves are separate cards. An increase can affect one and not another. If a part only happens when you play it right, the card says **How to land it**; for Snipe: freeze first, hold the key, release at the right moment.
 - **What limits my damage?** A weak weapon base, a gem level you have not entered, nothing against boss resistance and similar reasons.
 - **My mechanic chains:** which skill creates which state, who uses it and where the damage comes out. A broken link is named.
 - **My current damage multipliers:** which layer each line goes into. Increased lines add up; each More multiplies on its own.

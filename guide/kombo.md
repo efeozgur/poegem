@@ -22,6 +22,12 @@ Zincirler hazır bir listeden gelmez. Site; skill, support, unique, Ascendancy, 
 
 Sonuç yoksa bunu açıkça yazar ve hangi seçimi kaldırırsan sonuç çıkacağını söyler.
 
+## Seviyene göre listeleme
+
+Başlangıçta bütün kombolar listelenir. **Seviyeme göre** düğmesine basıp seviyeni yazarsan yalnız o seviyeye kadar açılan skill, support ve eşyalarla kurulanlar kalır. Henüz Ascendancy almadıysan **Ascendancy'm yok** kutusunu işaretle, onu isteyenler listelenmez. **Tamamını gör** sınırı kaldırır.
+
+Sınır kapalıyken de her kartta "Sv 23+" gibi bir işaret vardır: zincirdeki bütün parçalar o seviyede açılmış olur. Yanında soru işareti varsa bir eşyanın seviye şartı oyun verisinde yazmıyordur. "Ascendancy" ya da "pasif" yazıyorsa zincir bir Ascendancy ya da pasif ağaç düğümü de ister; puanının yetip yetmediğine bakılmaz.
+
 ## Zinciri okumak
 
 Kutular parçalar, oklar olaylardır. Altın çerçeveli kutuya **sen** basarsın, mor çerçeveli olan senin tuşunu beklemez. Her kutunun altında işi yazar: senin kullandığın skill, bir kez açtığın kalıcı skill, kendiliğinden tetiklenen skill ya da yalnız takılan eşya. Senin bastığın her parçada **Sen basarsın** işareti ve basma sırası vardır. Bir okun üstüne tıklayınca bağın kanıtı açılır: üretilen olay, beklenen olay, uyuşan ve kesin olmayan koşullar, yönü, sonucu ve iki oyun cümlesi.

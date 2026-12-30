@@ -1,4 +1,9 @@
 [
+  {"version": "1.68", "date": "30 Aralık 2026", "title": "Kombolar seviyene göre, hasar kartında 'Nasıl vurulur?'", "maddeler": [
+    {"etiket": "yeni", "metin": "Kombolar sayfasında artık iki seçenek var: \"Tamamını gör\" ve \"Seviyeme göre\". Seviyeni yazarsan yalnız o seviyeye kadar açılan skill, support ve eşyalarla kurulan zincirler listelenir. Ascendancy'n yoksa onu isteyenleri de gizleyebilirsin."},
+    {"etiket": "iyilestirme", "metin": "Her kartta kombonun kaçıncı seviyeden sonra kurulabildiği yazar. Bir eşyanın seviye şartı oyun verisinde yoksa soru işaretiyle söylenir."},
+    {"etiket": "yeni", "metin": "Hasar kartlarında \"Nasıl vurulur?\" satırı: Snipe gibi skill'lerin büyük vuruşu için ne yapman gerektiği yazar (önce dondur, basılı tut, tam anında bırak)."}
+  ]},
   {"version": "1.67", "date": "30 Aralık 2026", "title": "Ascendancy'de hangisini seçeceğin yazıyor", "maddeler": [
     {"etiket": "yeni", "metin": "Oyunda \"Select One\" diye soran Ascendancy düğümlerinde (ör. Formative Years) seçenekler ağacın altında oyundaki sırayla listelenir; build'in seçtiği \"Bunu seç\" diye işaretlenir."},
     {"etiket": "iyilestirme", "metin": "Seçim, büyük Ascendancy görünümünde düğümün adının altında da yazar. Build'de yazmıyorsa tahmin edilmez, bilinmediği söylenir."}

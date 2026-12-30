@@ -1,4 +1,9 @@
 [
+  {"version": "1.68", "date": "30 December 2026", "title": "Combos for your level, and how to land big hits", "maddeler": [
+    {"etiket": "yeni", "metin": "The Combos page now has two choices: \"Show all\" and \"For my level\". Enter your level and only chains built from skills, supports and items that unlock by then are listed. If you have no Ascendancy yet, you can hide the ones that need it."},
+    {"etiket": "iyilestirme", "metin": "Every card shows the level from which the combo can be built. If the game data has no level requirement for an item, a question mark says so."},
+    {"etiket": "yeni", "metin": "Damage cards now have a \"How to land it\" line: for skills such as Snipe it says what the big hit needs (freeze first, hold, release at the right moment)."}
+  ]},
   {"version": "1.67", "date": "30 December 2026", "title": "Which Ascendancy option to pick", "maddeler": [
     {"etiket": "yeni", "metin": "For Ascendancy nodes that ask you to \"Select One\" in game (such as Formative Years), the options are listed below the tree in the same order as in game, and the one the build picked is marked \"Pick this\"."},
     {"etiket": "iyilestirme", "metin": "The pick is also written under the name of the node in the large Ascendancy view. If the build does not say, we do not guess; it says the choice is unknown."}
