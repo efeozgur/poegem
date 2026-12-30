@@ -153,6 +153,11 @@
     for (const [attribute, key] of [['strNodes', 's'], ['dexNodes', 'd'], ['intNodes', 'i']]) {
       ids(override?.getAttribute(attribute)).forEach(id => { attrs[id] = key; });
     }
+    // Seçmeli Ascendancy düğümünde ("Select One") yapılan seçim: attrs[düğüm] = seçilen etkinin kimliği (tree.json variants[].node).
+    for (const n of spec.querySelectorAll('VariantOverride')) {
+      const id = n.getAttribute('nodeId'), effect = n.getAttribute('effectId');
+      if (exists(id) && tree.nodes[id].variants?.some(v => v.node === effect)) attrs[id] = effect;
+    }
 
     const container = sets[skillsAt] || sets[0] || doc.querySelector('Skills');
     const find = gemFinder(gems);

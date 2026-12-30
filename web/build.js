@@ -58,7 +58,7 @@
     const weight = id => ({ keystone: 3, notable: 2, jewel: 1.5 })[data.nodes[id].t] || 0.1;
     const main = Planner.orderNodes(data, graph, cls.start, taken.filter(id => !data.nodes[id].a), weight);
     const ascOrder = asc ? Planner.orderNodes(data, graph, asc.start, taken.filter(id => data.nodes[id].a === asc.id), weight) : [];
-    return { cls, asc, level: got.level || 90, mainGem: got.mainGem, skills, items: got.items, main, ascOrder,
+    return { cls, asc, attrs: got.attrs, level: got.level || 90, mainGem: got.mainGem, skills, items: got.items, main, ascOrder,
       notes: got.notes, stages: got.stages, stage: got.stage, report: { ...got.report, second: got.nodes.length - taken.length } };
   }
 
@@ -851,6 +851,7 @@
     const rows = new Map();
     // Listede tıklanan node haritada işaretlenir; haritada tıklanan node listede gösterilir.
     const map = MiniTree.create(data, view.cls, view.asc, {
+      picks: () => ({ picks: view.attrs }),
       stats: id => Planner.statsOf(data, view.cls, view.asc, id),
       tooltip: id => [el('b', { textContent: data.nodes[id].n }), ...stats(id)],
       onPick: id => {
@@ -887,7 +888,7 @@
       view.report.missing ? _('{0} node bu ağaç sürümünde yok, atlandı.', view.report.missing) : ''].filter(Boolean).join(' ');
     return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Pasif ağaç') }),
       el('div', { className: 'bv-treebar' }, show, count),
-      el('div', { className: 'bv-tree' }, map.node, list), notes ? el('p', { className: 'sub', textContent: notes }) : null);
+      el('div', { className: 'bv-tree' }, el('div', {}, map.node, map.choices), list), notes ? el('p', { className: 'sub', textContent: notes }) : null);
   }
 
   function draw() {

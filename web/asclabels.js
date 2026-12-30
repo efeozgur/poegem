@@ -18,15 +18,33 @@
       if (!same) out.push({ ...row, count: 1 });
       else { const count = same.count + 1; if (row.on && !same.on) Object.assign(same, row); same.count = count; }
     }
+    // Kilitli seçenekler varken aynı yerdeki kilitsiz düğüm yalnız yer tutucudur (Warband: Introduction ...), sayılmaz.
+    for (const o of out) { const locked = rows.filter(r => r.lock && Math.hypot(o.x - r.x, o.y - r.y) < 12).length; if (locked) o.count = locked; }
     return out;
   }
 
-  /* items: [{x, y, r, text, big, on}] (ekran pikseli). measure(satır, boy, big) -> genişlik. Önce büyükler; sığmayan küçük ad yazılmaz, büyük ad en az çakıştığı yere yazılır, orada da okunmuyorsa atlanır (adı bilgi kutusunda durur). */
+  /* Seçmeli düğüm (oyundaki "Select One"): seçenekleri oyundaki sırayla ve build'in seçtiği. Seçmeli değilse null; seçim bilinmiyorsa picked -1 (tahmin edilmez).
+     picks: {düğüm: etki kimliği} (build kodu) · have: alınan düğümler · skills: build'deki skill adları. Dönen: {rows: [{name, lines}], picked, loose}; loose: seçenekler ağaçta ayrı düğüm, oyunda numarası yok. */
+  function choice(nodes, id, { picks = {}, have = new Set(), skills = new Set() } = {}) {
+    const list = nodes[id]?.variants;
+    if (list?.length) {
+      const unlocks = effect => [...have].some(n => nodes[n]?.req?.nodes?.includes(effect));      // Lessons in War: açtığı düğümlerden biri alınmışsa seçim bellidir
+      const grants = v => v.s.some(line => { const m = /^Grants (?:Skill: )?(.+)$/.exec(line); return m && skills.has(m[1]); });
+      const only = test => { const hits = list.filter(test); return hits.length === 1 ? list.indexOf(hits[0]) : -1; };
+      return { rows: list.map(v => ({ name: '', lines: v.s })), picked: [v => v.node === picks[id], v => unlocks(v.node), grants].reduce((at, test) => (at >= 0 ? at : only(test)), -1) };
+    }
+    const kids = Object.keys(nodes).filter(k => nodes[k].parent === id);
+    return kids.length ? { rows: kids.map(k => ({ name: nodes[k].n, lines: nodes[k].s })), picked: kids.findIndex(k => have.has(k)), loose: true } : null;
+  }
+  /* Seçeneğin haritaya sığan kısa adı. */
+  const short = row => row.name || (/^Grants (?:Skill|Item): (.+)$/.exec(row.lines[0]) || [])[1] || '';
+
+  /* items: [{x, y, r, text, big, on, sub}] (ekran pikseli). measure(satır, boy, big) -> genişlik. Önce büyükler; sığmayan küçük ad yazılmaz, büyük ad en az çakıştığı yere yazılır, orada da okunmuyorsa atlanır (adı bilgi kutusunda durur). */
   function place(items, measure, w, h, size = 13) {
     const boxes = items.map(i => [i.x - i.r, i.y - i.r, i.x + i.r, i.y + i.r]), out = [];
     const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     for (const item of [...items].filter(i => i.text).sort((a, b) => b.big - a.big || (b.on ? 1 : 0) - (a.on ? 1 : 0))) {
-      const px = item.big ? size : size - 2, lines = split(item.text), tw = Math.max(...lines.map(t => measure(t, px, item.big))), th = lines.length * (px + 2), gap = 4;
+      const px = item.big ? size : size - 2, lines = [...split(item.text), ...(item.sub ? split(item.sub, 24) : [])], tw = Math.max(...lines.map(t => measure(t, px, item.big))), th = lines.length * (px + 2), gap = 4;
       // [x, y, hiza]: alt, üst, sağ, sol; yer yoksa çaprazlar ve biraz daha uzağı.
       const near = item.r + gap, far = item.r + gap + 14, mid = item.x - tw / 2, right = item.x + near, left = item.x - near - tw, level = item.y - th / 2;
       const spots = [[mid, item.y + near, 'center'], [mid, item.y - near - th, 'center'], [right, level, 'left'], [left, level, 'right'],
@@ -55,8 +73,8 @@
       ctx.textAlign = align;
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#0b0907';
-      ctx.fillStyle = item.on ? '#ffdf94' : item.big ? '#d5d0c4' : '#a19b8e';
-      lines.forEach((text, i) => { ctx.strokeText(text, x, y + i * (px + 2)); ctx.fillText(text, x, y + i * (px + 2)); });
+      const own = split(item.text).length;
+      lines.forEach((text, i) => { ctx.fillStyle = i >= own ? (item.unsure ? '#f0a860' : '#8fe0a4') : item.on ? '#ffdf94' : item.big ? '#d5d0c4' : '#a19b8e'; ctx.strokeText(text, x, y + i * (px + 2)); ctx.fillText(text, x, y + i * (px + 2)); });
     }
     ctx.restore();
   }
@@ -69,6 +87,6 @@
     ctx.restore();
   }
 
-  const api = { split, stack, place, write, ring };
+  const api = { split, stack, choice, short, place, write, ring };
   if (typeof module !== 'undefined') module.exports = api; else window.AscLabels = api;
 })();

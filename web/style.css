@@ -1846,3 +1846,7 @@ main:has(#mechanics:not([hidden])){max-width:1160px}
 .mt .mt-inset.wide{inset:0;width:100%;height:100%;border:0;border-radius:0;cursor:pointer;background:radial-gradient(ellipse at center,#1a1510 0,#0b0907 75%)}
 .mt-asc .mt-tools button:nth-last-child(-n+3),.mt-asc .mt-tools button:first-child,.mt-asc .mt-find{display:none}
 .mt-legend{position:absolute;left:8px;right:8px;bottom:6px;color:var(--mute);font-size:13.5px;text-align:center;pointer-events:none}.mt-legend[hidden]{display:none}
+.mt-options{margin:4px 0 0;padding:0;list-style:none;counter-reset:o;display:grid;gap:4px}.mt-options li{counter-increment:o;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:4px 8px;border:1px solid var(--line);border-radius:var(--r2);color:var(--stat)}
+.mt-options li::before{content:counter(o);color:var(--mute);font-weight:600}.mt-options li small{grid-column:2/-1;color:var(--mute)}.mt-options li small:empty{display:none}.mt-options li,.mt-options small{white-space:pre-line}.mt-options.loose li::before{content:'•'}
+.mt-options li.on{border-color:#6fd08c;background:#6fd08c1c}.mt-options li.on::before,.mt-options strong{color:#8fe0a4}
+.mt-choices:empty{display:none}.mt-choices{margin:12px 0}.mt-choices h4{margin:0 0 6px;color:var(--gold2)}.mt-choices section{margin-bottom:12px}.mt-choices p{margin:2px 0;color:var(--mute)}

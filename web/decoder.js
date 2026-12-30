@@ -376,7 +376,7 @@
     if (!rows.length) return [note(_('Kodda pasif node yok.'))];
     if (!map) {
       const mineAsc = ascOf(pack.build) || null, stats = id => Planner.statsOf(tree, cls, mineAsc, id);
-      map = MiniTree.create(tree, cls, mineAsc, { stats, insetPick: true, tooltip: id => [el('b', { textContent: tree.nodes[id].n }), ...stats(id).map(s => el('span', { textContent: s }))], onPick: id => { nodePick = id; map.mark(id); inspect({ kind: 'node', id }, false); shell.body.querySelector('.wb-nodeinfo')?.dispatchEvent(new Event('pick')); } });
+      map = MiniTree.create(tree, cls, mineAsc, { picks: () => ({ picks: pack.attrs, skills: new Set(allSkills(pack).map(s => byId.get(s.gem)?.name)) }), stats, insetPick: true, tooltip: id => [el('b', { textContent: tree.nodes[id].n }), ...stats(id).map(s => el('span', { textContent: s }))], onPick: id => { nodePick = id; map.mark(id); inspect({ kind: 'node', id }, false); shell.body.querySelector('.wb-nodeinfo')?.dispatchEvent(new Event('pick')); } });
       map.set(pack.build.nodes);
     }
     const shown = group ? rows.filter(r => r.group === group) : rows.filter(r => r.type === 'keystone' || r.type === 'notable'), info = el('div', { className: 'wb-nodeinfo' });
@@ -394,7 +394,7 @@
     BenchStones.report({ payload: () => D.payload(X.full(pack), SITE_LANG), build: () => ({}), post: K.post }, stones, { sets: pack.sets, lost: lost && lost.args });
     return [stones, el('p', {}, el('b', { textContent: _('{0} pasif, {1} ascendancy puanı', p.points, p.ascPoints) })), p.loose.length ? el('p', { className: 'wb-note warn', textContent: _('{0} node başlangıca bağlı görünmüyor: bir jewel ya da eşya sayesinde alınmış olabilir, ya da kod eksiktir.', p.loose.length) }) : null,
       el('div', { className: 'wb-chips' }, ...p.groups.map(g => button(`${g.name} (${g.count})`, () => { group = group === g.key ? '' : g.key; paintTab(); }, 'wb-chip' + (group === g.key ? ' on' : ''), { ariaPressed: String(group === g.key) }))),
-      el('div', { className: 'wb-treegrid' }, el('div', {}, map.node, info), el('div', { className: 'dc-nodes' }, el('h3', { textContent: group ? p.groups.find(g => g.key === group).name : _('Keystone ve notable\'lar') }), ...shown.map(r => el('button', { type: 'button', className: 'wb-mini', onclick: () => { nodePick = r.id; map.mark(r.id); paintInfo(); inspect({ kind: 'node', id: r.id }, false); } }, K.nodeIcon(r.id), el('span', {}, el('b', { lang: 'en', textContent: r.name }), el('small', { textContent: r.why })))))),
+      el('div', { className: 'wb-treegrid' }, el('div', {}, map.node, map.choices, info), el('div', { className: 'dc-nodes' }, el('h3', { textContent: group ? p.groups.find(g => g.key === group).name : _('Keystone ve notable\'lar') }), ...shown.map(r => el('button', { type: 'button', className: 'wb-mini', onclick: () => { nodePick = r.id; map.mark(r.id); paintInfo(); inspect({ kind: 'node', id: r.id }, false); } }, K.nodeIcon(r.id), el('span', {}, el('b', { lang: 'en', textContent: r.name }), el('small', { textContent: r.why })))))),
       note(_('Kod node\'ların hangi sırayla alındığını taşımaz; seviye atlama sırası söylemiyoruz.'))];
   }
 

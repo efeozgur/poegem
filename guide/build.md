@@ -29,6 +29,7 @@ Bağlantı (link) değil, **kodun kendisi** gerekir. Exilepedia poe.ninja'dan ve
 - **Ekipman:** bir eşyaya tıklayınca modları ve **Ticarette ara** bağlantısı görünür. Unique eşyalar adıyla aranır; diğerlerinde eşleşen modların yarısı tutan eşyalar gelir. Aramaya eklenemeyen mod sayısı yazılır. Lig adı kod ekranından değiştirilir. Yuvaya göre ayarlanabilen arama için aşağıdaki **Benzerini ara** bölümüne bak.
 - **Pasif ağaç:** solda küçük ağaç haritası (alınan node'lar altın, ascendancy sol altta), sağda keystone ve notable listesi. Node'lar gerçek simgeleriyle çizilir. Haritayı sürükle, **fare tekerleğiyle** (ya da **+ / −** ile) yakınlaştır, **Tüm ağaç** ile bütününü gör, **⛶** ile büyük ekrana geç (Esc ile çık); ascendancy penceresini adının yazdığı düğmeyle açıp kapatabilirsin; listedeki bir satıra tıklayınca node haritada işaretlenir. Haritanın sol üstündeki **arama kutusu** [pasif ağaçtaki arama](/rehber/agac) gibi çalışır. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
 - **Ascendancy görünümü:** köşedeki ascendancy penceresine dokun; harita alanını kaplar ve düğüm adları yazar. Altın halkalı olanlar alınan, soluklar alınmayan. **← Ana ağaç** geri döner.
+- **Ascendancy seçimleri:** oyunda "Select One" diye soran düğümlerin seçenekleri haritanın altında oyundaki sırayla durur. Yeşil **✓ Bunu seç** build'in seçtiğidir. Build'de yazmıyorsa bilinmediği söylenir; eski kayıtlarda build kodunu yeniden yüklemek yeter.
 
 ![Ekipman bölümü](build-ekipman.webp)
 

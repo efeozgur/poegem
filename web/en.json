@@ -4075,5 +4075,11 @@
  "{0} seçenek": "{0} options",
  "Ana ağaç": "Main tree",
  "{0} düğüm alındı · parlak: alınan, soluk: alınmayan · özelliği için dokun": "{0} nodes taken · bright: taken, faded: not taken · tap a node to read it",
- "Büyüt": "Enlarge"
+ "Büyüt": "Enlarge",
+ "seçim bilinmiyor": "choice unknown",
+ ". seçenek": ". option",
+ "Bunu seç": "Pick this",
+ "Ascendancy'de yapacağın seçimler": "Choices to make in your Ascendancy",
+ "Bu build'de hangisinin seçildiği yazmıyor. Build'i bu özellikten önce yüklediysen kodunu yeniden yükle.": "This build does not say which one was picked. If you loaded it before this feature existed, load its code again.",
+ "Şunlardan birini seçersin:": "You pick one of these:"
 }

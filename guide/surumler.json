@@ -1,4 +1,8 @@
 [
+  {"version": "1.67", "date": "30 Aralık 2026", "title": "Ascendancy'de hangisini seçeceğin yazıyor", "maddeler": [
+    {"etiket": "yeni", "metin": "Oyunda \"Select One\" diye soran Ascendancy düğümlerinde (ör. Formative Years) seçenekler ağacın altında oyundaki sırayla listelenir; build'in seçtiği \"Bunu seç\" diye işaretlenir."},
+    {"etiket": "iyilestirme", "metin": "Seçim, büyük Ascendancy görünümünde düğümün adının altında da yazar. Build'de yazmıyorsa tahmin edilmez, bilinmediği söylenir."}
+  ]},
   {"version": "1.66", "date": "30 Aralık 2026", "title": "Ascendancy ağacı okunur oldu", "maddeler": [
     {"etiket": "yeni", "metin": "Atölye, Build Çözümleyici ve Build sayfasındaki ascendancy penceresine dokununca harita alanını kaplar; düğümlerin adları yazar."},
     {"etiket": "iyilestirme", "metin": "Alınan düğümler altın halkayla parlar, alınmayanlar renkli ama soluk durur. Köşedeki pencere de büyüdü."},

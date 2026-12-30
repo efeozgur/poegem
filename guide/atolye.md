@@ -133,6 +133,7 @@ Var olan karakterinin ağacını tek tek tıklamadan aktarabilirsin:
 - Toplu alma da toplu kaldırma da tek **Geri al** adımıdır.
 - **Puan:** soldaki "Pasif puanı" kutusunu doldurursan kalan puan yazar ve bütçeyi aşan yol uygulanmaz. Boş bırakırsan kalan "bilinmiyor" kalır. Ascendancy puanları ayrı sayılır.
 - **Ascendancy görünümü:** köşedeki ascendancy penceresine dokun; harita alanını kaplar ve düğüm adları yazar. Altın halkalı olanlar alınan, soluklar alınmayan. **← Ana ağaç** geri döner.
+- **Ascendancy seçimleri:** oyunda "Select One" diye soran düğümlerin seçenekleri haritanın altında oyundaki sırayla durur. Yeşil **✓ Bunu seç** build'in seçtiğidir. Build'de yazmıyorsa bilinmediği söylenir; eski kayıtlarda build kodunu yeniden yüklemek yeter.
 - **Silah seti:** koddan gelen ve tek sete bağlı pasifler ayrı sayılır. Yeni aldığın pasifler ortaktır, bu yüzden yolları tek sete bağlı pasiflerden geçmez.
 - **Hasar tahmini** tek isabetin ortalamasıdır, DPS değildir. Koşullu satırlar sayıya katılmaz.
 - Telefonda **Çoklu seçim modu** ya da **Yol seçme modu** düğmesine basıp pasiflere dokun.

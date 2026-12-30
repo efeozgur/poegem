@@ -1,4 +1,8 @@
 [
+  {"version": "1.67", "date": "30 December 2026", "title": "Which Ascendancy option to pick", "maddeler": [
+    {"etiket": "yeni", "metin": "For Ascendancy nodes that ask you to \"Select One\" in game (such as Formative Years), the options are listed below the tree in the same order as in game, and the one the build picked is marked \"Pick this\"."},
+    {"etiket": "iyilestirme", "metin": "The pick is also written under the name of the node in the large Ascendancy view. If the build does not say, we do not guess; it says the choice is unknown."}
+  ]},
   {"version": "1.66", "date": "30 December 2026", "title": "A readable Ascendancy tree", "maddeler": [
     {"etiket": "yeni", "metin": "Click the Ascendancy window in the Workshop, the Build Decoder or the Build page and it fills the map area, with the names of the nodes."},
     {"etiket": "iyilestirme", "metin": "Taken nodes glow with a gold ring; the others keep their colour but are faded. The window in the corner is larger too."},

@@ -585,9 +585,9 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     const stats = id => Planner.statsOf(tree, cls, mineAsc, id);
     if (view?.key !== key) {
       const info = el('div', { className: 'wb-nodeinfo' }), near = el('div', {}), top = el('div', {});
-      const map = MiniTree.create(tree, cls, mineAsc, { stats, insetPick: true, multi: picks.multi, tooltip: id => picks.tip(id) || [el('b', { textContent: tree.nodes[id].n }), ...stats(id).map(s => el('span', { textContent: s }))], onPick: id => { view.pick = id; map.mark(id); paintNode(); } });
+      const map = MiniTree.create(tree, cls, mineAsc, { picks: () => ({ picks: build.extra?.attrs, skills: new Set([...build.skills, ...(build.extra?.more || []), ...(build.extra?.granted || [])].map(s => gemName(s.gem))) }), stats, insetPick: true, multi: picks.multi, tooltip: id => picks.tip(id) || [el('b', { textContent: tree.nodes[id].n }), ...stats(id).map(s => el('span', { textContent: s }))], onPick: id => { view.pick = id; map.mark(id); paintNode(); } });
       const parts = picks.attach(map, stats, build.id + '/' + key);
-      view = { key, map, info, near, top, pick: '', node: el('div', { className: 'wb-treetab' }, top, el('div', { className: 'wb-treegrid' }, el('div', {}, parts.tools, map.node, parts.panel, info), near)) };
+      view = { key, map, info, near, top, pick: '', node: el('div', { className: 'wb-treetab' }, top, el('div', { className: 'wb-treegrid' }, el('div', {}, parts.tools, map.node, map.choices, parts.panel, info), near)) };
     }
     const paintNode = () => {
       const id = view.pick, node = tree.nodes[id], said = el('p', { className: 'wb-note', role: 'status' });

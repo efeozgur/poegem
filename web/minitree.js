@@ -12,8 +12,9 @@
   const MARK = { route: ['#6fc3f5', [], '+'], over: ['#6fc3f5', [3, 5], '!'], pick: ['#b691ea', [2, 3], '✓'], drop: ['#ec7268', [7, 5], '−'], bad: ['#b9bcc2', [1, 4], '×'] };
 
   // insetPick: ascendancy penceresindeki node'lar da seçilebilir (Build Atölyesi).
+  // picks(): { picks: {düğüm: seçilen etki}, skills: build'deki skill adları }; seçmeli Ascendancy düğümünde build'in hangisini seçtiği buradan bulunur.
   // multi: çoklu seçim (yalnız Build Atölyesi): { mode(): '' | 'pick' | 'path', hover(id), path(id), toggle(id), area(ids), count(ids) }. Verilmezse harita eskisi gibi davranır.
-  function create(data, cls, asc, { onPick, tooltip, stats, insetPick, multi }) {
+  function create(data, cls, asc, { onPick, tooltip, stats, insetPick, multi, picks }) {
     const art = cls.art ? Object.assign(new Image(), { src: `/tree/${cls.art.file}` }) : null;
     // Ağaçtaki gibi gerçek simgeler: ağacın sprite sayfaları (alınan: renkli, alınmayan: soluk) ve çerçeveler.
     const sheets = {};
@@ -39,6 +40,7 @@
     let ascOpen = true;
     try { ascOpen = localStorage.getItem(ASC_KEY) !== 'off'; } catch { /* kayıt olmasa da çalışır */ }
 
+    const choiceOf = id => (data.nodes[id]?.a ? AscLabels.choice(data.nodes, id, { have: taken, ...picks?.() }) : null);
     const inMain = n => !n.a && n.t !== 'mastery';
     const inAsc = n => asc && n.a === asc.id && n.t !== 'mastery';
     const bounds = ids => {
@@ -56,6 +58,19 @@
       const ids = whole || mine.length < 2 ? all : mine, [x0, y0, x1, y1] = bounds(ids), pad = whole ? 600 : 900;
       const left = Math.min(x0, -ART_RADIUS), top = Math.min(y0, -ART_RADIUS), right = Math.max(x1, ART_RADIUS), bottom = Math.max(y1, ART_RADIUS);
       cam = { x: (left + right) / 2, y: (top + bottom) / 2, z: Math.min(canvas.clientWidth / (right - left + pad), canvas.clientHeight / (bottom - top + pad)) };
+    };
+
+    const subOf = id => { const c = choiceOf(id); return !c ? '' : c.picked < 0 ? _('seçim bilinmiyor') : c.loose ? '→ ' + c.rows[c.picked].name : `${c.picked + 1}. ${AscLabels.short(c.rows[c.picked])}`.replace(/\. $/, _('. seçenek')); };
+    /* Seçeneklerin numaralı listesi (oyundaki pencereyle aynı sıra ve yazı; Türkçe sitede çevirisi altında). */
+    const optionList = c => el('ol', { className: 'mt-options' + (c.loose ? ' loose' : '') }, ...c.rows.map((row, i) => {
+      const said = el('small', {}), text = row.lines.join('\n');
+      if (SITE_LANG !== 'en' && text && !/^Grants /.test(text)) Promise.all(row.lines.map(line => translate(line))).then(all => { const tr = all.map(r => r.tr).join('\n'); if (tr !== text) said.textContent = tr; }, () => {});
+      return el('li', { className: i === c.picked ? 'on' : '' }, el('span', { lang: 'en' }, row.name ? el('b', { textContent: row.name + '\n' }) : null, text), i === c.picked ? el('strong', { textContent: '✓ ' + _('Bunu seç') }) : null, said);
+    }));
+    const choices = el('div', { className: 'mt-choices' });
+    const paintChoices = () => {
+      const rows = asc ? [...taken].filter(id => inAsc(data.nodes[id])).map(id => [id, choiceOf(id)]).filter(([, c]) => c) : [];
+      put(choices, ...(rows.length ? [el('h4', { textContent: _('Ascendancy\'de yapacağın seçimler') }), ...rows.map(([id, c]) => el('section', {}, el('b', { lang: 'en', textContent: nameOf(id) }), c.picked < 0 ? el('p', { textContent: _('Bu build\'de hangisinin seçildiği yazmıyor. Build\'i bu özellikten önce yüklediysen kodunu yeniden yükle.') }) : null, optionList(c)))] : []));
     };
 
     const nameOf = id => asc?.overrides?.[id]?.n || data.nodes[id].n, iconOf = id => asc?.overrides?.[id]?.i || data.nodes[id].i;
@@ -105,7 +120,7 @@
         ctx.stroke();
       }
       // Ascendancy'de üst üste duran seçeneklerden biri çizilir (alınan varsa o).
-      const shown = mine ? AscLabels.stack(ascIds().map(id => ({ id, x: data.nodes[id].x, y: data.nodes[id].y, on: has(id) }))).map(row => [row.id, data.nodes[row.id], row.count]) : Object.entries(data.nodes), names = [];
+      const shown = mine ? AscLabels.stack(ascIds().map(id => ({ id, x: data.nodes[id].x, y: data.nodes[id].y, on: has(id), lock: Boolean(data.nodes[id].req) }))).map(row => [row.id, data.nodes[row.id], row.count]) : Object.entries(data.nodes), names = [];
       for (const [id, n, count] of shown) {
         if (!keep(n)) continue;
         const [x, y] = at(n.x, n.y);
@@ -113,7 +128,7 @@
         const on = has(id), big = n.t === 'keystone' || n.t === 'notable';
         let r = Math.max(on ? dot : dot * .55, (SIZE[n.t] || SIZE.small) * view.z);
         if (mine) r = Math.max(r, big ? 8 : 4);
-        if (mine && wide && n.t !== 'classStart') names.push({ x, y, r: r * 1.1, big: big || n.t === 'ascStart', on, text: n.t === 'ascStart' ? asc.name : count > 1 && !on ? _('{0} seçenek', count) : nameOf(id) });
+        if (mine && wide && n.t !== 'classStart') names.push({ x, y, r: r * 1.1, big: big || n.t === 'ascStart', on, sub: on ? subOf(id) : '', unsure: on && choiceOf(id)?.picked < 0, text: n.t === 'ascStart' ? asc.name : count > 1 && !on ? _('{0} seçenek', count) : nameOf(id) });
         // Arama eşleşmesi: simge/noktadan bağımsız mavi halka (uzaktan da görünür boyda).
         if (found.has(id)) { ctx.beginPath(); ctx.arc(x, y, Math.max(r * 1.3, 4) + 2, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#8fa8ff'; ctx.stroke(); }
         if (lit.has(id)) { ctx.beginPath(); ctx.arc(x, y, Math.max(r * 1.3, big ? 5 : 3) + 2, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#6fd08c'; ctx.stroke(); }
@@ -263,7 +278,8 @@
     const showTip = (id, event) => {
       tip.hidden = !id;
       if (!id) return;
-      put(tip, ...tooltip(id, event));
+      const c = choiceOf(id);
+      put(tip, ...tooltip(id, event), ...(c ? [optionList(c)] : []));
       spot = event;
       const box = tip.parentElement.getBoundingClientRect();
       const px = event.clientX - box.left, wide = tip.offsetWidth, right = px + 14 + wide <= box.width - 6;
@@ -413,7 +429,8 @@
 
     return {
       node,
-      set(ids) { taken = new Set(ids); if (!held) cam = null; draw(); },
+      choices,
+      set(ids) { taken = new Set(ids); paintChoices(); if (!held) cam = null; draw(); },
       // Üst katmanın işaretleri (yalnız multi ile): { route, over, pick, drop, bad } her biri kimlik listesi. Ağaç yeniden çizilmez.
       overlay(next) { marks = Object.fromEntries(Object.entries(next).filter(([k]) => MARK[k]).map(([k, ids]) => [k, new Set(ids)])); drawOver(); },
       // Açık bilgi kutusunun içini yenile (hasar tahmini sonradan gelir); kapalıysa bir şey yapmaz.

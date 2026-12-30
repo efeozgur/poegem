@@ -57,7 +57,7 @@
     return out;
   }
   /* İçe aktarılan build'in, atölyenin kendi yuvalarına sığmayan parçaları (Path of Building kodundan gelir). Elle kurulan build'de hiç yoktur.
-     more: dokuzdan sonraki skill'ler · granted: ağacın ya da eşyanın verdiği skill'ler, support'larıyla · extras: jewel, flask, charm, ek yüzük · config / custom: Configuration · sets: silah setine bağlı node'lar · attrs: nitelik node'larının seçimi. */
+     more: dokuzdan sonraki skill'ler · granted: ağacın ya da eşyanın verdiği skill'ler, support'larıyla · extras: jewel, flask, charm, ek yüzük · config / custom: Configuration · sets: silah setine bağlı node'lar · attrs: nitelik node'larının ve seçmeli Ascendancy düğümlerinin seçimi (s/d/i ya da etki kimliği). */
   const KIND = ['jewel', 'flask', 'charm', 'ring', 'other'];
   function cleanExtra(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -72,7 +72,7 @@
     const custom = texts(raw.custom, 40, 300), sets = [nodes(raw.sets?.[0]), nodes(raw.sets?.[1])];
     if (custom.length) out.custom = custom;
     if (sets[0].length || sets[1].length) out.sets = sets;
-    const attrs = Object.entries(raw.attrs && typeof raw.attrs === 'object' ? raw.attrs : {}).filter(([k, v]) => /^\d{1,7}$/.test(k) && ['s', 'd', 'i'].includes(v)).slice(0, MAX_NODES);
+    const attrs = Object.entries(raw.attrs && typeof raw.attrs === 'object' ? raw.attrs : {}).filter(([k, v]) => /^\d{1,7}$/.test(k) && (['s', 'd', 'i'].includes(v) || /^\d{1,7}$/.test(v))).slice(0, MAX_NODES);
     if (attrs.length) out.attrs = Object.fromEntries(attrs);
     for (const [key, limit] of [['tree', 20], ['stage', 60]]) if (text(raw[key], limit)) out[key] = text(raw[key], limit);
     return Object.keys(out).some(k => !['tree', 'stage'].includes(k)) ? out : null;

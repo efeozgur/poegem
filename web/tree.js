@@ -25,8 +25,6 @@ function info(id) {
   const node = Tree.data.nodes[id];
   let out = { ...node, ...(theClass().overrides[id] || {}), ...(theAsc()?.overrides[id] || {}) };
   if (node.attr && Tree.attrs[id]) out = { ...out, ...Tree.data.attributes[ATTR_KEYS.indexOf(Tree.attrs[id])] };
-  const variant = node.variants?.find(v => Tree.nodes.has(v.node));
-  if (variant) out.s = variant.s;
   return out;
 }
 
@@ -364,7 +362,7 @@ function paint() {
 
   const marks = new Set(Tree.found), names = [];
   // Ascendancy'de üst üste duran seçeneklerden biri çizilir (alınan varsa o).
-  const own = AscLabels.stack(Object.entries(Tree.data.nodes).filter(([, n]) => n.a && n.a === Tree.asc).map(([id, n]) => ({ id, x: n.x, y: n.y, on: have.has(id) || id === Tree.hover })));
+  const own = AscLabels.stack(Object.entries(Tree.data.nodes).filter(([, n]) => n.a && n.a === Tree.asc).map(([id, n]) => ({ id, x: n.x, y: n.y, on: have.has(id) || id === Tree.hover, lock: Boolean(n.req) })));
   const count = new Map(own.map(row => [row.id, row.count]));
   for (const [id, node] of Object.entries(Tree.data.nodes)) {
     if (!visible(node) || node.a && !count.has(id)) continue;
@@ -463,6 +461,12 @@ function patchNote(id) {
       el('ul', { className: 'ptlines old' }, ...change.old.map(x => el('li', { textContent: x })))) : null);
 }
 
+/* Seçmeli Ascendancy düğümünün seçenekleri (oyundaki sırayla). Bu sayfada seçim tutulmaz; yalnız başka alınan düğümden belli oluyorsa işaretlenir. */
+function choiceList(id) {
+  const c = AscLabels.choice(Tree.data.nodes, id, { have: Tree.nodes });
+  return c && el('div', { className: 'sub' }, _('Şunlardan birini seçersin:'), el('ol', { className: 'mt-options' + (c.loose ? ' loose' : '') }, ...c.rows.map((row, i) => el('li', { className: i === c.picked ? 'on' : '', lang: 'en', textContent: [row.name, ...row.lines].filter(Boolean).join('\n') }))));
+}
+
 function showInfo(id, event) {
   const box = $('tree-info'), node = info(id), path = Tree.preview;
   const rows = node.s.flatMap(text => {
@@ -480,6 +484,7 @@ function showInfo(id, event) {
     el('h4', { textContent: node.n }),
     patchNote(id),
     ...rows,
+    choiceList(id),
     ...found.map(k => el('div', { className: 'def' }, el('b', { textContent: k.term }), ': ', termText(k).split('\n')[0])),
     !unlocked(Tree.data.nodes[id], Tree.nodes) ? el('div', { className: 'sub', textContent: _('Kilitli: önce gerekli node alınmalı.') }) : null,
     path.length && !Tree.pinned ? el('div', { className: 'sub', textContent: _('Almak için {0} node', path.length) }) : null,
