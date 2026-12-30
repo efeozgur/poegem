@@ -3,6 +3,7 @@
 Eşya adı geçmez: kurallar mechrules.EQUIP desenlerinden gelir ve eşyanın verdiği keystone'un satırlarına da uygulanır.
 Metinler (Türkçe, İngilizce) çiftidir; bilinmeyen sayı tahmin edilmez.
 """
+import functools
 import re
 
 import mechrules as rules
@@ -10,6 +11,12 @@ import mechrules as rules
 ONE_HANDED = {'Two Hand Mace', 'Two Hand Axe', 'Two Hand Sword'}     # "Two-Handed Axes, Maces and Swords in one hand"
 SETS = (('main', 'off'), ('main2', 'off2'))
 ATTRIBUTES = (('str', 'Strength'), ('dex', 'Dexterity'), ('int', 'Intelligence'))
+
+
+@functools.lru_cache(maxsize=30000)
+def equips(line):
+    """Satırın taşıdığı kuşanım kuralları (mechrules.EQUIP anahtarları); satır başına bir kez okunur."""
+    return tuple(key for key, pattern in rules.EQUIP.items() if pattern.search(line))
 
 
 class Gear:
@@ -37,9 +44,8 @@ class Gear:
         """{kural: (eşya, satır)}: bu sette geçerli kuşanım kuralları."""
         out = {}
         for item, line in self.rows(load, parts):
-            for key, pattern in rules.EQUIP.items():
-                if key not in out and pattern.search(line):
-                    out[key] = (item, line)
+            for key in equips(line):
+                out.setdefault(key, (item, line))
         return out
 
     def martial(self, item):

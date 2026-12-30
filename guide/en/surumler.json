@@ -1,4 +1,8 @@
 [
+  {"version": "1.63.1", "date": "30 December 2026", "title": "A faster Workshop", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Unique suggestions and the Rare item guide in the Workshop could keep you waiting for minutes and then fail on large builds. They now open in a few seconds; the suggestions themselves have not changed."},
+    {"etiket": "iyilestirme", "metin": "The build evaluation and the Damage and Boss sections are calculated faster too."}
+  ]},
   {"version": "1.63", "date": "27 December 2026", "title": "Combo fixes", "maddeler": [
     {"etiket": "duzeltme", "metin": "A skill socketed inside a meta gem, such as Cast on Elemental Ailment, no longer disappears in the Workshop. It shows as a triggered skill on the skill card, in the mechanic graph and in the Rotation, Damage and Boss parts, and does not count as working when your Spirit is too low."},
     {"etiket": "duzeltme", "metin": "The card in the combo list and the page of the combo now show the same chain, the same gaps and the same state. If a skill of your build completes the chain, the card says so too."},

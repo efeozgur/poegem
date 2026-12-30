@@ -256,6 +256,8 @@ def feeders(event, lines):
     """Durumu besleyen hasar türlerini satırlar nasıl değiştiriyor: (eklenen türler, kapanan türler)."""
     add, drop = set(), set()
     for line in lines:
+        if 'Contribute' not in line:              # her öneride binlerce kez çağrılır: ilgisiz satır cümlelere bölünmez
+            continue
         for sentence in sentences(line):
             turn = turns(sentence) if 'Contribute' in sentence else None
             if turn:

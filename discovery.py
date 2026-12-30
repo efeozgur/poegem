@@ -3,6 +3,7 @@
 Silah uyumu gem'in kendi silah şartından gelir; hasar türü etiketten değil, dönüşüm satırlarından hesaplanır. DPS ya da güç sıralaması
 yapılmaz: puanlar yalnız "bu yöne ne kadar değiniyor" sıralamasıdır. Bilinmeyen satır tahmin edilmez, 'okunamadı' diye döner.
 """
+import functools
 import re
 from collections import deque
 
@@ -271,7 +272,34 @@ TURNS = {
 }
 
 
+class _Same:
+    """Önbellek anahtarı: içeriği eşit olan iki istek aynıdır. value anahtarla birlikte yaşar, id() bu yüzden güvenlidir."""
+    __slots__ = ('key', 'value', 'hash')
+
+    def __init__(self, key, value):
+        self.key, self.value, self.hash = key, value, hash(key)
+
+    def __hash__(self):
+        return self.hash
+
+    def __eq__(self, other):
+        return self.key == other.key
+
+
 def convert(gem, weapon, lines, mana=0):
+    """_convert'in önbellekli hali: bir öneri listesi aynı skill'i aynı kuşanımla binlerce kez sorar. Dönen sözlük ortaktır, DEĞİŞTİRİLMEZ."""
+    rows = tuple((name, line) for name, line in lines)
+    held = weapon and (weapon.get('name'), weapon.get('type'), weapon.get('quality'), weapon.get('typical'), tuple(weapon['lines']),
+                       *(tuple(sorted((weapon.get(k) or {}).items())) for k in ('damage', 'values')))
+    return _converted(_Same((id(gem), held or None, rows, mana), (gem, weapon, rows, mana)))
+
+
+@functools.lru_cache(maxsize=1500)
+def _converted(ask):
+    return _convert(*ask.value)
+
+
+def _convert(gem, weapon, lines, mana=0):
     """Skill'in son hasar türleri. Sıra: (1) skill'in kendi dönüşümü, (2) eşya/pasif dönüşümü ile 'ek hasar' aynı anda.
     lines: [(kaynak adı, satır)] kuşanılanların satırları. Etiketler ayrı döner: dönüşüm etiketi değiştirmiş sayılmaz.
     weapon / added / parts[].base-first-final: hasarın aşamaları; every: skill'in bütün alt bileşenleri ve son türleri."""

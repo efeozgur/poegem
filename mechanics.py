@@ -71,6 +71,7 @@ class Index:
         self.version, self.fold = version, fold
         self.turkish = turkish or (lambda line: '')
         self.gems, self.sources, self.gem_names, self.granters = gems, {}, {}, {}
+        self._seen = {}                                          # reads(): satırlar -> olgular; yalnız metne bağlı, sürüm boyunca değişmez
         kinds = kinds or {}
         for g in gems.values():
             if g['name'] not in self.gem_names or g.get('tier'):
@@ -268,7 +269,13 @@ class Index:
 
     def reads(self, lines):
         """Tek tek satırların olguları (dizinde kayıtlı olmayan bir eşya satırı için de aynı okuyucu)."""
-        return self._lines('', list(lines))
+        key = tuple(lines)
+        found = self._seen.get(key)
+        if found is None:
+            if len(self._seen) >= 20000:
+                self._seen.clear()
+            found = self._seen[key] = self._lines('', list(key))
+        return [dict(fact) for fact in found]
 
     def _gem(self, g):
         lines, label = list(synergy.texts(g)), ', '.join(g['tags'])

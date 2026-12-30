@@ -7,6 +7,7 @@ Dürüstlük kuralları: gem seviyesi, düşman direnci, patlama sayısı, saniy
 Bir satırın GÖRELİ katkısı (gain) skill çarpanından bağımsızdır, bu yüzden gem seviyesi bilinmese de doğru söylenebilir.
 """
 import json
+import functools
 import re
 
 import conditions
@@ -34,6 +35,11 @@ OPS = ('damage', 'damagevs', 'damagetry', 'damagenodes')
 
 def pct(n):
     return f'{round(n, 1):g}'
+
+
+@functools.lru_cache(maxsize=30000)
+def critless(line):
+    return bool(re.search(r'(?:cannot deal|never deal|Cannot) Critical(?:ly)? Hit', line, re.I))
 
 
 class Scaling:
@@ -478,8 +484,8 @@ class Scaling:
         return '' if ok else t(f'{word} ister; bu parça {weapon["type"] if weapon else "silah hasarı kullanmıyor"}{" ile vuruyor" if weapon else ""}.', f'It wants {word}; this part {"hits with a " + weapon["type"] if weapon else "does not use weapon damage"}.')
 
     def can_crit(self, comp, c):
-        return not comp['minion'] and 'no_crit' not in comp['marks'] and comp['hit'] and not any(re.search(r'(?:cannot deal|never deal|Cannot) Critical(?:ly)? Hit', line, re.I) or (linerules.limit(line) or {}).get('area') == 'crit' for _, line, _, _ in c['rows'][comp['second']]) \
-            and not any(re.search(r'(?:cannot deal|never deal|Cannot) Critical(?:ly)? Hit', line, re.I) for _, line in self.plugged(comp))
+        return not comp['minion'] and 'no_crit' not in comp['marks'] and comp['hit'] and not any(critless(line) or (linerules.limit(line) or {}).get('area') == 'crit' for _, line, _, _ in c['rows'][comp['second']]) \
+            and not any(critless(line) for _, line in self.plugged(comp))
 
     @staticmethod
     def title(comp):

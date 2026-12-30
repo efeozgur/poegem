@@ -695,6 +695,8 @@ EXPLORER.stones = STONES                                    # Keşfet, Keystone 
 discover_cache, bench_cache, decode_cache, explore_cache, combo_cache = {}, {}, {}, {}, {}
 MAX_DISCOVER, MAX_BENCH, DISCOVER_KEEP, MAX_DECODE = 16 * 1024, 128 * 1024, 200, 256 * 1024
 
+bench_lock, bench_turn = threading.Lock(), {}
+
 
 def bench_body(raw):
     """POST /api/bench: build'in değerlendirmesi ya da ({op: 'item'}) tek eşyanın açıklaması. Hiçbir şey saklanmaz (yalnız bellekte önbellek)."""
@@ -703,6 +705,20 @@ def bench_body(raw):
         raise ValueError
     request = bench.nested(request)
     key = json.dumps(request, sort_keys=True)
+    with bench_lock:
+        turn = bench_turn.setdefault(key, [threading.Lock(), 0])      # aynı istek o an hesaplanıyorsa ikincisi onu bekler, yeniden hesaplamaz
+        turn[1] += 1
+    try:
+        with turn[0]:
+            return bench_answer(key, request)
+    finally:
+        with bench_lock:
+            turn[1] -= 1
+            if not turn[1]:
+                bench_turn.pop(key, None)
+
+
+def bench_answer(key, request):
     if key not in bench_cache:
         if len(bench_cache) >= DISCOVER_KEEP:
             bench_cache.clear()

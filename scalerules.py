@@ -3,6 +3,7 @@
 Satırın kime işlediğine burada karar verilmez; onu linerules okur (scope, within, fits, unmet). Eşya, skill, pasif ya da Keystone adı yazılmaz.
 Her özel kuralın kaynağı ve doğrulanma durumu RULES'tadır; oyun sürümü değişince buradan gözden geçirilir (test: tests/test_scaling.py, alıntılar data/keywords.json ile karşılaştırılır).
 """
+import functools
 import re
 
 TYPES = ('Physical', 'Fire', 'Cold', 'Lightning', 'Chaos')
@@ -118,6 +119,13 @@ def _kinds(text):
 
 
 def read(line):
+    """_read'in önbellekli hali; her çağıran kendi kopyasını alır."""
+    found = _read(line)
+    return found and dict(found)
+
+
+@functools.lru_cache(maxsize=30000)
+def _read(line):
     """Satır -> {'layer', 'sub', 'value' (işaretli yüzde ya da düz sayı), 'low', 'high', 'types', 'to', 'when' (koşullu mu), 'varies', 'hits', 'mult' (more mu), 'flat'} ya da None (hasar satırı değil / okunamadı)."""
     if NOT_DAMAGE.search(line):
         return None

@@ -1,4 +1,8 @@
 [
+  {"version": "1.63.1", "date": "30 Aralık 2026", "title": "Atölye hızlandı", "maddeler": [
+    {"etiket": "duzeltme", "metin": "Atölye'de Unique önerileri ve Rare eşya rehberi kalabalık build'lerde dakikalarca bekletip hata verebiliyordu. Artık birkaç saniyede açılıyor; öneriler değişmedi."},
+    {"etiket": "iyilestirme", "metin": "Build değerlendirmesi, Hasar ve Boss bölümleri de daha hızlı hesaplanıyor."}
+  ]},
   {"version": "1.63", "date": "27 Aralık 2026", "title": "Kombo düzeltmeleri", "maddeler": [
     {"etiket": "duzeltme", "metin": "Cast on Elemental Ailment gibi meta gem'lerin içindeki skill artık Atölye'de kaybolmuyor. Skill kartında, mekanik grafiğinde, Oynanış, Hasar ve Boss bölümlerinde tetiklenen skill olarak görünüyor; Spirit yetmiyorsa çalışıyor sayılmıyor."},
     {"etiket": "duzeltme", "metin": "Kombo listesindeki kart ile kombonun sayfası artık aynı zinciri, aynı eksikleri ve aynı durumu gösteriyor. Zincir build'indeki bir skill'le tamamlandıysa kartta da yazıyor."},
