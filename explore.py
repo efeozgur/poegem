@@ -1700,7 +1700,7 @@ class Explorer:
         return {'ids': ids, 'nodes': [self.node(i, lang) for i in ids], 'rows': [{'key': k, 'name': t(tr, en), 'cells': [c.get(k, '') for c in cols], 'same': cols[0].get(k) == cols[1].get(k)} for k, tr, en in heads], 'shared': both, 'bond': bond, 'warnings': warn}
 
     # ---------- tek satırın bu build'deki işi (Gear Advisor'ın kullanacağı ortak cevap; ekranı yok) ----------
-    def assess(self, line, skill, load=None, char=None, others=(), slot='', lang='tr'):
+    def assess(self, line, skill, load=None, char=None, others=(), slot='', lang='tr', own=None):
         """Bir eşya satırı bu ana skill ve kuşanımla ne yapar. Yeni kural koymaz; ortak okuyucuları (linerules, Index, Discovery) birleştirir.
         {'helps': 'direct' | 'indirect' | 'waits' (koşulu bu build'de yok) | 'no' | 'unknown', 'why', 'needs': eksik koşullar, 'conflicts': [{'event', 'how', 'kinds', 'to', 'sure'}],
          'defence': [{'kind', 'name', 'say'}], 'toll': bedel mi, 'damage': {'before', 'after'}, 'appears': can_have() cevabı, 'line'}. Puan ya da DPS vermez."""
@@ -1710,7 +1710,7 @@ class Explorer:
         old = self.d.damage(skill, load, char) if skill['type'] in ('Attack', 'Spell') else {'types': [], 'effects': []}
         new = discovery.convert(self.d.gems[skill['gem']], load['main'], [*self.d.lines(load), ('', line)], char.get('mana', 0)) if old['types'] and skill.get('who') != 'minion' else old
         before, after = old['types'], new['types']
-        own = self.d.context(load, char, crew, lang)
+        own = own or self.d.context(load, char, crew, lang)
         needs, facts, aim = linerules.unmet(line, own), self.ix.reads([line]), linerules.purpose(line)
         lives = own['events'] | {f['event'] for s in crew for f in s['facts'] if f['rel'] in ('produces', 'fills', 'consumes', 'requires', 'triggers_on') and f['conf'] in ('text', 'data')}      # build'in gerçekten kullandığı mekanikler
         lives |= {'glory'} if any(f['rel'] == 'fills' for s in crew for f in s['facts']) else set()

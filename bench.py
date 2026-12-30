@@ -366,7 +366,7 @@ class Bench:
         return max(0, char['points'] - sum(not nodes[i].get('a') for i in taken)) if char.get('points') else None
 
     def analyse(self, request, ideas=True):
-        """POST /api/bench: {loadout, char, skills, nodes, style, lang} -> bütün panellerin verisi. ideas=False: öneriler hesaplanmaz (Build Çözümleyici)."""
+        """POST /api/bench: {loadout, char, skills, nodes, style, lang} -> bütün panellerin verisi. ideas=False: öneriler hesaplanmaz (Build Çözümleyici); istekteki `brief` de aynı işi görür (eşya danışmanının kıyas build'leri)."""
         lang = 'en' if request.get('lang') == 'en' else 'tr'
         t = lambda tr, en: en if lang == 'en' else tr
         load, char, ids, picks, skills, given = self.setup(request, lang)
@@ -406,7 +406,7 @@ class Bench:
         out['overview'] = self.overview(load, char, main, rows, loop, checks, out['damage'], lang)
         out['needs'] = self.needs(load, char, picks, given, equip)
         out['gates'] = self.gate.worn({'load': load, 'char': char, 'picks': picks, 'given': given, 'main': main}, lang)
-        out['ideas'] = self.ideas(load, char, main, picks, given, skills, used, ids, lang, [d['key'] for d in directions[:4]]) if ideas else None
+        out['ideas'] = self.ideas(load, char, main, picks, given, skills, used, ids, lang, [d['key'] for d in directions[:4]]) if ideas and not request.get('brief') else None
         out['damage'] = out['damage'] and {'types': out['damage']['types']}         # ham ayrıntı iki dillidir; arayüz overview.damage'ı gösterir
         return out
 

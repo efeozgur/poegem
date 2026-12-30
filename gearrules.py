@@ -28,6 +28,7 @@ class Gear:
             if asks:
                 kinds.setdefault(base.get('type'), []).append(asks)
         # {tür: nitelikler}: tabanların en az %90'ı aynı nitelikleri istiyorsa türün gereksinimi bilinir sayılır (sayısı değil, hangi nitelik olduğu)
+        self._marks = {}                       # eşyanın satırları -> taşıdığı kurallar
         self.usual = {kind: top for kind, rows in kinds.items() for top in [max(set(rows), key=rows.count)] if rows.count(top) >= 0.9 * len(rows)}
 
     def rows(self, load, parts):
@@ -43,10 +44,19 @@ class Gear:
     def effects(self, load, parts):
         """{kural: (eşya, satır)}: bu sette geçerli kuşanım kuralları."""
         out = {}
-        for item, line in self.rows(load, parts):
-            for key in equips(line):
+        for item in [load[p] for p in parts if load.get(p)] + load['items']:
+            for key, line in self.marks(tuple(item['lines'])):
                 out.setdefault(key, (item, line))
         return out
+
+    def marks(self, lines):
+        """[(kural, satır)]: bir eşyanın (ve verdiği keystone'un) satırlarındaki kuşanım kuralları; eşya başına bir kez okunur."""
+        found = self._marks.get(lines)
+        if found is None:
+            if len(self._marks) >= 20000:
+                self._marks.clear()
+            found = self._marks[lines] = tuple((key, line) for _, line in self.rows({'items': [{'lines': lines}]}, ()) for key in equips(line))
+        return found
 
     def martial(self, item):
         return bool(item) and item['type'] in self.weapons and self.weapons[item['type']][4]

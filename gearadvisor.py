@@ -254,7 +254,7 @@ class Advisor:
         seen, n, t = {}, 1 if c['lang'] == 'en' else 0, c['t']
         def bare(*gone):
             if gone not in seen:
-                seen[gone] = self.look({**request, 'nodes': [i for i in taken if i not in gone]}, slot, item)
+                seen[gone] = self.look({**request, 'brief': True, 'nodes': [i for i in taken if i not in gone]}, slot, item)
             return seen[gone]
         def moved(line, key, local=False):
             now, was = self.judge(line, c, key, local)['cls'], self.judge(line, bare(*stones), key, local)['cls']
@@ -531,8 +531,10 @@ class Advisor:
             return out('none', 'text', 'offence', t(f'Kritik vuramıyorsun: "{n["nocrit"]}".', f'You cannot deal critical hits: "{n["nocrit"]}".'))
         if not n['hits'] and (aim in ('crit', 'added') or re.search(r'\bHits?\b|Penetrat', line)):
             return out('none', 'rule', 'offence', t(f'Hit\'e işler; {s["name"]} Hit yapmıyor, zamanla hasar veriyor.', f'It applies to Hits; {s["name"]} does not Hit, it deals damage over time.'))
-        row = self.x.assess(line, s, c['load'], c['char'], c['crew'], lang=c['lang'])
-        used = {f['event'] for x in [s, *c['crew']] for f in x['facts'] if conditions.breaks(f)} | {f['event'] for f in self.ix.reads([y for _, y in c['lines']]) if f['rel'] in ('consumes', 'requires', 'triggers_on')}
+        if 'around' not in c:                                     # her satırda aynı: bağlam başına bir kez kurulur
+            c['around'] = self.d.context(c['load'], c['char'], [s, *c['crew']], c['lang'])
+            c['used'] = {f['event'] for x in [s, *c['crew']] for f in x['facts'] if conditions.breaks(f)} | {f['event'] for f in self.ix.reads([y for _, y in c['lines']]) if f['rel'] in ('consumes', 'requires', 'triggers_on')}
+        row, used = self.x.assess(line, s, c['load'], c['char'], c['crew'], lang=c['lang'], own=c['around']), c['used']
         hard = [x for x in row['conflicts'] if x['sure'] and (x['how'] != 'converted' or x['key'] in used)]      # dönüşümle kaybolan ailment ancak onu kullanan bir parça varsa çelişkidir
         if hard and row['helps'] != 'direct':
             x = hard[0]

@@ -566,11 +566,17 @@ VERB = {'Maimed': 'Maim', 'Blinded': 'Blind', 'Dazed': 'Daze', 'Hindered': 'Hind
 PLAY = re.compile(r"\b(?:moving|stationary|Sprinting|Surrounded|Dodge Roll\w*|on Kill\w*|Killed Recently|Critical Hits?|Hit Recently|Hit an Enemy Recently|not been|haven't|Full (?:Life|Mana)|not on Low Mana|Flask|Attacked Recently|Rare (?:or|and) Unique|Unique Enem\w+|further than|within|Stunned|Low Life|Immobilised|Melee Hit|Projectile Attack Hit|Mana Spent|affected by|Presence|Unreserved)\b", re.I)
 
 
+@functools.lru_cache(maxsize=1000)
+def _brings(word, text):
+    """Build'in bütün metninde bu sözü veren bir satır var mı. Metin uzundur, aynı söz yüzlerce satır için sorulur."""
+    return bool(re.search(rf'(?:gain|grant|inflict|caus|creat|appl|chance to|leav|spawn|enter|trigger|\b(?:have|has|maim|blind|daze|leech|parry|empower|boost)\w*)[^.]*{word}|^{word}', text, re.I | re.M))
+
+
 def unmet(line, own):
     """Satırın istediği ama build'de olmayanlar: [ad]. own: Discovery.context() sonucu {names, events, tags, text, dual, shield, es, gems}."""
     out, known = [], False
     add = lambda name: name in out or out.append(name)
-    makes = lambda word: re.search(rf'(?:gain|grant|inflict|caus|creat|appl|chance to|leav|spawn|enter|trigger|\b(?:have|has|maim|blind|daze|leech|parry|empower|boost)\w*)[^.]*{word}|^{word}', own['text'], re.I | re.M)
+    makes = lambda word: _brings(word, own['text'])
     for word in re.findall(r'affected by (?:an? |your )?([A-Z][\w\']+(?: (?:of )?[A-Z][\w\']+)*)', line):       # "affected by Herald of Ash / Necrotic Poison"
         known = True
         if word not in own['names'] and not (word not in own['gems'] and makes(re.escape(word))) and not re.match(r'(?:Damaging |Elemental )?Ailments?$', word) and word != 'Herald':

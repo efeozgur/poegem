@@ -761,16 +761,17 @@ class Discovery:
         sets = [hit for fit, hit in ((able(load['main'], load['off']), first), (able(load['main2'], load['off2']), second)) if fit]
         return first if not sets else None if None in sets else sets[0]
 
-    def wield(self, s, load, on=None):
+    def wield(self, s, load, on=None, shut=(None, None)):
         """Skill bu kuşanımla kullanılabiliyor mu: 'yes' | 'set2' | 'no' | eksik parça. Silah şartını yalnız burası karara bağlar."""
         main, off, main2, off2 = (load[k] for k in ('main', 'off', 'main2', 'off2'))
         on = self.gear.effects(load, ('main', 'off')) if on is None else on
         status = usable(s['weapon'], (main or {}).get('type', ''), (off or {}).get('type', ''), self.gear.martial(off))
         if status != 'yes' and s['weapon'] and ('any_grenade' in on and 'Grenade' in s['tags'] and self.gear.martial(main) or 'palm' in on and not main and not off and 'Quarterstaff' in s['weapon']):
             status = 'yes'                                              # silah şartını kaldıran bir kural var (keystone ya da eşya)
-        if (status != 'yes' or self.barred(s, load)) and main2 and usable(s['weapon'], main2['type'], (off2 or {}).get('type', ''), self.gear.martial(off2)) == 'yes' and not self.barred(s, load, True):
+        barred = lambda second=False: self.barred(s, load, second, lines=shut[second])      # shut: (set 1, set 2) kapatan satırlar hazırsa
+        if (status != 'yes' or barred()) and main2 and usable(s['weapon'], main2['type'], (off2 or {}).get('type', ''), self.gear.martial(off2)) == 'yes' and not barred(True):
             status = 'set2'
-        elif status == 'yes' and self.barred(s, load):
+        elif status == 'yes' and barred():
             status = 'no'                                               # silah türü uyuyor ama takılı bir kural bu skill'i kapatıyor
         return status
 
@@ -781,13 +782,14 @@ class Discovery:
         auto = {name for name in grants for i in self.worn(load) for line in i['lines'] if re.search(rf'\bTriggers? (?:Level \d+ )?{re.escape(name)}\b', line)}      # "Trigger Decompose every 1.2 metres travelled"
         for s in sorted((s for s in self.rows if s['name'] in grants), key=lambda s: ((s['use'] == 'triggered') != (s['name'] in auto), not s['tier'])):
             given.setdefault(s['name'], s['id'])
+        shut = self.shutters(load), self.shutters(load, True)
         for s in self.rows:
             if given.get(s['name']) == s['id']:
                 out.append(({**s, 'use': 'triggered'} if s['name'] in auto and s['use'] == 'used' else s, 'yes', 'granted'))
                 continue
             if not s['tier']:
                 continue
-            status = self.wield(s, load, on)
+            status = self.wield(s, load, on, shut)
             if status != 'no' and status != 'unarmed':
                 out.append((s, status, category(s, status)))
         return out

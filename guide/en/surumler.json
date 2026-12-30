@@ -1,4 +1,7 @@
 [
+  {"version": "1.63.2", "date": "30 December 2026", "title": "Faster first opening in the Workshop", "maddeler": [
+    {"etiket": "iyilestirme", "metin": "Opening a Workshop section for the first time takes much less waiting: the build evaluation, Unique suggestions, the Rare guide and the Boss analysis. The suggestions themselves have not changed."}
+  ]},
   {"version": "1.63.1", "date": "30 December 2026", "title": "A faster Workshop", "maddeler": [
     {"etiket": "duzeltme", "metin": "Unique suggestions and the Rare item guide in the Workshop could keep you waiting for minutes and then fail on large builds. They now open in a few seconds; the suggestions themselves have not changed."},
     {"etiket": "iyilestirme", "metin": "The build evaluation and the Damage and Boss sections are calculated faster too."}

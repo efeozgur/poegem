@@ -9,6 +9,7 @@ import re
 import socket
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -727,6 +728,21 @@ def bench_answer(key, request):
         bench_cache[key] = answer
         return answer
     return bench_cache[key]
+
+
+def warm():
+    """Açılışta arka planda: satır okuyucularının hafızası (linerules, Index.reads ...) örnek iki build'le doldurulur; yoksa yeniden başlatmadan sonra ilk sorular birkaç kat yavaştır.
+    Aralardaki uyku, o sırada gelen gerçek istekler beklemesin diyedir."""
+    for name, cls, gear in (('Molten Blast', 'Huntress', {'main': {'name': 'Twisted Empyrean'}}), ('Ice Nova', 'Witch', {'main': {'base': 'Attuned Wand'}})):
+        skills = [{'gem': i, 'supports': (g.get('recommended') or [])[:3], 'role': 'main'} for i, g in gems.items() if g['name'] == name][:1]
+        build = {'lang': 'tr', 'char': {'cls': cls, 'level': 80}, 'nodes': [], 'style': '', 'loadout': {**gear, 'items': []}, 'skills': skills}
+        for ask in ({}, *({'op': op, 'slot': slot} for op in ('uniques', 'rare') for slot in ('main', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1')), {'op': 'boss'}):
+            start = time.monotonic()
+            try:
+                bench_body(json.dumps({**build, **ask}))
+            except Exception as error:  # ısıtma siteyi durdurmaz
+                print('ısıtma:', ask, repr(error))
+            time.sleep(min(1, time.monotonic() - start))
 
 
 def explore_body(raw):
@@ -1531,7 +1547,7 @@ def main():
     if '--no-browser' not in sys.argv:
         webbrowser.open(address)
     # Ana sayfa önizlemesi birkaç saniye sürer: ilk ziyaretçi beklemesin diye açılışta hazırlanır.
-    threading.Thread(target=lambda: [home_body(lang) for lang in ('tr', 'en')], daemon=True).start()
+    threading.Thread(target=lambda: ([home_body(lang) for lang in ('tr', 'en')], warm()), daemon=True).start()
     server.serve_forever()
 
 
