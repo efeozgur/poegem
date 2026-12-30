@@ -1,4 +1,9 @@
 [
+  {"version": "1.65", "date": "30 Aralık 2026", "title": "Seviyene göre skill'ler", "maddeler": [
+    {"etiket": "yeni", "metin": "Build'in skill'leri senin seviyende açılmadı mı? Atölye'nin ve Build Çözümleyici'nin Skill'ler sekmesine seviyeni ve elindeki silahı yaz: hangisini şimdi kullanabileceğin, açılmayanın yerine ne koyabileceğin çıkar."},
+    {"etiket": "yeni", "metin": "Her öneride silah, yan el, seviye, nitelik, Spirit ve ön koşul tek tek denetlenir. Tutmayan skill önerilmez; bilmediğimiz şart \"kontrol et\" diye yazılır."},
+    {"etiket": "yeni", "metin": "Geçiş sırası hangi seviyede hangi skill'e geçeceğini ve hangi support'u takacağını sırayla gösterir."}
+  ]},
   {"version": "1.64", "date": "30 Aralık 2026", "title": "Seviyene göre eşyalar", "maddeler": [
     {"etiket": "yeni", "metin": "Yüklediğin build'in eşyaları senin için yüksek seviyeli mi? Atölye'nin ve Build Çözümleyici'nin Ekipman sekmesine şu anki seviyeni yaz: her yuva için asıl eşyaya en çok benzeyen, şimdi takabileceğin unique'ler, tabanlar ve satırlar çıkar."},
     {"etiket": "yeni", "metin": "Her yuvada hazır ticaret araması var: asıl eşyanın satırlarını senin seviyendeki değerleriyle arar, takamayacağın eşyaları eler."},

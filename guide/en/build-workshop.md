@@ -95,6 +95,19 @@ You can add up to 9 skills; give each one a role (main damage, boss, defence…)
 
 Every support gets two separate answers: **does it fit** and **does it do anything**. The second one looks at the final damage of the skill after your items convert it. If your Fire damage turns into Cold, for example, a Freeze support works.
 
+### Skills for your level
+
+If the main skill of the build unlocks at level 42 and you are level 20, this box tells you what to do. In the box at the bottom of the **Skills** tab enter **your current level** and **the weapon you hold now**, then press **Find skills**. If you choose no weapon, the build's weapon type is used and the screen says so.
+
+- **You can use these now:** the unlocked skills and the supports you can already socket into them.
+- **You cannot use these yet:** when each one unlocks and the most similar skills to use until then. You see why a skill is similar and what it lacks.
+- **Not needed for now:** skills that only prepare something for a skill you cannot use yet.
+- **When to switch:** at which level to move to which skill and which support to socket.
+
+Weapon, off hand, level, attributes, Spirit and preconditions (a Charge, for example) are checked one by one for every skill: ✓ met, ✗ not met, ? unknown. A skill that fails a requirement is not suggested as a substitute. Enter your attributes and Spirit to clear the question marks. Options that need another weapon are kept apart.
+
+> A suggestion means "most similar", not "most damage".
+
 ## The mechanic graph
 
 Every box is a piece or a game event, every arrow is a link. Tap the dot in the middle of an arrow to open its reason, condition, the game text behind it and how sure we are. When the graph opens, every box fits on the screen. Zoom with the wheel, drag to move, or use **Full screen** (Esc closes it). The same links are also in the list below.

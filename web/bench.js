@@ -524,8 +524,9 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
     const own = result.skills.filter(r => !r.host), hung = r => result.skills.filter(x => x.host === r.name), rows = [...own.flatMap(r => [r, ...hung(r)]), ...result.skills.filter(r => r.host && !own.some(x => x.name === r.host))], active = rows.find(r => !r.host && r.gemId === chosenSkill && build.skills.some(s => s.gem === r.gemId)) || rows.find(r => !r.host && build.skills.some(s => s.gem === r.gemId));
     if (active) chosenSkill = active.gemId;
     if (!supportText && rows.some(r => r.supports.length)) loadSupportText().then(() => { if (supportText && shell?.body.querySelector('.wb-skillgrid')) paintTab(); });
-    return [el('div', { className: 'wb-row' }, button('+ ' + _('Skill ekle'), () => skillDialog(), 'wb-btn gold'), el('small', { textContent: _('{0} / {1} skill', build.skills.length, D.MAX_SKILLS) })),
-      rows.length ? el('div', { className: 'wb-skillgrid' }, el('div', { className: 'wb-cards' }, ...rows.map(skillCard)), active ? supportTray(active) : null) : note(_('Henüz skill yok. Silahını seçersen o silahla kullanılabilenleri öne alırız.'))];
+    return [el('div', { className: 'wb-row' }, button('+ ' + _('Skill ekle'), () => skillDialog(), 'wb-btn gold'), el('small', { textContent: _('{0} / {1} skill', build.skills.length, D.MAX_SKILLS) }), rows.length ? LevelSkill.jump() : null),
+      rows.length ? el('div', { className: 'wb-skillgrid' }, el('div', { className: 'wb-cards' }, ...rows.map(skillCard)), active ? supportTray(active) : null) : note(_('Henüz skill yok. Silahını seçersen o silahla kullanılabilenleri öne alırız.')),
+      rows.length ? LevelSkill.box({ post, payload: () => D.payload(build, SITE_LANG) }) : null].filter(Boolean);
   }
 
   /* ---------- pasif ağaç ---------- */

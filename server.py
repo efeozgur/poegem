@@ -37,6 +37,7 @@ import decoder  # noqa: E402
 import explore  # noqa: E402
 import keystones
 import levelgear
+import levelskill
 import boss
 import combo
 import scaling
@@ -111,6 +112,7 @@ STATIC = {
     '/gear.js': ('web/gear.js', 'text/javascript'),
     '/gear.css': ('web/gear.css', 'text/css'),
     '/levelgear.js': ('web/levelgear.js', 'text/javascript'),
+    '/levelskill.js': ('web/levelskill.js', 'text/javascript'),
     '/keystone.js': ('web/keystone.js', 'text/javascript'),
     '/keystone.css': ('web/keystone.css', 'text/css'),
     '/damage.js': ('web/damage.js', 'text/javascript'),
@@ -689,6 +691,7 @@ def mod_tr(line):
 GEAR = gearadvisor.Advisor(BENCH, EXPLORER, read_json(ROOT / 'data' / 'items.json', {}), read_json(ROOT / 'data' / 'craft.json', {}), mod_tr,
                            lambda request: bench_body(json.dumps(request)), lambda request: DECODER.clean(request, mine=True))      # Atölyenin eşya danışmanı
 LEVELS = levelgear.LevelGear(GEAR)          # yüksek seviyeli build'in eşyalarına senin seviyende benzeyenler
+LEVELSKILL = levelskill.LevelSkill(GEAR)
 STONES = keystones.Keystones(BENCH, GEAR, DECODER)          # Atölyenin Keystone danışmanı
 DAMAGE = scaling.Scaling(BENCH, GEAR, STONES, DECODER, read_json(ROOT / 'data' / 'damage.json', {}))      # Atölyenin hasar danışmanı
 BOSS = boss.Boss(DAMAGE, read_json(ROOT / 'data' / 'damage.json', {}).get('foes'))      # tek hedef (Rare / Boss) analizi: DAMAGE'ın üstünde bir okuyucu
@@ -727,7 +730,7 @@ def bench_answer(key, request):
         if len(bench_cache) >= DISCOVER_KEEP:
             bench_cache.clear()
         whole = DECODER.workshop if request.get('full') else BENCH.analyse          # içe aktarılmış build: alt skill'ler, verilen skill'ler ve jewel'lar çözümleyiciyle aynı biçimde okunur
-        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus', 'gate', 'gates'), GEAR.handle), 'levelgear': LEVELS.handle, **dict.fromkeys(keystones.OPS, STONES.handle), **dict.fromkeys(scaling.OPS, DAMAGE.handle), **dict.fromkeys(boss.OPS, BOSS.handle)}.get(str(request.get('op')), whole)(request)
+        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus', 'gate', 'gates'), GEAR.handle), 'levelgear': LEVELS.handle, 'levelskill': LEVELSKILL.handle, **dict.fromkeys(keystones.OPS, STONES.handle), **dict.fromkeys(scaling.OPS, DAMAGE.handle), **dict.fromkeys(boss.OPS, BOSS.handle)}.get(str(request.get('op')), whole)(request)
         bench_cache[key] = answer
         return answer
     return bench_cache[key]

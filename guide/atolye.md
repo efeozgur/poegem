@@ -89,6 +89,19 @@ En çok 9 skill ekleyebilirsin; her birine bir görev ver (ana hasar, boss, savu
 
 Her support için iki ayrı cevap verilir: **takılır mı** ve **işe yarar mı**. İkincisi, skill'in eşyalarınla dönüşen son hasarına bakar. Örneğin Fire hasarın Cold'a dönüyorsa Freeze support'u işler.
 
+### Seviyene göre skill'ler
+
+Build'in ana skill'i 42. seviyede açılıyor, sen 20. seviyedeysen bu kutu ne yapacağını söyler. **Skill'ler** sekmesinin altındaki kutuya **şu anki seviyeni** ve **şu an elindeki silahı** yaz, **Skill'leri bul** düğmesine bas. Silah seçmezsen build'in silah türü sayılır ve bu ekranda yazar.
+
+- **Şimdi kullanabilirsin:** açık olan skill'ler ve onlara şimdi takabileceğin support'lar.
+- **Henüz kullanamazsın:** ne zaman açılacağı ve o zamana kadar yerine kullanabileceğin en benzer skill'ler. Neden benzediği ve asıl skill'den neyinin eksik olduğu yazar.
+- **Şimdilik gerekmez:** yalnız henüz kullanamadığın bir skill'e hazırlık yapanlar.
+- **Geçiş sırası:** hangi seviyede hangi skill'e geçeceğin, hangi support'u takacağın.
+
+Her skill'de silah, yan el, seviye, nitelik, Spirit ve ön koşul (örneğin bir Charge) tek tek denetlenir: ✓ tutuyor, ✗ tutmuyor, ? bilmiyoruz. Şartı tutmayan skill yedek olarak önerilmez. Niteliklerini ve Spirit'ini de yazarsan soru işaretleri kalkar. Başka silah isteyen seçenekler ayrı durur.
+
+> Öneriler "en çok benzeyen" demektir, "en çok hasar veren" değil.
+
 ## Mekanik grafiği
 
 Her kutu bir parça ya da oyun olayı, her ok bir bağdır. Okun ortasındaki yuvarlağa dokununca nedeni, koşulu, dayandığı oyun metni ve doğrulama durumu açılır. Grafik açıldığında bütün kutular ekrana sığar. Tekerlekle yakınlaştır, sürükleyerek gez, **Tam ekran** ile büyüt (Esc kapatır). Aynı bağlar alttaki listede de durur.

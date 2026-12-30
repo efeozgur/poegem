@@ -1,4 +1,9 @@
 [
+  {"version": "1.65", "date": "30 December 2026", "title": "Skills for your level", "maddeler": [
+    {"etiket": "yeni", "metin": "Are the build's skills not unlocked at your level? Enter your level and the weapon you hold in the Skills tab of the Workshop or the Build Decoder: you see which ones you can use now and what to use in place of the others."},
+    {"etiket": "yeni", "metin": "Every suggestion is checked for weapon, off hand, level, attributes, Spirit and preconditions. A skill that fails is not suggested; a requirement we cannot know is marked \"check it\"."},
+    {"etiket": "yeni", "metin": "The switching order shows at which level to move to which skill and which support to socket."}
+  ]},
   {"version": "1.64", "date": "30 December 2026", "title": "Items for your level", "maddeler": [
     {"etiket": "yeni", "metin": "Are the items of the build you loaded too high for you? Enter your current level in the Gear tab of the Workshop or the Build Decoder: for each slot you get the uniques, bases and lines closest to the original that you can wear now."},
     {"etiket": "yeni", "metin": "Each slot has a ready trade search: it looks for the original item's lines at the values of your level and leaves out what you cannot wear."},

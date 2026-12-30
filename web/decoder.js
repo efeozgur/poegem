@@ -357,7 +357,7 @@
   /* skill'ler ve support'lar */
   function skillsTab() {
     const order = [...out.roles.filter(r => !r.host)].flatMap(r => [r, ...out.roles.filter(x => x.host === r.name)]);
-    return [note(_('Uyumlu olmak verimli olmak değildir: önce takılabiliyor mu, sonra bu build\'in son hasarında gerçekten işliyor mu bakılır.')), ...order.map(r => {
+    return [note(_('Uyumlu olmak verimli olmak değildir: önce takılabiliyor mu, sonra bu build\'in son hasarında gerçekten işliyor mu bakılır.')), el('div', { className: 'wb-row' }, LevelSkill.jump()), ...order.map(r => {
       const row = out.skills.find(s => s.name === r.name), parent = r.host ? hostOf(r) : null, mine = parent || allSkills(pack).find(k => k.gem === r.gem), self = parent ? parent.inside.find(i => i.gem === r.gem) : mine, sups = out.supports.filter(s => s.skill === r.name), hold = parent ? parent.gem : r.gem;
       const facts2 = [r.host ? _('{0} kullanır; sen basmazsın', r.host) : row?.type, r.by ? _('Veren: {0}', r.by) : '', self?.level ? _('Gem Sv {0}', self.level) : '', self?.quality ? _('Quality %{0}', self.quality) : '', mine?.hand ? _('Yalnız {0}. silah seti', mine.hand) : '', mine?.full ? 'Full DPS' : ''].filter(Boolean).join(' · ');
       return Object.assign(el('section', { className: 'dc-skill' + (r.host ? ' dc-inner' : '') }, el('header', {}, icon(row?.img || byId.get(r.gem)?.icon, 'wb-gem'), el('div', {}, game(r.name), el('small', { textContent: facts2 }), row?.types?.length ? types(row.types) : null), mine ? button(_('Bu skill olmasa?'), () => attempt(parent ? { type: 'inner', gem: parent.gem, sub: r.gem } : { type: 'skill', gem: r.gem }), 'wb-btn small') : null),
@@ -366,7 +366,7 @@
           el('dl', {}, el('dt', { textContent: _('Ne yapıyor') }), el('dd', {}, ...rich(s.gives)), s.why ? el('dt', { textContent: _('Bu skill\'de') }) : null, s.why ? el('dd', {}, ...rich(s.why)) : null, s.converted ? el('dt', { textContent: _('Dönüşümden sonra çalışıyor mu') }) : null, s.converted ? el('dd', { textContent: s.converted }) : null),
           s.cost.length ? el('div', { className: 'dc-lines l-cost' }, el('h4', { textContent: _('Bedeli') }), ...s.cost.map(line)) : null, s.text ? el('div', { className: 'wb-source' }, el('small', { textContent: _('Oyundaki açıklaması') }), line(s.text), ...s.lines.map(line)) : null, mine ? button(_('Bu support olmasa?'), () => attempt({ type: 'support', gem: hold, from: s.gem }), 'wb-btn small') : null)),
         mine && !sups.length ? note(parent ? _('Gruptaki support\'lardan hiçbiri buna işlemiyor.') : mine.inside?.length ? _('Support\'lar içindeki skill\'lere işliyor; aşağıda.') : _('Support takılı değil.')) : null), { key: r.name });
-    })];
+    }), LevelSkill.box({ post: K.post, payload: () => D.payload(X.full(edited()), SITE_LANG) })];
   }
 
   /* pasif ağaç */
