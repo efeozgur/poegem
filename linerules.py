@@ -569,23 +569,35 @@ PLAY = re.compile(r"\b(?:moving|stationary|Sprinting|Surrounded|Dodge Roll\w*|on
 @functools.lru_cache(maxsize=1000)
 def _brings(word, text):
     """Build'in bütün metninde bu sözü veren bir satır var mı. Metin uzundur, aynı söz yüzlerce satır için sorulur."""
+    plain = word.replace('\\ ', ' ')
+    if re.fullmatch(r'[A-Za-z ]+', plain) and plain.lower() not in text.lower():          # söz hiç geçmiyorsa ağır arama yapılmaz
+        return False
     return bool(re.search(rf'(?:gain|grant|inflict|caus|creat|appl|chance to|leav|spawn|enter|trigger|\b(?:have|has|maim|blind|daze|leech|parry|empower|boost)\w*)[^.]*{word}|^{word}', text, re.I | re.M))
+
+
+@functools.lru_cache(maxsize=20000)
+def _asks(line):
+    """unmet'in yalnız satıra bakan yarısı (build'den bağımsız, bir kez okunur): ("affected by" sözleri, [(ad, tür, aranan, bulunan söz)], düşman durumları, Charge'lar, tanınmayan koşul)."""
+    named = tuple(re.findall(r'affected by (?:an? |your )?([A-Z][\w\']+(?: (?:of )?[A-Z][\w\']+)*)', line))       # "affected by Herald of Ash / Necrotic Poison"
+    rows = tuple((name, how.partition(':')[0], how.partition(':')[2], found.group(0)) for pattern, name, how in RULES for found in [pattern.search(line)] if found)
+    foes = tuple((word, event) for word, event in ON_ENEMY.items()
+                 if re.search(rf"(?:against|to|on|kill\w*|an?|with) (?:Enemies |targets |enemies |Rare and Unique )?(?:with |you )?{word}\b(?! Ground)", line) and not re.search(rf'while {word}|if .*been {word}', line))
+    charges = tuple((word, event) for word, event in CHARGE.items() if re.search(rf'\b{word} Charge', line))
+    clause = re.search(r"\b(?:while|if you|when|during)\b[^,.]*", line)
+    odd = clause.group(0).strip() if clause and not (named or rows or foes or charges) and not PLAY.search(clause.group(0)) else ''      # tanımadığımız koşul: karşılanıyor demeyiz
+    return named, rows, foes, charges, odd
 
 
 def unmet(line, own):
     """Satırın istediği ama build'de olmayanlar: [ad]. own: Discovery.context() sonucu {names, events, tags, text, dual, shield, es, gems}."""
-    out, known = [], False
+    named, rows, foes, charges, odd = _asks(line)
+    out = []
     add = lambda name: name in out or out.append(name)
     makes = lambda word: _brings(word, own['text'])
-    for word in re.findall(r'affected by (?:an? |your )?([A-Z][\w\']+(?: (?:of )?[A-Z][\w\']+)*)', line):       # "affected by Herald of Ash / Necrotic Poison"
-        known = True
+    for word in named:
         if word not in own['names'] and not (word not in own['gems'] and makes(re.escape(word))) and not re.match(r'(?:Damaging |Elemental )?Ailments?$', word) and word != 'Herald':
             add(word)
-    for pattern, name, how in RULES:
-        found = pattern.search(line)
-        if not found:
-            continue
-        known, (kind, _, what) = True, how.partition(':')
+    for name, kind, what, said in rows:
         if kind == 't':
             ok = what in own['tags']
         elif kind == 'e':
@@ -595,31 +607,26 @@ def unmet(line, own):
         elif kind in ('dual', 'shield', 'es'):
             ok = own[kind]
         elif kind in ('self', 'foe'):
-            ok, name = False, found.group(0).replace('while ', '').replace('you are ', '').replace('against ', '')
+            ok, name = False, said.replace('while ', '').replace('you are ', '').replace('against ', '')
             name = name + ' (' + own['you'] + ')' if kind == 'self' else name
         elif kind == 'ground':
-            name = found.group(0)
+            name = said
             ok = bool(makes(re.escape(name)))
         elif kind == 'state':
-            name = found.group(0)
+            name = said
             ok = bool(makes(VERB.get(name, name[:5])))
         else:
             ok = name in own.get('has', ())            # takılı flask / charm (Build Çözümleyici)
         if not ok:
             add(name)
-    for word, event in ON_ENEMY.items():
-        if re.search(rf"(?:against|to|on|kill\w*|an?|with) (?:Enemies |targets |enemies |Rare and Unique )?(?:with |you )?{word}\b(?! Ground)", line) and not re.search(rf'while {word}|if .*been {word}', line):
-            known = True
-            if event not in own['events']:
-                add(word)
-    for word, event in CHARGE.items():
-        if re.search(rf'\b{word} Charge', line):
-            known = True
-            if event not in own['events']:
-                add(f'{word} Charge')
-    clause = re.search(r"\b(?:while|if you|when|during)\b[^,.]*", line)
-    if clause and not known and not PLAY.search(clause.group(0)):      # tanımadığımız koşul: karşılanıyor demeyiz
-        add(clause.group(0).strip())
+    for word, event in foes:
+        if event not in own['events']:
+            add(word)
+    for word, event in charges:
+        if event not in own['events']:
+            add(f'{word} Charge')
+    if odd:
+        add(odd)
     return out
 
 

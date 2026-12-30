@@ -574,6 +574,24 @@ class Finder:
         return not (s['kind'] == 'support' and s.get('tier') == 0)
 
     def order(self, step, q):
+        """Adımın sırası. q['_kept']: bir arama boyunca (grow) puan bir kez hesaplanır; aynı adım on binlerce kez sorulur."""
+        kept = q.get('_kept')
+        if kept is None:
+            return self._order(step, q)
+        if step.n not in kept:
+            kept[step.n] = self._order(step, q)
+        return kept[step.n]
+
+    @staticmethod
+    def sorted_once(q, key, make):
+        kept = q.get('_kept')
+        if kept is None:
+            return make()
+        if key not in kept:
+            kept[key] = make()
+        return kept[key]
+
+    def _order(self, step, q):
         own = step.sid in q['own']
         shake = int(hashlib.md5(f'{q["seed"]}{q["style"]}{q["goal"]}{step.sid}{step.into}'.encode()).hexdigest()[:4], 16) / 65536
         return (-(step.worth + 4 * own + 5 * self.asked(step, q) + (q['spread'] * shake) + 3 * (step.sid in q['must'])), step.n)
@@ -601,7 +619,7 @@ class Finder:
         auto = step.into == FIRED or not self.manual(s)
         for event in sorted(step.outs):
             rows, kinds = [], Counter()
-            for to in sorted(self.by_in.get(event, ()), key=lambda st: (self.order(st, q)[0] - (3 * self.mix(st, step, q) if event == FIRED else 0), st.n)):
+            for to in self.sorted_once(q, ('in', event, step.sid if event == FIRED else ''), lambda: sorted(self.by_in.get(event, ()), key=lambda st: (self.order(st, q)[0] - (3 * self.mix(st, step, q) if event == FIRED else 0), st.n))):
                 if len(rows) >= book.LIMITS['per_event']:
                     break
                 kind = self.sources[to.sid]['kind']
@@ -620,7 +638,7 @@ class Finder:
             return []
         rows, kinds = [], Counter()
         pool = self.by_out.get(step.into, ())
-        for a in sorted(pool, key=lambda st: (self.order(st, q)[0] + 2 * (st.into != '' and step.into in DEEDS) - (2.5 * self.mix(st, step, q) if st.into == '' else 0), st.n)):
+        for a in self.sorted_once(q, ('out', step.into, step.sid), lambda: sorted(pool, key=lambda st: (self.order(st, q)[0] + 2 * (st.into != '' and step.into in DEEDS) - (2.5 * self.mix(st, step, q) if st.into == '' else 0), st.n))):
             if len(rows) >= book.LIMITS['per_event']:
                 break
             s = self.sources[a.sid]
@@ -644,6 +662,7 @@ class Finder:
 
     def grow(self, seeds, q):
         """Tohum adımlardan geriye (başlangıca) ve ileriye (sonuca) sınırlı ışın araması. Yol: [(adım, bu adımdan çıkan olay)], son adımın olayı ''."""
+        q = {**q, '_kept': {}}
         top, width, found = q['stages'][1], book.LIMITS['width'], {}
         for seed in seeds:
             starts, beam = [], [((seed, ''),)]

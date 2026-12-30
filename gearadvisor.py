@@ -7,6 +7,7 @@ Hangi modun hangi eşyada çıktığı data/items.json'dan gelir (tools/build_it
 Sınıflar (CLASSES): must (onsuz build çalışmıyor: karşılanmayan şart) · high · useful · maybe (koşulu var ya da bilgi eksik) · none · clash (build'in mekanizmasını bozar).
 Dayanak (TRUST): text (oyun metni söylüyor) · rule (metin + kural) · cond (koşullu) · open (doğrulanmamış) · clash (uyumsuz).
 """
+import json
 import re
 
 import conditions
@@ -96,6 +97,7 @@ class Advisor:
     def __init__(self, bench, explorer, items, craft=None, tr=None, answer=None, prepare=None):
         """tr(satır) = hazır Türkçe; answer(istek) = Atölye'nin değerlendirmesi (önbellekli); prepare(istek) = içe aktarılmış build'in temizlenmiş hali."""
         self.b, self.d, self.ix, self.x = bench, bench.d, bench.ix, explorer
+        self.kept = {}
         self.tr, self.answer, self.prepare = tr or self.ix.turkish, answer or bench.analyse, prepare or (lambda r: r)
         self.slots, self.limits, self.corrupt = items.get('slots') or {}, items.get('limits') or {}, items.get('corrupt') or {}
         self.bars = items.get('bars') or {}                   # kısıtlayan satır -> ticaret kodları (tools/build_items.py)
@@ -139,12 +141,28 @@ class Advisor:
         return {kind, 'Weapon', 'Martial Weapon', 'Two Hand Weapon' if two else 'One Hand Weapon', kind.split()[-1]} if two is not None else set()
 
     # ---------- build'in okunması ----------
+    def recent(self, name, request, make):
+        """Aynı build'i art arda soran işler için son sekiz cevap. Dönen sözlük ortaktır, DEĞİŞTİRİLMEZ."""
+        key, kept = json.dumps(request, sort_keys=True), self.kept.get(name) or {}
+        found = kept.get(key)
+        if found is None:
+            found = make(request)
+        self.kept[name] = {**dict([x for x in kept.items() if x[0] != key][-7:]), key: found}
+        return found
+
+    def outline(self, work):
+        """Build'in öneri listeleri kurulmamış değerlendirmesi (kıyas build'leri, Keystone danışmanı). work: prepare'den geçmiş istek."""
+        return self.recent('plain', {k: v for k, v in work.items() if k != 'brief'}, lambda r: self.b.analyse(r, ideas=False))
+
+    def ready(self, base):
+        return self.recent('work', base, self.prepare) if base.get('full') else base
+
     def look(self, request, empty='', item=None, report=None):
         """Build bağlamı. empty: bu yuva boşken (yerine item konarak) okunur; böylece öneri, değişecek eşyanın kendisine dayanmaz."""
         lang = 'en' if request.get('lang') == 'en' else 'tr'
-        base = {k: v for k, v in request.items() if k not in ('op', 'slot', 'item', 'gear', 'ilvl', 'kind', 'base')}
-        report = report or self.answer(base)
-        work = self.prepare(base) if base.get('full') else base
+        base = {k: v for k, v in request.items() if k not in ('op', 'slot', 'item', 'gear', 'ilvl', 'kind', 'base', '_held')}         # _held yalnız hasar okumasını etkiler; değerlendirme önbellekten gelir
+        work = self.ready(base)
+        report = report or (self.outline(work) if base.get('brief') else self.answer(base))
         load0 = work.get('loadout') if isinstance(work.get('loadout'), dict) else {}
         was = None
         if empty:

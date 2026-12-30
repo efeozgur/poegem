@@ -317,11 +317,18 @@ class Boss:
                 out['dps'] = out['after'] * pace['rate']
         return out
 
+    def kept(self, comp, c):
+        """Bileşenin satırları, build başına bir kez okunur (liste ortaktır, DEĞİŞTİRİLMEZ)."""
+        rows = c.setdefault('_judged', {})
+        if comp['id'] not in rows:
+            rows[comp['id']] = self.s.judged(comp, c)
+        return rows[comp['id']]
+
     def worth(self, comp, extra, c, foe):
         """Denenen satırların etkisi, ayrı ayrı: {'hit', 'speed', 'foe', 'all'} yüzde; None = bilinmiyor / sayı değiştirmiyor. extra: [(ad, satır, nerede)]."""
         if comp['minion'] or comp['kind'] == 'ailment':
             return None
-        base = c.setdefault('_judged', {}).setdefault(comp['id'], self.s.judged(comp, c))
+        base = self.kept(comp, c)
         new = [r for name, line, where in extra for r in [self.s.verdict(comp, name, line, where, False, c)] if r]
         if any(r['layer'] == 'convert' and r['state'] == 'yes' for r in new):
             return None
@@ -331,7 +338,9 @@ class Boss:
         if a['rate'] and not b['rate'] or a['held'] != b['held'] or not a['rate'] and a['cool'] != b['cool']:                         # yeni bir kullanma koşulu getiriyor: sıklık artık bilinmiyor
             return None
         speed = 100 * ((b['rate'] / a['rate'] if a['rate'] and b['rate'] else b['factor'] / a['factor']) - 1)
-        full = c['_solved'].get(comp['id']) or c['_solved'].setdefault(comp['id'], self.s.solve(comp, c, base))
+        full = c['_solved'].get(comp['id'])
+        if not full:
+            full = c['_solved'][comp['id']] = self.s.solve(comp, c, base)
         pen = [r for r in sure if r['layer'] == 'enemy' and r['sub'] in ('pen', 'taken')]
         foe_ = 0.0
         if pen and full.get('types'):
@@ -345,10 +354,10 @@ class Boss:
         return {'hit': round(size or 0, 1), 'speed': round(speed, 1), 'foe': round(foe_, 1), 'all': round(whole, 1)}
 
     # ---------- build ----------
-    def look(self, request, foe=None, chains=True, report=None):
+    def look(self, request, foe=None, chains=True, report=None, only=None):
         if foe is None:
             foe = self.foe(request, {'t': None, 'lang': request.get('lang') or 'tr', 'char': request['char'] if isinstance(request.get('char'), dict) and isinstance(request['char'].get('level'), int) else {}})
-        c = self.s.look({**self.body(request), '_held': self.held(foe)}, report)
+        c = self.s.look({**self.body(request), '_held': self.held(foe)}, report, only)
         c['pieces'] = self.s.pieces(c)
         c['debuffs'], c['_solved'] = self.debuffs(c, c['pieces']), {}
         c['lead'] = self.s.lead(c)
@@ -716,7 +725,7 @@ class Boss:
             if any(x['making'] is None for x in links):          # zayıflatan skill: karakterinin takabileceği en yüksek seviye (Curse, seviyesinin üstündeki düşmana işlemez)
                 raw = max((int(k) for k, v in (self.d.gems[s['gem']]['effects'][0].get('info') or {}).items() if int(k) <= 20 and (v.get('levelRequirement') or 0) <= (c['char'].get('level') or 100)), default=raw)
             body = self.body(request, skills=[*(request.get('skills') or []), {'gem': s['gem'], 'level': raw, 'supports': []}])
-            b, _ = self.look(body, foe, report=c['report'])
+            b, _ = self.look(body, foe, report=c['report'], only=(sid,))
             row = next((p for p in b['picks'] if p['s']['id'] == sid), None)
             if not row or b['load']['avail'][row['at']]['state'] in ('blocked', 'planned') or any(x['id'] == sid and x['level'] == 'stop' for x in b['chains']['broken']):
                 continue
@@ -967,7 +976,7 @@ class Boss:
 
         def forged(*more):                                       # silahın kendi satırı: silah o satırla yeniden okunur
             body = self.put(request, 'main2' if lead['second'] else 'main', {'name': arm['name'], 'base': arm['base'], 'type': arm['type'], 'quality': arm['quality'], 'lines': [*arm['lines'], *more]})
-            b, _ = self.look(body, foe, chains=False, report=c['report'])
+            b, _ = self.look(body, foe, chains=False, report=c['report'], only=())
             return self.power(b['lead'], b, foe) if b['lead'] and b['lead']['source'] == lead['source'] else None
         plain = forged() if arm and arm['lines'] and not arm['damage'] and lead['base']['source'] == 'weapon' else None
         worn = {i.get('part') or i['slot']: i for i in self.d.worn(c['load'], lead['second']) if i['slot'] != 'tree'}
@@ -1002,7 +1011,7 @@ class Boss:
                 share = None
                 if item and slot != 'main':
                     lines = [x for x in item['lines']]
-                    judged = [r for r in c.setdefault('_judged', {}).setdefault(lead['id'], self.s.judged(lead, c))]
+                    judged = self.kept(lead, c)
                     left = [r for r in judged if not (r['from'] == item['name'] and r['line'] in lines and r['where'] == 'gear')]
                     share = self.compare(self.power(lead, c, foe, left), self.power(lead, c, foe, judged))['all']
                 out.append({'slot': slot if slot != 'ring' else 'ring1', 'kind': slot, 'limits': [{'name': x['name'], 'max': x['max']} for x in self.b.gate.limits(c, slot if slot != 'ring' else 'ring1', hand['type'] if hand else '') if x['state'] == 'ok'], 'item': item['name'] if item else '', 'share': share, 'rows': [{'line': self.ix.row(x[1], lang), 'gain': x[0], 'note': x[2], 'raw': x[1]} for x in rows]})
@@ -1029,7 +1038,7 @@ class Boss:
                     if m and m[2] != m[3] or m and m[3] == rules.PART:
                         notes.append({'line': self.ix.row(line, lang, u['name']), 'clear': m[2], 'lone': m[3], 'why': m[5] if lang == 'en' else m[4]})
                 body = self.put(request, slot, {'name': u['name']})
-                b, _ = self.look(body, foe, chains=False, report=c['report'])
+                b, _ = self.look(body, foe, chains=False, report=c['report'], only=())
                 if not b['lead'] or b['lead']['source'] != lead['source'] or any(x['pick']['s']['id'] == lead['source'] for x in b['load']['shut']):
                     skipped += 1
                     continue
@@ -1124,7 +1133,7 @@ class Boss:
         bodies = [{**(request.get(k) if isinstance(request.get(k), dict) else {}), 'lang': lang} for k in ('before', 'after')]
         a = self.s.look(self.body(bodies[0]))
         bodies[1] = self.s.same_main(bodies[0], bodies[1], a)
-        sides = [self.look({**b, 'scene': request.get('scene'), 'foe': request.get('foe')}) for b in bodies]
+        sides = [self.look({**b, 'scene': request.get('scene'), 'foe': request.get('foe'), **more}) for b, more in zip(bodies, ({}, {'brief': True}))]
         (a, fa), (b, _) = sides
         fb = {**fa}
         t, x, y = a['t'], a['lead'], b['lead']

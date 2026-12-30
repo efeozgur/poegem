@@ -174,13 +174,22 @@ OF_CLASS = {'damage': 'base', 'added': 'base', 'crit': 'base', 'speed': 'base', 
             'restrict': 'drawback', 'ailment': 'rule', 'trigger': 'rule', 'enabler': 'rule', 'other': 'rule'}
 
 
+@functools.lru_cache(maxsize=20000)
+def _scales(line):
+    """Satır azami bir kaynaktan hasar üretiyor mu: (hasar türü, havuz) ya da None."""
+    found = SCALES.search(line)
+    if found and re.search(r'[Dd]amage', line) and not re.search(r'taken|Regenerat|Recover|Leech', line):
+        return found.group(1) or '', found.group(2) or found.group(3)
+    return None
+
+
 def scaling(lines):
     """[(kaynak, satır, hasar türü, havuz)]: azami bir kaynaktan hasar üreten satırlar (gerçek 'stacking' mekanizması)."""
     out = []
     for name, line in lines:
-        found = SCALES.search(line)
-        if found and re.search(r'[Dd]amage', line) and not re.search(r'taken|Regenerat|Recover|Leech', line):
-            out.append((name, line, found.group(1) or '', found.group(2) or found.group(3)))
+        found = _scales(line)
+        if found:
+            out.append((name, line, *found))
     return out
 
 

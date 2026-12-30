@@ -91,8 +91,7 @@ class Keystones:
     def look(self, request, nodes=None):
         """Eşya Danışmanı'nın bağlamı (ana skill, hasar türü, savunma, ihtiyaçlar, kurallar) ve ona ek: eşyaların kural değiştiren satırları."""
         base = self.base(request, nodes)
-        work = self.gear.prepare(base) if base.get('full') else base
-        c = self.gear.look(base, report=self.b.analyse(work, ideas=False))
+        c = self.gear.look(base, report=self.gear.outline(self.gear.ready(base)))
         c['nodes'] = [i for i in dict.fromkeys(str(x) for x in base.get('nodes') or []) if i in self.nodes]
         c['flasks'] = [x for x in base.get('extras') or [] if isinstance(x, dict) and x.get('kind') in ('flask', 'charm')]
         given = {name for name in self.by_name if name not in {self.nodes[i].get('n') for i in c['nodes']}}

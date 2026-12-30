@@ -3,6 +3,7 @@
 Kural yazmaz: kuşanım gearrules'tan, hasar ve öneriler discovery'den, döngü playloop'tan, çiftler mechanics.Index'ten gelir. Burada yalnız
 kullanıcının SEÇTİKLERİ bir araya getirilir. Puan, yüzde ve DPS yoktur; verisi olmayan alan 'unknown' kalır.
 """
+import functools
 import re
 from itertools import permutations
 from collections import deque
@@ -40,6 +41,11 @@ def nested(request):
     out = {**request, **{k: nested(request[k]) for k in ('before', 'after') if isinstance(request.get(k), dict)}}
     rows = request.get('skills') if isinstance(request.get('skills'), list) else ()
     return {**out, 'full': True} if any(isinstance(r, dict) and isinstance(r.get('inside'), list) and r['inside'] for r in rows) else out
+
+
+@functools.lru_cache(maxsize=20000)
+def _granting(line):
+    return re.match(r'^Grants Skill: (?:Level (?:\((\d+)-(\d+)\)|(\d+)) )?(.+)$', line) if line.startswith('Grants Skill') else None
 
 
 class Bench:
@@ -279,7 +285,7 @@ class Bench:
         plain = p['s'].get('plain') or p['s']['name']
         for item in self.d.worn(load) + self.d.worn(load, True) if not p.get('host') else ():
             for line in item['lines']:
-                found = re.match(r'^Grants Skill: (?:Level (?:\((\d+)-(\d+)\)|(\d+)) )?(.+)$', line)
+                found = _granting(line)
                 if not found or found.group(4).strip() != plain or by and by != item['name']:
                     continue
                 if item['slot'] == 'tree':
@@ -539,8 +545,8 @@ class Bench:
         for i in others:
             if i in self.d.gems:
                 extra |= relevance.granted_types(relevance.lines(self.d.gems[i]))
-        for _, line in self.d.lines(load) if s.get('who') != 'minion' else ():
-            turn = linerules.turns(line) if 'Contribute' in line else None
+        for line in self.d.contributing(load) if s.get('who') != 'minion' else ():
+            turn = linerules.turns(line)
             if turn and set(turn['by']) & set(damage['types']):
                 got = re.sub(r' instead of .*', '', line)
                 extra |= {kind for word, kind in CONTRIBUTES.items() if word in got.split('Contribute')[1] and any(word[:6] in row for row in rows)}

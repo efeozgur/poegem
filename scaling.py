@@ -58,13 +58,14 @@ class Scaling:
         return {'damage': self.report, 'damagevs': self.versus, 'damagetry': self.trial, 'damagenodes': self.nodes}[request['op']](request)
 
     # ---------- build'in okunması ----------
-    def look(self, request, report=None):
-        """report: aynı build'in hazır değerlendirmesi (yalnız bir parça denenirken ana skill ve pasifler oradan okunur; öneri listeleri yeniden kurulmaz)."""
+    def look(self, request, report=None, only=None):
+        """report: aynı build'in hazır değerlendirmesi (yalnız bir parça denenirken ana skill ve pasifler oradan okunur; öneri listeleri yeniden kurulmaz).
+        only: yalnız ana skill'in ve bu kimliklerin hasar parçaları kurulur (tek sayıya bakılan denemeler)."""
         c = self.gear.look({k: v for k, v in request.items() if k not in ('supports', 'pick', 'before', 'after')}, report=report)
         held = request.get('_held')                               # açık sayılan dövüş koşulları (boss.py); yoksa hiçbir koşul karşılanmış sayılmaz
         c['verdicts'], c['assume'] = {}, {k: v for k, v in held.items() if isinstance(v, int) and 0 < v <= 99} if isinstance(held, dict) else {}
         c['rows'] = {False: self.lines(c, False), True: self.lines(c, True)}
-        c['comps'] = [comp for p in c['picks'] + c['given'] for comp in self.components(p, c)]
+        c['comps'] = [comp for p in c['picks'] + c['given'] if only is None or p['s']['id'] in only or c['main'] and p['s']['id'] == c['main']['id'] for comp in self.components(p, c)]
         return c
 
     def lines(self, c, second):
@@ -484,8 +485,13 @@ class Scaling:
         return '' if ok else t(f'{word} ister; bu parça {weapon["type"] if weapon else "silah hasarı kullanmıyor"}{" ile vuruyor" if weapon else ""}.', f'It wants {word}; this part {"hits with a " + weapon["type"] if weapon else "does not use weapon damage"}.')
 
     def can_crit(self, comp, c):
-        return not comp['minion'] and 'no_crit' not in comp['marks'] and comp['hit'] and not any(critless(line) or (linerules.limit(line) or {}).get('area') == 'crit' for _, line, _, _ in c['rows'][comp['second']]) \
-            and not any(critless(line) for _, line in self.plugged(comp))
+        if comp['minion'] or 'no_crit' in comp['marks'] or not comp['hit']:
+            return False
+        rows = c['rows'][comp['second']]
+        kept = c.setdefault('_critless', {}).get(comp['second'])          # her satır için yeniden sorulur; kuşanımın cevabı değişmez
+        if not kept or kept[0] is not rows:
+            kept = c['_critless'][comp['second']] = (rows, any(critless(line) or (linerules.limit(line) or {}).get('area') == 'crit' for _, line, _, _ in rows))
+        return not kept[1] and not any(critless(line) for _, line in self.plugged(comp))
 
     @staticmethod
     def title(comp):
@@ -1377,7 +1383,7 @@ class Scaling:
         bodies = [{**(request.get(k) if isinstance(request.get(k), dict) else {}), 'lang': lang} for k in ('before', 'after')]
         a = self.look({k: v for k, v in bodies[0].items() if k != 'op'})
         bodies[1] = self.same_main(bodies[0], bodies[1], a)
-        b = self.look({k: v for k, v in bodies[1].items() if k != 'op'})
+        b = self.look({**{k: v for k, v in bodies[1].items() if k != 'op'}, 'brief': True})          # denenen halin öneri listeleri gösterilmez, kurulmaz
         t = a['t']
         old, new = ({x['id']: x for x in c['comps']} for c in (a, b))
         rows = []
@@ -1438,7 +1444,7 @@ class Scaling:
         kept = getattr(self, '_kept', None)                         # imleç gezerken build aynıdır: ilk hal bir kez okunur
         a = kept[1] if kept and kept[0] == key else self.look(strip(first))
         self._kept = (key, a)
-        b = self.look(strip(self.same_main(first, second, a)))
+        b = self.look({**strip(self.same_main(first, second, a)), 'brief': True})
         tree, lead = self.d.tree.get('nodes') or {}, self.lead(b) or self.lead(a)
         had, has = ([str(x) for x in body.get('nodes') or [] if str(x) in tree] for body in (first, second))
         rows, seen = [], {}

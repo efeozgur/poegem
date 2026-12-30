@@ -211,6 +211,14 @@ def weapon_pool(weapon, mana=0, others=()):
     return base, added, known
 
 
+@functools.lru_cache(maxsize=4000)
+def _inflicted(event, lines, kind):
+    """Kuşanımın satırları bu durum için ne diyor (skill'den bağımsız): (besleyen, kapatan türler, verenler, yasak mı). Dönen sözlükler ortaktır."""
+    gained, closed = linerules.feeders(event, [line for _, line in lines])      # "Cold Damage ... Contributes to Ignite instead of Freeze Buildup" Cold'un Freeze'ini kapatır
+    worn = sorted((row for row in ((source, line, linerules.inflicts(line, event)) for source, line in lines) if row[2] and row[2]['to'] == 'enemy' and row[2]['by'] == 'you' and linerules.fits(row[1], kind)), key=lambda row: (row[2]['when'], row[2]['how'] != 'sure'))
+    return frozenset(gained), frozenset(closed), tuple(worn), any(event in linerules.withheld(line) for _, line in lines)
+
+
 def ailments(types, struck, parts, texts, lines, attack):
     """Son hasar türlerinin durum etkileri: [{name, event, how, ok, term, text, from, by, line}]. 'Verebilir' ile 'kesin verir' ayrıdır.
     struck: gerçekten Hit yapan bileşenlerin türleri; kendiliğinden oluşan etkiler (Cold -> Chill) yalnız bunlardan doğar. "Vurmuş gibi" etki veren bileşen ayrı söylenir.
@@ -218,16 +226,15 @@ def ailments(types, struck, parts, texts, lines, attack):
     out, kind = [], 'Attack' if attack else 'Spell'
     for name, event in rules.AILMENT_EVENT.items():
         kinds, how, term, tr, en = rules.INNATE[event]
-        gained, closed = linerules.feeders(event, [line for _, line in lines])      # "Cold Damage ... Contributes to Ignite instead of Freeze Buildup" Cold'un Freeze'ini kapatır
+        gained, closed, worn, banned = _inflicted(event, tuple(lines), kind)
         feeds = set(kinds) - closed | gained
         read = lambda label, line: (label, line, linerules.inflicts(line, event))
         own = [row for row in [read(p['label'], line) for p in parts for line in p['text']] + [read('', line) for line in texts] if row[2] and row[2]['to'] == 'enemy']
         own.sort(key=lambda row: (row[2]['how'] != 'as_though', row[2]['when'], not row[0]))
-        worn = sorted((row for row in (read(source, line) for source, line in lines) if row[2] and row[2]['to'] == 'enemy' and row[2]['by'] == 'you' and linerules.fits(row[1], kind)), key=lambda row: (row[2]['when'], row[2]['how'] != 'sure'))
         fixed = any('as though dealing' in line for _, line, _ in own)              # kendi sabit hasarından hesaplanır, silahın türüne bakmaz
         if not feeds & set(types) and not fixed:
             continue
-        if any(event in linerules.withheld(line) for _, line in lines):              # giydiğin bir parça bu durumu vermeni yasaklıyor
+        if banned:              # giydiğin bir parça bu durumu vermeni yasaklıyor
             continue
         free = {k for p in parts if p['hits'] and not any(linerules.forbids(line, event) for line in p['text']) for k in p['types']}
         natural = how != 'source' and bool(feeds & free)
@@ -286,6 +293,12 @@ class _Same:
         return self.key == other.key
 
 
+@functools.lru_cache(maxsize=20000)
+def _turns(line):
+    """Satır hasarın türüne dokunuyor mu (dönüşüm ya da ek hasar); dokunmayanlar _convert'te hiç denenmez."""
+    return bool(any(p.search(line) for p in ITEM_CONVERT) or SPELL_CONVERT.search(line) or EXTRA.match(line) or EACH.search(line))
+
+
 def convert(gem, weapon, lines, mana=0):
     """_convert'in önbellekli hali: bir öneri listesi aynı skill'i aynı kuşanımla binlerce kez sorar. Dönen sözlük ortaktır, DEĞİŞTİRİLMEZ."""
     rows = tuple((name, line) for name, line in lines)
@@ -314,6 +327,8 @@ def _convert(gem, weapon, lines, mana=0):
         base['Physical'], known = 1.0, False
     moves, extra, notes, used = [], [], [], []
     for name, line in lines:
+        if not _turns(line):
+            continue
         for pattern in ITEM_CONVERT:
             found = pattern.search(line)
             if found:
@@ -649,6 +664,23 @@ class Discovery:
 
     def lines(self, load, second=False):
         """[(parça, satır)]. Eşyanın verdiği keystone'un kuralları da keystone'un kendi adıyla eklenir; ağaçtan ayrıca alınmışsa iki kez yazılmaz."""
+        return list(self.read_once(load, second)[1])
+
+    def read_once(self, load, second=False):
+        """(takılılar, satırlar, {skill hasarları}): kuşanım değişmedikçe bir kez okunur. Eşya eklenir, çıkarılır ya da değişirse (load'un kopyasında da) yeniden okunur."""
+        worn, keep = [load['main'], load['off'], *self.worn(load, second)], load.setdefault('_read', {})
+        if second not in keep or keep[second][0] != worn:
+            keep = load['_read'] = {**keep, second: (worn, self._lines(load, second), {})}
+        return keep[second]
+
+    def contributing(self, load):
+        """Bir hasar türünün hangi durumu beslediğini değiştiren satırlar; support uyumu her support için bunlara bakar."""
+        _, rows, done = self.read_once(load)
+        if 'contributing' not in done:
+            done['contributing'] = [line for _, line in rows if 'Contribute' in line]
+        return done['contributing']
+
+    def _lines(self, load, second):
         out, seen = [], {i['name'] for i in self.worn(load, second) if i['slot'] == 'tree'}
         mine = not self.handed(load)
         for i in self.worn(load, second):
@@ -674,7 +706,10 @@ class Discovery:
 
     def scaling(self, load):
         """Azami Mana / Life gibi bir kaynağı hasara çeviren satırlar. "+maximum Mana" tek başına buraya girmez."""
-        return gearrules.scaling(self.lines(load))
+        _, rows, done = self.read_once(load)
+        if 'scaling' not in done:
+            done['scaling'] = gearrules.scaling(rows)
+        return list(done['scaling'])
 
     @staticmethod
     def hexes(s):
@@ -870,9 +905,12 @@ class Discovery:
         if s.get('who') == 'minion':                    # minion'un kullandığı spell: senin silahın, dönüşüm satırların ve Mana'n ona işlemez
             return convert(self.gems[s['gem']], None, [], 0)
         own = (load.get('muted') or {}).get(s['id']) or []           # takılı support'un yalnız bu skill'e koyduğu yasaklar
-        if load.get('main2') and self.wield(s, load) == 'set2':      # yalnız ikinci silah setiyle kullanılabilen skill o setin silahıyla vurur
-            return convert(self.gems[s['gem']], load['main2'], self.lines(load, True) + own, char.get('mana', 0))
-        return convert(self.gems[s['gem']], load['main'], self.lines(load) + own, char.get('mana', 0))
+        second = bool(load.get('main2')) and self.wield(s, load) == 'set2'      # yalnız ikinci silah setiyle kullanılabilen skill o setin silahıyla vurur
+        _, rows, done = self.read_once(load, second)
+        key = (s['gem'], tuple(own), char.get('mana', 0))
+        if key not in done:
+            done[key] = convert(self.gems[s['gem']], load['main2' if second else 'main'], rows + own, char.get('mana', 0))
+        return done[key]
 
     def directions(self, load, char, skills, lang):
         n, out = 1 if lang == 'en' else 0, []

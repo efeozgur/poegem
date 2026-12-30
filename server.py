@@ -736,13 +736,19 @@ def warm():
     for name, cls, gear in (('Molten Blast', 'Huntress', {'main': {'name': 'Twisted Empyrean'}}), ('Ice Nova', 'Witch', {'main': {'base': 'Attuned Wand'}})):
         skills = [{'gem': i, 'supports': (g.get('recommended') or [])[:3], 'role': 'main'} for i, g in gems.items() if g['name'] == name][:1]
         build = {'lang': 'tr', 'char': {'cls': cls, 'level': 80}, 'nodes': [], 'style': '', 'loadout': {**gear, 'items': []}, 'skills': skills}
-        for ask in ({}, *({'op': op, 'slot': slot} for op in ('uniques', 'rare') for slot in ('main', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1')), {'op': 'boss'}):
+        for ask in ({}, *({'op': op, 'slot': slot} for op in ('uniques', 'rare') for slot in ('main', 'helmet', 'body', 'gloves', 'boots', 'belt', 'amulet', 'ring1')), {'op': 'boss'}, {'op': 'bossgear', 'scene': 'boss', 'slot': 'gloves'}, {'op': 'stones'}):
             start = time.monotonic()
             try:
                 bench_body(json.dumps({**build, **ask}))
             except Exception as error:  # ısıtma siteyi durdurmaz
                 print('ısıtma:', ask, repr(error))
             time.sleep(min(1, time.monotonic() - start))
+    for work in (lambda: triggers_body('tr'), lambda: triggers_body('en'), lambda: combo_body(json.dumps({'op': 'search', 'lang': 'tr'})), lambda: explore_body(json.dumps({'op': 'ideas', 'lang': 'tr', 'filters': {}, 'q': ''}))):
+        try:
+            work()
+        except Exception as error:
+            print('ısıtma:', repr(error))
+        time.sleep(.5)
 
 
 def explore_body(raw):

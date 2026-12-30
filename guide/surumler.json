@@ -1,4 +1,8 @@
 [
+  {"version": "1.63.3", "date": "30 Aralık 2026", "title": "Boss, Keystone ve Kombo hızlandı", "maddeler": [
+    {"etiket": "iyilestirme", "metin": "Atölye'de Boss analizi, boss için Unique önerileri, Keystone kontrolü ve hasar denemeleri belirgin şekilde daha kısa sürüyor. Öneriler değişmedi."},
+    {"etiket": "iyilestirme", "metin": "Kombo Keşfi'nde arama ve Tetikleme sayfasının ilk açılışı hızlandı."}
+  ]},
   {"version": "1.63.2", "date": "30 Aralık 2026", "title": "Atölye'de ilk açılış hızlandı", "maddeler": [
     {"etiket": "iyilestirme", "metin": "Atölye'de bir bölümü ilk kez açtığında bekleme çok kısaldı: build değerlendirmesi, Unique önerileri, Rare rehberi ve Boss analizi. Öneriler değişmedi."}
   ]},
