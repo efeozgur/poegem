@@ -872,7 +872,7 @@ row.supports.length ? el('ul', { className: 'wb-fits' }, ...row.supports.filter(
       return el('article', { className: 'wb-gearcard' }, el('div', { className: 'wb-itemhead' }, icon(imageOf(item), 'wb-art'), el('div', {}, el('small', { textContent: SLOT()[slot] }), el('b', { lang: 'en', textContent: item.name || item.base }), el('small', { textContent: [row?.base || item.base || row?.type, needText(item.req || row && { ...row.req, level: row.level })].filter(Boolean).join(' · ') })), button(_('Değiştir'), () => itemDialog(slot), 'wb-btn small')), ...(result.gates || []).filter(g => slot.startsWith(g.slot) && g.item === (item.name || item.base)).slice(0, 1).map(g => gateBox(g)),
         fold(_('Bütün özellikleri'), false, ...(item.lines ? item.lines.map(l => line([l, '', ''])) : (row?.lines || []).map((_unused, i) => lineOf(row, i)))), about);
     };
-    return [BenchGear.panel(gearCtx()), ...sets, worn.length ? el('div', { className: 'wb-gears' }, ...worn.map(card)) : note(_('Henüz eşya yok. Sol paneldeki bir yuvaya dokun.')), note(_('Skill gem\'lerin seviyeye bağlı nitelik gereksinimi verimizde yok; onu oyunda kontrol et.'))];
+    return [worn.length ? LevelGear.box({ post, payload: () => D.payload(build, SITE_LANG), image: imageOf }) : '', BenchGear.panel(gearCtx()), ...sets, worn.length ? el('div', { className: 'wb-gears' }, ...worn.map(card)) : note(_('Henüz eşya yok. Sol paneldeki bir yuvaya dokun.')), note(_('Skill gem\'lerin seviyeye bağlı nitelik gereksinimi verimizde yok; onu oyunda kontrol et.'))];
   }
 
   /* ---------- oynanış ---------- */

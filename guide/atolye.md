@@ -72,6 +72,17 @@ Bir yuvaya dokununca beş sekme açılır:
 
 Dirençlerini sol paneldeki **Can ve dirençler** bölümüne yazarsan öneriler kesinleşir. Boş bıraktığın değer sıfır sayılmaz, "bilinmiyor" kalır.
 
+### Seviyene göre eşyalar
+
+Yüklediğin build 97. seviye için yapılmış, sen 20. seviyedeysen o eşyaları takamazsın. **Ekipman** sekmesinin başındaki **Şu anki seviyen** kutusuna seviyeni yaz ve **Eşyaları bul** düğmesine bas. Her yuva için şunlar çıkar:
+
+- **Takabileceğin benzer unique'ler:** seviyeni aşmayan ve asıl eşyanın işe yarayan satırlarını paylaşanlar.
+- **Bu seviyede arayacağın satırlar:** asıl eşyanın satırları, senin seviyendeki en iyi kademesiyle. İstemediğinin işaretini kaldır. Birkaç direnci birden veren satır Rare eşyada çıkmıyorsa dirençler tek tek aranır.
+- **Ticarette ara:** işaretli satırların en az yarısını taşıyan ve seviyeni aşmayan eşyaları resmi ticaret sitesinde açar. Sonuç çıkmazsa **Daha geniş ara** değerlere bakmaz, satırlardan biri yeter.
+- **Uygun tabanlar**, daha sonra çıkabilecek satırlar ve Rare eşyada hiç bulamayacağın satırlar.
+
+Aynı kutu Build Çözümleyici'nin **Ekipman** sekmesinde de var. Build görüntüleyicide **Seviyeme göre eşya bul** düğmesi seni oraya götürür. Nitelik şartını takmadan önce kontrol et; o seviyedeki niteliklerini bilmiyoruz.
+
 ## Skill ve support
 
 En çok 9 skill ekleyebilirsin; her birine bir görev ver (ana hasar, boss, savunma…). Support'u karta sürükle ya da dokun. Listede her support'un oyundaki açıklaması yazar; fareyle üzerine gelince bütün ayrıntısı açılır. Taktığın support'un altında açıklaması ve sayıları durur, adına basınca gem kartı açılır. Uymayan bir support'u denersen nedeni, support'un kendi metniyle yazılır. Aynı kategoriden iki support ve karakterde tek olabilen support'lar da engellenir.

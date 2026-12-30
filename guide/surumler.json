@@ -1,4 +1,9 @@
 [
+  {"version": "1.64", "date": "30 Aralık 2026", "title": "Seviyene göre eşyalar", "maddeler": [
+    {"etiket": "yeni", "metin": "Yüklediğin build'in eşyaları senin için yüksek seviyeli mi? Atölye'nin ve Build Çözümleyici'nin Ekipman sekmesine şu anki seviyeni yaz: her yuva için asıl eşyaya en çok benzeyen, şimdi takabileceğin unique'ler, tabanlar ve satırlar çıkar."},
+    {"etiket": "yeni", "metin": "Her yuvada hazır ticaret araması var: asıl eşyanın satırlarını senin seviyendeki değerleriyle arar, takamayacağın eşyaları eler."},
+    {"etiket": "yeni", "metin": "Build görüntüleyicide Ekipman başlığının yanındaki \"Seviyeme göre eşya bul\" düğmesi aynı listeyi açar."}
+  ]},
   {"version": "1.63.3", "date": "30 Aralık 2026", "title": "Boss, Keystone ve Kombo hızlandı", "maddeler": [
     {"etiket": "iyilestirme", "metin": "Atölye'de Boss analizi, boss için Unique önerileri, Keystone kontrolü ve hasar denemeleri belirgin şekilde daha kısa sürüyor. Öneriler değişmedi."},
     {"etiket": "iyilestirme", "metin": "Kombo Keşfi'nde arama ve Tetikleme sayfasının ilk açılışı hızlandı."}

@@ -321,7 +321,7 @@
     const extra = belt.find(e => e.key === openItem);
     if (!one) return [note(_('Kodda eşya yok.'))];
     const bar = el('div', { className: 'dc-pickbar' }, ...rows.map(i => el('button', { type: 'button', className: 'wb-mini' + (!extra && i === one ? ' on' : ''), onclick: () => { openItem = i.key; sel = { kind: 'item', id: i.key }; paintTab(); paintLeft(); paintRight(); } }, icon(K.imageOf(raw(i.key))), el('span', {}, el('b', { lang: 'en', textContent: i.name }), chip(i.classes[0])))), ...belt.map(e => el('button', { type: 'button', className: 'wb-mini' + (extra === e ? ' on' : ''), onclick: () => { openItem = e.key; paintTab(); } }, icon(K.imageOf(e)), el('span', {}, el('b', { lang: 'en', textContent: e.name || e.base }), el('small', { textContent: label(e.key) })))));
-    return [bar, extra ? el('section', { className: 'dc-item' }, el('h2', { lang: 'en', textContent: extra.name || extra.base }), note(_('Flask ve charm sürekli açık değildir; bu yüzden zincirlere katılmaz. Satırları:')), ...extra.lines.map(x => K.nodeLine(x))) : itemCard(one)];
+    return [bar, extra ? el('section', { className: 'dc-item' }, el('h2', { lang: 'en', textContent: extra.name || extra.base }), note(_('Flask ve charm sürekli açık değildir; bu yüzden zincirlere katılmaz. Satırları:')), ...extra.lines.map(x => K.nodeLine(x))) : itemCard(one), LevelGear.box({ post: K.post, payload: () => D.payload(X.full(edited()), SITE_LANG), image: K.imageOf })];
   }
   function itemCard(i) {
     const item = raw(i.key), meta = pack.meta?.[i.key] || {}, groups = [['works', _('Bu build\'de çalışan satırlar')], ['conditional', _('Koşula bağlı satırlar')], ['cost', _('Olumsuz satırlar')], ['idle', _('Bu build\'de etkisiz')], ['unread', _('Okuyamadıklarımız')]];
@@ -651,6 +651,8 @@
   window.openDecode = open;
   // Build görüntüleyicinin düğmesi: açık kodu doğrudan çözümler.
   window.Decode = {
+    // /build'in "Seviyeme göre eşya bul" düğmesi: aynı kodu açar, Ekipman sekmesindeki kutuya getirir.
+    gear: async (text, at, name) => { const done = await window.Decode.from(text, at, name); if (shell?.node.isConnected) { show('gear'); shell.body.querySelector('.lg')?.scrollIntoView({ block: 'start' }); } return done; },
     // Build'lerim: son çözümlenen build, denemeleriyle birlikte.
     resume: async () => { navigate('/cozumle'); await open(); if (shell?.node.isConnected) return true; try { const old = JSON.parse(load(KEY, 'null')); return old?.code ? await start(old.code, { at: old.stage, name: old.name, keep: Array.isArray(old.changes) ? old.changes : [], tell: (said, bad) => { if (bad) paintStart(said, true); } }) : false; } catch { return false; } },
     from: async (text, at, name) => { navigate('/cozumle'); await open(); return start(text, { at, name, tell: (said, bad) => { if (bad) paintStart(said, true); } }); } };

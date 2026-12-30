@@ -835,7 +835,8 @@
     };
     paint();
     paintOrder();
-    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Ekipman') }), el('a', { className: 'chip cm-go', href: L('/karsilastir'), textContent: _('⚖ Eşya karşılaştır') }), el('div', { className: 'bv-gear' + (sheet ? ' with-stats' : '') }, box, sheet, panel), order);
+    return el('section', { className: 'bv-block' }, el('h3', { textContent: _('Ekipman') }), el('a', { className: 'chip cm-go', href: L('/karsilastir'), textContent: _('⚖ Eşya karşılaştır') }),
+      el('button', { type: 'button', className: 'chip', textContent: _('Seviyeme göre eşya bul'), title: _('Bu eşyalara benzeyen, şu anki seviyende takabileceklerin'), onclick: () => Decode.gear(code, view.stages.length ? view.stage : null, BuildSaves.find(saves(), code)?.name || '') }), el('div', { className: 'bv-gear' + (sheet ? ' with-stats' : '') }, box, sheet, panel), order);
   }
 
   /* ---------- pasif ağaç ---------- */

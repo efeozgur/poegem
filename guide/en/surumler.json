@@ -1,4 +1,9 @@
 [
+  {"version": "1.64", "date": "30 December 2026", "title": "Items for your level", "maddeler": [
+    {"etiket": "yeni", "metin": "Are the items of the build you loaded too high for you? Enter your current level in the Gear tab of the Workshop or the Build Decoder: for each slot you get the uniques, bases and lines closest to the original that you can wear now."},
+    {"etiket": "yeni", "metin": "Each slot has a ready trade search: it looks for the original item's lines at the values of your level and leaves out what you cannot wear."},
+    {"etiket": "yeni", "metin": "In the build viewer, the \"Find items for my level\" button next to the Gear heading opens the same list."}
+  ]},
   {"version": "1.63.3", "date": "30 December 2026", "title": "Faster Boss, Keystone and Combo pages", "maddeler": [
     {"etiket": "iyilestirme", "metin": "In the Workshop, the Boss analysis, Unique suggestions for bosses, the Keystone check and damage trials take noticeably less time. The suggestions themselves have not changed."},
     {"etiket": "iyilestirme", "metin": "Searching in Combo Discovery and the first opening of the Triggers page are faster."}

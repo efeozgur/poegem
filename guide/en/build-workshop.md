@@ -78,6 +78,17 @@ Clicking a slot opens five tabs:
 
 Enter your resistances under **Life and resistances** in the left panel for firmer advice. A value you leave empty is not counted as zero; it stays "unknown".
 
+### Items for your level
+
+If the build you loaded is made for level 97 and you are level 20, you cannot wear those items. Enter your level in the **Your current level** box at the top of the **Gear** tab and press **Find items**. For each slot you get:
+
+- **Similar uniques you can wear:** those not above your level that share the useful lines of the original item.
+- **Lines to look for at this level:** the original item's lines at the best tier for your level. Untick what you do not want. When a line gives several resistances at once and cannot appear on a Rare item, the resistances are searched one by one.
+- **Search on trade:** opens the official trade site for items that have at least half of the ticked lines and do not exceed your level. If nothing comes up, **Search wider** ignores the values and one line is enough.
+- **Suitable bases**, lines that become available later and lines you can never find on a Rare item.
+
+The same box is in the **Gear** tab of the Build Decoder. In the build viewer, the **Find items for my level** button takes you there. Check the attribute requirement before you equip; we do not know your attributes at that level.
+
 ## Skills and supports
 
 You can add up to 9 skills; give each one a role (main damage, boss, defence…). Drag a support onto the card or tap it. The list shows the game text of every support; point at one with the mouse for all details. Under a socketed support you see its text and numbers, and pressing its name opens the gem card. If you try one that does not fit, the reason is given with the support's own text. Two supports of one category, and supports a character can use only once, are blocked too.
