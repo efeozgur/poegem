@@ -1,4 +1,4 @@
-/* Build görüntüleyicideki küçük pasif ağaç haritası (salt okunur): alınan node'lar altın, gerisi soluk. Ascendancy sol altta ayrı pencerede.
+/* Build görüntüleyicideki küçük pasif ağaç haritası (salt okunur): alınan node'lar altın, gerisi soluk. Ascendancy köşede ayrı pencerede; dokununca bütün alanı kaplar ve düğüm adları yazılır (adlar: web/asclabels.js).
    Sürükle: kaydır; tekerlek ya da + / −: yakınlaştır; node'un üzerine gel: adı. Veri /api/tree'den (build.js verir). */
 (() => {
   const SIZE = { small: 34, notable: 62, keystone: 84, jewel: 62, classStart: 90, ascStart: 50 };   // ağaç birimiyle yarıçap
@@ -27,12 +27,13 @@
       return true;
     };
     const canvas = el('canvas', { className: 'mt-canvas', ariaLabel: _('Pasif ağaç haritası'), role: 'img' });
-    const inset = asc ? el('canvas', { className: 'mt-inset', ariaLabel: asc.name, role: 'img', title: asc.name }) : null;
+    const inset = asc ? el('canvas', { className: 'mt-inset', ariaLabel: asc.name, role: 'button', tabIndex: 0, title: _('Büyütmek için dokun') }) : null;
     const tip = el('div', { className: 'mt-tip', hidden: true });
     // Üst katman: imleç gezerken yalnız bu boyanır, ağacın kendisi yeniden çizilmez.
     const upper = multi ? el('canvas', { className: 'mt-over', ariaHidden: 'true' }) : null, upperInset = multi && inset ? el('canvas', { className: 'mt-over mt-inset', ariaHidden: 'true' }) : null;
     let marks = {}, box = null, overFrame = 0;
     let taken = new Set(), found = new Set(), lit = new Set(), focus = '', cam = null, whole = false, frame = 0;
+    let wide = false;   // ascendancy penceresi haritayı kaplıyor mu
     let held = false;   // kullanıcı yakınlaştırdı/kaydırdıysa görünüm yerinde kalır (seviye değişse de)
     const refit = () => { held = false; cam = null; draw(); };
     let ascOpen = true;
@@ -57,6 +58,14 @@
       cam = { x: (left + right) / 2, y: (top + bottom) / 2, z: Math.min(canvas.clientWidth / (right - left + pad), canvas.clientHeight / (bottom - top + pad)) };
     };
 
+    const nameOf = id => asc?.overrides?.[id]?.n || data.nodes[id].n, iconOf = id => asc?.overrides?.[id]?.i || data.nodes[id].i;
+    // Ascendancy penceresinin kadrajı: büyükken üstteki düğmelere, kenarlarda düğüm adlarına yer kalır.
+    const ascView = () => {
+      if (!wide) return fitTo(inset, ascIds(), 260);
+      const [x0, y0, x1, y1] = bounds(ascIds()), top = 44, side = Math.min(70, inset.clientWidth * .11), foot = inset.clientWidth < 480 ? 62 : 44, z = Math.min((inset.clientWidth - side * 2) / (x1 - x0), (inset.clientHeight - top - foot - 74) / (y1 - y0), .42);
+      return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - (top - foot) / 2 / z, z };
+    };
+
     function paintOn(node, view, keep, dot, centre = false, icons = 'big') {
       const ratio = devicePixelRatio || 1, w = node.clientWidth, h = node.clientHeight;
       if (!w || !h) return;
@@ -77,10 +86,11 @@
         ctx.drawImage(art, ...cls.art.rect, x - radius, y - radius, radius * 2, radius * 2);
         ctx.restore();
       }
+      const mine = icons === 'all';
       // Önce alınmayan çizgiler, sonra alınanlar (üstte kalsın).
       for (const on of [false, true]) {
-        ctx.strokeStyle = on ? '#e0b860' : '#3a3122';
-        ctx.lineWidth = on ? Math.max(1.5, 26 * view.z) : Math.max(.5, 9 * view.z);
+        ctx.strokeStyle = on ? '#e0b860' : mine ? '#75664a' : '#3a3122';
+        ctx.lineWidth = on ? Math.max(1.5, 26 * view.z) : Math.max(mine ? 1.2 : .5, 9 * view.z);
         ctx.beginPath();
         for (const [a, b, cx, cy] of data.edges) {
           const p = data.nodes[a], q = data.nodes[b];
@@ -94,21 +104,30 @@
         }
         ctx.stroke();
       }
-      for (const [id, n] of Object.entries(data.nodes)) {
+      // Ascendancy'de üst üste duran seçeneklerden biri çizilir (alınan varsa o).
+      const shown = mine ? AscLabels.stack(ascIds().map(id => ({ id, x: data.nodes[id].x, y: data.nodes[id].y, on: has(id) }))).map(row => [row.id, data.nodes[row.id], row.count]) : Object.entries(data.nodes), names = [];
+      for (const [id, n, count] of shown) {
         if (!keep(n)) continue;
         const [x, y] = at(n.x, n.y);
         if (x < -9 || y < -9 || x > w + 9 || y > h + 9) continue;
         const on = has(id), big = n.t === 'keystone' || n.t === 'notable';
         let r = Math.max(on ? dot : dot * .55, (SIZE[n.t] || SIZE.small) * view.z);
+        if (mine) r = Math.max(r, big ? 8 : 4);
+        if (mine && wide && n.t !== 'classStart') names.push({ x, y, r: r * 1.1, big: big || n.t === 'ascStart', on, text: n.t === 'ascStart' ? asc.name : count > 1 && !on ? _('{0} seçenek', count) : nameOf(id) });
         // Arama eşleşmesi: simge/noktadan bağımsız mavi halka (uzaktan da görünür boyda).
         if (found.has(id)) { ctx.beginPath(); ctx.arc(x, y, Math.max(r * 1.3, 4) + 2, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#8fa8ff'; ctx.stroke(); }
         if (lit.has(id)) { ctx.beginPath(); ctx.arc(x, y, Math.max(r * 1.3, big ? 5 : 3) + 2, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#6fd08c'; ctx.stroke(); }
         // Simge: alınan büyük node'lar (notable/keystone) her zoom'da okunur boyda; ascendancy penceresinde bütün node'lar.
         const wantIcon = (big || n.t === 'jewel' || icons === 'all') && n.t !== 'ascStart' && n.t !== 'classStart' && n.t !== 'mastery';
-        if (wantIcon && (on || r >= 7)) {
-          r = Math.max(r, on ? (icons === 'all' ? 11 : big ? 9 : 5) : 0);
+        if (wantIcon && (on || r >= 7 || mine && wide)) {
+          r = Math.max(r, on ? (mine && !big ? (wide ? 8 : 6) : mine ? 11 : big ? 9 : 5) : 0);
           const group = n.t === 'keystone' ? 'keystone' : n.t === 'notable' ? 'notable' : 'normal';
-          if (r >= 5 && sprite(ctx, on ? 'skills' : 'skills-disabled', `${group}${on ? 'Active' : 'Inactive'}:${n.i}`, x, y, r * 1.75, true)) {
+          const bright = on || mine;      // ascendancy'de alınmayan da renkli, yalnız soluk: ne olduğu seçilsin
+          if (mine && !on) ctx.globalAlpha = .62;
+          const drawn = r >= 5 && sprite(ctx, bright ? 'skills' : 'skills-disabled', `${group}${bright ? 'Active' : 'Inactive'}:${mine ? iconOf(id) : n.i}`, x, y, r * 1.75, true);
+          ctx.globalAlpha = 1;
+          if (drawn) {
+            if (mine && on) AscLabels.ring(ctx, x, y, r * 1.12);
             sprite(ctx, 'frame', `frame:${FRAME[n.t] || FRAME.small}${on ? 'Allocated' : 'Unallocated'}`, x, y, r * 2.1);
             if (id === focus) { ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
             continue;
@@ -120,6 +139,11 @@
         ctx.fill();
         if (on && big) { ctx.lineWidth = 1; ctx.strokeStyle = '#7a5c22'; ctx.stroke(); }
         if (id === focus) { ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+      }
+      if (names.length) AscLabels.write(ctx, names, w, h - (w < 480 ? 44 : 28), w < 480 ? 11 : 14);
+      if (mine && !wide) {      // küçük pencerenin ne işe yaradığı kendi üstünde yazar
+        ctx.font = '600 12px "Segoe UI", sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b0907'; ctx.fillStyle = '#e0b860';
+        ctx.strokeText('⤢ ' + _('Büyüt'), w - 6, h - 5); ctx.fillText('⤢ ' + _('Büyüt'), w - 6, h - 5);
       }
     }
     /* Üst katman: marks = { route, over, pick, drop, bad } (node kümeleri) ve sürüklenen kutu. */
@@ -181,7 +205,7 @@
       if (upperInset && ascOpen) {
         Object.assign(upperInset.style, { left: inset.style.left, top: inset.style.top, bottom: inset.style.bottom });
         const ids = ascIds();
-        if (ids.length) paintOver(upperInset, fitTo(inset, ids, 500), inAsc, true);
+        if (ids.length) paintOver(upperInset, ascView(), inAsc, true);
       }
     }
     const drawOver = () => { if (upper) overFrame ||= requestAnimationFrame(over); };
@@ -194,6 +218,7 @@
     };
     // Ascendancy penceresi en boş köşeye: alınan node'ları ve ortadaki sınıf resmini olabildiğince az örtsün (sağ üstte düğmeler var).
     function place() {
+      if (wide) return void Object.assign(inset.style, { left: '', top: '', bottom: '' });
       const w = canvas.clientWidth, h = canvas.clientHeight, size = inset.offsetWidth || 160, pad = 8;
       const points = [...taken].filter(id => inMain(data.nodes[id])).map(id => data.nodes[id]);
       const at = (x, y) => [(x - cam.x) * cam.z + w / 2, (y - cam.y) * cam.z + h / 2];
@@ -214,8 +239,8 @@
       paintOn(canvas, cam, inMain, 2, true);
       if (inset && ascOpen) {
         place();
-        const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id]));
-        if (ids.length) paintOn(inset, fitTo(inset, ids, 500), inAsc, 2.5, false, 'all');
+        if (ascIds().length) paintOn(inset, ascView(), inAsc, 2.5, false, 'all');
+        legend.textContent = _('{0} düğüm alındı · parlak: alınan, soluk: alınmayan · özelliği için dokun', [...taken].filter(id => inAsc(data.nodes[id]) && id !== asc.start).length);
       }
       if (upper) over();
     }
@@ -229,7 +254,7 @@
       const x = (event.clientX - box.left - box.width / 2) / view.z + view.x, y = (event.clientY - box.top - box.height / 2) / view.z + view.y;
       let best = '', dist = Math.max(90, 12 / view.z);
       for (const [id, n] of entries) {
-        const d = keep(n) ? Math.hypot(n.x - x, n.y - y) : Infinity;
+        const d = keep(n) ? Math.hypot(n.x - x, n.y - y) - (taken.has(id) ? 2 : 0) : Infinity;      // üst üste duranlardan alınan seçilir
         if (d < dist) { best = id; dist = d; }
       }
       return best;
@@ -312,16 +337,19 @@
     }, { passive: false });
     if (inset) {
       inset.onpointermove = e => {
-        const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id]));
-        const id = ids.length ? nodeAt(inset, fitTo(inset, ids, 500), inAsc, e) : '';
+        const id = ascIds().length ? nodeAt(inset, ascView(), inAsc, e) : '';
         last = { id, e };
         if (multi) { listen(); hover(id, e); }
         showTip(id, e);
       };
-      if (insetPick) inset.onclick = e => {
-        const ids = Object.keys(data.nodes).filter(id => inAsc(data.nodes[id])), id = ids.length ? nodeAt(inset, fitTo(inset, ids, 500), inAsc, e) : '';
-        if (id) press(id, e);
+      // Küçükken dokunmak yalnız büyütür (düğümler seçilemeyecek kadar sık); seçim büyük görünümde yapılır.
+      inset.onclick = e => {
+        if (!wide) return widen(true);
+        const id = ascIds().length ? nodeAt(inset, ascView(), inAsc, e) : '';
+        showTip(id, e);
+        if (id && insetPick) press(id, e); else if (id) onPick(id);
       };
+      inset.onkeydown = e => { if (!wide && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); widen(true); } };
       inset.onpointerleave = () => { tip.hidden = true; last = null; if (multi) multi.hover(''); };
     }
     new ResizeObserver(() => { if (!held) cam = null; draw(); }).observe(canvas);
@@ -336,6 +364,19 @@
         try { localStorage.setItem(ASC_KEY, ascOpen ? 'on' : 'off'); } catch { /* yok say */ }
         tip.hidden = true; draw();
       } }) : null;
+    const legend = el('div', { className: 'mt-legend', hidden: true });
+    const wideBtn = inset ? el('button', { type: 'button', className: 'mini', textContent: '← ' + _('Ana ağaç'), onclick: () => widen(false) }) : null;
+    function widen(on) {
+      wide = on;
+      if (on && !ascOpen) ascBtn.click();
+      for (const c of [inset, upperInset]) c?.classList.toggle('wide', on);
+      node.classList.toggle('mt-asc', on);
+      legend.hidden = !on;
+      inset.title = on ? '' : _('Büyütmek için dokun');
+      wideBtn.hidden = !on;
+      tip.hidden = true;
+      draw();
+    }
     if (inset) inset.hidden = !ascOpen;
     if (upperInset) upperInset.hidden = !ascOpen;
     // Büyük ekran: tarayıcının tam ekranı; desteklemeyen cihazlarda (ör. iPhone) sayfayı kaplayan pencere. Esc kapatır.
@@ -360,14 +401,15 @@
         const n = data.nodes[id];
         focus = id;
         if (cam && inMain(n)) { cam.x = n.x; cam.y = n.y; cam.z = Math.max(cam.z, 0.09); held = true; }
-        else if (inset && !ascOpen) ascBtn.click();
+        else if (inset) widen(true);
         onPick(id);
         draw();
       },
       onFound: ids => { found = new Set(ids); if (!ids.length) focus = ''; draw(); },
     });
     const node = el('div', { className: 'mt' }, canvas, ...(upper ? [upper] : []), inset, ...(upperInset ? [upperInset] : []), el('div', { className: 'mt-find' }, input, search.node),
-      el('div', { className: 'mt-tools' }, ...(ascBtn ? [ascBtn] : []), fullBtn, button('+', _('Yakınlaştır'), () => zoom(1.3)), button('−', _('Uzaklaştır'), () => zoom(1 / 1.3)), toggle), tip);
+      el('div', { className: 'mt-tools' }, ...(ascBtn ? [ascBtn, wideBtn] : []), fullBtn, button('+', _('Yakınlaştır'), () => zoom(1.3)), button('−', _('Uzaklaştır'), () => zoom(1 / 1.3)), toggle), legend, tip);
+    if (inset) widen(false);
 
     return {
       node,

@@ -359,16 +359,20 @@ function paint() {
     if (!inView(toScreen(p.x, p.y)) && !inView(toScreen(q.x, q.y))) continue;
     const taken = have.has(a) && have.has(b);
     const next = !taken && (preview.has(a) || have.has(a)) && (preview.has(b) || have.has(b)) && (preview.has(a) || preview.has(b));
-    drawEdge(edge, taken ? '#e8c15a' : next ? '#7fb4ff' : '#39415a', Math.max(1, (taken || next ? 26 : 14) * z));
+    drawEdge(edge, taken ? '#e8c15a' : next ? '#7fb4ff' : p.a ? '#75664a' : '#39415a', Math.max(1, (taken || next ? 26 : 14) * z));
   }
 
-  const marks = new Set(Tree.found);
+  const marks = new Set(Tree.found), names = [];
+  // Ascendancy'de üst üste duran seçeneklerden biri çizilir (alınan varsa o).
+  const own = AscLabels.stack(Object.entries(Tree.data.nodes).filter(([, n]) => n.a && n.a === Tree.asc).map(([id, n]) => ({ id, x: n.x, y: n.y, on: have.has(id) || id === Tree.hover })));
+  const count = new Map(own.map(row => [row.id, row.count]));
   for (const [id, node] of Object.entries(Tree.data.nodes)) {
-    if (!visible(node)) continue;
+    if (!visible(node) || node.a && !count.has(id)) continue;
     const [x, y] = toScreen(node.x, node.y);
     if (!inView([x, y])) continue;
     const size = SIZE[node.t] * z;
     const state = have.has(id) ? 2 : preview.has(id) || id === Tree.hover ? 1 : 0;
+    if (node.a && z > .1) names.push({ x, y, r: size * .6, big: node.t !== 'small', on: state === 2, text: node.t === 'ascStart' ? theAsc().name : count.get(id) > 1 && !state ? _('{0} seçenek', count.get(id)) : info(id).n });
     if (node.t === 'mastery') {
       if (Tree.masteries && z > 0.06) {
         ctx.fillStyle = '#4a516b';
@@ -390,14 +394,18 @@ function paint() {
     } else {
       const picture = info(id).i;
       const group = node.t === 'keystone' ? 'keystone' : node.t === 'notable' ? 'notable' : 'normal';
-      const sheet = state ? 'skills' : 'skills-disabled';
-      if (!sprite(sheet, `${group}${state ? 'Active' : 'Inactive'}:${picture}`, x, y, size * 0.82, true)) {
+      const bright = state || node.a, sheet = bright ? 'skills' : 'skills-disabled';   // ascendancy'de alınmayan da renkli, yalnız soluk
+      if (node.a && !state) ctx.globalAlpha = .62;
+      const drawn = sprite(sheet, `${group}${bright ? 'Active' : 'Inactive'}:${picture}`, x, y, size * 0.82, true);
+      ctx.globalAlpha = 1;
+      if (!drawn) {
         ctx.fillStyle = state ? '#8a7536' : '#232a3a';
         ctx.beginPath();
         ctx.arc(x, y, size * 0.4, 0, 7);
         ctx.fill();
       }
       const frame = FRAMES[node.t] || FRAMES.small;
+      if (node.a && state === 2) AscLabels.ring(ctx, x, y, size * .56);
       sprite('frame', 'frame:' + frame[state], x, y, node.t === 'small' ? size : size * 1.15);
     }
     if (marks.has(id) || id === Tree.focus) {
@@ -408,6 +416,16 @@ function paint() {
       ctx.stroke();
     }
   }
+  if (names.length) AscLabels.write(ctx, names, w, h, w < 480 ? 11 : 14);
+}
+
+/* Ascendancy bölgesini bütünüyle kadraja alır (adların sığacağı payla). */
+function goToAsc() {
+  const own = Object.values(Tree.data.nodes).filter(n => n.a === Tree.asc && n.t !== 'mastery'), xs = own.map(n => n.x), ys = own.map(n => n.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  Object.assign(Tree.cam, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.max(.08, Math.min((canvas.clientWidth - 130) / (x1 - x0), (canvas.clientHeight - 110) / (y1 - y0), .42)) });
+  Tree.focus = null;
+  draw();
 }
 
 function goTo(id, zoom = 0.16) {
@@ -424,7 +442,7 @@ function nodeAt(event) {
   let best = null, bestDistance = Infinity;
   for (const [id, node] of Object.entries(Tree.data.nodes)) {
     if (!visible(node) || node.t === 'mastery') continue;
-    const distance = Math.hypot(node.x - x, node.y - y);
+    const distance = Math.hypot(node.x - x, node.y - y) - (Tree.nodes.has(id) ? 2 : 0);      // üst üste duran seçeneklerden alınan seçilir
     if (distance < Math.max(SIZE[node.t] * 0.6, 5 / Tree.cam.z) && distance < bestDistance) { best = id; bestDistance = distance; }
   }
   return best;
@@ -859,11 +877,11 @@ $('tree-asc').onchange = () => {
   Tree.nodes.forEach(id => { if (Tree.data.nodes[id].a) Tree.nodes.delete(id); });
   prune();
   changed();
-  if (Tree.asc) goTo(theAsc().start, 0.13); else goTo(theClass().start, 0.07);
+  if (Tree.asc) goToAsc(); else goTo(theClass().start, 0.07);
 };
 $('tree-ascgo').onclick = () => {
-  const inAsc = Tree.focus && Tree.data.nodes[Tree.focus].a;
-  goTo(inAsc ? theClass().start : theAsc().start, inAsc ? 0.07 : 0.13);
+  const at = Tree.data.nodes[theAsc().start];
+  if (Math.hypot(at.x - Tree.cam.x, at.y - Tree.cam.y) < 4000) goTo(theClass().start, 0.07); else goToAsc();
 };
 const treeSearch = TreeSearch.attach($('tree-search'), {
   rows: () => !Tree.data ? [] : Object.keys(Tree.data.nodes)

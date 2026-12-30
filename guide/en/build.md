@@ -28,6 +28,7 @@ The **code itself** is needed, not a link. Exilepedia does not fetch data from p
 - **Skills:** each skill's level in the code, its supports and DPS; the attributes needed are written above. Hover a gem or support for an info window; click to open its card.
 - **Gear:** click an item to see its mods and a **Search on trade** link. Unique items are searched by name; for the others, items with half of the matched mods are enough. The number of mods that could not be added is shown. The league name is changed on the code screen. For an adjustable search see **Search for a similar item** below.
 - **Passive tree:** a small tree map on the left (taken nodes in gold, ascendancy bottom left) and the keystone and notable list on the right. Nodes are drawn with their real icons. Drag the map, zoom with the **mouse wheel** (or **+ / −**), use **Whole tree** to see all of it, **⛶** for a full-screen view (Esc to leave), and the button with the ascendancy's name to show or hide the ascendancy window; clicking a row marks the node on the map. The **search box** at the top left of the map works like the [passive tree search](/en/guide/tree). **Show on tree** opens the nodes on the [passive tree](/en/guide/tree) page (it asks first, because your current tree changes).
+- **Ascendancy view:** click the Ascendancy window in the corner; it fills the map area and shows the node names. Nodes with a gold ring are taken, faded ones are not. **← Main tree** goes back.
 
 ![Gear section](build-ekipman.webp)
 

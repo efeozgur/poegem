@@ -1,4 +1,9 @@
 [
+  {"version": "1.66", "date": "30 December 2026", "title": "A readable Ascendancy tree", "maddeler": [
+    {"etiket": "yeni", "metin": "Click the Ascendancy window in the Workshop, the Build Decoder or the Build page and it fills the map area, with the names of the nodes."},
+    {"etiket": "iyilestirme", "metin": "Taken nodes glow with a gold ring; the others keep their colour but are faded. The window in the corner is larger too."},
+    {"etiket": "iyilestirme", "metin": "On the Passive tree page, the jump to the Ascendancy fits all of it on screen and shows the names."}
+  ]},
   {"version": "1.65", "date": "30 December 2026", "title": "Skills for your level", "maddeler": [
     {"etiket": "yeni", "metin": "Are the build's skills not unlocked at your level? Enter your level and the weapon you hold in the Skills tab of the Workshop or the Build Decoder: you see which ones you can use now and what to use in place of the others."},
     {"etiket": "yeni", "metin": "Every suggestion is checked for weapon, off hand, level, attributes, Spirit and preconditions. A skill that fails is not suggested; a requirement we cannot know is marked \"check it\"."},

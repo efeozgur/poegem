@@ -4070,5 +4070,10 @@
  "Yazarsan şartı tutup tutmadığını söyleriz; boş bıraktığını \"bilmiyoruz\" diye gösteririz.": "If you enter them we say whether you meet each requirement; anything left empty is shown as \"unknown\".",
  "Seviyene göre skill'ler": "Skills for your level",
  "Build'in skill'leri senin seviyende henüz açılmadı mı? Seviyeni ve elindeki silahı yaz: hangisini şimdi kullanabileceğini, açılmayanın yerine ne koyabileceğini ve ne zaman geçeceğini gösteririz. Build'in değişmez.": "Are the build's skills not unlocked at your level yet? Enter your level and the weapon you hold: we show which ones you can use now, what to use in place of the others and when to switch. Your build does not change.",
- "Silahını seçmedin ve build'de de silah yok. Elindeki silahı yukarıdan seç; seçene kadar yalnız silah istemeyen skill'ler önerilir.": "You did not choose a weapon and the build has none. Choose the weapon you hold above; until then only skills that need no weapon are suggested."
+ "Silahını seçmedin ve build'de de silah yok. Elindeki silahı yukarıdan seç; seçene kadar yalnız silah istemeyen skill'ler önerilir.": "You did not choose a weapon and the build has none. Choose the weapon you hold above; until then only skills that need no weapon are suggested.",
+ "Büyütmek için dokun": "Click to enlarge",
+ "{0} seçenek": "{0} options",
+ "Ana ağaç": "Main tree",
+ "{0} düğüm alındı · parlak: alınan, soluk: alınmayan · özelliği için dokun": "{0} nodes taken · bright: taken, faded: not taken · tap a node to read it",
+ "Büyüt": "Enlarge"
 }

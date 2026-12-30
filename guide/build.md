@@ -28,6 +28,7 @@ Bağlantı (link) değil, **kodun kendisi** gerekir. Exilepedia poe.ninja'dan ve
 - **Skill'ler:** her skill'in koddaki seviyesi, support'ları ve DPS'i; gereken nitelik üstte yazar. Bir gem'in ya da support'un üzerine gelince bilgi penceresi açılır, tıklayınca kartı.
 - **Ekipman:** bir eşyaya tıklayınca modları ve **Ticarette ara** bağlantısı görünür. Unique eşyalar adıyla aranır; diğerlerinde eşleşen modların yarısı tutan eşyalar gelir. Aramaya eklenemeyen mod sayısı yazılır. Lig adı kod ekranından değiştirilir. Yuvaya göre ayarlanabilen arama için aşağıdaki **Benzerini ara** bölümüne bak.
 - **Pasif ağaç:** solda küçük ağaç haritası (alınan node'lar altın, ascendancy sol altta), sağda keystone ve notable listesi. Node'lar gerçek simgeleriyle çizilir. Haritayı sürükle, **fare tekerleğiyle** (ya da **+ / −** ile) yakınlaştır, **Tüm ağaç** ile bütününü gör, **⛶** ile büyük ekrana geç (Esc ile çık); ascendancy penceresini adının yazdığı düğmeyle açıp kapatabilirsin; listedeki bir satıra tıklayınca node haritada işaretlenir. Haritanın sol üstündeki **arama kutusu** [pasif ağaçtaki arama](/rehber/agac) gibi çalışır. **Ağaçta göster** node'ları [pasif ağaç](/rehber/agac) sayfasında açar (mevcut ağacın değişeceği için önce sorar).
+- **Ascendancy görünümü:** köşedeki ascendancy penceresine dokun; harita alanını kaplar ve düğüm adları yazar. Altın halkalı olanlar alınan, soluklar alınmayan. **← Ana ağaç** geri döner.
 
 ![Ekipman bölümü](build-ekipman.webp)
 

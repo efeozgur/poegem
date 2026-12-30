@@ -112,6 +112,7 @@ STATIC = {
     '/gear.js': ('web/gear.js', 'text/javascript'),
     '/gear.css': ('web/gear.css', 'text/css'),
     '/levelgear.js': ('web/levelgear.js', 'text/javascript'),
+    '/asclabels.js': ('web/asclabels.js', 'text/javascript'),
     '/levelskill.js': ('web/levelskill.js', 'text/javascript'),
     '/keystone.js': ('web/keystone.js', 'text/javascript'),
     '/keystone.css': ('web/keystone.css', 'text/css'),

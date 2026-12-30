@@ -138,6 +138,7 @@ You can copy the tree of an existing character without clicking every passive:
 - **Drop** shows its effect first: passives that lose their connection (red), points you get back, lines you lose, mechanics that break and the change in damage. Nothing goes until you confirm.
 - Taking many and removing many are each one **Undo** step.
 - **Points:** fill in "Passive points" on the left to see what is left; a path over that budget is not applied. If you leave it empty, what is left stays "unknown". Ascendancy points are counted apart.
+- **Ascendancy view:** click the Ascendancy window in the corner; it fills the map area and shows the node names. Nodes with a gold ring are taken, faded ones are not. **← Main tree** goes back.
 - **Weapon sets:** passives from a code that belong to one set are counted apart. Passives you add are shared, so their path never goes through passives bound to one set.
 - **The damage estimate** is the average of one hit, not DPS. Conditional lines are not in the number.
 - On a phone, press **Multi-select mode** or **Path mode** and tap passives.

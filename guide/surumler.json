@@ -1,4 +1,9 @@
 [
+  {"version": "1.66", "date": "30 Aralık 2026", "title": "Ascendancy ağacı okunur oldu", "maddeler": [
+    {"etiket": "yeni", "metin": "Atölye, Build Çözümleyici ve Build sayfasındaki ascendancy penceresine dokununca harita alanını kaplar; düğümlerin adları yazar."},
+    {"etiket": "iyilestirme", "metin": "Alınan düğümler altın halkayla parlar, alınmayanlar renkli ama soluk durur. Köşedeki pencere de büyüdü."},
+    {"etiket": "iyilestirme", "metin": "Pasif ağaç sayfasında \"Ascendancy'ye git\" bütün ascendancy'yi ekrana sığdırır ve adları gösterir."}
+  ]},
   {"version": "1.65", "date": "30 Aralık 2026", "title": "Seviyene göre skill'ler", "maddeler": [
     {"etiket": "yeni", "metin": "Build'in skill'leri senin seviyende açılmadı mı? Atölye'nin ve Build Çözümleyici'nin Skill'ler sekmesine seviyeni ve elindeki silahı yaz: hangisini şimdi kullanabileceğin, açılmayanın yerine ne koyabileceğin çıkar."},
     {"etiket": "yeni", "metin": "Her öneride silah, yan el, seviye, nitelik, Spirit ve ön koşul tek tek denetlenir. Tutmayan skill önerilmez; bilmediğimiz şart \"kontrol et\" diye yazılır."},

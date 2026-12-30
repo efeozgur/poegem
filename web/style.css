@@ -825,7 +825,7 @@ main:has(#build:not([hidden])){max-width:1240px}
 .bv-tree{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
 .mt{position:relative;height:560px;border:1px solid var(--line2);border-radius:var(--r2);overflow:hidden;background:radial-gradient(ellipse at center,var(--panel2) 0,var(--well) 75%)}
 .mt-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}.mt-canvas:active{cursor:grabbing}
-.mt-inset{position:absolute;left:8px;bottom:8px;width:160px;height:160px;border:1px solid var(--line);border-radius:var(--r2);background:#0b0907e6}
+.mt-inset{position:absolute;left:8px;bottom:8px;width:220px;height:220px;cursor:zoom-in;border:1px solid var(--line);border-radius:var(--r2);background:#0b0907e6}
 .mt-tools{position:absolute;right:8px;top:8px;display:flex;gap:4px}.mt-tools button{background:#0b0907e6;min-width:28px}.mt-tools button.on{border-color:var(--gold2);color:var(--gold2)}
 .mt-tip{position:absolute;z-index:2;max-width:250px;padding:8px 10px;border:1px solid var(--gold);border-radius:var(--r2);background:#0b0907f5;font-size:14px;pointer-events:none;display:flex;flex-direction:column;gap:2px}
 .mt-tip[hidden]{display:none}.mt-tip b{color:var(--gold2)}.mt-tip span{color:var(--stat)}
@@ -834,8 +834,8 @@ main:has(#build:not([hidden])){max-width:1240px}
 /* büyük ekran: tarayıcı tam ekranı ya da yedek olarak sayfayı kaplayan pencere */
 .mt:fullscreen{height:100vh;width:100vw;border:0;border-radius:0}
 .mt.big{position:fixed;inset:0;z-index:300;height:auto;border:0;border-radius:0}.mt-lock{overflow:hidden}
-.mt:fullscreen .mt-inset,.mt.big .mt-inset{width:220px;height:220px}
-@media (max-width:800px){.bv-tree{grid-template-columns:minmax(0,1fr)}.mt{height:360px}.mt-inset{width:110px;height:110px}.bv-nodes{height:auto;max-height:420px}}
+.mt:fullscreen .mt-inset,.mt.big .mt-inset{width:300px;height:300px}
+@media (max-width:800px){.bv-tree{grid-template-columns:minmax(0,1fr)}.mt{height:360px}.mt-inset{width:140px;height:140px}.bv-nodes{height:auto;max-height:420px}}
 .bv-node{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line2);border-radius:var(--r2);background:var(--panel);font-size:14px}
 .bv-node.asc{border-color:var(--line)}.bv-node.key{border-color:var(--gold);background:var(--panel2)}
 .bv-node>div{display:flex;flex-direction:column;gap:2px;min-width:0}.bv-node b{color:var(--gold2)}.bv-node div span{color:var(--stat)}
@@ -1841,3 +1841,8 @@ main:has(#mechanics:not([hidden])){max-width:1160px}
 @media (max-width:700px){.mk-sets{grid-template-columns:minmax(0,1fr)}.mk-gear{flex-direction:column}.mk-loop{flex-direction:column;gap:24px}.mk-loop li{flex:none}.mk-loop li+li::before{content:"↓";left:50%;top:-23px;transform:none}.mk-needs li{grid-template-columns:minmax(0,1fr);gap:4px}}
 @media (max-width:1000px){.mk-starts{grid-template-columns:repeat(3,minmax(0,1fr))}.mk-passives,.mk-classes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.mk-starts,.mk-mods,.mk-choices,.mk-list,.mk-ascs,.mk-weapons,.mk-passives{grid-template-columns:minmax(0,1fr)}.mk-start{display:grid;grid-template-columns:96px minmax(0,1fr);gap:2px 14px;padding:0 12px 0 0;text-align:left;align-items:center}.mk-pic{grid-row:1/3;width:96px;height:96px}.mk-pic img{max-width:70px;max-height:84px}.mk-start b{align-self:end;margin:0}.mk-start>span:last-child{align-self:start}.mk-flow{flex-direction:column;gap:6px}.mk-flow .mk-item{flex:none}.mk-arrow{transform:rotate(90deg)}.mk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-dirs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mk-dir{padding:14px 8px}.mk-gear{flex-direction:column;align-items:center}.mk-gear>div{width:100%}.mk-hero{padding:16px;gap:14px;flex-direction:column}.mk-steps li>*{font-size:14px}.mk-page h2{font-size:24px}}
+
+/* Ascendancy büyük görünümü (minitree.js widen) */
+.mt .mt-inset.wide{inset:0;width:100%;height:100%;border:0;border-radius:0;cursor:pointer;background:radial-gradient(ellipse at center,#1a1510 0,#0b0907 75%)}
+.mt-asc .mt-tools button:nth-last-child(-n+3),.mt-asc .mt-tools button:first-child,.mt-asc .mt-find{display:none}
+.mt-legend{position:absolute;left:8px;right:8px;bottom:6px;color:var(--mute);font-size:13.5px;text-align:center;pointer-events:none}.mt-legend[hidden]{display:none}
