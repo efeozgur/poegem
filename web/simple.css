@@ -40,6 +40,35 @@ body:has(#home:not([hidden])) #hero{display:none!important}
 .st-faces img,.st-faces i{box-sizing:border-box;width:64px;height:64px;border:2px solid var(--line3);border-radius:50%;object-fit:cover;background:#14171c}.st-faces i{display:grid;place-items:center;font:28px var(--body);color:var(--gold)}
 .st-faces button:hover,.st-faces .on{color:var(--cream)}.st-faces button:hover img,.st-faces button:hover i,.st-faces .on img,.st-faces .on i{border-color:var(--gold)}
 .st.open{align-items:start}.st .sm-foot{margin-top:12px}.st-words .sm-line{width:100%}#home .st.open h1{font-size:clamp(32px,3.4vw,46px)}
-.st-levels{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}.st-levels button{min-height:44px;padding:8px 16px;border:1px solid var(--line3);border-radius:var(--r1);background:none;color:var(--text);font:600 16px var(--body);cursor:pointer}.st-levels .on{border-color:var(--gold);color:var(--gold2)}
+.st-level{display:flex;align-items:center;gap:12px;margin:18px 0 4px;font-size:18px;color:var(--text)}.st-level input{box-sizing:border-box;width:92px;min-height:48px;padding:6px 12px;border:1px solid var(--gold);border-radius:var(--r1);background:var(--well);color:var(--cream);font:700 20px var(--body);color-scheme:dark}
+.st-later{width:100%}.st-later summary{padding:14px 0;border-top:1px solid var(--line2);color:var(--gold2);font-size:18px;cursor:pointer}
 @media (max-width:1180px){.st{grid-template-columns:minmax(0,1fr);gap:24px;max-width:640px;padding-top:20px}.st-film{order:-1;width:auto}.st-words{min-height:0}.st.open .st-film{display:none}}
 @media (max-width:700px){#home .st h1{font-size:clamp(30px,9.6vw,44px)}.st-say{font-size:18px}.st-faces button{flex-basis:72px}.st-acts{align-self:stretch}.st-acts .sm-btn{flex:1}}
+/* "Bunu oyna"dan sonraki adımlar */
+.st-mate{cursor:pointer}.st-mate:hover b,.st-mate:focus-visible b{color:var(--gold2)}.st-mate i{font-style:normal;color:var(--gold)}.st-line p{flex:1}#home .sm-line .st-tip{display:block;color:var(--text)}
+.st-how{margin:16px 0 0;padding-left:26px;font-size:19px;line-height:1.7;color:var(--text)}.st-how li::marker{color:var(--gold);font-weight:700}
+@media (max-width:1180px){.st.open:has(.st-mate) .st-film{display:block}}
+#home .st-cap{margin:18px 0 6px;color:var(--gold2);font-size:17px;font-weight:600}
+/* skill seçme kutusu */
+.st-pick{box-sizing:border-box;width:100%;max-width:330px;min-height:52px;margin-top:14px;padding:10px 14px;border:1px solid var(--line3);border-radius:var(--r2);background:var(--well);color:var(--cream);font:600 18px var(--body);cursor:pointer;color-scheme:dark}.st-pick:hover,.st-pick:focus-visible{border-color:var(--gold)}.st-pick option,.st-pick optgroup{background:var(--panel);color:var(--text)}
+/* 3. adım: video çerçevesinde pasif ağaç */
+.st-map{display:none}.st.mapped .st-map{display:block;position:absolute;inset:0;z-index:2;background:#0b0d10}.st-map .mt{height:100%;border:0;border-radius:0}.st-map .mt.big,.st-map .mt:fullscreen{height:auto}.st-map .mt-find{display:none}
+.st.mapped .st-film{height:540px;aspect-ratio:auto;position:sticky;top:calc(var(--navbar) + 20px);scroll-margin-top:calc(var(--navbar) + 12px)}
+.st-map .mt{display:flex;flex-direction:column}.st-map .mt-canvas{flex:1;min-height:0;height:auto}
+.st.mapped .st-film:has(.mt.big){z-index:300}
+.st-legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:9px 12px;border-top:1px solid var(--line3);background:#14171c;color:var(--text);font-size:14px}.st-legend span{display:inline-flex;align-items:center;gap:7px}
+.st-key{box-sizing:border-box;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border:1.5px solid #0b0907;border-radius:50%;font:700 12px var(--body);color:#0b0907}
+.st-key.done{background:var(--ok)}.st-key.now{border:2.5px solid #5aa9ff;background:#fff}.st-key.next{outline:2px solid #e0b860;outline-offset:1px;background:#e0b860}.st-key.far{border-color:#8d7a4f;background:#14171c;color:#d9c79a}.st-key.attr{width:13px;height:13px;border:0;border-radius:1px;background:#56c9c4;transform:rotate(45deg)}
+.mt-pulse{position:absolute;box-sizing:border-box;border:2px solid #e0b860;border-radius:50%;pointer-events:none;animation:mt-pulse 1.6s ease-out infinite}.mt-pulse[hidden]{display:none}@keyframes mt-pulse{from{transform:scale(.8);opacity:1}to{transform:scale(1.5);opacity:0}}@media (prefers-reduced-motion:reduce){.mt-pulse{animation:none}}
+/* 3. adımın paneli: ilerleme, Attribute kutusu, duraklar, altta kalan düğme */
+.st-meter{width:100%;margin-top:14px}.st-meter b{font-size:18px;color:var(--cream)}.st-meter span{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--line3);overflow:hidden}.st-meter i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.st-attr{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:16px;margin:16px 0 14px;padding:12px 16px;border:1px solid #56c9c4;border-radius:var(--r2);background:#56c9c414}.st-attr p{display:grid;gap:2px;margin:0}.st-attr small{color:#7fdcd7;font-size:14px;font-weight:700}.st-attr b{font-size:20px;color:var(--cream)}.st-attr span{font-size:15.5px;color:var(--mute)}
+.st-stop{box-sizing:border-box;padding:10px 12px}.st-stop.on{background:#5aa9ff1f;box-shadow:inset 4px 0 0 #5aa9ff}.st-stop.on b{color:#fff}.st-stop.done b{color:var(--ok)}.st-stop:focus-visible,.st-later summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}#home .st-stop .kw{display:inline;font-size:inherit;color:inherit}
+.st-later summary{display:flex;align-items:center;gap:10px;list-style:none}.st-later summary::-webkit-details-marker{display:none}.st-later summary::before{content:'▸';font-size:20px}.st-later[open] summary::before{content:'▾'}.st-later summary i{margin-left:auto;font-style:normal;font-size:16px;color:var(--text)}.st-later:not([open]) .hide,.st-later[open] .show{display:none}
+#home .st-later .st-stop p{margin:0;max-width:none}.st-list{position:relative;max-height:330px;overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--line2)}
+.st-acts.st-stick{position:sticky;bottom:0;z-index:3;align-self:stretch;margin-top:0;padding:14px 0;border-top:1px solid var(--line3);background:var(--bg)}.st-stick .sm-btn{flex:1}
+@media (max-width:1180px){.st.open.mapped .st-film{display:block;position:relative;top:auto;height:min(118vw,560px);aspect-ratio:auto}}
+/* 4. adım: parça parça aranacak satırlar */
+.st-piece{align-items:flex-start;padding:12px 0}.st-piece>div{flex:1;min-width:0}.st-piece img{object-fit:contain}
+#home .st-piece .st-part{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0;max-width:none}.st-part small{font-size:15px;color:var(--mute)}.st-part a{margin-left:auto;font-size:15.5px;color:var(--gold2)}
+.st-piece ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:16.5px;color:var(--text)}.st-piece li::before{content:'•';margin-right:8px;color:var(--mute)}.st-piece li.own{color:var(--cream)}.st-piece li.own::before{content:'★';color:var(--gold)}.st-say+.st-piece{margin-top:14px}#home .st-piece .kw{display:inline;font-size:inherit;color:inherit}

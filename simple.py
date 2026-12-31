@@ -1,11 +1,12 @@
 """Sade giriş ekranının iki cevabı (POST /api/bench): `fix` = build'inde önce değiştirilecek en çok üç şey, `begin` = build'i olmayana tek bir başlangıç.
 Kendi kuralı yoktur: hasar ve support sayıları boss.py'den, dirençler gearadvisor'dan, skill'ler gems.json'dan gelir. Eşya ya da skill adı yazılmaz; bilinmeyen şey söylenmez."""
+import heapq
 import re
 
-from gearadvisor import ELEMENTS, RES_TARGET, resists
+from gearadvisor import ELEMENTS, RES_TARGET, SEQUENCE, resists
 from levelskill import SKILL_AT, SUPPORT_AT
 
-OPS = ('fix', 'stage', 'start')
+OPS = ('fix', 'stage', 'start', 'next')
 TOP = 3
 PENALTY, ENDGAME = 60, 65                 # poe2wiki "Resistance": 65 ve üstü bölgelerde bütün elemental dirençler -60
 ASC_LEVEL = 40                            # bu seviyede ilk Ascendancy denemesi çoktan açıktır
@@ -14,19 +15,32 @@ SLOTS = {'helmet': ('miğferini', 'helmet'), 'body': ('zırhını', 'body armour
 # Sınıfın alışılmış silahı (web/workshop.js TYPICAL ile aynı): yalnız sıralar, sınıf silaha kilitli değildir.
 TYPICAL = {'Ranger': 'Bow', 'Duelist': 'Sword', 'Shadow': 'Dagger', 'Warrior': 'Mace', 'Huntress': 'Spear', 'Mercenary': 'Crossbow', 'Monk': 'Quarterstaff'}
 ATTRS = {'Witch': 'Int', 'Ranger': 'Dex', 'Duelist': 'Str Dex', 'Shadow': 'Dex Int', 'Warrior': 'Str', 'Sorceress': 'Int', 'Huntress': 'Dex', 'Mercenary': 'Str Dex', 'Monk': 'Dex Int', 'Druid': 'Str Int'}
+GUARDS = {'Str': ('armour', 'Armour'), 'Dex': ('evasion', 'Evasion'), 'Int': ('es', 'Energy Shield')}      # zırh parçasının savunması niteliğe göre
+TRADE = {'armour': 'ar', 'evasion': 'ev', 'es': 'es'}                 # ticaret sitesinin savunma süzgeçleri
 FULL = {'Str': 'Strength', 'Dex': 'Dexterity', 'Int': 'Intelligence'}
 STYLES = ('far', 'near', 'minion')
 WEAPON = {'Bow': ('Yay', 'Bow', ('Bow',)), 'Crossbow': ('Arbalet', 'Crossbow', ('Crossbow',)), 'Spear': ('Mızrak', 'Spear', ('Spear',)), 'Quarterstaff': ('Quarterstaff', 'Quarterstaff', ('Warstaff', 'Quarterstaff')), 'Sword': ('Kılıç', 'Sword', ('One Hand Sword', 'Two Hand Sword')),
           'Mace': ('Gürz', 'Mace', ('One Hand Mace', 'Two Hand Mace')), 'Dagger': ('Hançer', 'Dagger', ('Dagger',)), 'Talisman': ('Talisman', 'Talisman', ('Talisman',))}
 
+# Oyun metninde geçen, bir skill'in bırakıp ötekinin kullandığı şeyler: ad -> metinde aranan söz.
+TERMS = {'Engulfed in Darkness': 'Engulfed in Darkness', 'Darkness': '(?<!Engulfed in )(?<!Grasp of )Darkness|Stealth|Ambush', 'Impale': 'Impal', 'Freeze': 'Fre+z|Frozen', 'Shock': 'Shock', 'Ignite': 'Ignit', 'Chill': 'Chill', 'Poison': 'Poison', 'Bleeding': 'Bleed|Blood Loss', 'Heavy Stun': 'Heavy Stun|Primed', 'Pin': r'\bPin', 'Electrocute': 'Electrocut',
+         'Rage': r'\bRage\b', 'Frenzy Charge': 'Frenzy Charge', 'Power Charge': 'Power Charge', 'Endurance Charge': 'Endurance Charge', 'Cold Infusion': 'Cold Infusion', 'Fire Infusion': 'Fire Infusion', 'Lightning Infusion': 'Lightning Infusion',
+         'Armour Break': r'Break(?:s|ing)? (?:\w+ )?Armour|Broken Armour|Armour Break|Fully Broken', 'Corpse': 'Corpse', 'Combo': r'\bCombo\b', 'Parried': 'Parr(?:y|ied)'}
+SPENDS = r'(?i:\b(?:Consum|Extract|Expend|Spend|Detonat)\w*)'                                     # harcama sözü: şeyin önünde de arkasında da olabilir
+NEEDS = r'(?i:\b(?:against|enem(?:y|ies) (?:affected|that|with)|when(?:ever)? you|if (?:the|a) target is|(?:for|per) (?:each|every)?|Shattering|triggers? on)\b)'      # koşul sözü: hemen ardından gelir
+HEXES = {'Physical': 'Vulnerability', 'Chaos': 'Despair', 'Fire': 'Elemental Weakness', 'Cold': 'Elemental Weakness', 'Lightning': 'Elemental Weakness'}
+ELEMENTS_ALL = ('Physical', 'Fire', 'Cold', 'Lightning', 'Chaos')
+POINTS = 99                               # seviyeden gelen en çok pasif puan (görev puanları ayrı)
+
 
 class Simple:
-    def __init__(self, bench, boss, gems, tree, catalog, art):
+    def __init__(self, bench, boss, gems, tree, catalog, art, advisor):
+        self.advisor = advisor                # Atölyenin eşya danışmanı
         self.b, self.boss, self.gems, self.nodes = bench, boss, gems, tree.get('nodes') or {}
         self.bases, self.art, self.worn_art = catalog.get('bases') or [], art.get('bases') or {}, art.get('uniques') or {}
 
     def handle(self, request):
-        return {'stage': self.stage, 'start': self.start}.get(request.get('op'), self.fix)(request)
+        return {'stage': self.stage, 'start': self.start, 'next': self.next}.get(request.get('op'), self.fix)(request)
 
     # ---------- build'im var ----------
     def fix(self, request):
@@ -182,8 +196,265 @@ class Simple:
             if not s or len(picks) >= room or s.get('once') or i in (gem.get('warn') or {}) or s['tier'] >= len(SUPPORT_AT) or SUPPORT_AT[s['tier']] > level or taken & set(family):
                 continue
             taken |= set(family)
-            picks.append({'id': i, 'name': s['name'], 'img': s.get('icon'), 'text': self.text(s, en)})
+            s = self.rank(gem, s, level)
+            picks.append({'id': s['id'], 'name': s['name'], 'img': s.get('icon'), 'text': self.text(s, en)})
         return {'id': gem['id'], 'level': level, 'weapon': self.weapon(gem, level, t), 'supports': picks}
+
+    # ---------- silahtan sonrası ----------
+    def next(self, request):
+        """{id, cls, level}: yanına konacak en çok üç skill, ağaçtaki ilk hedefler ve eşyada bakılacaklar. Oyunun metninden ve ağacından çıkar; güç ölçümü değildir."""
+        en, cls = request.get('lang') == 'en', request.get('cls')
+        t = lambda tr, e: e if en else tr
+        first = self.start(request)
+        if not first or cls not in ATTRS:
+            return None
+        gem, level = self.gems[first['id']], first['level']
+        crew, tree = self.crew(gem, cls, level, en, t), self.path(gem, cls, level, en, t)
+        return {'id': gem['id'], 'level': level, 'crew': crew, 'tree': tree, 'gear': self.wants(first, gem, cls, level, tree['ids'], en, t)}
+
+    def words(self, gem):
+        source = self.b.ix.sources.get('gem:' + gem['id'])
+        return source['text'] if source else [e.get('description') or '' for e in gem['effects']]
+
+    @staticmethod
+    def wastes(line, pattern):
+        """Cümle bu şeyi harcıyor ya da ona bağlı mı? (Yalnız yaratan cümle değil.)"""
+        return bool(re.search(SPENDS, line) or re.search(rf'{NEEDS}[^.;]{{0,45}}?(?:{pattern})', line))
+
+    def bond(self, a, b):
+        """İki skill'i bağlayan şey: (ad, kullanan ikinci mi). Yalnız biri onu bırakıyor, öteki harcıyor ya da ona bağlıysa; ikisi de harcıyorsa bağ sayılmaz."""
+        mine, other = [[x for line in self.words(g) for x in re.split(r'(?<=[.!?]) ', line)] for g in (a, b)]
+        for name, pattern in TERMS.items():
+            have = [[x for x in rows if re.search(pattern, x)] for rows in (mine, other)]
+            if all(have):
+                gives, takes = [any(not self.wastes(x, pattern) for x in rows) for rows in have], [any(self.wastes(x, pattern) for x in rows) for rows in have]
+                puts = [any(re.search(rf'\bInflicts (?:the )?(?:{pattern})', x) for x in rows) for rows in have]          # açıkça bırakan, aynı metinde sonucunu anlatsa da bırakandır
+                for second in (True, False):
+                    if takes[second] and (puts[not second] and not puts[second] or gives[not second] and not takes[not second]):
+                        return name, second
+        return None
+
+    def feeds(self, gem, g):
+        """Skill'in harcadığı kaynağı artıran, sürekli açık duran skill: metni o kaynağı kazandırdığını söyler."""
+        return next(((name, True, 'feeds') for name in ('Darkness', 'Rage', 'Power Charge', 'Frenzy Charge', 'Endurance Charge') if any(re.search(TERMS[name], x) and self.wastes(x, TERMS[name]) for x in self.words(gem)) and any(re.search(rf'\b[Gg]ain[^.]*{name}', x) for x in self.words(g))), None)
+
+    def must(self, gem, g, bond):
+        """Skill'in harcadığı ama kendisinin bırakmadığı şeyi bu skill mi bırakıyor? Öyleyse önce bu kullanılır."""
+        rows = [x for line in self.words(gem) for x in re.split(r'(?<=[.!?]) ', line) if re.search(TERMS[bond[0]], x)] if bond and len(bond) == 2 and not bond[1] else []
+        return bool(rows) and all(self.wastes(x, TERMS[bond[0]]) for x in rows) and any(re.search(rf'enem(?:y|ies) (?:that|who) (?:is|are) (?:{TERMS[bond[0]]})[^.]*Consum', x) for x in rows)          # yük ve Infusion sende durur, şart sayılmaz
+
+    def crew(self, gem, cls, level, en, t):
+        own, arm, spell = set(ATTRS[cls].split()), self.arm(gem), gem['type'] == 'Spell'
+        kinds = [k for k in HEXES if k in gem['tags']] or (['Physical'] if gem['type'] == 'Attack' else [])
+        groups = {'move': [], 'boss': [], 'aura': [], 'hex': [], 'more': []}
+        for g in self.gems.values():
+            tags = set(g['tags'])
+            if g['support'] or not g['tier'] or g['name'] == gem['name'] or SKILL_AT[g['tier']] > level or not {k for k, v in FULL.items() if (g.get('req') or {}).get(v)} <= own or {'Meta', 'Shapeshift', 'Totem', 'Trap'} & tags - set(gem['tags']):
+                continue
+            weapon = g.get('weapon') or ''
+            fits = not weapon or bool(arm) and self.arm(g) == arm and '&' not in weapon or weapon.startswith('Any Martial') and bool(arm) or weapon.startswith('Any Melee') and bool(arm) and arm not in ('Bow', 'Crossbow')
+            if not fits:
+                continue
+            bond, spirit = self.bond(gem, g), (self.b.ix.sources.get('gem:' + g['id']) or {}).get('spirit') or 0
+            same, first = bool(set(kinds) & tags), self.must(gem, g, bond)
+            if 'Travel' in tags:
+                groups['move'].append((2 * bool(weapon) + bool(bond) - spirit / 100, g, bond, spirit))
+            elif g['name'] in {HEXES[k] for k in kinds}:
+                groups['hex'].append((1, g, None, 0))
+            elif 'Persistent' in tags:
+                bond = bond or self.feeds(gem, g)
+                if bond and spirit and g['type'] != 'Minion' and gem['type'] != 'Minion' and ('Melee' in gem['tags'] or not any('Melee' in x for x in self.words(g))):
+                    groups['aura'].append((2 * (spirit <= 60) + same, g, bond, spirit))
+            elif g['type'] == gem['type'] and (first or not {'Curse', 'Mark', 'Conditional', 'Trigger'} & tags) and (spell or weapon) and g['type'] in ('Attack', 'Spell') and 'Hit' in (g['effects'][0].get('kinds') or []):
+                groups['boss' if bond or same else 'more'].append((9 * first + 4 * bool(bond and bond[1]) + 3 * bool(bond) + 2 * same + SKILL_AT[g['tier']] / 100, g, bond, 0))
+        groups['boss'] = groups['boss'] or ([] if spell else groups['more'])          # büyüde alakasız bir şey önermektense hiç önermez
+        out = []
+        for key in ('move', 'boss', 'aura', 'hex'):
+            best = max(groups[key], key=lambda r: (r[0], r[1]['name']), default=None)
+            if not best or key == 'move' and best[3] and groups['aura']:         # Spirit tek parçaya yeter: hareket için olan, skill'e bağlı olana yer bırakır
+                continue
+            _, g, bond, spirit = best
+            out.append(self.mate(key, g, gem, bond, spirit, level, en, t))
+        return sorted(out[:3], key=lambda c: not c['first'])
+
+    def mate(self, key, g, gem, bond, spirit, level, en, t):
+        role = {'move': t('Hareket ve kaçış', 'Moving and escaping'), 'boss': t('Ana skill\'inin yanına', 'Next to your main skill'), 'aura': t('Sürekli açık dursun', 'Keep it always on'), 'hex': t('Düşmanı zayıflatır', 'Weakens enemies')}[key]
+        why, first = '', key == 'boss' and self.must(gem, g, bond)
+        if first:
+            role, why = t('Önce bunu kullan', 'Use this first'), t(f'Düşmana {bond[0]} bırakır. {gem["name"]} bunu harcar, yoksa o etkisi çalışmaz.', f'It puts {bond[0]} on the enemy. {gem["name"]} consumes it; without it that effect does not happen.')
+        elif bond and len(bond) == 3:
+            why = t(f'{gem["name"]} {bond[0]} harcar, bu onu besler.', f'{gem["name"]} spends {bond[0]} and this keeps it coming.')
+        elif bond:
+            a, b = (gem['name'], g['name']) if bond[1] else (g['name'], gem['name'])
+            why = t(f'{a} {bond[0]} bırakır, {b} onu kullanır.', f'{a} sets up {bond[0]} and {b} makes use of it.')
+        elif key == 'boss':
+            why = t('Aynı silahla kullanılır.', 'Uses the same weapon.') if g.get('weapon') else t('Aynı hasar türünü verir.', 'Deals the same damage type.')
+        picks = [s for s in (self.gems.get(i) for i in g.get('recommended') or []) if s and not s.get('once') and s['id'] not in (g.get('warn') or {}) and s['tier'] < len(SUPPORT_AT) and SUPPORT_AT[s['tier']] <= level]
+        linked = [s for s in picks if self.bond(gem, s)]
+        named = [s for s in picks if bond and any(bond[0] in x for x in self.words(s))]
+        support = (named or linked or picks or [None])[0]
+        video = g.get('hd') or (g.get('video') or {}).get('url')
+        return {'id': g['id'], 'name': g['name'], 'img': g.get('icon'), 'slug': g.get('slug'), 'role': role, 'key': key, 'first': first, 'text': self.text(g, en), 'why': why, 'spirit': spirit, 'video': video, 'poster': g.get('hdPoster'),
+                'support': support and {'id': support['id'], 'name': support['name'], 'img': support.get('icon'), 'text': self.text(support, en)}}
+
+    def pull(self, line, gem, own):
+        """Ağaç satırı bu skill'e koşulsuz ve doğrudan işliyor mu: ('hit' | 'guard', kaba ağırlık) ya da None. Ağırlık yalnız sıralamak içindir, ekranda yazmaz; koşullu ya da tanınmayan satır sayılmaz."""
+        tags, kind, arm = set(gem['tags']), gem['type'], gem.get('weapon') or ''
+        kinds = {k for k in ELEMENTS_ALL if k in tags} or {'Physical'}
+        burns = kinds & {'Fire', 'Cold', 'Lightning'}
+        if m := re.fullmatch(r'(\d+)% increased (?:maximum )?(Armour|Evasion Rating|Energy Shield|Life)(?:(?:, | and )(?:maximum )?(Armour|Evasion Rating|Evasion|Energy Shield|Life))*', line):
+            names = set(re.findall('Armour|Evasion|Energy Shield|Life', line))
+            fits = {'Armour': 'Strength', 'Evasion': 'Dexterity', 'Energy Shield': 'Intelligence'}
+            return ('guard', int(m[1]) * (6 if names == {'Life'} else 1)) if all(n == 'Life' or fits[n] in own for n in names) else None
+        if kind == 'Minion':
+            m = re.fullmatch(r'Minions (?:deal|have) (\d+)% increased (Damage|Physical Damage|Attack and Cast Speed|Critical Damage Bonus|Critical Hit Chance|maximum Life)', line)
+            if not m or m[2] == 'Physical Damage' and 'Physical' not in kinds:
+                return None
+            return 'hit', int(m[1]) * {'Attack and Cast Speed': 2.5, 'Critical Damage Bonus': .3, 'Critical Hit Chance': .3, 'maximum Life': .5}.get(m[2], 1)
+        attack = kind == 'Attack'
+        with_ = {'Attacks': attack, 'Spells': not attack, **{k + ' Skills': k in kinds for k in ELEMENTS_ALL}, 'Elemental Skills': bool(burns), 'Projectile Skills': 'Projectile' in tags,
+                 'Bows': arm == 'Bow', 'Crossbows': arm == 'Crossbow', 'Spears': arm == 'Spear', 'Daggers': 'Dagger' in arm, 'Quarterstaves': arm == 'Quarterstaff', 'Maces': 'Mace' in arm, 'Swords': 'Sword' in arm}
+        if m := re.fullmatch(r'(.+?) with ([A-Z][A-Za-z ]+)', line):
+            if not with_.get(m[2]):
+                return None
+            line = m[1]
+        sorts = {'': True, 'Attack': attack, 'Spell': not attack, 'Melee': 'Melee' in tags, 'Projectile': 'Projectile' in tags, 'Area': 'AoE' in tags, 'Attack Area': attack and 'AoE' in tags, 'Spell Area': not attack and 'AoE' in tags, 'Elemental': bool(burns), **{k: k in kinds for k in ELEMENTS_ALL}}
+        if (m := re.fullmatch(r'(\d+)% increased (?:(.+) )?Damage', line)) and sorts.get(m[2] or ''):
+            return 'hit', int(m[1])
+        if (m := re.fullmatch(r'(Spells |Attacks )?Gain (\d+)% of (?:(\w+) )?Damage as [Ee]xtra (?:\w+) [Dd]amage', line)) and (not m[1] or (m[1] == 'Attacks ') == attack) and sorts.get(m[3] or ''):
+            return 'hit', int(m[2]) * 3
+        if m := re.fullmatch(r'(\d+)% increased (Attack Speed|Cast Speed|Attack and Cast Speed|Skill Speed)', line):
+            return ('hit', int(m[1]) * 2.5) if m[2] not in ('Attack Speed', 'Cast Speed') or (m[2] == 'Attack Speed') == attack else None
+        if m := re.fullmatch(r'(\d+)% increased Critical (Hit Chance|Damage Bonus)(?: for (Attacks|Spells|Attack Damage|Spell Damage))?', line):
+            return ('hit', int(m[1]) * .4) if not m[3] or m[3].startswith('Attack') == attack else None
+        if (m := re.fullmatch(r'Damage Penetrates (\d+)% (\w+) Resistance', line)) and m[2] in kinds:
+            return 'hit', int(m[1]) * 1.5
+        if (m := re.fullmatch(r'\+(\d+) to Level of all (\w+) Skills', line)) and m[2] in kinds:
+            return 'hit', int(m[1]) * 12
+        if (m := re.fullmatch(r'(\d+)% increased Magnitude of (Poison|Bleeding|Ignite) you inflict', line)) and any(re.search(TERMS[m[2]], x) for x in self.words(gem)):
+            return 'hit', int(m[1])
+        return None
+
+    def rank(self, gem, s, level):
+        """Aynı support'un (Brutality I, II, III) bu seviyede açılmış en üst kademesi."""
+        base = lambda g: re.sub(r' [IVX]+$', '', g['name'])
+        same = [g for i in gem['supports'] if (g := self.gems.get(i)) and base(g) == base(s) and g['name'] != base(g) and g.get('family') == s.get('family') and not g.get('once') and i not in (gem.get('warn') or {}) and g['tier'] < len(SUPPORT_AT) and SUPPORT_AT[g['tier']] <= level]
+        return max([s, *same], key=lambda g: g['tier'])
+
+    def path(self, gem, cls, level, en, t):
+        """Sınıf başlangıcından skill'e doğrudan işleyen notable'lara tek yol: her adımda puan başına en çok işe yarayan hedef; her iki hedeften sonra bir korunma düğümü. Puan sınırı: seviyeden gelen puan, en çok POINTS."""
+        start, own = next(c['start'] for c in self.b.d.tree['classes'] if c['name'] == cls), {FULL[a] for a in ATTRS[cls].split()}
+        # Skill'in kendi elementi, silahı ya da ailment'ı geçen satır genel satırdan önce gelir.
+        words = [k for k in ELEMENTS_ALL if k in gem['tags'] and k != 'Physical'] + ([gem['weapon'].split(',')[0].split()[-1]] if gem.get('weapon') else []) + ['Poison', 'Bleeding', 'Ignite']
+        near = re.compile('|'.join(words))
+        value, best = {}, {}
+        for i, n in self.nodes.items():
+            if n.get('a') or n.get('t') not in ('small', 'notable') or n.get('variants'):
+                continue
+            rows = [((w[0], w[1] * (1.6 if near.search(line) else 1)), line) for line in n.get('s') or [] if (w := self.pull(line, gem, own))]
+            harm = any(re.search(r'^\d+% (?:reduced|less) (?!.*(?:Penalty|on you|Cost|Duration|taken))|^(?:You )?[Cc]annot|^Lose |^-\d|\d+% increased .*(?:Cost|taken)', line) for line in n.get('s') or [])
+            if rows and not harm:
+                value[i] = {k: sum(w[1] for w, _ in rows if w[0] == k) for k in ('hit', 'guard')}
+                best[i] = {k: max(((w[1], line) for w, line in rows if w[0] == k), default=(0, ''))[1] for k in ('hit', 'guard')}
+        room, have, goals = min(POINTS, max(level - 1, 12)), {start}, []
+        kinds = ['hit', 'hit', 'guard'] * 6
+        while kinds:
+            kind = kinds.pop(0)
+            back, cost, queue = {}, {k: (0, 0) for k in have}, [(0, 0, k) for k in have]          # en kısa yol; eşitlikte işe yarayan küçük düğümlerden geçen
+            heapq.heapify(queue)
+            while queue:
+                far, gain, at = heapq.heappop(queue)
+                if cost[at] < (far, gain):
+                    continue
+                for to in self.b.d.links.get(at, ()):
+                    n = self.nodes.get(to) or {}
+                    if n.get('a') or n.get('t') not in ('small', 'notable', 'keystone', 'jewel') or n.get('t') == 'keystone' or far >= room:
+                        continue
+                    row = (far + 1, gain - sum((value.get(to) or {}).values()))
+                    if to not in cost or row < cost[to]:
+                        cost[to], back[to] = row, at
+                        heapq.heappush(queue, (*row, to))
+            found = [(-(value[i][kind] - cost[i][1] / 2) / (cost[i][0] + 1), i) for i in value if i in cost and cost[i][0] and self.nodes[i]['t'] == 'notable' and value[i][kind]]
+            found = [x for x in found if cost[x[1]][0] <= 20] or ([] if goals else found)          # tek düğüm için ağacı dolaştırma
+            if found and kind == 'guard' and 'hit' in kinds and cost[min(found)[1]][0] > 7:
+                kinds.insert(kinds.index('hit') + 1, 'guard')          # korunma uzaksa bir hedef sonraya kalsın
+            elif found:
+                goal, way = min(found)[1], []
+                at = goal
+                while at not in have:
+                    way.append(at)
+                    at = back[at]
+                have |= set(way)
+                room -= len(way)
+                goals.append((goal, kind, way[::-1]))
+        need = [name for name in FULL.values() if (gem.get('req') or {}).get(name)] or [FULL[a] for a in ATTRS[cls].split()]
+        ids = [k for _, _, way in goals for k in way]
+        said = lambda i, kind: self.said(self.b.ix.row(best[i][kind], 'en' if en else 'tr', self.nodes[i]['n']), lambda tr, e: e if en else tr)
+        return {'points': len(ids), 'ids': ids, 'attribute': t(' ve ', ' and ').join(need) if any(self.nodes[k].get('attr') for k in ids) else '',
+                'goals': [{'id': i, 'name': self.nodes[i]['n'], 'text': (t('Korunma: ', 'Defence: ') if kind == 'guard' else '') + said(i, kind), 'way': way} for i, kind, way in goals]}
+
+    def wants(self, first, gem, cls, level, nodes, en, t):
+        """Eşyada parça parça ne aranacağı. Hangi satırın bu skill'e işlediğini eşya danışmanı (gearadvisor.judge) söyler; burada yalnız sadeleştirilir:
+        parça başına en çok dört satır, seviyede açık kademelerin üçte ikisi hedef, ortası aramanın alt sınırı."""
+        guards = [GUARDS[a] for a in ATTRS[cls].split()]
+        kind = '_'.join(a.lower() for a in ATTRS[cls].split())
+        base = {'lang': 'en' if en else 'tr', 'char': {'cls': cls, 'level': level}, 'slots': {'main': {'base': first['weapon']['base']}} if first['weapon']['base'] else {}, 'nodes': nodes,
+                'skills': [{'gem': gem['id'], 'role': 'main', 'supports': [x['id'] for x in first['supports']]}], 'gear': {'defence': guards[0][0] if len(guards) == 1 else 'hybrid'}}
+        off = 'o_quiver' if self.arm(gem) == 'Bow' else 'o_focus' if gem['type'] in ('Spell', 'Minion') else ''
+        held = self.advisor.d.bases.get(first['weapon']['base'] or '')
+        kinds = {'main': self.advisor.base_key(held) if held else '', 'off': off}
+        rows = []
+        for slot in SEQUENCE['']:
+            if slot in ('ring2', 'main2', 'off2') or slot == 'off' and not off:
+                continue
+            full = self.advisor.rare({**base, 'op': 'rare', 'slot': slot, 'ilvl': level, **({'kind': kinds[slot]} if kinds.get(slot) else {})})
+            lines = self.pieces(full, gem, kind, [g[1] for g in guards], level, en, t) if full else []
+            if lines:
+                name = t('Yüzükler (2 tane)', 'Rings (2)') if slot == 'ring1' else t('Yan el: ' + ('Quiver' if off == 'o_quiver' else 'Focus'), 'Off hand: ' + ('Quiver' if off == 'o_quiver' else 'Focus')) if slot == 'off' else t('Silah', 'Weapon') if slot == 'main' else full['name']
+                worn = slot in ('body', 'boots', 'helmet', 'gloves')
+                rows.append({'slot': slot, 'name': name, 'img': first['weapon']['img'] if slot == 'main' else self.picture(full['key'], kind if worn else 'int' if off == 'o_focus' and slot == 'off' else '', level), 'base': ' / '.join(g[1] for g in guards) if worn else '',
+                             'lines': [{'text': x['text'], 'own': x['own']} for x in lines], 'search': {'from': max(1, min(level, 80) - 15), 'guards': [TRADE[g[0]] for g in guards] if worn else [], 'cat': full['cat'], 'group': full['group'], 'avoid': [i for a in full.get('avoid') or [] for i in a['ids']], 'mods': [m for x in lines for m in x['mods']]}})
+        note = t('Fire, Cold ve Lightning Resistance\'ın her biri %75 olsun.', 'Get Fire, Cold and Lightning Resistance to 75% each.') if level >= ENDGAME else t('Fire, Cold ve Lightning Resistance artıda kalsın, %75 hikâye bitince gerekir.', 'Keep Fire, Cold and Lightning Resistance above zero, you need 75% after the campaign.')
+        return {'note': note, 'rows': rows}
+
+    def pieces(self, full, gem, kind, guards, level, en, t):
+        """Bir parçanın satırları: silahta hasar; ötekilerde hareket hızı, can, dirençler, ardından skill'e işleyen en iyi satır ya da parçanın kendi savunması."""
+        hand, found, res = full['key'][:2] in ('w_', 'o_'), {}, []
+        ranks = (r'^[\d(].*increased Physical Damage$', r'^Adds .* Physical Damage$', r'Level of all', r'Attack Speed', r'Critical') if gem['type'] == 'Attack' else (r'Level of all .*(?:Spell|Minion) ', r'Level of all', r'(?:Spell|Minion).*Damage|Minions deal', r'Cast Speed', r'Critical')
+        for m in full['mods']:
+            line, tiers = m['lines'][0][0], [x for x in m['tiers'] if x['lvl'] <= level and (not x['on'] or not kind or kind in x['on'])]
+            if len(m['lines']) > 1 or not tiers or m['locked'] or m['cls'] not in ('must', 'high', 'useful'):
+                continue
+            at = lambda share: tiers[round(share * (len(tiers) - 1))]
+            must = m['kind'] == 'move' or bool(re.search(r' to maximum Life$', line))
+            goal = re.sub(r'\((\d+(?:\.\d+)?)-\d+(?:\.\d+)?\)', r'\1', at(2 / 3)['text'][0][0])
+            row = {'line': goal, 'text': self.advisor.text(goal, 'en' if en else 'tr')[0 if en else 1] or goal, 'own': m['kind'] == 'offence', 'mods': [{'trade': at(1 / 2)['trade'][:1], 'min': at(1 / 2)['min'], 'must': must}]}
+            one = re.search(r'% to (Fire|Cold|Lightning) Resistance$', line)
+            if one:
+                res.append(row)
+            elif m['kind'] == 'offence' and m['cls'] != 'useful':
+                spot = next((i for i, r in enumerate(ranks) if re.search(r, line)), len(ranks))
+                found.setdefault(('hit', spot), row)
+            elif m['kind'] == 'move':
+                found.setdefault(('move', 0), row)
+            elif re.search(r' to maximum Life$', line):
+                found.setdefault(('life', 0), row)
+            elif m['kind'] == 'defence' and '%' in line and re.search(r'increased (?:maximum )?(?:Armour|Evasion|Energy Shield)', line) and not set(re.findall(r'Armour|Evasion|Energy Shield', line)) - set(guards):
+                found.setdefault(('guard', 0), row)
+        hits = [found[k] for k in sorted(k for k in found if k[0] == 'hit')]
+        if hand and hits:
+            return hits[:3]
+        out = [found[k] for k in (('move', 0), ('life', 0)) if k in found]
+        if len(res) > 1:
+            least = min(int(re.search(r'\d+', r['line']).group()) for r in res)
+            out.append({'text': t(f'Fire, Cold, Lightning Resistance: ikisi, her biri +%{least}', f'Fire, Cold, Lightning Resistance: two of them, +{least}% each'), 'own': False, 'mods': [m for r in res for m in r['mods']]})
+        return out + (hits[:1] or [found[k] for k in (('guard', 0),) if k in found])
+
+    def picture(self, key, kind, level):
+        """Yuvanın resmi: bu türden, seviyede takılabilen en yüksek taban."""
+        need = lambda b: (b.get('req') or {}).get('level') or 0
+        fit = [b for b in self.advisor.d.bases.values() if self.advisor.base_key(b) == key and self.advisor.armour_kind(b) == kind and need(b) <= level and self.art.get(b['name']) and not b['name'].startswith('Runeforged')]
+        return self.art[max(fit, key=need)['name']] if fit else None
 
     def text(self, gem, en):
         source = self.b.ix.sources.get('gem:' + gem['id'])

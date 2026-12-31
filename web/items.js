@@ -33,7 +33,9 @@
     const group = {};
     if (rec.cat) group.type_filters = { filters: { category: { option: rec.cat }, ...(rec.rarity && { rarity: { option: rec.rarity } }), ...(rec.ilvl && { ilvl: { min: rec.ilvl } }) } };
     const req = Object.fromEntries(REQ.filter(([k]) => (k === 'level' ? maxLevel : Number.isFinite(top[k]) && top[k] >= 0)).map(([k, id]) => [id, { max: Math.floor(top[k]) }]));
+    if (Number.isFinite(top.from) && top.from > 1) req.lvl = { min: Math.floor(top.from), ...req.lvl };        // seviyenin çok altındaki ucuz parçalar çıkmasın
     if (Object.keys(req).length && rec.group !== 'jewel') group.req_filters = { filters: req };
+    if (rec.guards?.length) group.equipment_filters = { filters: Object.fromEntries(rec.guards.map(k => [k, { min: 1 }])) };        // taban türü: ar / ev / es
     const price = {};   // rec.price = { option, max }: para birimi ve en yüksek fiyat
     if (rec.price?.option) price.option = rec.price.option;
     if (rec.price?.max != null) price.max = rec.price.max;

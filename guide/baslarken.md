@@ -11,9 +11,10 @@ esdeger: getting-started
 
 Ana sayfa bir skill'in oyun içi videosuyla açılır. Yanında adı, ne yaptığı, hangi silahla kullanıldığı ve kaçıncı seviyede açıldığı yazar.
 
+- **Skill seç** kutusundan istediğin skill'i doğrudan açarsın; son baktıkların en üsttedir.
 - **Sıradaki** başka bir skill gösterir; klavyede sağ ve sol ok, telefonda parmakla kaydırmak da olur.
 - Alttaki **sınıflardan** birini seçersen yalnız ona uyan skill'ler gelir.
-- **Bunu oyna** silahını ve yanına takacağın support'ları gösterir. Oyunda nerede olduğunu seç, istersen [Build'lerim](/buildlerim) sayfasına kaydet.
+- **Bunu oyna** silahını ve yanına takacağın support'ları gösterir. Seviyeni yaz, her şey ona göre değişsin. **Tamam, sıradaki** dedikçe yanına koyacağın skill'ler, ağacın üstünde numaralı yolun, eşyada bakacağın satırlar ve nasıl oynayacağın gelir. Sonunda hepsini [Build'lerim](/buildlerim) sayfasına kaydedebilirsin.
 - **Zaten build'im var, ona bak**: Path of Building kodunu yapıştır ya da kayıtlı build'ini seç. En çok üç öneri, birer birer çıkar: önce neyi değiştireceğin ve sebebi.
 
 Aşağı kaydırınca sitenin ana bölümleri ve popüler skill'ler durur.

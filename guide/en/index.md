@@ -34,6 +34,8 @@ The site is not an official project; the game's data and images belong to Grindi
 - [Items](/en/guide/items): unique and base items.
 - [Crafting guide](/en/guide/craft): crafting items and step by step paths.
 - [Instilling Calculator](/en/guide/instill): Liquid Emotion recipes for amulets, bench steps, cost.
+- [Weapon DPS Calculator](/en/guide/calculator): your weapon's DPS, two weapons compared.
+- [Test Arena](/en/guide/test-arena): try supports, weapons and passives one at a time for free.
 - [Glossary](/en/guide/glossary): game terms.
 - [Sharing and Importing](/en/guide/sharing): links, codes, working with Path of Building.
 - [FAQ](/en/guide/faq): the limits of the suggestions, translations, where the data comes from.

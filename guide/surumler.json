@@ -1,4 +1,19 @@
 [
+  {"version": "1.72", "date": "31 Aralık 2026", "title": "Deneme Alanı", "maddeler": [
+    {"etiket": "yeni", "metin": "Yeni sayfa (Tüm araçlar > Plan araçları > Deneme alanı): bir skill seç, support, silah ve pasif düğümleri tek tek bedava dene. Eski ve yeni hâlin iki can çubuğunda yarışır, yanında ne kadar değiştiği ve nedeni yazar."},
+    {"etiket": "yeni", "metin": "Denediklerin defterinde birikir: neyin çok kattığını, neyin boşa gittiğini yan yana görürsün."}
+  ]},
+  {"version": "1.71", "date": "31 Aralık 2026", "title": "Silah DPS Hesaplayıcı", "maddeler": [
+    {"etiket": "yeni", "metin": "Yeni araç (Tüm araçlar > Eşya): silahını oyundan kopyalayıp yapıştır ya da sayıları elle gir; fiziksel, elemental ve toplam DPS'ini gör, iki silahı yüzde farkıyla karşılaştır. Build'in tam DPS'i değildir."},
+    {"etiket": "yeni", "metin": "Skill'ini ve support'larını seçersen hasar onlara göre hesaplanır; her support'un ne kadar kattığı ve skill'in Mana bedeli de yazar."}
+  ]},
+  {"version": "1.70", "date": "31 Aralık 2026", "title": "\"Bunu oyna\"dan sonrası", "maddeler": [
+    {"etiket": "yeni", "metin": "\"Bunu oyna\" artık silahta bitmiyor. \"Tamam, sıradaki\" dedikçe yanına koyacağın skill'leri, ağacın üstünde sarı yolunu, eşyada bakacağın satırları ve nasıl oynayacağını gösterir. Seviyeni yazman yeter, yol puanına göre uzar."},
+    {"etiket": "yeni", "metin": "Yolda nerede olduğun puanla gösterilir; geçtiğin, seçili ve sıradaki duraklar haritada ayrı işaretlenir, hangi Attribute'u seçeceğin ayrı kutuda yazar."},
+    {"etiket": "yeni", "metin": "Eşya adımı artık parça parça: silahından yüzüğüne kadar hangi satırı, senin seviyende hangi sayıyla arayacağını yazar; her parçanın yanında satış aramasına bağlantı var."},
+    {"etiket": "iyilestirme", "metin": "Kaydettiğin build'e yardımcı skill'ler ve ağaç yolu da eklenir."},
+    {"etiket": "yeni", "metin": "Ana sayfada \"Skill seç\" kutusu: istediğin skill'i seç, hemen gelsin. Son baktıkların en üstte durur."}
+  ]},
   {"version": "1.69", "date": "31 Aralık 2026", "title": "Yeni ana sayfa", "maddeler": [
     {"etiket": "yeni", "metin": "Ana sayfa artık bir skill'in oyun içi videosuyla açılıyor. Sınıfını seç, sıradakine geç, beğendiğinde \"Bunu oyna\" de: silahın ve support'ların çıksın."},
     {"etiket": "yeni", "metin": "\"Build'imi düzelt\": build kodunu yapıştır, önce neyi değiştireceğini ve sebebini söylesin."},

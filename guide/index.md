@@ -34,6 +34,8 @@ Site resmi bir proje değildir; oyunun verisi ve görselleri Grinding Gear Games
 - [Eşyalar](/rehber/esyalar): unique ve taban eşyalar.
 - [Craft rehberi](/rehber/craft): craft eşyaları ve adım adım yollar.
 - [Instilling Hesaplayıcı](/rehber/instill): amulet için Liquid Emotion tarifleri, bench adımları, maliyet.
+- [Silah DPS Hesaplayıcı](/rehber/hesaplayici): silahının DPS'i, iki silahı karşılaştırma.
+- [Deneme Alanı](/rehber/deneme): support, silah ve düğümleri tek tek bedava dene.
 - [Sözlük](/rehber/sozluk): oyun terimleri.
 - [Paylaşma ve içe aktarma](/rehber/paylasma): link, kod, Path of Building ile çalışma.
 - [Sık sorulanlar](/rehber/sss): önerilerin sınırları, çeviriler, verilerin nerede durduğu.

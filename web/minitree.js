@@ -33,6 +33,7 @@
     // Üst katman: imleç gezerken yalnız bu boyanır, ağacın kendisi yeniden çizilmez.
     const upper = multi ? el('canvas', { className: 'mt-over', ariaHidden: 'true' }) : null, upperInset = multi && inset ? el('canvas', { className: 'mt-over mt-inset', ariaHidden: 'true' }) : null;
     let marks = {}, box = null, overFrame = 0;
+    let trail = null;   // adımlı yol (yalnız ana sayfa): { stops: [{ id, way }], at, of: düğüm -> durak sırası }
     let taken = new Set(), found = new Set(), lit = new Set(), focus = '', cam = null, whole = false, frame = 0;
     let wide = false;   // ascendancy penceresi haritayı kaplıyor mu
     let held = false;   // kullanıcı yakınlaştırdı/kaydırdıysa görünüm yerinde kalır (seviye değişse de)
@@ -103,7 +104,7 @@
       }
       const mine = icons === 'all';
       // Önce alınmayan çizgiler, sonra alınanlar (üstte kalsın).
-      for (const on of [false, true]) {
+      for (const on of trail ? [false] : [false, true]) {        // adımlı yolun çizgilerini paintTrail çizer
         ctx.strokeStyle = on ? '#e0b860' : mine ? '#75664a' : '#3a3122';
         ctx.lineWidth = on ? Math.max(1.5, 26 * view.z) : Math.max(mine ? 1.2 : .5, 9 * view.z);
         ctx.beginPath();
@@ -122,7 +123,7 @@
       // Ascendancy'de üst üste duran seçeneklerden biri çizilir (alınan varsa o).
       const shown = mine ? AscLabels.stack(ascIds().map(id => ({ id, x: data.nodes[id].x, y: data.nodes[id].y, on: has(id), lock: Boolean(data.nodes[id].req) }))).map(row => [row.id, data.nodes[row.id], row.count]) : Object.entries(data.nodes), names = [];
       for (const [id, n, count] of shown) {
-        if (!keep(n)) continue;
+        if (!keep(n) || trail?.of.has(id)) continue;
         const [x, y] = at(n.x, n.y);
         if (x < -9 || y < -9 || x > w + 9 || y > h + 9) continue;
         const on = has(id), big = n.t === 'keystone' || n.t === 'notable';
@@ -252,6 +253,7 @@
       if (!canvas.isConnected || !canvas.clientWidth) return;
       if (!cam) fit();
       paintOn(canvas, cam, inMain, 2, true);
+      if (trail) paintTrail();
       if (inset && ascOpen) {
         place();
         if (ascIds().length) paintOn(inset, ascView(), inAsc, 2.5, false, 'all');
@@ -259,10 +261,88 @@
       }
       if (upper) over();
     }
+    /* Adımlı yol. Durum yalnız renkle anlatılmaz: geçilen ✓ ve düz çizgi, seçili büyük beyaz rozet, sıradaki nabız atan halka, uzaktakiler kesik çizgi ve boş rozet. */
+    const pulse = el('i', { className: 'mt-pulse', hidden: true, ariaHidden: 'true' });
+    const LOOK = { far: ['#c9a75f', .4, [4, 5]], next: ['#e0b860', 1, []], done: ['#6fd08c', .95, []], now: ['#d9ecff', 1, []] };
+    function paintTrail() {
+      const ctx = canvas.getContext('2d'), w = canvas.clientWidth, h = canvas.clientHeight, { stops, at, of } = trail;
+      const spot = n => [(n.x - cam.x) * cam.z + w / 2, (n.y - cam.y) * cam.z + h / 2];
+      const state = i => i < at ? 'done' : i === at ? 'now' : i === at + 1 ? 'next' : 'far';
+      const step = id => id === cls.start ? -1 : of.get(id);
+      const glow = on => { ctx.shadowColor = '#5aa9ff'; ctx.shadowBlur = on ? 14 : 0; };
+      ctx.save();
+      for (const kind of ['far', 'next', 'done', 'now']) {
+        const [color, alpha, dash] = LOOK[kind];
+        ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = Math.max(kind === 'now' ? 3 : 2, 26 * cam.z); ctx.setLineDash(dash); glow(kind === 'now');
+        ctx.beginPath();
+        for (const [a, b, cx, cy] of data.edges) {
+          const i = step(a), j = step(b);
+          if (i === undefined || j === undefined || state(Math.max(i, j)) !== kind) continue;
+          const p = data.nodes[a], q = data.nodes[b];
+          ctx.moveTo(...spot(p));
+          if (cx === undefined) { ctx.lineTo(...spot(q)); continue; }
+          const from = Math.atan2(p.y - cy, p.x - cx), to = Math.atan2(q.y - cy, q.x - cx), sweep = ((to - from) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+          ctx.arc(...spot({ x: cx, y: cy }), Math.hypot(p.x - cx, p.y - cy) * cam.z, from, from + sweep, sweep < 0);
+        }
+        ctx.stroke(); ctx.setLineDash([]); glow(false);
+        for (const [id, i] of of) {
+          if (state(i) !== kind) continue;
+          const n = data.nodes[id], [x, y] = spot(n), big = n.t === 'notable' || n.t === 'jewel';
+          const r = Math.max(big ? 9 : n.attr ? 5 : 3, (SIZE[n.t] || SIZE.small) * cam.z);
+          ctx.beginPath();
+          if (n.attr) { ctx.moveTo(x, y - r - 1); ctx.lineTo(x + r + 1, y); ctx.lineTo(x, y + r + 1); ctx.lineTo(x - r - 1, y); ctx.closePath(); } else ctx.arc(x, y, r, 0, 7);        // Attribute: turkuaz elmas
+          ctx.fillStyle = n.attr ? '#56c9c4' : big ? '#14171c' : color; ctx.fill();
+          if (n.attr) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#0b0907'; ctx.stroke(); }
+          if (big) {
+            sprite(ctx, 'skills', `${n.t === 'notable' ? 'notable' : 'normal'}Active:${n.i}`, x, y, r * 1.75, true);
+            sprite(ctx, 'frame', `frame:${FRAME[n.t]}Allocated`, x, y, r * 2.1);
+            if (stops[i].id === id) { glow(kind === 'now'); ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.lineWidth = kind === 'now' ? 3.5 : 2; ctx.strokeStyle = kind === 'now' ? '#fff' : color; ctx.stroke(); glow(false); }
+          }
+          if (id === focus) { ctx.beginPath(); ctx.arc(x, y, r + 7, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+        }
+      }
+      // Rozetler: önce seçili ve sıradaki yer seçer; çakışan ya da kenardan taşan köşe atlanır.
+      const used = [], order = stops.map((s, i) => i).sort((a, b) => Math.abs(a - at - .4) - Math.abs(b - at - .4));
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      pulse.hidden = true;
+      for (const i of order) {
+        const kind = state(i), [x, y] = spot(data.nodes[stops[i].id]), size = kind === 'now' ? 15 : 11, off = Math.max(9, SIZE.notable * cam.z) + 9;
+        if (x < 0 || y < 0 || x > w || y > h) continue;
+        if (kind === 'next') { const d = off * 2 + 4; pulse.hidden = false; pulse.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px`; }
+        const free = ([bx, by]) => bx > size && by > size && bx < w - size && by < h - size && used.every(([ux, uy, us]) => Math.hypot(ux - bx, uy - by) > us + size + 1);
+        const place = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1.5], [1.5, 0], [0, 1.5], [-1.5, 0]].map(([a, b]) => [x + a * off, y + b * off]).find(free);
+        if (!place) continue;                         // yer yoksa numara yazılmaz; yakınlaşınca çıkar
+        used.push([...place, size]);
+        ctx.globalAlpha = kind === 'far' ? .8 : 1;
+        ctx.beginPath(); ctx.arc(...place, size, 0, 7);
+        ctx.fillStyle = { done: '#6fd08c', now: '#fff', next: '#e0b860', far: '#14171c' }[kind]; ctx.fill();
+        ctx.lineWidth = kind === 'now' ? 3 : 1.5; ctx.strokeStyle = { done: '#0b0907', now: '#5aa9ff', next: '#0b0907', far: '#8d7a4f' }[kind]; ctx.stroke();
+        ctx.font = `700 ${kind === 'now' ? 17 : 13}px "Segoe UI", sans-serif`; ctx.fillStyle = kind === 'far' ? '#d9c79a' : '#0b0907';
+        ctx.fillText(kind === 'done' ? '✓' : i + 1, place[0], place[1] + 1);
+      }
+      ctx.restore();
+    }
+    // Kamera seçilen parçaya kayar (hareketi azalt açıksa hemen geçer).
+    let flight = 0;
+    function glide(stop) {
+      if (!canvas.clientWidth) return;
+      if (!cam) fit();
+      const goal = fitTo(canvas, stop.way, 1500), from = { ...cam }, mine = ++flight, began = performance.now(), time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 350;
+      goal.z = Math.min(goal.z, .16);
+      held = true;
+      const move = now => {
+        if (mine !== flight || !cam || !held) return;
+        const k = Math.min(1, Math.max(0, (now - began) / time)), e = k * k * (3 - 2 * k);
+        cam = { x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e, z: from.z * (goal.z / from.z) ** e };
+        draw();
+        if (k < 1) requestAnimationFrame(move);
+      };
+      requestAnimationFrame(move);
+    }
     const draw = () => { frame ||= requestAnimationFrame(paint); };
     if (art) art.onload = draw;
 
-    const zoom = factor => { if (cam) { cam.z *= factor; held = true; draw(); } };
+    const zoom = factor => { flight++; if (cam) { cam.z *= factor; held = true; draw(); } };
     const entries = Object.entries(data.nodes);
     function nodeAt(node, view, keep, event) {
       const box = node.getBoundingClientRect();
@@ -371,7 +451,7 @@
     new ResizeObserver(() => { if (!held) cam = null; draw(); }).observe(canvas);
 
     const button = (text, title, onclick) => el('button', { type: 'button', className: 'mini', textContent: text, title, ariaLabel: title, onclick });
-    const toggle = el('button', { type: 'button', className: 'mini', textContent: _('Tüm ağaç'), ariaPressed: 'false', onclick: () => {
+    const toggle = el('button', { type: 'button', className: 'mini', textContent: _('Tüm ağacı göster'), title: _('Ağacın tamamını sığdır; tekrar basınca alınan yola dön'), ariaPressed: 'false', onclick: () => {
       whole = !whole; toggle.ariaPressed = String(whole); toggle.classList.toggle('on', whole); refit(); } });
     // Ascendancy penceresini aç/kapat (seçim bu tarayıcıda hatırlanır).
     const ascBtn = inset ? el('button', { type: 'button', className: 'mini' + (ascOpen ? ' on' : ''), textContent: asc.name, ariaPressed: String(ascOpen),
@@ -395,10 +475,10 @@
     }
     if (inset) inset.hidden = !ascOpen;
     if (upperInset) upperInset.hidden = !ascOpen;
-    // Büyük ekran: tarayıcının tam ekranı; desteklemeyen cihazlarda (ör. iPhone) sayfayı kaplayan pencere. Esc kapatır.
-    const fullBtn = el('button', { type: 'button', className: 'mini', textContent: '⛶', title: _('Büyük ekran'), ariaLabel: _('Büyük ekran'), ariaPressed: 'false' });
+    // Tam ekran: tarayıcının tam ekranı; desteklemeyen cihazlarda (ör. iPhone) sayfayı kaplayan pencere. Esc kapatır.
+    const fullBtn = el('button', { type: 'button', className: 'mini', textContent: '⛶', title: _('Tam ekran'), ariaLabel: _('Tam ekran'), ariaPressed: 'false' });
     const isBig = () => document.fullscreenElement === node || node.classList.contains('big');
-    const sync = () => { const big = isBig(); fullBtn.ariaPressed = String(big); fullBtn.classList.toggle('on', big); fullBtn.title = fullBtn.ariaLabel = big ? _('Büyük ekrandan çık') : _('Büyük ekran'); refit(); };
+    const sync = () => { const big = isBig(); fullBtn.ariaPressed = String(big); fullBtn.classList.toggle('on', big); fullBtn.title = fullBtn.ariaLabel = big ? _('Tam ekrandan çık') : _('Tam ekran'); refit(); };
     const leave = () => { if (document.fullscreenElement === node) document.exitFullscreen?.(); node.classList.remove('big'); document.body.classList.remove('mt-lock'); sync(); };
     fullBtn.onclick = () => {
       if (isBig()) return leave();
@@ -435,6 +515,14 @@
       overlay(next) { marks = Object.fromEntries(Object.entries(next).filter(([k]) => MARK[k]).map(([k, ids]) => [k, new Set(ids)])); drawOver(); },
       // Açık bilgi kutusunun içini yenile (hasar tahmini sonradan gelir); kapalıysa bir şey yapmaz.
       retip(id) { if (last?.id === id && !tip.hidden) showTip(id, spot); },
+      // Adımlı yol: stops sırayla gidilecek duraklar (way: oraya giden düğümler), at: seçili durak. move: kamera o parçaya gider.
+      route(stops, at, move) {
+        trail = { stops, at, of: new Map(stops.flatMap((s, i) => s.way.map(id => [id, i]))) };
+        focus = '';
+        if (!pulse.isConnected) canvas.after(pulse);
+        if (move) { whole = false; toggle.ariaPressed = 'false'; toggle.classList.remove('on'); glide(stops[at]); }
+        draw();
+      },
       // Bir mekaniğe değen node'lar: yeşil halka.
       highlight(ids) { lit = new Set(ids); draw(); },
       // Listedeki bir node'un üzerine gelince haritada işaretle; görünmüyorsa oraya kaydır.

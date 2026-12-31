@@ -11,9 +11,10 @@ esdeger: baslarken
 
 The home page opens with the in-game video of a skill. Next to it you see its name, what it does, which weapon it uses and the level it unlocks at.
 
+- The **Pick a skill** box opens the one you want directly; the ones you viewed last are on top.
 - **Next** shows another skill; the left and right arrow keys work too, and on a phone you can swipe.
 - Pick one of the **classes** at the bottom to see only skills that suit it.
-- **Play this** shows your weapon and the supports to socket with it. Pick where you are in the game and save it to [My builds](/en/my-builds) if you like.
+- **Play this** shows your weapon and the supports to socket with it. Enter your level and everything adapts to it. Each **OK, next** brings the skills to add, a numbered path drawn on the tree, what to look for on items and how to play it. At the end you can save it all to [My builds](/en/my-builds).
 - **I already have a build, check it**: paste a Path of Building code or pick a saved build. You get at most three suggestions, one at a time: what to change first and why.
 
 Scroll down for the main sections of the site and popular skills.

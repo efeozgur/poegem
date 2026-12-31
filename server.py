@@ -36,6 +36,7 @@ import bench  # noqa: E402
 import decoder  # noqa: E402
 import explore  # noqa: E402
 import keystones
+import lab
 import levelgear
 import levelskill
 import boss
@@ -44,6 +45,7 @@ import combo
 import scaling
 import mechanics  # noqa: E402
 import discovery  # noqa: E402
+import weapongems  # noqa: E402
 import workshop  # noqa: E402
 import catalogfx  # noqa: E402
 import sitesearch  # noqa: E402
@@ -129,6 +131,11 @@ STATIC = {
     '/decoder.js': ('web/decoder.js', 'text/javascript'),
     '/decoder.css': ('web/decoder.css', 'text/css'),
     '/bench.css': ('web/bench.css', 'text/css'),
+    '/weapondps.js': ('web/weapondps.js', 'text/javascript'),
+    '/calculator.js': ('web/calculator.js', 'text/javascript'),
+    '/calculator.css': ('web/calculator.css', 'text/css'),
+    '/lab.js': ('web/lab.js', 'text/javascript'),
+    '/lab.css': ('web/lab.css', 'text/css'),
     '/api/items': ('data/items.json', 'application/json'),
     '/favicon.svg': ('web/favicon.svg', 'image/svg+xml'),
     # Google Search Console sahiplik doğrulaması; içerik ve adres Google'ın verdiğiyle birebir kalmalı.
@@ -705,7 +712,9 @@ LEVELSKILL = levelskill.LevelSkill(GEAR)
 STONES = keystones.Keystones(BENCH, GEAR, DECODER)          # Atölyenin Keystone danışmanı
 DAMAGE = scaling.Scaling(BENCH, GEAR, STONES, DECODER, read_json(ROOT / 'data' / 'damage.json', {}))      # Atölyenin hasar danışmanı
 BOSS = boss.Boss(DAMAGE, read_json(ROOT / 'data' / 'damage.json', {}).get('foes'))      # tek hedef (Rare / Boss) analizi: DAMAGE'ın üstünde bir okuyucu
-SIMPLE = simple.Simple(BENCH, BOSS, gems, BENCH.d.tree, _CATALOG, ITEM_ART)      # ana sayfanın iki sade cevabı: önce ne değişsin, nereden başlanır
+SIMPLE = simple.Simple(BENCH, BOSS, gems, BENCH.d.tree, _CATALOG, ITEM_ART, GEAR)      # ana sayfanın iki sade cevabı: önce ne değişsin, nereden başlanır
+LAB = lab.Lab(SIMPLE, LEVELSKILL)      # Deneme Alanı (/deneme): tek tek dene, ne değiştiğini gör
+WEAPONGEMS = weapongems.WeaponGems(BOSS, gems, SIMPLE.text, read_json(ROOT / 'data' / 'damage.json', {}))      # Silah DPS Hesaplayıcı: seçilen skill ve support'larla
 COMBO = combo.Finder(DISCOVERY, BENCH, TREE, read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}), read_json(ROOT / 'data' / 'craft.json', {}), [{**b, 'img': ITEM_ART['bases'].get(b['name'], '')} for b in _CATALOG.get('bases', [])],
                      read_json(ROOT / 'data' / 'fitrules.json', {}), read_json(ROOT / 'data' / 'keywords.json', []))      # Kombo Keşfi (/kombo): aynı mekanik dizinin üstünde zincir araması
 COMBO.ready.gear, COMBO.ready.damage = GEAR, DAMAGE            # hazırlık özeti atölyenin kendi danışmanlarına sorar
@@ -741,7 +750,7 @@ def bench_answer(key, request):
         if len(bench_cache) >= DISCOVER_KEEP:
             bench_cache.clear()
         whole = DECODER.workshop if request.get('full') else BENCH.analyse          # içe aktarılmış build: alt skill'ler, verilen skill'ler ve jewel'lar çözümleyiciyle aynı biçimde okunur
-        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus', 'gate', 'gates'), GEAR.handle), 'levelgear': LEVELS.handle, 'levelskill': LEVELSKILL.handle, **dict.fromkeys(keystones.OPS, STONES.handle), **dict.fromkeys(scaling.OPS, DAMAGE.handle), **dict.fromkeys(boss.OPS, BOSS.handle), **dict.fromkeys(simple.OPS, SIMPLE.handle)}.get(str(request.get('op')), whole)(request)
+        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus', 'gate', 'gates'), GEAR.handle), 'levelgear': LEVELS.handle, 'levelskill': LEVELSKILL.handle, **dict.fromkeys(keystones.OPS, STONES.handle), **dict.fromkeys(scaling.OPS, DAMAGE.handle), **dict.fromkeys(boss.OPS, BOSS.handle), **dict.fromkeys(simple.OPS, SIMPLE.handle), **dict.fromkeys(weapongems.OPS, WEAPONGEMS.handle), **dict.fromkeys(lab.OPS, LAB.handle)}.get(str(request.get('op')), whole)(request)
         bench_cache[key] = answer
         return answer
     return bench_cache[key]
@@ -902,6 +911,8 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/karsilastir': ('Eşya Karşılaştır · Exilepedia', "Path of Exile 2 eşya karşılaştırma: oyundan kopyaladığın iki eşyayı yan yana koy; silah DPS'ini, savunmayı ve mod farklarını gör."),
     '/instill': ('Instilling Hesaplayıcı · Exilepedia', "Path of Exile 2 instilling hesaplayıcı: stoktaki Liquid Emotion'larınla hangi notable'ı amulete "
                                                       "işleyebileceğini, 3:1 bench adımlarını ve maliyeti gör; üç duyguyu sırayla seçip sonucu ara."),
+    '/deneme': ('Deneme Alanı · Exilepedia', "Path of Exile 2 deneme alanı: bir skill seç, support, silah ve pasif düğümleri tek tek bedava dene; hasarının ne kadar değiştiğini ve nedenini gör."),
+    '/hesaplayici': ('Silah DPS Hesaplayıcı · Exilepedia', "Path of Exile 2 silah DPS hesaplayıcı: silahının üstünde yazan sayıları gir; fiziksel, elemental ve toplam DPS'ini gör, iki silahı karşılaştır."),
     '/workshop': ('Workshop · Exilepedia', "Path of Exile 2 build fikri atölyesi: ekranda ne görmek istediğini seç, uyan skill'leri ve onlarla çalışanları bul."),
     '/tetikleme': ('Tetikleme · Exilepedia', "Path of Exile 2'de kendiliğinden çalışan her şey: vurunca, kritik vurunca, öldürünce skill tetikleyen eşya, gem ve düğümler."),
     '/mekanik': ('Mekanik Keşfi · Exilepedia', "Path of Exile 2 build keşfi: silahından, unique'inden, skill'inden ya da oynayış tarzından başla; neyle birleştiğini ve neye dikkat edeceğini gör."),
@@ -912,7 +923,7 @@ PAGES = {   # Türkçe kaynak metinler (İngilizcesi web/en.json); {0} = sözlü
     '/sozluk': ('Sözlük · Exilepedia', "Path of Exile 2 sözlüğü: {0} oyun teriminin Türkçe anlatımı, hangi gem'lerde geçtikleri ve ilişkili terimler."),
 }
 NAV = [('/', 'Ana sayfa'), ('/gemler', 'Gemler'), ('/agac', 'Pasif ağaç'), ('/kurulum', 'Skill planı'), ('/build', 'Build görüntüleyici'), ('/esyalar', 'Eşyalar'), ('/craft', 'Craft rehberi'), ('/karsilastir', 'Eşya karşılaştır'),
-       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/workshop', 'Workshop'), ('/tetikleme', 'Tetikleme'), ('/mekanik', 'Mekanik Keşfi'), ('/kombo', 'Kombo Keşfi'), ('/atolye', 'Build Atölyesi'), ('/cozumle', 'Build Çözümleyici'), ('/buildlerim', "Build'lerim"), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
+       ('/sinerji', 'Skill sinerjisi'), ('/instill', 'Instilling'), ('/hesaplayici', 'Silah DPS hesaplayıcı'), ('/deneme', 'Deneme alanı'), ('/workshop', 'Workshop'), ('/tetikleme', 'Tetikleme'), ('/mekanik', 'Mekanik Keşfi'), ('/kombo', 'Kombo Keşfi'), ('/atolye', 'Build Atölyesi'), ('/cozumle', 'Build Çözümleyici'), ('/buildlerim', "Build'lerim"), ('/sozluk', 'Sözlük'), ('/rehber', 'Rehber')]
 
 
 def page_meta(path, lang):

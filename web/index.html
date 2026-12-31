@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="/combo.css">
 <link rel="stylesheet" href="/ds.css">
 <link rel="stylesheet" href="/simple.css">
+<link rel="stylesheet" href="/calculator.css">
+<link rel="stylesheet" href="/lab.css">
 </head>
 <body>
 <a class="skiplink" href="#main">İçeriğe geç</a>
@@ -43,8 +45,10 @@
         <a id="nav-compare" href="/karsilastir">Eşya karşılaştır<small>İki eşyayı renklerle karşılaştır</small></a>
         <a id="nav-craft" href="/craft">Craft rehberi<small>Craft yolları ve malzemeler</small></a>
         <a id="nav-instill" href="/instill">Instilling<small>Amulet emotion hesaplayıcısı</small></a>
+        <a id="nav-calc" href="/hesaplayici">Silah DPS hesaplayıcı<small>Tooltip'teki sayılardan DPS bul, karşılaştır</small></a>
       </div>
       <div><h4>Plan araçları</h4>
+        <a id="nav-lab" href="/deneme" class="new">Deneme alanı<small>Bedava dene, ne değiştiğini ve nedenini gör</small></a>
         <a id="nav-bench" href="/atolye">Atölye<small>Build'ini parça parça kur ve ölç</small></a>
         <a id="nav-decode" href="/cozumle">Çözümle<small>Bir build neden çalışıyor</small></a>
         <a id="nav-mechanics" href="/mekanik">Keşfet<small>Neyin neyle birleştiği</small></a>
@@ -186,6 +190,16 @@
     <h1 class="title">INSTILLING HESAPLAYICI</h1>
     <p class="sub setup-intro">Amulete bir notable işlemek için tam 3 Liquid Emotion gerekir ve sıra önemlidir. Stokunu gir, hangi tarifleri üretebileceğini, bench'te neyi yükseltmen gerektiğini ve maliyeti gör.</p>
     <div id="instill-body"></div>
+  </div>
+  <div id="lab" hidden>
+    <h1 class="title">Deneme Alanı</h1>
+    <p class="sub setup-intro">Burada her şey bedava. Tek bir şeyi değiştir, kuklaya vur, ne olduğunu gör.</p>
+    <div id="lab-body"></div>
+  </div>
+  <div id="calc" hidden>
+    <h1 class="title">Silah DPS Hesaplayıcı</h1>
+    <p class="sub setup-intro">Silahının gerçek hasarını, saldırı hızını ve skill etkisini birlikte hesapla.</p>
+    <div id="calc-body"></div>
   </div>
   <div id="workshop" hidden>
     <h1 class="title">WORKSHOP</h1>
@@ -335,6 +349,9 @@
 <script src="/news.js"></script>
 <script src="/compare.js"></script>
 <script src="/compare-page.js"></script>
+<script src="/weapondps.js"></script>
+<script src="/calculator.js"></script>
+<script src="/lab.js"></script>
 <script src="/build.js"></script>
 <script src="/guide.js"></script>
 </body>

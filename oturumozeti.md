@@ -1,4 +1,26 @@
-# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 24 Aralık 2026, işten çıkış)
+# Exilepedia (eski adı PoeGems) oturum özeti (güncelleme: 31 Aralık 2026)
+
+## Nerede kaldık (31 Aralık 2026): canlı 1.69, `sirali-adimlar` dalında 1.70 + 1.71 + 1.72 bekliyor
+
+**Öteki bilgisayarda başlarken:** `git fetch`, `git switch sirali-adimlar`, `git pull --ff-only`. Yeni işler `main`'de DEĞİL, bu dalda. Canlı site 1.69 (main `eef6cdb`).
+
+**Dalda duran, canlıya gönderilmemiş işler (yayın onayı YOK):**
+- **1.70:** "Bunu oyna"dan sonraki adımlar (skill'ler, ağaç yolu, eşyada ne aranacağı; `simple.py`, `web/home.js`).
+- **1.71:** Silah DPS hesaplayıcı + skill/support seçimi (`/hesaplayici`, `weapongems.py`, `web/weapondps.js`, `web/calculator.js`).
+- **1.72:** Deneme Alanı (`/deneme`, `lab.py`, `web/lab.js`): tek şeyi değiştir, hasarın ne kadar ve neden değiştiğini gör. Kullanıcı henüz "olmuş" demedi.
+- "Şu an bakamadık" hatası (`simple.py`'de iki `worth`) düzeltildi, testi var; canlıda bu hata hiç olmadı.
+- Son kontrol: 737 Python ve 152 JS testi geçti, çeviri ve rehber denetimi hatasız. Hasar sayıları oyunda denenmedi.
+
+**Şu an konuşulan: sitenin yol haritası. KOD YAZMA, kullanıcı "başla" demeden hiçbir şeye başlama.**
+- Çıkış: kullanıcı goffmeta.com'u çok beğendi (derli toplu, amacı belli: Veritabanı, Buildler, Crafting, Campaign, Endgame, Rehberler; build maliyeti gösteriyor). Bizim siteye "en baştan bir el değmesi lazım" dedi.
+- **Netleşen tek karar:** site herkes için, GoffMeta gibi derli toplu olacak.
+- **Önerildi, cevap gelmedi:** bizi ayıran şey "Path of Exile 2'yi deneyerek öğrendiğin yer" olsun.
+- **Önerilen bölümler (onaysız):** Veritabanı, Crafting, Build'ler, Dene, Rehberler; Campaign ve Endgame sonraya. Sıra: yeni görünüm + menü + Veritabanı, sonra Crafting, sonra Build'ler.
+- Eşya sayfası fikri (onaysız): her eşyaya ayrı sayfa; solda eşya kartı, sağda gelebilecek satırlar, essence'lar, unique'ler. Verinin çoğu `data/catalog.json`, `items.json`, `craft.json`'da var; nerede düştüğü yok.
+- Engeller: fiyat verisi yok (poe.ninja yasak, izinli kaynak araştırılmadı); build yazıları oyunda birinin denemesini ister. GoffMeta'nın düzen fikri alınabilir, tasarımı ve yazıları kopyalanmaz.
+- Kullanıcı yanlış yönlendirmelerden yoruldu, güveni azaldı: kısa ve sade yaz, her seferinde tek soru sor, bilmediğine "bilmiyorum" de, tek sayfa yapıp göster.
+
+**Bu bilgisayarda kalanlar (git'te yok):** `data/` klasörü, özellikle yeni skill videoları (`data/videos/net-*`, yaklaşık 170 MB, 1.70 için). Öteki bilgisayarda yoksa ana sayfa eski videoları gösterir; canlıya göndermek için videoların olduğu bilgisayar gerekir.
 
 ## Nerede kaldık (24 Aralık, akşam, ev): sürüm 1.51, site geneli arama
 

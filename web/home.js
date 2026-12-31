@@ -26,13 +26,18 @@
     ['/sozluk', 'icenova', '/icons/craft/scroll-of-wisdom.webp', _('Sözlük'), _('Anlamadığın terimler')],
     ['/yenilikler', 'lunarassault', '/icons/craft/mirror-of-kalandra.webp', _('Yenilikler'), _('Son sürümle gelenler')],
   ];
-  const LEVELS = () => [[1, _('Yeni başladım')], [30, _('Hikâyedeyim')], [70, _('Hikâyeyi bitirdim')]];
+  const LEVEL = 'poegems.mylevel';                             // seviye kutusu öteki sayfalarla ortak
+  const myLevel = () => { try { const n = Number(localStorage.getItem(LEVEL)); return n >= 1 && n <= 100 ? Math.round(n) : 0; } catch { return 0; } };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let treeWait = null, treeData = null;                        // ağaç verisi: yalnız 3. adıma gelince iner
   let skills = null, cls = '', line = [], place = 0;           // line: gösterilecek sıra; sınıfın alışılmış silahı önde
   const FIRST = /net-(arc|flamewall|icenova|spark|orbofstorms|electrocutingarrow|livingbomb|bonecage|vipersbite|moltenblast)\./;   // site bunlardan biriyle açılır
   const lineup = () => { const own = skills.filter(s => !cls || cls in s.classes); line = [...shuffle(own.filter(s => !cls || s.classes[cls])), ...shuffle(own.filter(s => cls && !s.classes[cls]))]; place = 0; const top = cls ? -1 : line.findIndex(s => FIRST.test(s.video)); if (top > 0) line.unshift(...line.splice(top, 1)); };
 
+  /* son baktıkların: yalnız bu tarayıcıda, en yenisi önde */
+  const seen = () => { try { const a = JSON.parse(localStorage.getItem('poegems.stageseen')); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const mark = id => { try { localStorage.setItem('poegems.stageseen', JSON.stringify([id, ...seen().filter(x => x !== id)].slice(0, 12))); } catch { /* kayıt kapalıysa liste yine çalışır */ } };
   async function start() {
     if (!skills) {
       wait(_('Açılıyor…'));
@@ -53,44 +58,155 @@
     const load = (v, s) => { if (v.dataset.id !== s.id) { v.dataset.id = s.id; v.poster = s.poster || ''; v.dataset.spare = s.spare || ''; v.src = s.video; } };
     const ready = () => { if (line.length > 1 && !matchMedia('(pointer: coarse)').matches) load(films[1 - front], line[(place + 1) % line.length]); };
     const roll = s => {
+      scene.classList.remove('mapped');
       const spare = films[1 - front];
       if (films[front].dataset.id !== s.id) { front = 1 - front; load(spare, s); if (spare.readyState) spare.currentTime = 0; }
       const v = films[front];
       if (still) films.forEach(x => x.classList.toggle('on', x === v)); else v.play().catch(() => films.forEach(x => x.classList.toggle('on', x === v)));
       if (v.poster && !films[1 - front].classList.contains('on')) v.classList.add('on');       // ilk açılış: video inene kadar kapak karesi
     };
+    const board = el('div', { className: 'st-map' });
     const words = el('div', { className: 'st-words', ariaLive: 'polite' }), faces = el('div', { className: 'st-faces', role: 'group', ariaLabel: _('Sınıf seç') });
-    const scene = el('div', { className: 'st' }, words, el('div', { className: 'st-film' }, ...films), faces);
+    const scene = el('div', { className: 'st' }, words, el('div', { className: 'st-film' }, ...films, board), faces);
     const step = by => { place = (place + by + line.length) % line.length; show(); };
     const paintFaces = () => put(faces, ...['', ...CLASS_ORDER].map(name => el('button', { type: 'button', className: name === cls ? 'on' : '', ariaPressed: String(name === cls), onclick: () => { cls = name; lineup(); paintFaces(); show(); } },
       name ? el('img', { src: `/art/${name.toLowerCase()}.webp`, alt: '' }) : el('i', { textContent: '✦', ariaHidden: 'true' }), el('span', { lang: name ? 'en' : SITE_LANG, textContent: name || _('Hepsi') }))));
+    /* açılır kutu: seçilen skill sahneye gelir, sayfa değişmez */
+    const picker = now => {
+      const mine = skills.filter(s => !cls || cls in s.classes), last = cls ? [] : seen().filter(id => id !== now.id).map(id => skills.find(s => s.id === id)).filter(Boolean);
+      const group = (label, items) => items.length ? el('optgroup', { label }, ...items.map(s => el('option', { value: s.id, textContent: s.name }))) : null;
+      const box = el('select', { className: 'st-pick', ariaLabel: _('Skill seç'), onchange: () => { place = line.findIndex(s => s.id === box.value); show(); words.querySelector('.st-pick').focus(); } });
+      put(box, el('option', { value: '', textContent: _('Skill seç'), disabled: true, selected: true }), group(_('Son baktıkların'), last), ...(cls ? [group(_('{0} için en uygunlar', cls), mine.filter(s => s.classes[cls])), group(_('Bunlar da olur'), mine.filter(s => !s.classes[cls]))] : [group(_('Hepsi ({0})', mine.length), mine)]));
+      return box;
+    };
     function show() {
       const s = line[place];
+      mark(s.id);
       roll(s);
       scene.classList.remove('open');
       put(words, el('h1', { lang: 'en', textContent: s.name }), el('p', { className: 'st-say', textContent: s.text }), el('p', { className: 'st-meta', textContent: _('{0} · {1}. seviyede açılır', s.weapon, s.level) }),
         el('div', { className: 'st-acts' }, big(_('Bunu oyna'), () => play(s)), big(_('Sıradaki'), () => step(1), 'ghosted')),
+        picker(s),
         el('a', { className: 'st-own', href: L('/') + '?s=duzelt', textContent: _('Zaten build\'im var, ona bak') }));
+    }
+    /* silahtan sonrası: yardımcı skill'ler, ağaç, eşya, özet. Her adımda tek iş; cevap `next` (simple.py) */
+    const own = s => cls || CLASS_ORDER.find(c => s.classes[c]) || Object.keys(s.classes)[0];
+    const row = (img, name, text, lang, extra) => el('div', { className: 'sm-line' }, img ? el('img', { src: img, alt: '' }) : null, el('p', {}, el('b', { lang, textContent: name }), text ? el('span', { textContent: text }) : null, extra || null));
+    const stepHead = (n, title, say, onback) => [el('button', { type: 'button', className: 'sm-back', textContent: _('← Geri'), onclick: onback }), el('p', { className: 'st-meta', textContent: _('Adım {0} / 5', n) }), el('h1', { textContent: title }), say && el('p', { className: 'st-say', textContent: say })];
+    const go5 = onclick => el('div', { className: 'st-acts' }, big(_('Tamam, sıradaki'), onclick));
+    async function after(s, got, now) {
+      const mine = ++turn;
+      let plan;
+      try { plan = await ask({ op: 'next', id: s.id, level: got.level, cls: own(s) }); } catch { plan = null; }
+      if (mine !== turn || line[place] !== s) return;
+      const first = () => { roll(s); play(s, now); };
+      if (!plan) { put(words, ...stepHead(2, _('Şu an cevap alamadık'), '', first), el('div', { className: 'st-acts' }, big(_('Tekrar dene'), () => after(s, got, now)))); return; }
+      const crew = () => {
+        const watch = c => { if (c.video) roll({ id: c.id, video: c.video, poster: c.poster }); };
+        if (!plan.crew.length) { tree(first); return; }
+        watch(plan.crew.find(c => c.video) || {});
+        put(words, ...stepHead(2, _('Yanına bunları koy'), plan.crew.some(c => c.video) ? _('Üstüne dokun, videosu oynasın.') : '', first),
+          ...plan.crew.map(c => { const r = row(c.img, c.name, '', 'en', el('span', {}, el('i', { textContent: c.role + '. ' }), c.why || c.text)); if (c.video) { r.classList.add('st-mate'); r.tabIndex = 0; r.setAttribute('role', 'button'); r.onclick = () => watch(c); r.onkeydown = ev => { if (ev.key === 'Enter') watch(c); }; }
+            const more = [c.support && _('İçine {0} tak.', c.support.name), c.spirit && _('{0} Spirit ister.', c.spirit)].filter(Boolean).join(' '); if (more) r.lastChild.append(el('span', { className: 'st-tip', textContent: more })); return r; }),
+          go5(() => tree(crew)));
+      };
+      const goals = plan.tree.goals;
+      let map = null, at = 0, pick = () => {};       // at: listede ve haritada seçili durak
+      const chart = async () => {                      // videonun yerinde ağacın kendisi; yol sarı, duraklar numaralı
+        try { treeData = await (treeWait ||= fetch('/api/tree').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })); } catch { treeWait = null; return; }
+        if (!scene.classList.contains('mapped') || mine !== turn) return;
+        if (!map) {
+          const c = treeData.classes.find(x => x.name === own(s)), stats = id => Planner.statsOf(treeData, c, null, id);
+          map = MiniTree.create(treeData, c, null, { onPick: id => pick(id), stats, tooltip: id => [el('b', { lang: 'en', textContent: treeData.nodes[id].n }), ...stats(id).map(x => el('span', { textContent: x }))] });
+          map.set(plan.tree.ids); map.route(goals, at);
+          const sign = (kind, mark, text) => el('span', {}, el('i', { className: 'st-key ' + kind, textContent: mark, ariaHidden: 'true' }), text);
+          map.node.append(el('div', { className: 'st-legend', role: 'note', ariaLabel: _('Haritadaki işaretler') }, sign('done', '✓', _('Geçilen')), sign('now', '1', _('Şu an seçili')), sign('next', '2', _('Sıradaki')), sign('far', '3', _('Henüz gidilmemiş')), plan.tree.attribute ? sign('attr', '', 'Attribute') : null));
+        }
+        put(board, map.node);
+      };
+      const tree = onback => {
+        roll(s);
+        if (goals.length) { scene.classList.add('mapped'); chart(); }
+        const total = plan.tree.points, spent = i => goals.slice(0, i + 1).reduce((n, g) => n + g.way.length, 0);
+        const bar = el('i'), count = el('b'), meter = el('div', { className: 'st-meter', role: 'progressbar', ariaLabel: _('Yoldaki yerin'), ariaValueMin: 0, ariaValueMax: total }, count, el('span', {}, bar));
+        const notes = goals.map(() => el('span', { className: 'st-tip' }));
+        // Terimlerin (.kw) üstüne gelince sözlük açıklaması çıkar; dokunmak pencere açmaz, durağı seçer.
+        const rows = goals.map((g, i) => el('div', { className: 'sm-line st-mate st-stop', role: 'button', tabIndex: 0, onclick: ev => { ev.stopPropagation(); pick(g.id); }, onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(g.id); } } },
+          el('p', {}, el('b', { lang: 'en', textContent: `${i + 1}. ${g.name}` }), el('span', {}, ...marked(g.text)), notes[i])));
+        const later = rows.length > 5 ? el('details', { className: 'st-later' }, el('summary', {}, el('span', { textContent: _('Sonra bunlar ({0})', rows.length - 5) }), el('i', { className: 'show', textContent: _('Göster') }), el('i', { className: 'hide', textContent: _('Gizle') })), el('div', { className: 'st-list' }, ...rows.slice(5))) : null;
+        const paint = () => {
+          rows.forEach((r, i) => {
+            const word = i < at ? '✓ ' + _('Geçilen') : i === at ? '● ' + _('Şu an seçili') : i === at + 1 ? _('Sıradaki') : '';
+            r.classList.toggle('on', i === at); r.classList.toggle('done', i < at);
+            if (i === at) r.setAttribute('aria-current', 'step'); else r.removeAttribute('aria-current');
+            notes[i].textContent = [_p(goals[i].way.length, '{0} puan', goals[i].way.length), word].filter(Boolean).join(' · ');
+          });
+          count.textContent = _('{0} / {1} puan · {2} / {3} hedef', spent(at), total, at + 1, goals.length);
+          meter.ariaValueNow = spent(at); meter.ariaValueText = count.textContent; bar.style.width = `${100 * spent(at) / total}%`;
+        };
+        pick = id => {
+          const i = goals.findIndex(g => g.id === id);
+          if (i < 0) { map?.mark(id); return; }         // yoldaki ara düğüm: yalnız haritada işaretlenir
+          at = i; paint(); map?.route(goals, at, true);
+          if (i > 4) { later.open = true; const list = rows[i].parentNode; list.scrollTop = rows[i].offsetTop - 8; }
+          scene.querySelector('.st-film').scrollIntoView({ block: 'nearest' });
+        };
+        if (goals.length) paint();
+        const next = go5(() => gear(() => tree(onback)));
+        next.classList.add('st-stick');
+        put(words, ...stepHead(3, _('Ağaçta buralara git'), goals.length ? _('Birine dokun, haritada yeri açılsın.') : _('Bu seviyede yakında belirgin bir hedef yok. Hasar ve can düğümlerini al.'), onback), goals.length ? meter : null,
+          plan.tree.attribute ? el('div', { className: 'st-attr' }, el('i', { className: 'st-key attr', ariaHidden: 'true' }), el('p', {}, el('small', { textContent: _('ATTRIBUTE SEÇİMİ') }), el('b', { lang: 'en', textContent: plan.tree.attribute.replace(/ (?:ve|and) /g, ' + ') }), el('span', { textContent: _('Yoldaki Attribute düğümlerinde hangisi eksikse onu seç.') }))) : null,
+          ...rows.slice(0, 5), later, next);
+      };
+      // Satışta ara: listedeki satırlardan can (botta hız da) zorunlu, ötekilerden en az ikisini taşıyan, bu seviyeye yakın ve sınıfın zırh türünden eşyalar (yalnız bağlantı).
+      const market = g => {
+        let league = 'Conquerors of Wraeclast';
+        try { league = localStorage.getItem('poegems.league') || league; } catch { /* kayıt kapalı */ }
+        const { mods, from, ...rest } = g.search;
+        return Items.tradeUrl({ ...rest, rarity: 'nonunique', suffixes: [], prefixes: mods.filter(m => !m.must), must: mods.filter(m => m.must).map(m => ({ id: m.trade[0], min: m.min })) }, league, 2, { level: plan.level, from });
+      };
+      const gear = onback => {
+        roll(s);
+        const rows = plan.gear.rows.map((g, i) => el('div', { className: 'sm-line st-piece' }, g.img ? el('img', { src: g.img, alt: '' }) : null, el('div', {},
+          el('p', { className: 'st-part' }, el('b', { textContent: `${i + 1}. ${g.name}` }), g.base ? el('small', { textContent: _('{0} taban', g.base) }) : null, el('a', { href: market(g), target: '_blank', rel: 'noopener', ariaLabel: _('{0}: satışta ara', g.name), textContent: _('Satışta ara') + ' ↗' })),
+          el('ul', {}, ...g.lines.map(x => el('li', { className: x.own ? 'own' : '', title: x.own ? _('Skill\'ine işleyen satır') : '' }, ...marked(x.text)))))));
+        const next = go5(() => done(() => gear(onback)));
+        next.classList.add('st-stick');
+        put(words, ...stepHead(4, _('Eşyada sırayla şunlara bak'), _('Bir parçada bu satırlardan en az ikisini ara. ★ skill\'ine işler.') + ' ' + plan.gear.note, onback), ...rows.slice(0, 4),
+          rows.length > 4 ? el('details', { className: 'st-later' }, el('summary', {}, el('span', { textContent: _('Sonra bunlar ({0})', rows.length - 4) }), el('i', { className: 'show', textContent: _('Göster') }), el('i', { className: 'hide', textContent: _('Gizle') })), el('div', { className: 'st-list' }, ...rows.slice(4))) : null, next);
+      };
+      const done = onback => {
+        const [move, mate, aura, hex] = ['move', 'boss', 'aura', 'hex'].map(k => plan.crew.find(c => c.key === k));
+        const how = [aura && _('{0} sürekli açık dursun.', aura.name), hex && _('Kalabalığa ya da boss\'a önce {0} at.', hex.name), move && _('{0} ile yaklaş ya da kaç.', move.name), mate?.first && _('Önce {0} ile vur.', mate.name), mate?.first ? _('Hemen ardından {0} ile vur.', s.name) : _('{0} ile vur.', s.name), mate && !mate.first && _('Boss\'ta araya {0} kat.', mate.name)].filter(Boolean);
+        const save = big(_('Build\'lerime kaydet'), async () => {
+          save.disabled = true;
+          const base = got.weapon.base;
+          try { await Bench.receive(BenchData.clean({ char: { cls: own(s), level: got.level }, slots: base ? { main: { base } } : {}, skills: [{ gem: s.id, role: 'main', supports: got.supports.map(x => x.id) }, ...plan.crew.map(c => ({ gem: c.id, supports: c.support ? [c.support.id] : [] }))], nodes: plan.tree.ids }), { how: 'new', name: `${own(s)} · ${s.name}` }); save.replaceWith(el('a', { className: 'ds-btn sm-btn primary', href: L('/buildlerim'), textContent: _('Kaydettim, göster') })); } catch { save.disabled = false; }
+        });
+        put(words, ...stepHead(5, _('Böyle oyna'), '', onback), el('ol', { className: 'st-how' }, ...how.map(x => el('li', { textContent: x }))), el('div', { className: 'st-acts' }, save), el('p', { className: 'sm-foot', textContent: _('Oyunun kendi metinlerinden ve ağacından çıkarıldı, oyunda denenmedi. İyi bir başlangıçtır, en güçlü build demek değil.') }));
+      };
+      crew();
     }
     async function play(s, level = 0) {
       const mine = ++turn;
       let got;
-      try { got = await ask({ op: 'start', id: s.id, level: level || s.level }); } catch { got = null; }
+      try { got = await ask({ op: 'start', id: s.id, level: level || myLevel() || s.level }); } catch { got = null; }
       if (mine !== turn || line[place] !== s) return;
       scene.classList.add('open');
       const close = el('button', { type: 'button', className: 'sm-back', textContent: _('← Geri'), onclick: show });
       if (!got) { put(words, close, el('p', { className: 'st-say', textContent: _('Şu an cevap alamadık') })); return; }
-      const row = (img, name, text, lang) => el('div', { className: 'sm-line' }, img ? el('img', { src: img, alt: '' }) : null, el('p', {}, el('b', { lang, textContent: name }), text ? el('span', { textContent: text }) : null));
-      const steps = LEVELS().filter(([n], i, all) => (all[i + 1]?.[0] || 101) > s.level), now = level || steps[0][0];
-      const save = big(_('Build\'lerime kaydet'), async () => {
-        const own = cls || CLASS_ORDER.find(c => s.classes[c]) || Object.keys(s.classes)[0];
-        save.disabled = true;
-        try { await Bench.receive(BenchData.clean({ char: { cls: own, level: got.level }, slots: got.weapon.base ? { main: { base: got.weapon.base } } : {}, skills: [{ gem: s.id, role: 'main', supports: got.supports.map(x => x.id) }], nodes: [] }), { how: 'new', name: `${own} · ${s.name}` }); save.replaceWith(el('a', { className: 'ds-btn sm-btn primary', href: L('/buildlerim'), textContent: _('Kaydettim, göster') })); } catch { save.disabled = false; }
-      });
-      put(words, close, el('h1', { lang: 'en', textContent: s.name }),
-        el('div', { className: 'st-levels', role: 'group', ariaLabel: _('Neredesin?') }, ...steps.map(([n, name]) => el('button', { type: 'button', className: n === now ? 'on' : '', ariaPressed: String(n === now), textContent: name, onclick: () => play(s, n) }))),
-        row(got.weapon.img, got.weapon.name, got.weapon.base && _('En iyi taban: {0}', got.weapon.base), SITE_LANG), ...got.supports.map(x => row(x.img, x.name, x.text, 'en')),
-        el('div', { className: 'st-acts' }, save), el('p', { className: 'sm-foot', textContent: _('Support\'lar oyunun kendi önerisi. Başlangıç içindir, en güçlü build demek değil.') }));
+      const now = got.level, age = el('input', { type: 'number', min: 1, max: 100, inputMode: 'numeric', value: now, onchange: () => {
+        const n = Math.min(100, Math.max(1, Math.round(Number(age.value)) || now));
+        try { localStorage.setItem(LEVEL, n); } catch { /* kayıt kapalıysa yalnız bu ekranda geçer */ }
+        play(s, n);
+      } });
+      const cap = text => el('p', { className: 'st-cap', textContent: text });
+      put(words, close, el('p', { className: 'st-meta', textContent: _('Adım {0} / 5', 1) }), el('h1', { textContent: _('Ana skill\'ini kur') }),
+        el('label', { className: 'st-level' }, _('Seviyen'), age),
+        cap(_('Ana skill\'in')), row(s.img, s.name, _('En çok bunu kullanacaksın.'), 'en'),
+        cap(_('Silahın')), row(got.weapon.img, got.weapon.name, got.weapon.base && _('En iyi taban: {0}', got.weapon.base), SITE_LANG),
+        got.supports.length ? cap(_('{0} içine takılacak support\'lar', s.name)) : null, ...got.supports.map(x => row(x.img, x.name, x.text, 'en')),
+        go5(() => after(s, got, now)), el('p', { className: 'sm-foot', textContent: _('Support\'lar oyunun kendi önerisi, seviyene göre en üst kademesi. Yardımcı skill\'ler, ağaç ve eşya sırada.') }));
     }
     let from = null;
     scene.addEventListener('touchstart', ev => { from = ev.touches[0]; }, { passive: true });

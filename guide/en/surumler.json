@@ -1,4 +1,19 @@
 [
+  {"version": "1.72", "date": "31 December 2026", "title": "Test Arena", "maddeler": [
+    {"etiket": "yeni", "metin": "New page (All tools > Planning tools > Test arena): pick a skill and try supports, weapons and passives one at a time for free. Your old and new self race on two life bars, with how much it changed and why."},
+    {"etiket": "yeni", "metin": "Everything you try is kept in your notebook, so you can see side by side what adds a lot and what is wasted."}
+  ]},
+  {"version": "1.71", "date": "31 December 2026", "title": "Weapon DPS Calculator", "maddeler": [
+    {"etiket": "yeni", "metin": "New tool (All tools > Items): paste your weapon from the game or enter its numbers by hand to see its physical, elemental and total DPS, and compare two weapons by percentage. It is not the full DPS of your build."},
+    {"etiket": "yeni", "metin": "Pick your skill and supports and the damage is worked out for them; you also see how much each support adds and the Mana cost of the skill."}
+  ]},
+  {"version": "1.70", "date": "31 December 2026", "title": "What comes after \"Play this\"", "maddeler": [
+    {"etiket": "yeni", "metin": "\"Play this\" no longer ends at the weapon. Press \"OK, next\" to see which skills to add, your path drawn on the tree, what to look for on items and how to play it. Enter your level and the path grows with your points."},
+    {"etiket": "yeni", "metin": "Your place on the path is shown in points; passed, selected and next stops are marked differently on the map, and a separate box says which Attribute to pick."},
+    {"etiket": "yeni", "metin": "The item step now goes piece by piece: from your weapon to your rings it says which lines to look for and what numbers to expect at your level, with a trade search link for each piece."},
+    {"etiket": "iyilestirme", "metin": "The build you save now includes the helper skills and the tree path."},
+    {"etiket": "yeni", "metin": "A \"Pick a skill\" box on the home page: choose a skill and it appears at once. The ones you viewed last are on top."}
+  ]},
   {"version": "1.69", "date": "31 December 2026", "title": "A new home page", "maddeler": [
     {"etiket": "yeni", "metin": "The home page now opens with the in-game video of a skill. Pick your class, flip through the skills and press \"Play this\" to get your weapon and supports."},
     {"etiket": "yeni", "metin": "\"Fix my build\": paste your build code and it says what to change first and why."},
