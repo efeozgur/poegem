@@ -1,4 +1,10 @@
 [
+  {"version": "1.69", "date": "31 Aralık 2026", "title": "Yeni ana sayfa", "maddeler": [
+    {"etiket": "yeni", "metin": "Ana sayfa artık bir skill'in oyun içi videosuyla açılıyor. Sınıfını seç, sıradakine geç, beğendiğinde \"Bunu oyna\" de: silahın ve support'ların çıksın."},
+    {"etiket": "yeni", "metin": "\"Build'imi düzelt\": build kodunu yapıştır, önce neyi değiştireceğini ve sebebini söylesin."},
+    {"etiket": "iyilestirme", "metin": "Üst menü sadeleşti. Eski sayfaların hepsi \"Tüm araçlar\" altında duruyor."},
+    {"etiket": "duzeltme", "metin": "Silahın kendi \"Adds ... Damage\" satırı hasar hesabında iki kez sayılıyordu. Böyle silahlarda görünen hasar düştü; doğrusu yeni sayı."}
+  ]},
   {"version": "1.68", "date": "30 Aralık 2026", "title": "Kombolar seviyene göre, hasar kartında 'Nasıl vurulur?'", "maddeler": [
     {"etiket": "yeni", "metin": "Kombolar sayfasında artık iki seçenek var: \"Tamamını gör\" ve \"Seviyeme göre\". Seviyeni yazarsan yalnız o seviyeye kadar açılan skill, support ve eşyalarla kurulan zincirler listelenir. Ascendancy'n yoksa onu isteyenleri de gizleyebilirsin."},
     {"etiket": "iyilestirme", "metin": "Her kartta kombonun kaçıncı seviyeden sonra kurulabildiği yazar. Bir eşyanın seviye şartı oyun verisinde yoksa soru işaretiyle söylenir."},

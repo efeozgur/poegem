@@ -7,23 +7,32 @@ esdeger: getting-started
 
 ## Ana sayfa
 
-![Exilepedia ana sayfası: arama kutusu, bölüm kartları ve sınıf seçimi](ana-sayfa.webp)
+![Exilepedia ana sayfası: skill videosu ve sınıf seçimi](ana-sayfa.webp)
 
-Ana sayfa bir hedef cümlesiyle ve gem madalyonlarıyla açılır; altında üç hızlı düğme ve ilk kez gelenler için kapatılabilen **Yeni misin?** şeridi vardır. Araçlar iki grupta sekiz karttır: **Keşfet** ve **Build'ini kur**. **Sınıfını seç** bölümünde her kartın alt çizgisi sınıfın ana niteliğini gösterir; bir sınıfa tıklarsan [Build](/rehber/build) sayfasının poe.ninja arama bölümü o sınıf seçili açılır. Altta **Yenilikler** kutusu ve popüler skill'ler bulunur. Gem kartlarına baktıkça ve yıldızladıkça **Favoriler** ve **Son bakılanlar** listeleri de ana sayfada görünür.
+Ana sayfa bir skill'in oyun içi videosuyla açılır. Yanında adı, ne yaptığı, hangi silahla kullanıldığı ve kaçıncı seviyede açıldığı yazar.
+
+- **Sıradaki** başka bir skill gösterir; klavyede sağ ve sol ok, telefonda parmakla kaydırmak da olur.
+- Alttaki **sınıflardan** birini seçersen yalnız ona uyan skill'ler gelir.
+- **Bunu oyna** silahını ve yanına takacağın support'ları gösterir. Oyunda nerede olduğunu seç, istersen [Build'lerim](/buildlerim) sayfasına kaydet.
+- **Zaten build'im var, ona bak**: Path of Building kodunu yapıştır ya da kayıtlı build'ini seç. En çok üç öneri, birer birer çıkar: önce neyi değiştireceğin ve sebebi.
+
+Aşağı kaydırınca sitenin ana bölümleri ve popüler skill'ler durur.
+
+Öneriler oyun verisinden ve sitenin hesabından gelir, oyunda ölçülmüş değildir. Direnç hesabında görevlerden gelen direnç görünmez; kesin değer karakter ekranındadır. Support'lar oyunun kendi önerisidir; en güçlü build iddiası değildir.
 
 ## Üst menü
 
-Menü dört gruba ayrılmıştır. Bir başlığa tıklayınca (bilgisayarda üzerine gelince de) alt sayfaları açıklamalarıyla açılır. Bulunduğun sayfanın grubu altın renkte yanar. Sol üstteki marka adı ana sayfaya götürür. Telefonda menü **☰** düğmesinin arkasındadır ve gruplar alt alta açılır.
-
-- **Gemler**: Gemler (tüm skill ve support gem'leri), Skill sinerjisi (hangileri birlikte iyi çalışır), Tetikleme.
-- **Build**: Pasif ağaç, Skill planı (ağaç olmadan skill ve support planı), Build görüntüleyici (Path of Building koduyla hazır build inceleme), Workshop.
-- **Eşyalar**: Eşyalar (katalog), Eşya karşılaştır, Craft rehberi, Instilling (amulet instilling hesaplayıcı).
-- **Bilgi**: Yenilikler (oyunun son sürümüyle gelenler), Sözlük (oyun terimleri), Rehber (şu an okuduğun sayfa).
+- **Build'imi düzelt**: build'ine bakar, önce neyi değiştireceğini söyler.
+- **Tüm araçlar**: sitenin geri kalanı (Atölye, Çözümle, Keşfet, Kombolar, Gemler, Eşyalar, pasif ağaç, Rehber ve diğerleri).
+- **Build'lerim**: kaydettiğin build'ler.
+- **Ara**: her sayfada açılır; klavyede `/` tuşu da olur.
 - **EN | TR**: bütün sitenin dilini değiştirir.
+
+Telefonda menü **☰** düğmesinin arkasındadır.
 
 ## Arama
 
-Ana sayfadaki arama kutusu **sitede ne varsa** arar: gem, unique eşya, taban eşya, eşya modu, pasif node (notable ve keystone), craft eşyası, sözlük terimi ve rehber sayfası. İki harf yazınca sonuçlar, ana sayfa kartlarının yerinde türlerine göre gruplanmış olarak çıkar; kutuyu silince (ya da **Esc**) ana sayfa geri gelir. **Enter** ilk sonucu açar.
+Üst menüdeki **Ara** düğmesi **sitede ne varsa** arar: gem, unique eşya, taban eşya, eşya modu, pasif node (notable ve keystone), craft eşyası, sözlük terimi ve rehber sayfası. İki harf yazınca sonuçlar türlerine göre gruplanmış olarak çıkar; **Esc** pencereyi kapatır. **Enter** ilk sonucu açar.
 
 - Üstteki düğmeler yalnız bir türü gösterir.
 - **Tırnak içine** yazdığın ifade aynen aranır: `"maximum life"` yalnız bu iki sözcüğün bu sırayla yan yana geçtiği kayıtları getirir.

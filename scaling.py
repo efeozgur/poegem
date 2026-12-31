@@ -261,7 +261,7 @@ class Scaling:
         """Tabandan son türlere miktar (increased/more yok): (taban + eklenen) -> skill'in dönüşümü -> diğer dönüşümler + ek olarak kazanılan. n: 0 en düşük, 1 orta, 2 en yüksek."""
         base = self.column(comp['base']['pool'], n)
         for r in rows:
-            if r['layer'] == 'added' and r['value'] is not None:
+            if r['layer'] == 'added' and r['value'] is not None and not r['local']:          # silahın kendi eki tabanın içindedir (weapon_pool)
                 for kind in r['types']:
                     base[kind] += r[PICKS[n]]
         first = discovery.shift(base, comp['own'])

@@ -1,4 +1,10 @@
 [
+  {"version": "1.69", "date": "31 December 2026", "title": "A new home page", "maddeler": [
+    {"etiket": "yeni", "metin": "The home page now opens with the in-game video of a skill. Pick your class, flip through the skills and press \"Play this\" to get your weapon and supports."},
+    {"etiket": "yeni", "metin": "\"Fix my build\": paste your build code and it says what to change first and why."},
+    {"etiket": "iyilestirme", "metin": "The top menu is simpler. All the old pages are still there under \"All tools\"."},
+    {"etiket": "duzeltme", "metin": "A weapon's own \"Adds ... Damage\" line was counted twice in the damage calculation. The damage shown for such weapons went down; the new number is the right one."}
+  ]},
   {"version": "1.68", "date": "30 December 2026", "title": "Combos for your level, and how to land big hits", "maddeler": [
     {"etiket": "yeni", "metin": "The Combos page now has two choices: \"Show all\" and \"For my level\". Enter your level and only chains built from skills, supports and items that unlock by then are listed. If you have no Ascendancy yet, you can hide the ones that need it."},
     {"etiket": "iyilestirme", "metin": "Every card shows the level from which the combo can be built. If the game data has no level requirement for an item, a question mark says so."},

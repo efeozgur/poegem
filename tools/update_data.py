@@ -54,7 +54,7 @@ REPOS = {
     'tree': ('grindinggear/poe2-skilltree-export', ROOT / 'tools' / 'build_tree.py'),
 }
 STEPS = ['build_data', 'build_tree', 'build_anoints', 'build_keywords', 'build_lineage', 'build_icons', 'build_items', 'build_uniques', 'build_catalog', 'build_craft', 'build_item_art', 'build_videos']
-BACKUP_FILES = ['gems.json', 'opens.json', 'fitrules.json', 'damage.json', 'tree.json', 'anoints.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'uniques.json', 'catalog.json', 'craft.json', 'item_art.json', 'videos.json', 'changes.json']
+BACKUP_FILES = ['gems.json', 'opens.json', 'fitrules.json', 'damage.json', 'tree.json', 'anoints.json', 'keywords.json', 'lineage.json', 'icons.json', 'items.json', 'uniques.json', 'catalog.json', 'craft.json', 'item_art.json', 'videos.json', 'videoshd.json', 'changes.json']
 KEEP_BACKUPS = 3
 COMMIT_LINE = re.compile(r"^COMMIT = '[0-9a-f]{40}'[^\r\n]*", re.M)
 SHA = re.compile(r'[0-9a-f]{40}')
@@ -264,7 +264,7 @@ def write_changes(before, after, new, args):
           + f", {len(result['items']['new'])} yeni eşya" + (f", PoB'da henüz yok: {', '.join(pending)}" if pending else ''))
 
 
-MECHANIC_TESTS = ['tests.test_conditions', 'tests.test_roles', 'tests.test_direction', 'tests.test_mechanics', 'tests.test_explore', 'tests.test_gear', 'tests.test_keystone', 'tests.test_scaling', 'tests.test_scaling_fixes', 'tests.test_gate', 'tests.test_treepick', 'tests.test_boss', 'tests.test_boss_fixes', 'tests.test_combo']
+MECHANIC_TESTS = ['tests.test_conditions', 'tests.test_roles', 'tests.test_direction', 'tests.test_mechanics', 'tests.test_explore', 'tests.test_gear', 'tests.test_keystone', 'tests.test_scaling', 'tests.test_scaling_fixes', 'tests.test_gate', 'tests.test_treepick', 'tests.test_boss', 'tests.test_boss_fixes', 'tests.test_combo', 'tests.test_simple']
 
 
 def relations(*args):
@@ -395,7 +395,7 @@ def deploy():
     files = [f for f in [f'data/{n}' for n in BACKUP_FILES] + ['data/icons', 'data/tree', 'data/changes'] if (ROOT / f).exists()]
     ssh = ['ssh', '-o', 'BatchMode=yes'] + (['-i', key] if key else []) + [target]
     # Videolar büyük (yüzlerce MB) ve nadiren değişir: yalnız sunucuda olmayanlar gönderilir.
-    local_videos = sorted(f.name for f in (DATA / 'videos').glob('*.webm'))
+    local_videos = sorted(f.name for f in (DATA / 'videos').glob('*.web[mp]'))
     listing = subprocess.run(ssh + [f'ls {shlex.quote(remote)}/data/videos 2>/dev/null; true'], capture_output=True, text=True)
     present = set(listing.stdout.split())
     new_videos = [f'data/videos/{name}' for name in local_videos if name not in present]

@@ -7,23 +7,32 @@ esdeger: baslarken
 
 ## Home page
 
-![Exilepedia home page: search box, section cards and class selection](ana-sayfa.webp)
+![Exilepedia home page: a skill video and class selection](ana-sayfa.webp)
 
-The home page opens with a goal line and gem medallions, followed by three quick buttons and, for first-time visitors, a **New here?** strip you can close. The tools are eight cards in two groups: **Explore** and **Build your own**. Under **Choose your class** the bottom line of each card shows the class's main attribute; click a class and the poe.ninja search section of the [Build](/en/guide/build) page opens with that class selected. At the bottom are a **What's new** box and popular skills. As you look at gem cards and star gems, **Favourites** and **Recently viewed** lists also appear on the home page.
+The home page opens with the in-game video of a skill. Next to it you see its name, what it does, which weapon it uses and the level it unlocks at.
+
+- **Next** shows another skill; the left and right arrow keys work too, and on a phone you can swipe.
+- Pick one of the **classes** at the bottom to see only skills that suit it.
+- **Play this** shows your weapon and the supports to socket with it. Pick where you are in the game and save it to [My builds](/en/my-builds) if you like.
+- **I already have a build, check it**: paste a Path of Building code or pick a saved build. You get at most three suggestions, one at a time: what to change first and why.
+
+Scroll down for the main sections of the site and popular skills.
+
+Suggestions come from game data and the site's own calculation, not from measurements in game. Resistances from quests are not visible to us; the character screen has the exact value. The supports are the game's own recommendations, not a claim to be the strongest build.
 
 ## Top menu
 
-The menu is split into four groups. Click a heading (on a computer, hovering also works) to open its pages with a short description. The group of the page you are on is lit in gold. The brand name at the top left takes you home. On a phone the menu is behind the **☰** button and the groups open one under another.
-
-- **Gems**: Gems (all skill and support gems), Skill synergy (which ones work well together), Triggers.
-- **Build**: Passive tree, Skill planner (skill and support planning without a tree), Build viewer (look through a ready-made build with a Path of Building code), Workshop.
-- **Items**: Items (the catalogue), Compare items, Crafting guide, Instilling (the amulet instilling calculator).
-- **Info**: What's new (what came with the latest game version), Glossary (game terms), Guide (the page you are reading now).
+- **Fix my build**: checks your build and says what to change first.
+- **All tools**: the rest of the site (Workshop, Decoder, Explore, Combos, Gems, Items, passive tree, Guide and more).
+- **My builds**: the builds you saved.
+- **Search**: opens on every page; the `/` key works too.
 - **EN | TR**: switches the language of the whole site.
+
+On a phone the menu is behind the **☰** button.
 
 ## Search
 
-The search box on the home page searches **everything on the site**: gems, unique items, base items, item mods, passive nodes (notables and keystones), crafting items, glossary terms and guide pages. After two letters the results appear in place of the home page cards, grouped by type; clear the box (or press **Esc**) to get the home page back. **Enter** opens the first result.
+**Search** in the top menu looks through **everything on the site**: gems, unique items, base items, item mods, passive nodes (notables and keystones), crafting items, glossary terms and guide pages. After two letters the results appear grouped by type; **Esc** closes the window. **Enter** opens the first result.
 
 - The buttons above the results show one type only.
 - Text **in quotes** is searched exactly: `"maximum life"` finds only entries where those two words appear together in that order.

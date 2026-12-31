@@ -39,6 +39,7 @@ import keystones
 import levelgear
 import levelskill
 import boss
+import simple
 import combo
 import scaling
 import mechanics  # noqa: E402
@@ -68,6 +69,7 @@ STATIC = {
     '/theme.css': ('web/theme.css', 'text/css'),
     '/ds.css': ('web/ds.css', 'text/css'),
     '/home.js': ('web/home.js', 'text/javascript'),
+    '/simple.css': ('web/simple.css', 'text/css'),
     '/mybuilds.js': ('web/mybuilds.js', 'text/javascript'),
     '/terimler.json': ('web/terimler.json', 'application/json'),
     '/tree.js': ('web/tree.js', 'text/javascript'),
@@ -232,11 +234,18 @@ for gem_id, slug in slugs.assign(gems.values()).items():
     gems[gem_id]['slug'] = slug
 # Oyun içi skill önizleme videosu (tools/build_videos.py); yalnız dosyası gerçekten inmiş olanlar.
 VIDEO_DIR = ROOT / 'data' / 'videos'
-VIDEO_NAME = re.compile(r'[a-z0-9-]+\.webm')
+VIDEO_NAME = re.compile(r'[a-z0-9-]+\.webm|net-[a-z0-9-]+\.webp')
 for base_id, info in read_json(ROOT / 'data' / 'videos.json', {}).items():
     for gem in gems.values():
         if gem['id'].split(':')[0] == base_id and (VIDEO_DIR / info['file']).exists():
             gem['video'] = {'url': '/video/' + info['file'], 'size': info['size']}
+for base_id, name in read_json(ROOT / 'data' / 'videoshd.json', {}).items():      # sahne için net hâli (tools/build_videos_hd.py)
+    if (VIDEO_DIR / name).exists():
+        for gem in gems.values():
+            if gem['id'].split(':')[0] == base_id:
+                gem['hd'] = '/video/' + name
+                if (VIDEO_DIR / name.replace('.webm', '.webp')).exists():
+                    gem['hdPoster'] = '/video/' + name.replace('.webm', '.webp')
 # Support'ların hedefleri (goals.py): kurulum sayfasında "Yakma", "Dondurma" gibi hedefe göre öneri için.
 for gem in gems.values():
     if gem['support']:
@@ -696,6 +705,7 @@ LEVELSKILL = levelskill.LevelSkill(GEAR)
 STONES = keystones.Keystones(BENCH, GEAR, DECODER)          # Atölyenin Keystone danışmanı
 DAMAGE = scaling.Scaling(BENCH, GEAR, STONES, DECODER, read_json(ROOT / 'data' / 'damage.json', {}))      # Atölyenin hasar danışmanı
 BOSS = boss.Boss(DAMAGE, read_json(ROOT / 'data' / 'damage.json', {}).get('foes'))      # tek hedef (Rare / Boss) analizi: DAMAGE'ın üstünde bir okuyucu
+SIMPLE = simple.Simple(BENCH, BOSS, gems, BENCH.d.tree, _CATALOG, ITEM_ART)      # ana sayfanın iki sade cevabı: önce ne değişsin, nereden başlanır
 COMBO = combo.Finder(DISCOVERY, BENCH, TREE, read_json(ROOT / 'data' / 'items.json', {}).get('slots', {}), read_json(ROOT / 'data' / 'craft.json', {}), [{**b, 'img': ITEM_ART['bases'].get(b['name'], '')} for b in _CATALOG.get('bases', [])],
                      read_json(ROOT / 'data' / 'fitrules.json', {}), read_json(ROOT / 'data' / 'keywords.json', []))      # Kombo Keşfi (/kombo): aynı mekanik dizinin üstünde zincir araması
 COMBO.ready.gear, COMBO.ready.damage = GEAR, DAMAGE            # hazırlık özeti atölyenin kendi danışmanlarına sorar
@@ -731,7 +741,7 @@ def bench_answer(key, request):
         if len(bench_cache) >= DISCOVER_KEEP:
             bench_cache.clear()
         whole = DECODER.workshop if request.get('full') else BENCH.analyse          # içe aktarılmış build: alt skill'ler, verilen skill'ler ve jewel'lar çözümleyiciyle aynı biçimde okunur
-        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus', 'gate', 'gates'), GEAR.handle), 'levelgear': LEVELS.handle, 'levelskill': LEVELSKILL.handle, **dict.fromkeys(keystones.OPS, STONES.handle), **dict.fromkeys(scaling.OPS, DAMAGE.handle), **dict.fromkeys(boss.OPS, BOSS.handle)}.get(str(request.get('op')), whole)(request)
+        answer = {'item': BENCH.item, 'solve': BENCH.solve, **dict.fromkeys(('gear', 'rare', 'uniques', 'versus', 'gate', 'gates'), GEAR.handle), 'levelgear': LEVELS.handle, 'levelskill': LEVELSKILL.handle, **dict.fromkeys(keystones.OPS, STONES.handle), **dict.fromkeys(scaling.OPS, DAMAGE.handle), **dict.fromkeys(boss.OPS, BOSS.handle), **dict.fromkeys(simple.OPS, SIMPLE.handle)}.get(str(request.get('op')), whole)(request)
         bench_cache[key] = answer
         return answer
     return bench_cache[key]
@@ -1235,7 +1245,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             status = 206
         self.send_response(status)
-        self.send_header('Content-Type', 'video/webm')
+        self.send_header('Content-Type', 'image/webp' if name.endswith('.webp') else 'video/webm')
         self.send_header('Accept-Ranges', 'bytes')
         self.send_header('Content-Length', str(end - start + 1))
         self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
@@ -1254,7 +1264,7 @@ class Handler(BaseHTTPRequestHandler):
                         break
                     self.wfile.write(chunk)
                     left -= len(chunk)
-        except (BrokenPipeError, ConnectionResetError):
+        except ConnectionError:
             pass  # oynatıcı aramak ya da kapatmak için bağlantıyı kesti
 
     def base_url(self):
